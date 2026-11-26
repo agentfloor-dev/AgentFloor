@@ -7,3 +7,8 @@ h1{font:700 30px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 6px}h2{font
 .updated{color:#5b6477;font-size:14px;margin:0 0 18px}table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border:1px solid #e3e8f2;padding:7px 10px;text-align:left;vertical-align:top}th{background:#f1f4fb}
 nav.legal{display:flex;gap:14px;justify-content:center;margin-top:18px;font-size:14px}nav.legal a{color:#5b6477}a{color:#2f5bea}
 @media (max-width:600px){article{padding:18px}}
+.token-box{border:1px solid #e3e8f2;border-radius:14px;padding:16px 18px;background:#f8faff;margin:8px 0 18px}
+.token-status{margin:0 0 10px}.token-label{margin:0 0 6px;font-size:13px;font-weight:600;color:#5b6477}
+.token-ca{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.token-ca code{flex:1;min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid #e3e8f2;border-radius:10px;padding:9px 12px;font-size:14px}
+.token-ca button{font:600 14px Inter,sans-serif;background:#2f5bea;color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
+.token-links{margin:10px 0 0;font-size:14px}.note{background:#fff8e6;border:1px solid #f5d58a;border-radius:12px;padding:12px 14px;font-size:15px}

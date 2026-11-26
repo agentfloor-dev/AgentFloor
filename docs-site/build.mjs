@@ -18,7 +18,7 @@ const NAV = [
     pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["meetings", "Meetings"]],
   },
   { section: "The office", pages: [["progress", "Task board, levels and badges"], ["sharing", "Sharing results"]] },
-  { section: "Help", pages: [["privacy", "Privacy and safety"], ["faq", "FAQ"], ["developers", "For developers"]] },
+  { section: "Help", pages: [["privacy", "Privacy and safety"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["developers", "For developers"]] },
 ];
 const ORDER = NAV.flatMap((s) => s.pages);
 

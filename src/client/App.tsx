@@ -177,6 +177,7 @@ export function App() {
               <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
               <a href="/terms" target="_blank" rel="noopener">Terms</a>
               <a href="/ai" target="_blank" rel="noopener">AI disclosure</a>
+              <a href="/token" target="_blank" rel="noopener">Token</a>
               <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
               <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
               <a href={LINKS.x} target="_blank" rel="noopener">{LINKS.xHandle}</a>
