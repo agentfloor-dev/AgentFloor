@@ -1,6 +1,6 @@
 # The $AGFL token
 
-**$AGFL** is the AgentFloor community token on Robinhood Chain.
+**$AGFL** is the AgentFloor token on Robinhood Chain.
 
 ## The official address
 
@@ -14,7 +14,7 @@ Any address you see anywhere else is not ours unless it matches that page. This 
 
 ## What it is, and what it isn't
 
-- It is a **community token** for people who like what we're building.
+- It is a token for people who like what we're building.
 - It has **no utility today**. It doesn't unlock features, credits or higher limits, and we make no promise that it ever will.
 - It is **not an investment**. It gives no ownership, revenue share or voting rights.
 - **AgentFloor stays free.** You never need the token to use the office.
