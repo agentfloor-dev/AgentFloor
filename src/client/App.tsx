@@ -133,6 +133,9 @@ export function App() {
           <button type="button" className="btn ghost small hide-sm" onClick={() => useShares.setState({ dialog: { resultId: null } })}>
             My links
           </button>
+          <a className="btn ghost small hide-sm" href={LINKS.docs} target="_blank" rel="noopener">
+            Docs
+          </a>
           <button type="button" className="btn ghost small" onClick={() => useStore.setState({ tourStep: 0 })}>
             Tour
           </button>
@@ -174,6 +177,7 @@ export function App() {
               <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
               <a href="/terms" target="_blank" rel="noopener">Terms</a>
               <a href="/ai" target="_blank" rel="noopener">AI disclosure</a>
+              <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
               <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
               <a href={LINKS.x} target="_blank" rel="noopener">{LINKS.xHandle}</a>
             </nav>

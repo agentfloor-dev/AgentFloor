@@ -2,7 +2,7 @@
 
 **Your AI team, working on one floor.** AgentFloor is an isometric virtual office with 18 AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
 
-[Live: agentfloor.works](https://agentfloor.works) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
+[Live: agentfloor.works](https://agentfloor.works) · [Docs](https://docs.agentfloor.works) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
 
 ![The AgentFloor office with the team at work](docs/screenshots/office.png)
 
@@ -65,7 +65,7 @@ Every employee is an AI (see [/ai](https://agentfloor.works/ai)). Answers follow
   - sandboxed previews for generated websites
   - sanitised, no-script share pages
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). User guide: [docs.agentfloor.works](https://docs.agentfloor.works) (source in `docs-site/`, built with `npm run docs:build`).
 
 ## Run it yourself
 

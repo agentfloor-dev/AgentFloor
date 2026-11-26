@@ -12,3 +12,9 @@ dist/
 
 # the owner's private operations notes stay local
 docs/RUNBOOK.md
+
+# built docs site
+docs-site/dist/
+
+# social media assets (kept locally)
+brand/

@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json",
     "test": "vitest run",
-    "db:migrate:local": "wrangler d1 migrations apply agentfloor --local"
+    "db:migrate:local": "wrangler d1 migrations apply agentfloor --local",
+    "docs:build": "node docs-site/build.mjs",
+    "docs:deploy": "node docs-site/build.mjs && wrangler deploy --config docs-site/wrangler.jsonc"
   },
   "dependencies": {
     "chart.js": "^4.6.2",

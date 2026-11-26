@@ -2244,3 +2244,5 @@ button.card-title.link {
 
 .icon-link { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--muted); }
 .icon-link:hover { background: var(--bg); color: var(--text); }
+
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }

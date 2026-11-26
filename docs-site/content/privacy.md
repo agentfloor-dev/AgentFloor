@@ -1,0 +1,35 @@
+# Privacy and safety
+
+There are no accounts, ads or tracking cookies.
+
+## Stays in your browser
+
+Your results, Files workspace, uploaded files, office level, task board, templates and the list of your shared links are stored only in your browser. Clearing the site's data deletes them.
+
+## Sent to AI providers
+
+To do a task, the team sends what it needs to the AI providers:
+
+- your task text;
+- the material you choose to share with them, such as extracted document text, spreadsheet summaries, meeting audio or the files in a folder you ask them to check.
+
+The providers are OpenRouter (Claude models, and free models in light mode), Deepgram (meetings), Tavily (web search) and Cloudflare Workers AI (images).
+
+Please don't put passwords, payment details or other sensitive personal data into tasks.
+
+## Stored on our servers
+
+- Short-lived usage counters, with your IP hashed.
+- Task sessions.
+- A web search cache for up to two days.
+- Shared pages, until they expire or you delete them.
+
+Meeting audio and uploaded files are **not stored**.
+
+## Safety
+
+- Every employee is an AI, and AI can be wrong. Check important facts, numbers, code and legal text.
+- Amara gives general information, not legal advice.
+- Generated websites run in a locked sandbox, and shared pages can't run scripts.
+
+Full details: [Privacy Policy](https://agentfloor.works/privacy) · [Terms of Use](https://agentfloor.works/terms) · [AI disclosure](https://agentfloor.works/ai).

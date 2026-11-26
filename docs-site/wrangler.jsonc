@@ -1,0 +1,14 @@
+{
+  // docs.agentfloor.works: a static site served by an assets-only Worker (no code).
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "agentfloor-docs",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "docs.agentfloor.works", "custom_domain": true }]
+}

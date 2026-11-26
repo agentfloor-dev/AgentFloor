@@ -1,0 +1,23 @@
+# Free limits
+
+AgentFloor is free. To keep it that way for everyone, each visitor gets a daily allowance:
+
+| Per day | Free |
+|---|---|
+| Team tasks (including document jobs and folder checks) | 10 |
+| Chat messages | 50 |
+| Meeting recordings | 3 |
+| Images from Pablo | 5 |
+| Websites from Ravi (3 changes each) | 3 |
+| Share links | 20 |
+
+- **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
+- **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
+
+## Light mode
+
+The team runs on Anthropic's Claude models. When the day's shared AI budget is used up, the office switches to **light mode**: free open models take over until the reset. Results still come, but they can be simpler, and a banner tells you when this happens.
+
+## "Please confirm you're human"
+
+AgentFloor uses an invisible Cloudflare check against bots before anything that uses your allowance. Most people never see it. If a box appears, tick it and try again.
