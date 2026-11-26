@@ -36,6 +36,7 @@ Every employee is an AI with their own skills, personality, desk and habits. You
 | **Pablo** | Visual Artist | AI-generated images: illustrations, posters, social posts, slide art. |
 | **Yuna** | Video Producer | Video scripts, shot-by-shot storyboards, captions and subtitles (she doesn't render video). |
 | **Ravi** | Web Developer | One-page websites, and HTML/CSS reviews. |
+| **Viktor** | Chain Analyst | Reads Robinhood Chain live: explains transactions, shows what's in a wallet and red-flag checks token contracts. Read-only facts, never financial advice. |
 | **Omar** | Developer | Code, technical explanations, formulas, automation, code reviews and fixes. |
 
 ## Office

@@ -12,3 +12,4 @@ nav.legal{display:flex;gap:14px;justify-content:center;margin-top:18px;font-size
 .token-ca{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.token-ca code{flex:1;min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid #e3e8f2;border-radius:10px;padding:9px 12px;font-size:14px}
 .token-ca button{font:600 14px Inter,sans-serif;background:#2f5bea;color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
 .token-links{margin:10px 0 0;font-size:14px}.note{background:#fff8e6;border:1px solid #f5d58a;border-radius:12px;padding:12px 14px;font-size:15px}
+#token-ledger table{width:100%;border-collapse:collapse;font-size:14.5px}#token-ledger th{width:42%;text-align:left;background:#f3f5fb}#token-ledger th,#token-ledger td{border:1px solid #e3e8f2;padding:8px 11px}.token-read{color:#5b6477;font-size:13px}

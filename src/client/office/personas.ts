@@ -216,6 +216,16 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
       visit: "Double-checking something with",
     },
   },
+  viktor: {
+    look: { glasses: "square", beard: "#3B2A1E", beardStyle: "trim", hoodie: true, pants: "#1F2937", shoes: "#111827" },
+    desk: { top: "#2B3140", monitors: 2, keyboard: "rgb", props: { backLeft: "chart", frontRight: "energy" } },
+    habits: {
+      coffee: 0.2, sofa: 0.05, chat: 0.15, stretch: 0.1, desk: 0.5,
+      quirks: ["Watching new blocks", "Checking a contract's owner", "Muttering about gas fees"],
+      idle: [40, 90],
+      visit: "Showing a transaction to",
+    },
+  },
   chloe: {
     look: { jacket: "#EC4899", earrings: "#FFB020", pants: "#F5E6DA", shoes: "#BE185D", build: "slim" },
     desk: { top: "#FFFFFF", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "flowers", frontRight: "phone" } },

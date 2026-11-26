@@ -226,6 +226,13 @@ adminApi.delete("/shares/:id", async (c) => {
 
 adminApi.post("/cleanup", async (c) => c.json({ removed: await cleanupExpired(c.env) }));
 
+/** Check that Robinhood Chain data sources answer from the Worker (optional ?address=). */
+adminApi.get("/chain-probe", async (c) => {
+  const { probe } = await import("./chain");
+  const address = c.req.query("address");
+  return c.json(await probe(c.env, address && /^0x[a-fA-F0-9]{40}$/.test(address) ? address : undefined));
+});
+
 // ---------------------------------------------------------------------------------------------
 // Public pages: /s/{id}
 

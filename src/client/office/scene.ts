@@ -70,6 +70,7 @@ const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
   diego: ["🤝", "📞", "💼"],
   yuna: ["🎬", "🎞️", "▶️"],
   ingrid: ["🔎", "✅", "❓"],
+  viktor: ["⛓️", "🔗", "0x"],
 };
 
 function inPolygon(p: Pt, poly: Pt[]): boolean {

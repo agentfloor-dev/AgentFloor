@@ -1,6 +1,6 @@
 # AgentFloor
 
-**Your AI team, working on one floor.** AgentFloor is an isometric virtual office with 18 AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
+**Your AI team, working on one floor.** AgentFloor is an isometric virtual office with 19 AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
 
 [Live: agentfloor.works](https://agentfloor.works) · [Docs](https://docs.agentfloor.works) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
 
@@ -17,6 +17,7 @@
   - Leo and Kenji build slide decks (`.pptx`).
 - **Images and websites.** Pablo paints images. Ravi builds a one-page website from a plan by Jason, Kenji and Leo. You get a live preview, up to three change requests and a `.zip` to put it online anywhere.
 - **Meetings.** Record a meeting or upload the audio. Grace writes minutes from your template, and the action items can go straight to the team.
+- **Onchain, read-only.** Paste a Robinhood Chain transaction, wallet or token address and Viktor explains it in plain words, with a red-flag check for token contracts (never financial advice).
 - **Specialists on call.**
   - Amara for contracts and policies (general information, not legal advice)
   - Diego for sales emails and proposals
@@ -45,7 +46,8 @@
 | **Omar** | Developer | **Chloe** | Marketer |
 | **Diego** | Sales Rep | **Amara** | Legal Assistant |
 | **Yuna** | Video Producer | **Elena** | Translator |
-| **Grace** | Meeting Notetaker | **Rosa** | Receptionist |
+| **Grace** | Meeting Notetaker | **Viktor** | Chain Analyst (Robinhood Chain) |
+| **Rosa** | Receptionist | | |
 
 Every employee is an AI (see [/ai](https://agentfloor.works/ai)). Answers follow the language you write in.
 

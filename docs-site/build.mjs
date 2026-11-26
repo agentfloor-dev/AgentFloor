@@ -15,7 +15,7 @@ const NAV = [
   { section: "Getting started", pages: [["index", "Welcome"], ["quick-start", "Quick start"], ["team", "Meet the team"], ["limits", "Free limits"]] },
   {
     section: "Working with the team",
-    pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["meetings", "Meetings"]],
+    pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["meetings", "Meetings"], ["onchain", "Onchain with Viktor"]],
   },
   { section: "The office", pages: [["progress", "Task board, levels and badges"], ["sharing", "Sharing results"]] },
   { section: "Help", pages: [["privacy", "Privacy and safety"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["developers", "For developers"]] },
@@ -70,7 +70,7 @@ function page({ id, title, html, toc, prev, next }) {
   const full = id === "index" ? "AgentFloor Docs" : `${title} · AgentFloor Docs`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(full)}</title><meta name="description" content="How to use AgentFloor, an office of 18 AI employees: tasks, research, documents, images, websites, meetings, files and more.">
+<title>${esc(full)}</title><meta name="description" content="How to use AgentFloor, an office of 19 AI employees: tasks, research, documents, images, websites, meetings, files and more.">
 <meta property="og:title" content="${esc(full)}"><meta property="og:image" content="https://docs.agentfloor.works/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@agentfloorworks">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"><link rel="stylesheet" href="/style.css"></head>

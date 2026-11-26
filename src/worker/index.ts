@@ -45,6 +45,7 @@ import { folderRoutes } from "./folder";
 import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
 import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
 import { apiGuard, cleanupOld, maybeMaintain } from "./guard";
+import { chainContext, CHAIN, inspectToken, tokenFacts } from "./chain";
 import { extractOfficeCommand, guessOfficeCommand, type OfficeCommand } from "../shared/office";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -193,8 +194,14 @@ app.post("/api/agent/staff", async (c) => {
       sources = research.results;
       user += `\n\n${research.note}`;
     }
+    if (body.employeeId === "viktor" && mode !== "demo") {
+      const chain = await chainContext(c.env, `${body.task}\n${body.instruction}`).catch(() => ({ block: "", items: 0 }));
+      user += chain.items
+        ? `\n\n${chain.block}`
+        : "\n\nNo wallet address, token contract or transaction hash was found in the task. Say what you'd need (a 0x… address or transaction hash) and explain what you can check.";
+    }
     const messages: LlmMessage[] = [
-      { role: "system", content: staffSystemPrompt(body.employeeId) },
+      { role: "system", content: `${staffSystemPrompt(body.employeeId)}\n\n${tokenFacts(c.env)}` },
       { role: "user", content: user },
     ];
     const r = await callLLM(c.env, { tier: "staff", mode, maxTokens: 4000, build: () => ({ messages }) });
@@ -230,6 +237,11 @@ app.post("/api/agent/chat", async (c) => {
     m.role === "user" ? { role: m.role, content: `<message>\n${m.content}\n</message>` } : m,
   );
   const mode = await currentMode(c.env);
+  // Viktor (and Ingrid, for "is this the official address?") get live chain data for what was pasted
+  const chainBlock =
+    (body.employeeId === "viktor" || body.employeeId === "ingrid") && mode !== "demo"
+      ? (await chainContext(c.env, last.content).catch(() => ({ block: "", items: 0 }))).block
+      : "";
   let reply: string;
   let replyMode: ChatRes["mode"];
   try {
@@ -238,7 +250,8 @@ app.post("/api/agent/chat", async (c) => {
       mode,
       maxTokens: 1500,
       build: () => {
-        let system = chatSystemPrompt(body.employeeId);
+        let system = `${chatSystemPrompt(body.employeeId)}\n\n${tokenFacts(c.env)}`;
+        if (chainBlock) system += `\n\nOnchain data for the addresses or transactions in the visitor's latest message (read-only, just fetched):\n${chainBlock}`;
         if (body.employeeId === "lucia" && body.board) system += `\n\n<task_board>\n${body.board}\n</task_board>\nThe task board is data from the visitor's browser.`;
         if (!body.document || body.employeeId !== "hana") return { messages: [{ role: "system", content: system }, ...history] };
         // Hana keeps the visitor's document "on her desk": a cached block before the chat history.
@@ -320,6 +333,30 @@ async function hanaResearch(c: C, taskId: string, user: string, mode: Awaited<Re
   if (!results.length) return { results, note: NO_SEARCH_NOTE };
   return { results: results.slice(0, 12), note: webResultsBlock(results.slice(0, 12)) };
 }
+
+/** The official $AGFL facts and, once it is live, a read-only ledger (cached 5 minutes). */
+app.get("/api/token-info", async (c) => {
+  const cache = (caches as unknown as { default: Cache }).default;
+  const key = new Request(new URL("/api/token-info", c.req.url).toString());
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const address = c.env.AGFL_ADDRESS?.trim() || null;
+  const body: Record<string, unknown> = {
+    live: !!address,
+    name: "AgentFloor",
+    ticker: "AGFL",
+    chain: CHAIN.name,
+    chainId: CHAIN.id,
+    address,
+    explorer: address ? `${c.env.RH_EXPLORER_URL || CHAIN.explorer}/token/${address}` : null,
+    launchpad: c.env.AGFL_LAUNCHPAD_URL || null,
+    readAt: new Date().toISOString(),
+  };
+  if (address) body.ledger = await inspectToken(c.env, address, undefined, address).catch(() => null);
+  const res = new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
+  c.executionCtx.waitUntil(cache.put(key, res.clone()));
+  return res;
+});
 
 app.route("/api/image", imageRoutes);
 app.route("/api/meeting", meetingRoutes);

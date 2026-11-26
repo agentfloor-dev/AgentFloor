@@ -23,6 +23,12 @@ export interface Env {
   /** Local dev only (.dev.vars): treat every request as the owner. Never set in production. */
   OWNER_ALL?: string;
   TURNSTILE_SECRET_KEY?: string;
+  /** $AGFL: the official contract address (empty until launch) and its public links. */
+  AGFL_ADDRESS?: string;
+  AGFL_LAUNCHPAD_URL?: string;
+  /** Robinhood Chain endpoints (defaults to the official RPC and Blockscout explorer). */
+  RH_RPC_URL?: string;
+  RH_EXPLORER_URL?: string;
   /** Public Turnstile site key (wrangler var; .dev.vars uses Cloudflare's test key). */
   TURNSTILE_SITE_KEY?: string;
 

@@ -102,3 +102,29 @@ describe("Ravi's websites", () => {
   });
 });
 
+
+import { ADDRESS_RE, decodeString, formatUnits, tokenFacts, TX_RE } from "./chain";
+
+const hex = (t: string) => [...new TextEncoder().encode(t)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+describe("Viktor's chain helpers", () => {
+  it("formats raw token amounts", () => {
+    expect(formatUnits(1234567890000000000000n, 18)).toBe("1,234.56789");
+    expect(formatUnits(5n, 18, 8)).toBe("0");
+    expect(formatUnits(1500000n, 6)).toBe("1.5");
+  });
+  it("decodes ABI strings and bytes32 names", () => {
+    const abi = "0x" + "20".padStart(64, "0") + "4".padStart(64, "0") + hex("AGFL").padEnd(64, "0");
+    expect(decodeString(abi)).toBe("AGFL");
+    expect(decodeString("0x" + hex("MKR").padEnd(64, "0"))).toBe("MKR");
+  });
+  it("finds addresses and transaction hashes in text", () => {
+    const t = "check 0x688d8c004af3c292330fea8af8a594adc8c3b0c8 and tx 0x" + "ab".repeat(32);
+    expect(t.match(ADDRESS_RE)?.length).toBeGreaterThanOrEqual(1);
+    expect(t.match(TX_RE)).toHaveLength(1);
+  });
+  it("token facts come from config, never from the model", () => {
+    expect(tokenFacts({} as never)).toContain("not live yet");
+    expect(tokenFacts({ AGFL_ADDRESS: "0xabc" } as never)).toContain("0xabc");
+  });
+});

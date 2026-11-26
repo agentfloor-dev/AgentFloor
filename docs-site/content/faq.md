@@ -4,7 +4,7 @@
 Yes. Everyone gets a daily allowance. See [Free limits](/limits).
 
 ### Are the employees real people?
-No. All 18 are AI characters played by AI models. Nobody reads your tasks to answer them.
+No. All 19 are AI characters played by AI models. Nobody reads your tasks to answer them.
 
 ### Which languages work?
 Write in any language and the team answers in that language. File translation supports 16 languages; see [Documents and data](/documents).

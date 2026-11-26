@@ -18,6 +18,7 @@ export type EmployeeId =
   | "diego"
   | "yuna"
   | "ingrid"
+  | "viktor"
   | "rosa";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
@@ -316,6 +317,22 @@ export const TEAM: Employee[] = [
     hair: "#E3C27A",
     hairStyle: "ponytail",
     skin: "#F7DCC6",
+  },
+  {
+    id: "viktor",
+    name: "Viktor",
+    role: "Chain Analyst",
+    bio: "Reads blockchains like other people read the news. Calm, precise and allergic to hype: he explains what's on the chain and never tells anyone what to buy.",
+    room: "open",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    skills: "Reads Robinhood Chain live: explains transactions in plain words, shows what's in a wallet, and red-flag checks token contracts (owner powers, minting, upgradeability, liquidity, holder spread). Read-only facts, never financial advice.",
+    workingStatus: "⛓️ Reading the chain…",
+    shirt: "#0F766E",
+    hair: "#3B2A1E",
+    hairStyle: "short",
+    skin: "#EBC7A8",
   },
   {
     id: "rosa",

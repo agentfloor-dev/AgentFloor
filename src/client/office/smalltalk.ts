@@ -85,6 +85,10 @@ const PERSONAL: Partial<Record<EmployeeId, Exchange[]>> = {
     { open: "Actually, that fun fact is only half true.", reply: "Of course you checked.", laugh: true },
     { open: "I found the original source from 1998.", reply: "Ingrid, that's dedication." },
   ],
+  viktor: [
+    { open: "Someone just paid more in gas than for their coffee.", reply: "Ouch.", laugh: true },
+    { open: "Fun fact: the chain never sleeps.", reply: "Neither do you, apparently." },
+  ],
   elena: [
     { open: "In Spanish we call this a 'sobremesa'.", reply: "Teach me more words!" },
     { open: "I'm learning my sixth language.", reply: "I can barely do one!", laugh: true },

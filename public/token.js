@@ -1,24 +1,57 @@
-// Fills in the official $AGFL contract address once it is set on the page, with a copy button.
+// The official $AGFL facts come from the server (/api/token-info), so the page and the AI team
+// always show the same address. Once the token is live, a read-only ledger is shown.
 (() => {
   const box = document.getElementById("token");
   if (!box) return;
-  const address = box.dataset.address?.trim();
-  if (!address) return;
-  document.getElementById("token-status").textContent = "Live on Robinhood Chain.";
-  document.getElementById("token-ca").textContent = address;
-  const copy = document.getElementById("token-copy");
-  copy.hidden = false;
-  copy.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(address);
-    copy.textContent = "Copied";
-    setTimeout(() => (copy.textContent = "Copy"), 1600);
-  });
-  const links = [];
-  if (box.dataset.explorer) links.push(`<a href="${encodeURI(box.dataset.explorer)}" target="_blank" rel="noopener">View on the explorer</a>`);
-  if (box.dataset.launchpad) links.push(`<a href="${encodeURI(box.dataset.launchpad)}" target="_blank" rel="noopener">Launch page</a>`);
-  const el = document.getElementById("token-links");
-  if (links.length) {
-    el.innerHTML = links.join(" · ");
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const short = (a) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a || "");
+  const usd = (n) => (n == null ? "—" : `$${Number(n).toLocaleString("en-US", { maximumFractionDigits: Number(n) < 1 ? 8 : 0 })}`);
+
+  function show(info) {
+    if (!info || !info.live || !info.address) return;
+    $("token-status").textContent = `Live on ${info.chain || "Robinhood Chain"}.`;
+    $("token-ca").textContent = info.address;
+    const copy = $("token-copy");
+    copy.hidden = false;
+    copy.onclick = async () => {
+      await navigator.clipboard.writeText(info.address);
+      copy.textContent = "Copied";
+      setTimeout(() => (copy.textContent = "Copy"), 1600);
+    };
+    const links = [];
+    if (info.explorer) links.push(`<a href="${esc(info.explorer)}" target="_blank" rel="noopener">View on the explorer</a>`);
+    if (info.launchpad) links.push(`<a href="${esc(info.launchpad)}" target="_blank" rel="noopener">Launch page</a>`);
+    if (links.length) {
+      $("token-links").innerHTML = links.join(" · ");
+      $("token-links").hidden = false;
+    }
+    const l = info.ledger;
+    const el = $("token-ledger");
+    if (!l || !el) return;
+    const top10 = l.topHolders ? l.topHolders.reduce((a, h) => a + h.share, 0).toFixed(1) : null;
+    const rows = [
+      ["Total supply", `${l.totalSupply} ${esc(l.symbol || "AGFL")}`],
+      ["Holders", l.holders ?? "—"],
+      ["Top 10 holders", top10 ? `${top10}% of supply (pools and lockers included)` : "—"],
+      ["Contract owner", l.ownershipRenounced ? "Renounced" : l.owner ? short(l.owner) : "No owner function"],
+      ["Upgradeable proxy", l.upgradeableProxy ? "Yes" : "No"],
+      ["Special powers in the code", l.powers && l.powers.length ? esc(l.powers.join(", ")) : "None found"],
+      ["Price", l.market ? usd(l.market.priceUsd) : "—"],
+      ["Liquidity", l.market ? usd(l.market.liquidityUsd) : "—"],
+      ["24 h volume", l.market ? usd(l.market.volume24hUsd) : "—"],
+    ];
+    el.innerHTML = `<h2>Ledger</h2><table>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
+      <p class="token-read">Read live from Robinhood Chain, DexScreener and the explorer at ${esc(new Date(info.readAt).toLocaleString())}. Read-only data, not financial advice.</p>`;
     el.hidden = false;
   }
+
+  // the page also carries the address as a fallback, in case the API is unreachable
+  const fallback = box.dataset.address?.trim()
+    ? { live: true, address: box.dataset.address.trim(), explorer: box.dataset.explorer || null, launchpad: box.dataset.launchpad || null, chain: "Robinhood Chain" }
+    : null;
+  fetch("/api/token-info")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((info) => show(info && info.live ? info : fallback))
+    .catch(() => show(fallback));
 })();
