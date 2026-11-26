@@ -1,0 +1,199 @@
+import { useEffect, useState } from "react";
+import { api } from "./api";
+import { GitHubIcon, LogoIcon, Wordmark, XIcon } from "./components/bits";
+import { LINKS } from "./links";
+import { OfficeView } from "./components/OfficeView";
+import { ActivityLog, Composer, ResultPanel, Tabs, TeamPanel } from "./components/Sidebar";
+import { Tour, TOURED_KEY } from "./components/Tour";
+import type { OfficeScene } from "./office/scene";
+import { TaskRunner } from "./orchestrator";
+import { MeetingRunner } from "./meeting/flow";
+import { DocRunner } from "./docs/runner";
+import { MeetingModal } from "./components/MeetingModal";
+import { Notices } from "./components/Notices";
+import { services } from "./services";
+import { actions, useStore } from "./store";
+import { BoardPanel } from "./components/BoardPanel";
+import { Confetti, LevelPill, TrophyModal } from "./components/Progress";
+import { ShareDialog } from "./components/ShareDialog";
+import { useBoard } from "./board/board";
+import { award, onProgress, useProgress } from "./progress/progress";
+import { levelFor, UNLOCKS } from "./progress/xp";
+import { useShares } from "./share/share";
+import { FilesPanel } from "./components/FilesPanel";
+import { filesUi } from "./files/ui";
+import { startAutosave } from "./files/save";
+
+let unbindScene: (() => void) | null = null;
+
+/** Keep the office in sync with progress and the board, and celebrate level-ups. */
+function bindScene(s: OfficeScene) {
+  unbindScene?.(); // dev StrictMode (or a remount) creates a new scene: drop the old listeners
+  const syncProgress = () => {
+    const { p, wallArt } = useProgress.getState();
+    s.setLevel(levelFor(p.xp));
+    s.setTrophies(Object.keys(p.badges).length);
+    s.setWallArt(wallArt);
+  };
+  syncProgress();
+  const offProgress = useProgress.subscribe((st, prev) => {
+    if (st.p !== prev.p || st.wallArt !== prev.wallArt) syncProgress();
+  });
+  s.setBoard(useBoard.getState().cards);
+  const offBoard = useBoard.subscribe((st, prev) => {
+    if (st.cards !== prev.cards) s.setBoard(st.cards);
+  });
+  s.onHotspot((h) => (h === "board" ? useBoard.setState({ open: true }) : h === "files" ? filesUi.open() : useProgress.setState({ open: true })));
+  startAutosave(() => s.fileSaved());
+  const offEvents = onProgress((e) => {
+    if (e.levelUp) {
+      const u = UNLOCKS.find((x) => x.level === e.levelUp);
+      s.setStatus("rosa", `Level ${e.levelUp}! ${u ? `New: ${u.emoji} ${u.name}` : ""}`, "work", 8000);
+      s.cheerAll();
+      actions.log(`The office reached level ${e.levelUp}${u ? `: ${u.name} unlocked` : ""}.`, "rosa");
+      actions.toast(`🎉 Level ${e.levelUp}!${u ? ` Unlocked: ${u.emoji} ${u.name}` : ""}`);
+    }
+    for (const b of e.badges) {
+      actions.log(`Badge earned: ${b.emoji} ${b.name}`);
+      if (!e.levelUp) actions.toast(`🏅 Badge earned: ${b.emoji} ${b.name}`);
+    }
+  });
+  unbindScene = () => {
+    offProgress();
+    offBoard();
+    offEvents();
+  };
+}
+
+export function App() {
+  const [scene, setScene] = useState<OfficeScene | null>(null);
+  const [runner, setRunner] = useState<TaskRunner | null>(null);
+  const [meetingRunner, setMeetingRunner] = useState<MeetingRunner | null>(null);
+  const tab = useStore((s) => s.tab);
+  const quota = useStore((s) => s.quota);
+  const lastMode = useStore((s) => s.lastMode);
+  const toast = useStore((s) => s.toast);
+  const sheetOpen = useStore((s) => s.sheetOpen);
+  const visitorId = useStore((s) => s.visitorId);
+
+  useEffect(() => {
+    api.quota(visitorId).then(actions.setQuota).catch(() => actions.toast("Can't reach the office right now."));
+    const skipTour = new URLSearchParams(location.search).has("notour");
+    if (!skipTour && !localStorage.getItem(TOURED_KEY)) {
+      const t = window.setTimeout(() => useStore.setState({ tourStep: 0 }), 900);
+      return () => window.clearTimeout(t);
+    }
+  }, [visitorId]);
+
+  const onScene = (s: OfficeScene) => {
+    const tasks = new TaskRunner(s);
+    const meeting = new MeetingRunner(s);
+    Object.assign(services, { scene: s, tasks, meeting, docs: new DocRunner(s) });
+    bindScene(s);
+    if (import.meta.env.DEV) (window as unknown as { __scene: OfficeScene }).__scene = s; // for local visual tests
+    window.setTimeout(() => award("visit"), 1500);
+    setScene(s);
+    setRunner(tasks);
+    setMeetingRunner(meeting);
+  };
+
+  const tasksLeft = quota ? Math.max(0, quota.limits.task - quota.used.task) : null;
+  const chatsLeft = quota ? Math.max(0, quota.limits.chat - quota.used.chat) : null;
+  const imagesLeft = quota ? Math.max(0, quota.limits.image - quota.used.image) : null;
+  const sitesLeft = quota ? Math.max(0, (quota.limits.site ?? 0) - (quota.used.site ?? 0)) : null;
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="AgentFloor home">
+          <LogoIcon size={34} />
+          <Wordmark />
+        </a>
+        <div className="topbar-right">
+          <LevelPill />
+          <button
+            type="button"
+            className="quota-pill"
+            data-tour="quota"
+            onClick={() => {
+              scene?.select("rosa");
+              useStore.setState({ selected: "rosa" });
+            }}
+            title="Your free quota for today"
+          >
+            {tasksLeft === null
+              ? "Loading…"
+              : quota?.owner
+                ? "👑 Owner mode · unlimited"
+                : `${tasksLeft} tasks · ${chatsLeft} chats · ${imagesLeft} images · ${sitesLeft} sites left`}
+          </button>
+          <button type="button" className="btn ghost small" onClick={() => filesUi.open()}>
+            📁 Files
+          </button>
+          <button type="button" className="btn ghost small hide-sm" onClick={() => useShares.setState({ dialog: { resultId: null } })}>
+            My links
+          </button>
+          <button type="button" className="btn ghost small" onClick={() => useStore.setState({ tourStep: 0 })}>
+            Tour
+          </button>
+          <a className="icon-link hide-sm" href={LINKS.github} target="_blank" rel="noopener" aria-label="AgentFloor on GitHub" title="Source code on GitHub">
+            <GitHubIcon />
+          </a>
+          <a className="icon-link hide-sm" href={LINKS.x} target="_blank" rel="noopener" aria-label="AgentFloor on X" title={`Follow ${LINKS.xHandle} on X`}>
+            <XIcon />
+          </a>
+        </div>
+      </header>
+
+      {lastMode !== "normal" && (
+        <div className="banner" role="status">
+          {lastMode === "fallback"
+            ? "Light mode: today's AI budget is used up, so the team is running on a free model. Answers may be simpler."
+            : "Demo mode: the team is giving sample answers right now."}
+        </div>
+      )}
+
+      <main className="main">
+        <OfficeView onScene={onScene} />
+        <aside className={`side ${sheetOpen ? "open" : ""}`} aria-label="Tasks and results">
+          <button
+            type="button"
+            className="sheet-handle"
+            aria-label={sheetOpen ? "Collapse panel" : "Expand panel"}
+            onClick={() => useStore.setState({ sheetOpen: !sheetOpen })}
+          >
+            <span />
+          </button>
+          <Composer runner={runner} />
+          <Tabs />
+          <div className="tab-body">
+            {tab === "result" && <ResultPanel />}
+            {tab === "activity" && <ActivityLog />}
+            {tab === "team" && <TeamPanel scene={scene} />}
+            <nav className="legal-links" aria-label="Legal">
+              <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+              <a href="/terms" target="_blank" rel="noopener">Terms</a>
+              <a href="/ai" target="_blank" rel="noopener">AI disclosure</a>
+              <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
+              <a href={LINKS.x} target="_blank" rel="noopener">{LINKS.xHandle}</a>
+            </nav>
+          </div>
+        </aside>
+      </main>
+
+      {meetingRunner && <MeetingModal runner={meetingRunner} />}
+      <Notices />
+      <BoardPanel />
+      <FilesPanel />
+      <TrophyModal />
+      <ShareDialog />
+      <Confetti />
+      <Tour scene={scene} />
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

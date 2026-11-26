@@ -1,0 +1,368 @@
+import { useMemo, useState } from "react";
+import { LIMITS } from "../../shared/api";
+import { TEAM, type EmployeeId } from "../../shared/team";
+import { markdownToPlainText, renderMarkdown, slugify } from "../markdown";
+import type { OfficeScene } from "../office/scene";
+import type { TaskRunner } from "../orchestrator";
+import { deleteRecipe, EXAMPLE_TASKS, loadRecipes, saveRecipe, type Recipe } from "../recipes";
+import { actions, useStore, type Tab } from "../store";
+import { Avatar, StatusDot } from "./bits";
+import { MeetingActions } from "./MeetingActions";
+import { DocExtras, TranslateResult } from "./DocExtras";
+import { AttachmentChip, AttachButton } from "./Attachment";
+import { runComposer } from "../docs/route";
+import { services } from "../services";
+import { IMAGE_SIZES, type ImageQuality, type ImageSize } from "../../shared/images";
+import { useShares } from "../share/share";
+import { filesUi } from "../files/ui";
+import { displayPath } from "../files/fs";
+
+export function Composer({ runner }: { runner: TaskRunner | null }) {
+  const running = useStore((s) => s.running);
+  const meetingOpen = useStore((s) => s.meeting !== null);
+  const quota = useStore((s) => s.quota);
+  const [task, setTask] = useState("");
+  const [recipes, setRecipes] = useState<Recipe[]>(loadRecipes);
+  const [showRecipes, setShowRecipes] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
+  const examples = useMemo(() => [...EXAMPLE_TASKS].sort(() => Math.random() - 0.5).slice(0, 3), []);
+  const left = quota ? Math.max(0, quota.limits.task - quota.used.task) : null;
+
+  const attachment = useStore((s) => s.attachment);
+  const outputKind = useStore((s) => s.outputKind);
+  const imageSize = useStore((s) => s.imageSize);
+  const imageQuality = useStore((s) => s.imageQuality);
+  const imageMode = outputKind === "image" && !attachment;
+  const imgLeft = quota ? Math.max(0, quota.limits.image - quota.used.image) : null;
+  const siteMode = outputKind === "site" && !attachment;
+  const siteLeft = quota ? Math.max(0, (quota.limits.site ?? 1) - (quota.used.site ?? 0)) : null;
+  const canRun =
+    !!runner && !running && !meetingOpen && (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : left !== 0) && (task.trim().length >= 3 || !!attachment);
+  const run = (text = task) => {
+    if (!runner || running || meetingOpen) return;
+    if (runComposer(text)) setTask("");
+  };
+
+  return (
+    <section className="composer" data-tour="composer" aria-label="Assign a task">
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : "Assign a task to Jason"}</label>
+      <textarea
+        id="task"
+        rows={3}
+        maxLength={LIMITS.taskChars}
+        value={task}
+        placeholder={
+          attachment
+            ? "What should the team do with this file? (optional)"
+            : imageMode
+              ? "Describe the image… e.g. “A cozy bakery storefront at sunrise, watercolor style”"
+              : siteMode
+                ? "Describe the website… e.g. “A one-page site for my coffee shop in Bandung with menu, hours and contact”"
+              : "Assign a task to Jason… e.g. “Write a launch plan for my bakery”"
+        }
+        onChange={(e) => setTask(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            run();
+          }
+        }}
+      />
+      {attachment && <AttachmentChip />}
+      <div className="composer-row">
+        <div className="composer-tools">
+          <AttachButton />
+          {!attachment && (
+            <label className="output-select">
+              <span className="sr-only">Output type</span>
+              <select value={outputKind} onChange={(e) => useStore.setState({ outputKind: e.target.value as typeof outputKind })} title="What should the team deliver?">
+                <option value="auto">Output: auto</option>
+                <option value="text">Document</option>
+                <option value="sheet">Spreadsheet (.xlsx)</option>
+                <option value="slides">Slides (.pptx)</option>
+                <option value="image">Image (Pablo)</option>
+                <option value="site">Website (Ravi)</option>
+              </select>
+            </label>
+          )}
+          {imageMode && (
+            <>
+              <label className="output-select">
+                <span className="sr-only">Image size</span>
+                <select value={imageSize} onChange={(e) => useStore.setState({ imageSize: e.target.value as ImageSize })} title="Image size">
+                  {(Object.keys(IMAGE_SIZES) as ImageSize[]).map((k) => (
+                    <option key={k} value={k}>{IMAGE_SIZES[k].label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="output-select">
+                <span className="sr-only">Image quality</span>
+                <select value={imageQuality} onChange={(e) => useStore.setState({ imageQuality: e.target.value as ImageQuality })} title="Quality">
+                  <option value="fast">Fast</option>
+                  <option value="high">High quality</option>
+                </select>
+              </label>
+            </>
+          )}
+          <button type="button" className="btn ghost small" aria-expanded={showRecipes} onClick={() => setShowRecipes((v) => !v)}>
+            Recipes
+          </button>
+          <button
+            type="button"
+            className="btn ghost small"
+            disabled={task.trim().length < 3}
+            onClick={() => setNaming(task.slice(0, 40))}
+          >
+            Save as recipe
+          </button>
+        </div>
+        {running && runner?.active ? (
+          <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
+        ) : (
+          <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : "Give to Jason"}
+          </button>
+        )}
+      </div>
+      {imageMode && imgLeft !== null ? (
+        <p className="muted small">
+          {imgLeft > 0
+            ? `${imgLeft} of ${quota!.limits.image} free images left today. Pablo doesn't draw real people or real brand logos.`
+            : "Out of images today. Pablo will be back with fresh paint tomorrow!"}
+        </p>
+      ) : left !== null && (
+        <p className="muted small">
+          {quota?.owner ? "👑 Owner mode: unlimited tasks" : left > 0 ? `${left} of ${quota!.limits.task} free team tasks left today` : "No free team tasks left today. Chat with the team, or come back tomorrow!"}
+        </p>
+      )}
+      {naming !== null && (
+        <form
+          className="name-recipe"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setRecipes(saveRecipe(naming, task));
+            setNaming(null);
+            actions.toast("Recipe saved in this browser.");
+          }}
+        >
+          <label htmlFor="recipe-name" className="sr-only">Recipe name</label>
+          <input id="recipe-name" autoFocus maxLength={60} value={naming} onChange={(e) => setNaming(e.target.value)} placeholder="Recipe name" />
+          <button type="submit" className="btn small primary">Save</button>
+          <button type="button" className="btn small ghost" onClick={() => setNaming(null)}>Cancel</button>
+        </form>
+      )}
+      {showRecipes && (
+        <ul className="recipe-list">
+          {recipes.map((r) => (
+            <li key={r.id}>
+              <button
+                type="button"
+                className="recipe-run"
+                disabled={running}
+                onClick={() => {
+                  setTask(r.task);
+                  setShowRecipes(false);
+                  run(r.task);
+                }}
+              >
+                <b>{r.name}</b>
+                <span>{r.task}</span>
+              </button>
+              {!r.builtIn && (
+                <button type="button" className="icon-btn" aria-label={`Delete recipe ${r.name}`} onClick={() => setRecipes(deleteRecipe(r.id))}>
+                  ×
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!task && !showRecipes && (
+        <div className="examples">
+          {examples.map((ex) => (
+            <button key={ex} type="button" className="chip" onClick={() => setTask(ex)}>
+              {ex}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Tabs() {
+  const tab = useStore((s) => s.tab);
+  const running = useStore((s) => s.running);
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "result", label: "Result" },
+    { id: "activity", label: running ? "Activity •" : "Activity" },
+    { id: "team", label: "Team" },
+  ];
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={tab === t.id}
+          className={tab === t.id ? "active" : ""}
+          data-tour={t.id === "team" ? "team-tab" : undefined}
+          onClick={() => useStore.setState({ tab: t.id })}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ResultPanel() {
+  const results = useStore((s) => s.results);
+  const currentId = useStore((s) => s.currentResultId);
+  const [editing, setEditing] = useState(false);
+  const r = results.find((x) => x.id === currentId) ?? results[0];
+
+  if (!r) {
+    return (
+      <div className="empty">
+        <p><b>No results yet.</b></p>
+        <p className="muted">Give Jason a task above and watch the team get to work. The finished result shows up here.</p>
+      </div>
+    );
+  }
+
+  const copy = async (plain: boolean) => {
+    await navigator.clipboard.writeText(plain ? markdownToPlainText(r.markdown) : r.markdown);
+    actions.toast(plain ? "Copied as plain text." : "Copied as Markdown.");
+  };
+  const download = () => {
+    const blob = new Blob([r.markdown], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slugify(r.title)}.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const email = () => {
+    let body = markdownToPlainText(r.markdown);
+    if (body.length > 1800) body = `${body.slice(0, 1800)}…\n\n(Full version: see the attached or downloaded file.)`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(r.title)}&body=${encodeURIComponent(body)}`;
+  };
+
+  return (
+    <div className="result">
+      {results.length > 1 && (
+        <label className="result-picker">
+          <span className="sr-only">Choose a result</span>
+          <select value={r.id} onChange={(e) => useStore.setState({ currentResultId: e.target.value })}>
+            {results.map((x) => (
+              <option key={x.id} value={x.id}>
+                {new Date(x.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {x.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="result-actions">
+        <button type="button" className={`btn small ${editing ? "primary" : ""}`} onClick={() => setEditing((v) => !v)}>
+          {editing ? "Done editing" : "Edit"}
+        </button>
+        <button type="button" className="btn small" onClick={() => void copy(false)}>Copy Markdown</button>
+        <button type="button" className="btn small" onClick={() => void copy(true)}>Copy text</button>
+        <button type="button" className="btn small" onClick={download}>Download .md</button>
+        <button type="button" className="btn small" onClick={email}>Email</button>
+        <button type="button" className="btn small primary" onClick={() => useShares.setState({ dialog: { resultId: r.id } })}>
+          Share link
+        </button>
+      </div>
+      {r.savedPath && (
+        <p className="saved-link small">
+          📁 Saved in{" "}
+          <button type="button" className="link-btn" onClick={() => filesUi.open(r.savedPath, /\.[a-z0-9]{2,5}$/i.test(r.savedPath!))}>
+            {displayPath(r.savedPath)}
+          </button>
+        </p>
+      )}
+      {r.meeting && <MeetingActions r={{ ...r, meeting: r.meeting }} />}
+      <DocExtras r={r} />
+      <div className="result-actions">
+        <TranslateResult r={r} />
+        {r.meeting && (
+          <button
+            type="button"
+            className="btn small"
+            disabled={useStore.getState().running}
+            onClick={() => void services.docs?.deck(`Create a short presentation from the minutes of “${r.title}”`, r.markdown)}
+          >
+            Turn into slides
+          </button>
+        )}
+      </div>
+      {r.mode !== "normal" && (
+        <p className="notice small">
+          {r.mode === "demo" ? "Demo output: sample content, not a real AI answer." : "Made with the free fallback model."}
+        </p>
+      )}
+      {editing && (
+        <>
+          <label htmlFor="result-edit" className="sr-only">Edit result Markdown</label>
+          <textarea
+            id="result-edit"
+            className="result-editor"
+            value={r.markdown}
+            onChange={(e) => actions.updateResult(r.id, e.target.value)}
+          />
+        </>
+      )}
+      <article className="markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(r.markdown) }} />
+    </div>
+  );
+}
+
+export function ActivityLog() {
+  const log = useStore((s) => s.log);
+  if (!log.length) return <div className="empty"><p className="muted">The office is quiet. Activity from the team shows up here.</p></div>;
+  return (
+    <ol className="activity">
+      {log.map((l) => (
+        <li key={l.id}>
+          {l.who ? <Avatar id={l.who} size={22} /> : <span className="avatar-placeholder" />}
+          <time>{new Date(l.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+          <span>{l.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function TeamPanel({ scene }: { scene: OfficeScene | null }) {
+  const statuses = useStore((s) => s.statuses);
+  const pick = (id: EmployeeId) => {
+    scene?.select(id);
+    useStore.setState({ selected: id });
+  };
+  return (
+    <ul className="team">
+      {TEAM.map((e) => {
+        const st = statuses[e.id];
+        const label = st?.text ? st.text : e.id === "rosa" ? "At the front desk" : "Idle";
+        return (
+          <li key={e.id}>
+            <button type="button" onClick={() => pick(e.id)}>
+              <Avatar id={e.id} size={36} />
+              <span className="who">
+                <b>{e.name}</b>
+                <span className="muted small">{e.role}</span>
+              </span>
+              <span className="state small">
+                <StatusDot tone={st?.text ? st.tone : "idle"} />
+                {label}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

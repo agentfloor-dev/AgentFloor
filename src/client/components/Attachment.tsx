@@ -1,0 +1,129 @@
+import { useRef } from "react";
+import { LANGUAGES } from "../../shared/docs";
+import type { EmployeeId } from "../../shared/team";
+import { AttachError, describe, readAttachment } from "../docs/attach";
+import { services } from "../services";
+import { actions, useStore, type DocAction } from "../store";
+
+const ACCEPT = ".xlsx,.csv,.pdf,.docx,.pptx";
+
+/** Read a file and put it on the composer. If it was dropped on someone, route it to them. */
+export async function attachFile(file: File, droppedOn?: EmployeeId | null) {
+  try {
+    const att = await readAttachment(file);
+    let action: DocAction = "auto";
+    if (droppedOn === "elena" || att.kind === "slides") action = "translate";
+    else if (droppedOn === "hana" && att.kind === "doc") action = "read";
+    else if (droppedOn === "sofia" && att.kind === "sheet") action = "analyze";
+    else if (droppedOn && !["jason", "rosa"].includes(droppedOn)) {
+      actions.toast(
+        att.kind === "sheet"
+          ? "Spreadsheets go to Sofia (analysis) or Elena (translation)."
+          : att.kind === "doc"
+            ? "Documents go to Hana (reading) or Elena (translation)."
+            : "Slides go to Elena for translation.",
+      );
+    }
+    useStore.setState({ attachment: att, docAction: action, docSheet: 0, sheetOpen: true });
+    const who: EmployeeId = action === "translate" ? "elena" : att.kind === "sheet" ? "sofia" : "hana";
+    services.scene?.setStatus(who, "Got your file!", "work", 2500);
+    actions.toast(`${att.name} is ready. Tell Jason what you need, or just press “Give to Jason”.`);
+  } catch (err) {
+    actions.toast(err instanceof AttachError ? err.message : "That file couldn't be read.");
+  }
+}
+
+export function AttachButton() {
+  const ref = useRef<HTMLInputElement>(null);
+  const running = useStore((s) => s.running);
+  return (
+    <>
+      <button type="button" className="btn ghost small" disabled={running} onClick={() => ref.current?.click()} title="Attach Excel, CSV, PDF, Word or PowerPoint (max 5 MB)">
+        📎 Attach
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        hidden
+        accept={ACCEPT}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void attachFile(f);
+        }}
+      />
+    </>
+  );
+}
+
+export function AttachmentChip() {
+  const att = useStore((s) => s.attachment);
+  const action = useStore((s) => s.docAction);
+  const langs = useStore((s) => s.docLangs);
+  const sheet = useStore((s) => s.docSheet);
+  if (!att) return null;
+  const icon = att.kind === "sheet" ? "📊" : att.kind === "doc" ? (att.format === "pdf" ? "📕" : "📄") : "📽️";
+  const actionsFor: { value: DocAction; label: string }[] =
+    att.kind === "sheet"
+      ? [
+          { value: "analyze", label: "Sofia analyses it" },
+          { value: "translate", label: "Elena translates it" },
+        ]
+      : att.kind === "doc"
+        ? [
+            { value: "read", label: "Hana reads & answers" },
+            { value: "translate", label: "Elena translates it" },
+          ]
+        : [{ value: "translate", label: "Elena translates it" }];
+  const current = action === "auto" ? actionsFor[0].value : action;
+  return (
+    <div className="attachment">
+      <div className="att-head">
+        <span className="att-icon" aria-hidden="true">{icon}</span>
+        <span className="att-name">
+          <b>{att.name}</b>
+          <span className="muted small">{describe(att)}</span>
+        </span>
+        <button type="button" className="icon-btn" aria-label="Remove file" onClick={() => useStore.setState({ attachment: null, docAction: "auto", docLangs: [] })}>
+          ×
+        </button>
+      </div>
+      <div className="att-options">
+        <label>
+          <span className="sr-only">What to do</span>
+          <select value={current} onChange={(e) => useStore.setState({ docAction: e.target.value as DocAction })}>
+            {actionsFor.map((a) => (
+              <option key={a.value} value={a.value}>{a.label}</option>
+            ))}
+          </select>
+        </label>
+        {att.kind === "sheet" && att.sheets.length > 1 && current === "analyze" && (
+          <label>
+            <span className="sr-only">Sheet</span>
+            <select value={sheet} onChange={(e) => useStore.setState({ docSheet: Number(e.target.value) })}>
+              {att.sheets.map((s, i) => (
+                <option key={s.name} value={i}>Sheet: {s.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {current === "translate" && (
+          <div className="lang-picker compact">
+            {LANGUAGES.map((l) => (
+              <label key={l.code} className={`chip ${langs.includes(l.name) ? "active" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={langs.includes(l.name)}
+                  onChange={() =>
+                    useStore.setState({ docLangs: langs.includes(l.name) ? langs.filter((x) => x !== l.name) : langs.length >= 2 ? langs : [...langs, l.name] })
+                  }
+                />
+                {l.name}
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

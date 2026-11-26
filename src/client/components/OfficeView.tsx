@@ -1,0 +1,314 @@
+import { useEffect, useRef, useState } from "react";
+import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { sendChat } from "../chat";
+import { sendTo, type PlaceAction } from "../commands";
+import { desktopNotificationsOn, desktopNotificationsSupported, setDesktopNotifications } from "../notices";
+import { OfficeToolbar } from "./OfficeToolbar";
+import { attachFile } from "./Attachment";
+import { services } from "../services";
+import { renderMarkdown, markdownToPlainText } from "../markdown";
+import { OfficeScene } from "../office/scene";
+import { actions, useStore } from "../store";
+import { Avatar, StatusDot } from "./bits";
+import { leaveOwnerMode, ownerToken } from "../api";
+
+export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const [scene, setScene] = useState<OfficeScene | null>(null);
+  const selected = useStore((s) => s.selected);
+  const chatWith = useStore((s) => s.chatWith);
+
+  useEffect(() => {
+    const s = new OfficeScene(canvasRef.current!, overlayRef.current!);
+    s.onStatus((id, text, tone) => actions.setStatus(id, text, tone));
+    s.onSelect((id) => useStore.setState({ selected: id }));
+    s.onHeld((ids) => useStore.setState({ held: ids }));
+    setScene(s);
+    onScene(s);
+    return () => s.destroy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep the canvas highlight in sync with the store (team list, chat button, close buttons).
+  useEffect(() => {
+    scene?.select(selected);
+  }, [scene, selected]);
+
+  const close = () => {
+    scene?.select(null);
+    useStore.setState({ selected: null });
+  };
+
+  const [dragOver, setDragOver] = useState(false);
+
+  return (
+    <div
+      className={`office ${dragOver ? "drag-over" : ""}`}
+      data-tour="office"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          setDragOver(true);
+        }
+      }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragOver(false);
+        const file = e.dataTransfer.files[0];
+        if (file) void attachFile(file, scene?.employeeAt(e.clientX, e.clientY));
+      }}
+    >
+      {dragOver && <div className="drop-hint">Drop the file on Sofia (spreadsheets), Hana (documents) or Elena (translation)</div>}
+      <canvas ref={canvasRef} className="office-canvas" aria-label="Isometric office with the AgentFloor team" role="img" />
+      <div ref={overlayRef} className="office-overlay" />
+      <div className="zoom-controls">
+        <button type="button" aria-label="Zoom in" onClick={() => scene?.zoomBy(1.2)}>+</button>
+        <button type="button" aria-label="Zoom out" onClick={() => scene?.zoomBy(1 / 1.2)}>−</button>
+        <button type="button" aria-label="Fit office to screen" onClick={() => scene?.fit()}>⤢</button>
+      </div>
+      {scene && <OfficeToolbar scene={scene} />}
+      {selected && selected !== "rosa" && scene && <ProfileCard id={selected} scene={scene} onClose={close} />}
+      {selected === "rosa" && <RosaCard onClose={close} />}
+      {chatWith && scene && <ChatPanel id={chatWith} scene={scene} />}
+    </div>
+  );
+}
+
+function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScene; onClose: () => void }) {
+  const e = TEAM_BY_ID[id];
+  const status = useStore((s) => s.statuses[id]);
+  const last = useStore((s) => s.lastWork[id]);
+  const held = useStore((s) => s.held.includes(id));
+  const busy = scene.isBusy(id);
+  const go = (a: PlaceAction) => sendTo(scene, [id], a);
+  return (
+    <div className="card profile-card" role="dialog" aria-label={`${e.name}, ${e.role}`}>
+      <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
+      <div className="profile-head">
+        <Avatar id={id} size={56} />
+        <div>
+          <h3>{e.name}</h3>
+          <p className="muted">{e.role}</p>
+        </div>
+      </div>
+      <p className="bio">{e.bio}</p>
+      <p className="status-line">
+        <StatusDot tone={status?.text ? status.tone : "idle"} /> {status?.text || "At their desk"}
+      </p>
+      {last && (
+        <div className="last-work">
+          <span className="label">Last work</span>
+          <p>{markdownToPlainText(last).slice(0, 180)}…</p>
+        </div>
+      )}
+      <div className="place-actions" role="group" aria-label={`Send ${e.name} somewhere`}>
+        <button type="button" className="btn small" disabled={busy} onClick={() => go("meeting")}>Meeting room</button>
+        <button type="button" className="btn small" disabled={busy} onClick={() => go("coffee")}>Coffee break</button>
+        <button type="button" className="btn small" disabled={busy} onClick={() => go("lounge")}>Sofa</button>
+        <button type="button" className="btn small" disabled={busy || (!held && scene.isAtHome(id))} onClick={() => go("home")}>
+          Back to desk
+        </button>
+      </div>
+      {busy && <p className="muted small">{e.name} is busy with a task right now.</p>}
+      {id === "grace" && (
+        <button type="button" className="btn block rec-btn" disabled={busy} onClick={() => services.meeting?.open()}>
+          <span className="rec-icon" aria-hidden="true" /> Record a meeting
+        </button>
+      )}
+      {id === "ravi" && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "site", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Describe the website in the task box and the team will build it.");
+          }}
+        >
+          🌐 Ask Ravi for a website
+        </button>
+      )}
+      {id === "pablo" && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "image", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Describe the image in the task box and Pablo will paint it.");
+          }}
+        >
+          🎨 Ask Pablo for an image
+        </button>
+      )}
+      {e.chattable && (
+        <button type="button" className="btn primary block" onClick={() => useStore.setState({ chatWith: id, selected: null })}>
+          Chat with {e.name}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function RosaCard({ onClose }: { onClose: () => void }) {
+  const quota = useStore((s) => s.quota);
+  const lastMode = useStore((s) => s.lastMode);
+  const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, quota.limits[k] - quota.used[k]) : "–");
+  return (
+    <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
+      <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
+      <div className="profile-head">
+        <Avatar id="rosa" size={56} />
+        <div>
+          <h3>Rosa</h3>
+          <p className="muted">Receptionist</p>
+        </div>
+      </div>
+      {quota?.owner ? (
+        <p className="notice small">
+          👑 Owner mode: no daily limits in this browser, and the team always uses the main AI models. Your usage still counts toward the daily AI budget.{" "}
+          <button type="button" className="link-btn" onClick={() => leaveOwnerMode()}>Turn off owner mode</button>
+        </p>
+      ) : ownerToken() ? (
+        <p className="notice small">
+          This browser has an owner link, but the server didn't accept it (wrong or changed OWNER_TOKEN).{" "}
+          <button type="button" className="link-btn" onClick={() => leaveOwnerMode()}>Forget it</button>
+        </p>
+      ) : null}
+      <p className="bio">Welcome back! Here's what you have left today:</p>
+      <ul className="quota-list">
+        <li><b>{left("task")}</b> team tasks</li>
+        <li><b>{left("chat")}</b> chat messages</li>
+        <li><b>{left("meeting")}</b> meeting recordings</li>
+        <li><b>{left("image")}</b> images from Pablo</li>
+        <li><b>{left("site")}</b> websites from Ravi</li>
+      </ul>
+      {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
+      {lastMode === "fallback" && (
+        <p className="notice">Today's AI budget is used up, so the team is on a lighter free model. Answers may be simpler.</p>
+      )}
+      {lastMode === "demo" && <p className="notice">The team is in demo mode right now and gives sample answers.</p>}
+      <DesktopNotifyToggle />
+      <p className="muted small">
+        Everyone here is an AI. <a href="/ai" target="_blank" rel="noopener">AI disclosure</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a>
+      </p>
+      <button
+        type="button"
+        className="btn block"
+        onClick={() => {
+          onClose();
+          useStore.setState({ tourStep: 0 });
+        }}
+      >
+        Replay the tour
+      </button>
+    </div>
+  );
+}
+
+function HanaDocChip() {
+  const doc = useStore((s) => s.hanaDoc);
+  if (!doc) return null;
+  return (
+    <div className="doc-chip">
+      📄 <span>{doc.name}</span>
+      <span className="muted small">on Hana's desk</span>
+      <button type="button" className="icon-btn" aria-label="Remove document" onClick={() => useStore.setState({ hanaDoc: null })}>×</button>
+    </div>
+  );
+}
+
+function DesktopNotifyToggle() {
+  const [on, setOn] = useState(desktopNotificationsOn);
+  if (!desktopNotificationsSupported()) return null;
+  return (
+    <label className="notify-toggle">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={async (e) => {
+          const ok = await setDesktopNotifications(e.target.checked);
+          setOn(ok);
+          if (e.target.checked && !ok) actions.toast("Notifications are blocked in your browser settings.");
+        }}
+      />
+      <span>Notify me on my desktop when work is done (even in another tab)</span>
+    </label>
+  );
+}
+
+function ChatPanel({ id, scene }: { id: EmployeeId; scene: OfficeScene }) {
+  const e = TEAM_BY_ID[id];
+  const msgs = useStore((s) => s.chats[id]);
+  const pending = useStore((s) => s.chatPending === id);
+  const quota = useStore((s) => s.quota);
+  const [text, setText] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  const list = msgs ?? [];
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [list.length, pending]);
+
+  const send = () => {
+    if (!text.trim() || pending) return;
+    void sendChat(scene, id, text);
+    setText("");
+  };
+  const left = quota ? Math.max(0, quota.limits.chat - quota.used.chat) : null;
+
+  return (
+    <section className="card chat-panel" aria-label={`Chat with ${e.name}`}>
+      <header>
+        <Avatar id={id} size={34} />
+        <div>
+          <b>{e.name}</b>
+          <span className="muted small">{e.role}</span>
+        </div>
+        <button type="button" className="icon-btn" aria-label="Close chat" onClick={() => useStore.setState({ chatWith: null })}>×</button>
+      </header>
+      {id === "hana" && <HanaDocChip />}
+      <div className="chat-list" ref={listRef}>
+        {list.length === 0 && <p className="muted small center">Say hi to {e.name}. Each message uses one free chat.</p>}
+        {list.map((m, i) =>
+          m.role === "user" ? (
+            <div key={i} className="msg user">{m.content}</div>
+          ) : (
+            <div key={i} className={`msg bot ${m.note ? "note" : ""}`} dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }} />
+          ),
+        )}
+        {pending && <div className="msg bot typing"><span /><span /><span /></div>}
+      </div>
+      <form
+        className="chat-input"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          send();
+        }}
+      >
+        <label className="sr-only" htmlFor="chat-text">Message {e.name}</label>
+        <textarea
+          id="chat-text"
+          rows={2}
+          value={text}
+          maxLength={2000}
+          placeholder={`Message ${e.name}…`}
+          onChange={(ev) => setText(ev.target.value)}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter" && !ev.shiftKey) {
+              ev.preventDefault();
+              send();
+            }
+          }}
+        />
+        <button type="submit" className="btn primary" disabled={pending || !text.trim() || left === 0}>Send</button>
+      </form>
+      {left !== null && <p className="muted small chat-left">{quota?.owner ? "👑 Owner mode: unlimited chat" : `${left} free chat messages left today`}</p>}
+    </section>
+  );
+}

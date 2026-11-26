@@ -1,0 +1,112 @@
+# AgentFloor
+
+**Your AI team, working on one floor.** AgentFloor is an isometric virtual office with 18 AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
+
+[Live: agentfloor.works](https://agentfloor.works) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
+
+![The AgentFloor office with the team at work](docs/screenshots/office.png)
+
+## What you can do
+
+- **Hand over real work.** Lucia, the assistant manager, answers quick requests herself and passes bigger ones to Jason. Jason briefs the right specialists, merges their reports and delivers one polished result.
+- **Research with sources.** Hana searches the web and cites her sources. Ingrid fact-checks the key claims before the result reaches you.
+- **Documents and data.** Attach Excel, CSV, PDF, Word or PowerPoint files:
+  - Sofia analyses spreadsheets. The browser computes the numbers and she explains them, with charts.
+  - Hana summarises documents.
+  - Elena translates files and keeps their layout.
+  - Leo and Kenji build slide decks (`.pptx`).
+- **Images and websites.** Pablo paints images. Ravi builds a one-page website from a plan by Jason, Kenji and Leo. You get a live preview, up to three change requests and a `.zip` to put it online anywhere.
+- **Meetings.** Record a meeting or upload the audio. Grace writes minutes from your template, and the action items can go straight to the team.
+- **Specialists on call.**
+  - Amara for contracts and policies (general information, not legal advice)
+  - Diego for sales emails and proposals
+  - Yuna for video scripts and storyboards
+  - Lukas for budgets, pricing and business plans
+- **Files, VS Code style.** Every result is saved to a workspace in your browser. You can also open a folder from your computer (Chrome/Edge) and ask the team to review and fix code, summarise documents or describe spreadsheets.
+- **An office that lives.**
+  - The team types, takes coffee breaks, chats, laughs and plays ping-pong.
+  - A task board on the wall moves cards as work happens.
+  - The office levels up with new decorations as you use it.
+  - You can tell Jason in chat to gather everyone in the meeting room or give them a break.
+- **Share results** as read-only public pages that expire (1, 7 or 30 days), with a secret delete link and a report button.
+
+| ![The team at work](docs/screenshots/team-at-work.png) | ![Break time in the lounge](docs/screenshots/break-time.png) |
+|---|---|
+
+## Meet the team
+
+| | Role | | Role |
+|---|---|---|---|
+| **Jason** | Manager | **Lucia** | Assistant Manager |
+| **Hana** | Researcher | **Ingrid** | Fact Checker |
+| **Leo** | Content Writer | **Sofia** | Data Analyst |
+| **Lukas** | Finance & Business Planner | **Kenji** | Designer |
+| **Pablo** | Visual Artist (images) | **Ravi** | Web Developer |
+| **Omar** | Developer | **Chloe** | Marketer |
+| **Diego** | Sales Rep | **Amara** | Legal Assistant |
+| **Yuna** | Video Producer | **Elena** | Translator |
+| **Grace** | Meeting Notetaker | **Rosa** | Receptionist |
+
+Every employee is an AI (see [/ai](https://agentfloor.works/ai)). Answers follow the language you write in.
+
+## Tech stack
+
+- **Client:** Vite, React 19, TypeScript, Zustand, and a hand-drawn Canvas 2D isometric renderer (no game engine, no sprite sheets).
+- **Server:** a Cloudflare Worker with Hono and D1 (SQLite) acting as a thin gateway. The browser orchestrates each step so every move can be animated.
+- **AI:**
+  - Claude Sonnet (Jason) and Claude Haiku (the team) through OpenRouter, with free-model fallback when the daily budget is used up
+  - Deepgram for meeting transcripts
+  - Tavily for web research
+  - FLUX on Cloudflare Workers AI for images
+- **In the browser:** ExcelJS, pptxgenjs, pdf.js, docxtemplater and Chart.js. Uploaded files are processed locally, not on the server.
+- **Protection:**
+  - invisible Cloudflare Turnstile and daily quotas per visitor and IP
+  - a daily spend cap
+  - sandboxed previews for generated websites
+  - sanitised, no-script share pages
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Run it yourself
+
+You need Node.js 20+ and an [OpenRouter](https://openrouter.ai) API key. Everything else is optional.
+
+```bash
+git clone https://github.com/agentfloor-dev/AgentFloor.git
+cd AgentFloor
+npm install
+cp .dev.vars.example .dev.vars   # add your OPENROUTER_API_KEY and a random TOKEN_SECRET
+npm run dev                      # http://localhost:5173
+```
+
+- Add `MOCK_AI=1` to `.dev.vars` to try the UI with canned answers at zero cost.
+- Open `http://localhost:5173/?notour` to skip the welcome tour.
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Client and Worker together, with hot reload and a local D1 |
+| `npm run build` | Production build into `dist/` |
+| `npm run typecheck` | TypeScript checks for the client and the Worker |
+| `npm test` | Unit tests (Vitest) |
+
+### Deploy to Cloudflare
+
+1. Create a D1 database (`npx wrangler d1 create agentfloor`). Put its id in `wrangler.jsonc`, and change or remove the `routes` (custom domain) to match yours.
+2. Apply the migrations: `npx wrangler d1 migrations apply agentfloor --remote`.
+3. Optional: create a Turnstile widget for your hostname and set `TURNSTILE_SITE_KEY` in `wrangler.jsonc`.
+4. Set your secrets with `npx wrangler secret put <NAME>`:
+   - `OPENROUTER_API_KEY` and `TOKEN_SECRET` (required)
+   - `DEEPGRAM_API_KEY`, `TAVILY_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET_KEY`, `ADMIN_TOKEN` and `OWNER_TOKEN` (optional)
+5. Build and deploy: `npm run build && npx wrangler deploy`.
+
+Limits, models and the daily budget are plain variables in `wrangler.jsonc`. Opening the site once with `?owner=<OWNER_TOKEN>` turns that browser into the owner, with no daily limits. Never set `OWNER_ALL` in production.
+
+## Privacy in short
+
+There are no accounts, ads or tracking cookies.
+
+- **Stays in your browser:** results, files, progress and the task board.
+- **Never stored on the server:** meeting audio and uploaded files are processed in memory.
+- **Sent to AI providers:** your task text and the material you choose to share with the team.
+
+Details: [Privacy](https://agentfloor.works/privacy) · [Terms](https://agentfloor.works/terms) · [AI disclosure](https://agentfloor.works/ai).

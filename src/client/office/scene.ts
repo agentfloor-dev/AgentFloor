@@ -1,0 +1,1289 @@
+// The living office: camera, render loop, characters, status bubbles, idle life and an awaitable
+// animation API used by the task orchestrator.
+import { TEAM, TEAM_BY_ID, type Employee, type EmployeeId } from "../../shared/team";
+import { backDrawables, drawGround, drawSky, frontDrawables } from "./outdoor";
+import {
+  backWallX,
+  backWallY,
+  box,
+  chairBack,
+  chairBackDepth,
+  chairSeat,
+  doorPosts,
+  drawCharacter,
+  drawFurniture,
+  flatRect,
+  floorTile,
+  glassSegment,
+  wallSegment,
+  headTopOffset,
+  iso,
+  wallPanelY,
+} from "./draw";
+import {
+  COFFEE_SPOTS,
+  FURNITURE,
+  GRID_H,
+  GRID_W,
+  HOME_SEATS,
+  LOUNGE_SPOTS,
+  MEETING_SEATS,
+  MEETING_STANDS,
+  BREAK_SPOTS,
+  PARTITIONS,
+  STANDS_AT_HOME,
+  STRETCH_SPOTS,
+  type Facing,
+  type Spot,
+  type Tile,
+  tileKey,
+  visitSpotFor,
+  zoneAt,
+} from "./layout";
+import { findPath } from "./path";
+import { PERSONAS } from "./personas";
+import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
+import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, TROPHY_TILE, trophyQuad } from "./decor";
+import { boardQuad, WallBoard } from "./wallboard";
+import { setDecorBlocked } from "./layout";
+import type { Card } from "../board/cards";
+import type { Pt } from "./draw";
+
+export type Hotspot = "board" | "trophies" | "files";
+
+/** Little symbols that float up from someone who is working. */
+const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
+  jason: ["📋", "✔️", "💼"],
+  hana: ["🔍", "📖", "🌐"],
+  leo: ["✍️", "💬", "📝"],
+  sofia: ["📊", "∑", "📈"],
+  kenji: ["📐", "🎨", "✨"],
+  pablo: ["🖌️", "🎨", "✨"],
+  omar: ["</>", "{ }", "🐞"],
+  chloe: ["📣", "💡", "📈"],
+  grace: ["📝", "✅"],
+  elena: ["🌍", "あ", "¡Hola!"],
+  ravi: ["</>", "📱", "🎨"],
+  lucia: ["🗂️", "✅", "📅"],
+  lukas: ["💶", "📈", "∑"],
+  amara: ["⚖️", "📜", "§"],
+  diego: ["🤝", "📞", "💼"],
+  yuna: ["🎬", "🎞️", "▶️"],
+  ingrid: ["🔎", "✅", "❓"],
+};
+
+function inPolygon(p: Pt, poly: Pt[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+export type Tone = "idle" | "walk" | "work" | "wait";
+
+export type Target =
+  | { kind: "home" }
+  | { kind: "visit"; id: EmployeeId }
+  | { kind: "meeting"; seat?: number }
+  | { kind: "lounge"; spot: number }
+  | { kind: "coffee"; spot: number }
+  | { kind: "break"; spot: number }
+  | { kind: "tile"; x: number; y: number; facing?: Facing };
+
+interface Char {
+  e: Employee;
+  x: number;
+  y: number;
+  path: Tile[];
+  facing: Facing;
+  sitting: boolean;
+  sitOffset: { x: number; y: number };
+  atHome: boolean;
+  walkPhase: number;
+  working: boolean;
+  status: string;
+  tone: Tone;
+  statusUntil: number;
+  busy: boolean;
+  /** Sent somewhere by the visitor (meeting room, sofa, coffee); stays until sent back. */
+  held: boolean;
+  idleToken: object | null;
+  nextIdleAt: number;
+  arrive: { resolve: (ok: boolean) => void; spot: Spot; sit: boolean; home: boolean } | null;
+  walkDeadline: number;
+  reserved: string | null;
+  jumpUntil: number;
+  bubble: HTMLDivElement;
+  bubbleText: string;
+  /** Hanging out in the lounge after "take a break" (sofa, coffee bar or standing). */
+  onBreak: boolean;
+  say: string;
+  sayUntil: number;
+  talkUntil: number;
+  mug: boolean;
+  playing: boolean;
+}
+
+const WALK_SPEED = 2.6; // tiles per second
+const now = () => performance.now() / 1000;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+export class OfficeScene {
+  private ctx: CanvasRenderingContext2D;
+  private chars = new Map<EmployeeId, Char>();
+  private reservations = new Map<string, EmployeeId>();
+  private scale = 1;
+  private ox = 0;
+  private oy = 0;
+  private dpr = 1;
+  private userMovedCamera = false;
+  private raf = 0;
+  private last = 0;
+  private t = 0;
+  private resizeObs: ResizeObserver;
+  private pointers = new Map<number, { x: number; y: number }>();
+  private dragStart: { x: number; y: number; ox: number; oy: number; moved: boolean } | null = null;
+  private pinch: { dist: number; scale: number } | null = null;
+  private hovered: EmployeeId | null = null;
+  private hoverSpot: Hotspot | null = null;
+  selected: EmployeeId | null = null;
+  private dt = 0;
+  private level = 1;
+  private trophies = 0;
+  private art: HTMLImageElement | null = null;
+  private wallBoard = new WallBoard();
+  private hotspotListeners: ((h: Hotspot) => void)[] = [];
+  private nextBreakTick = 0;
+  private pingPongOn = false;
+  private timers: { at: number; fn: () => void }[] = [];
+  private floaters: { x: number; y: number; text: string; born: number }[] = [];
+  private nextFloat = new Map<EmployeeId, number>();
+
+  private selectListeners: ((id: EmployeeId | null) => void)[] = [];
+  private statusListeners: ((id: EmployeeId, text: string, tone: Tone) => void)[] = [];
+  private heldListeners: ((ids: EmployeeId[]) => void)[] = [];
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    overlay: HTMLDivElement,
+  ) {
+    this.ctx = canvas.getContext("2d")!;
+    for (const e of TEAM) {
+      const seat = HOME_SEATS[e.id];
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.style.display = "none";
+      overlay.appendChild(bubble);
+      this.chars.set(e.id, {
+        e,
+        x: seat.x + 0.5,
+        y: seat.y + 0.5,
+        path: [],
+        facing: seat.facing,
+        sitting: !STANDS_AT_HOME[e.id],
+        sitOffset: { x: 0, y: 0 },
+        atHome: true,
+        walkPhase: 0,
+        working: false,
+        status: "",
+        tone: "idle",
+        statusUntil: 0,
+        busy: false,
+        held: false,
+        idleToken: null,
+        nextIdleAt: now() + rand(8, 40),
+        arrive: null,
+        walkDeadline: 0,
+        reserved: null,
+        jumpUntil: 0,
+        bubble,
+        bubbleText: "",
+        onBreak: false,
+        say: "",
+        sayUntil: 0,
+        talkUntil: 0,
+        mug: false,
+        playing: false,
+      });
+    }
+    this.resizeObs = new ResizeObserver(() => this.resize());
+    this.resizeObs.observe(canvas.parentElement ?? canvas);
+    this.bindInput();
+    this.resize();
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    this.resizeObs.disconnect();
+    for (const c of this.chars.values()) c.bubble.remove();
+    this.roomBubble?.remove();
+    this.breakBubble?.remove();
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Public API
+
+  /** Office level (1–10): decides which upgrades are visible and which tiles they block. */
+  setLevel(level: number) {
+    if (level === this.level) return;
+    this.level = level;
+    setDecorBlocked(decorTiles(level));
+  }
+
+  setTrophies(n: number) {
+    this.trophies = n;
+  }
+
+  setWallArt(dataUrl: string | null) {
+    if (!dataUrl) {
+      this.art = null;
+      return;
+    }
+    const img = new Image();
+    img.src = dataUrl;
+    this.art = img;
+  }
+
+  setBoard(cards: Card[]) {
+    this.wallBoard.set(cards);
+  }
+
+  /** Clicks on the wall task board or the trophy shelf. */
+  onHotspot(cb: (h: Hotspot) => void) {
+    this.hotspotListeners.push(cb);
+  }
+
+  /** "📁 Saved" pops up over the file cabinets when a result is filed. */
+  fileSaved() {
+    for (const f of FURNITURE) {
+      if (f.kind !== "cabinet" || (this.level >= 8 && f.x === TROPHY_TILE.x && f.y === TROPHY_TILE.y)) continue;
+      const p = iso(f.x + 0.5, f.y + 0.5, 1.6);
+      this.floaters.push({ x: p.x, y: p.y, text: "📁 Saved", born: now() });
+    }
+  }
+
+  cheerAll() {
+    this.cheer(TEAM.map((e) => e.id));
+  }
+
+  onSelect(cb: (id: EmployeeId | null) => void) {
+    this.selectListeners.push(cb);
+  }
+
+  onStatus(cb: (id: EmployeeId, text: string, tone: Tone) => void) {
+    this.statusListeners.push(cb);
+  }
+
+  select(id: EmployeeId | null) {
+    this.selected = id;
+  }
+
+  onHeld(cb: (ids: EmployeeId[]) => void) {
+    this.heldListeners.push(cb);
+  }
+
+  heldIds(): EmployeeId[] {
+    return [...this.chars.values()].filter((c) => c.held).map((c) => c.e.id);
+  }
+
+  isBusy(id: EmployeeId): boolean {
+    return this.chars.get(id)!.busy;
+  }
+
+  isAtHome(id: EmployeeId): boolean {
+    const c = this.chars.get(id)!;
+    return c.atHome && !c.path.length && !c.arrive;
+  }
+
+  private setHeld(c: Char, held: boolean) {
+    if (c.held === held) return;
+    c.held = held;
+    if (!held) c.nextIdleAt = now() + rand(20, 50);
+    const ids = this.heldIds();
+    for (const l of this.heldListeners) l(ids);
+  }
+
+  setBusy(id: EmployeeId, busy: boolean) {
+    const c = this.chars.get(id)!;
+    c.busy = busy;
+    if (busy) {
+      c.idleToken = null;
+      this.leaveBreak(c);
+      this.setHeld(c, false); // a real task always wins over a manual command
+    } else c.nextIdleAt = now() + rand(20, 50);
+  }
+
+  /**
+   * Visitor commands: send someone to the meeting room, the sofa or the coffee bar (they stay
+   * there until sent back), or back to their desk. Busy employees can't be moved.
+   */
+  command(id: EmployeeId, action: "meeting" | "lounge" | "coffee" | "home" | "break" | "stand"): "ok" | "busy" | "full" {
+    const c = this.chars.get(id)!;
+    if (c.busy) return "busy";
+    if (action === "break") {
+      // sofa first, then the coffee bar, then standing around the lounge
+      for (const a of ["lounge", "coffee", "stand"] as const) {
+        const r = this.command(id, a);
+        if (r !== "full") return r;
+      }
+      return "full";
+    }
+    if (action === "home") {
+      this.setHeld(c, false);
+      c.idleToken = null;
+      this.setStatus(id, "Back to desk", "walk");
+      void this.goHome(id).then((ok) => {
+        if (ok && !c.busy && !c.held && c.status === "Back to desk") this.clearStatus(id);
+      });
+      return "ok";
+    }
+    const where = {
+      meeting: { spots: [...MEETING_SEATS, ...MEETING_STANDS], going: "Heading to the meeting room", there: "In the meeting room", tone: "wait" as Tone },
+      lounge: { spots: LOUNGE_SPOTS, going: "Heading to the sofa", there: "Relaxing on the sofa", tone: "idle" as Tone },
+      coffee: { spots: COFFEE_SPOTS, going: "Grabbing coffee", there: "Coffee break", tone: "idle" as Tone },
+      stand: { spots: BREAK_SPOTS, going: "Taking a break", there: "On a break", tone: "idle" as Tone },
+    }[action];
+    // Already there? Nothing to do.
+    if (c.held && c.reserved && where.spots.some((s) => tileKey(s.x, s.y) === c.reserved)) return "ok";
+    const mine = c.reserved;
+    const free = where.spots.findIndex((s) => {
+      const k = tileKey(s.x, s.y);
+      return !this.reservations.has(k) || k === mine;
+    });
+    if (free < 0) return "full";
+    c.idleToken = null;
+    this.setHeld(c, true);
+    this.setStatus(id, where.going, "walk");
+    const target: Target =
+      action === "meeting"
+        ? { kind: "meeting", seat: free }
+        : action === "lounge"
+          ? { kind: "lounge", spot: free }
+          : action === "coffee"
+            ? { kind: "coffee", spot: free }
+            : { kind: "break", spot: free };
+    void this.walkTo(id, target).then((ok) => {
+      if (!ok || !c.held || c.busy) return;
+      this.setStatus(id, where.there, where.tone);
+      if (action !== "meeting") this.joinBreak(c, action === "coffee");
+    });
+    return "ok";
+  }
+
+  setWorking(id: EmployeeId, working: boolean) {
+    this.chars.get(id)!.working = working;
+  }
+
+  setStatus(id: EmployeeId, text: string, tone: Tone = "work", ms = 0) {
+    const c = this.chars.get(id)!;
+    c.status = text;
+    c.tone = tone;
+    c.statusUntil = ms > 0 ? now() + ms / 1000 : 0;
+    for (const l of this.statusListeners) l(id, text, tone);
+  }
+
+  clearStatus(id: EmployeeId) {
+    this.setStatus(id, "", "idle");
+  }
+
+  cheer(ids: EmployeeId[]) {
+    for (const id of ids) this.chars.get(id)!.jumpUntil = now() + 0.9;
+  }
+
+  wait(ms: number) {
+    return new Promise<void>((r) => setTimeout(r, ms));
+  }
+
+  /** Walk to a target. Resolves true on arrival, false if superseded by another walk. */
+  walkTo(id: EmployeeId, target: Target, keepBreak = false): Promise<boolean> {
+    const c = this.chars.get(id)!;
+    if (!keepBreak) this.leaveBreak(c);
+    if (c.arrive) {
+      c.arrive.resolve(false);
+      c.arrive = null;
+    }
+    this.release(c);
+
+    let spot: Spot;
+    let sit = false;
+    let home = false;
+    switch (target.kind) {
+      case "home":
+        spot = HOME_SEATS[id];
+        sit = !STANDS_AT_HOME[id];
+        home = true;
+        break;
+      case "visit":
+        spot = visitSpotFor(target.id, new Set(this.reservations.keys()));
+        break;
+      case "meeting": {
+        // seats first; when they're all taken, people stand around the room
+        const all = [...MEETING_SEATS, ...MEETING_STANDS];
+        const auto = this.freeSpot(all);
+        const idx = (target.seat ?? (auto >= 0 ? auto : 0)) % all.length;
+        spot = all[idx];
+        sit = idx < MEETING_SEATS.length;
+        break;
+      }
+      case "lounge":
+        spot = LOUNGE_SPOTS[target.spot % LOUNGE_SPOTS.length];
+        sit = true;
+        break;
+      case "coffee":
+        spot = COFFEE_SPOTS[target.spot % COFFEE_SPOTS.length];
+        break;
+      case "break":
+        spot = BREAK_SPOTS[target.spot % BREAK_SPOTS.length];
+        break;
+      case "tile":
+        spot = { x: target.x, y: target.y, facing: target.facing ?? c.facing };
+        break;
+    }
+    if (target.kind !== "home" && target.kind !== "tile") {
+      const k = tileKey(spot.x, spot.y);
+      this.reservations.set(k, id);
+      c.reserved = k;
+    }
+
+    const start = { x: Math.floor(c.x), y: Math.floor(c.y) };
+    const path = findPath(start, spot) ?? null;
+    c.sitting = false;
+    c.atHome = false;
+    c.sitOffset = { x: 0, y: 0 };
+    c.path = path ?? [];
+    if (!path) {
+      c.x = spot.x + 0.5;
+      c.y = spot.y + 0.5;
+    }
+    c.walkDeadline = now() + 25;
+    return new Promise<boolean>((resolve) => {
+      c.arrive = { resolve, spot, sit, home };
+    });
+  }
+
+  goHome(id: EmployeeId) {
+    return this.walkTo(id, { kind: "home" });
+  }
+
+  async gatherInMeetingRoom(ids: EmployeeId[]) {
+    // Seats are picked one by one so nobody shares a chair with people already in the room.
+    await Promise.all(ids.map((id) => this.walkTo(id, { kind: "meeting" })));
+  }
+
+  async returnToDesks(ids: EmployeeId[]) {
+    await Promise.all(ids.map((id) => this.goHome(id)));
+  }
+
+  /** The employee under a viewport point (e.g. where a file was dropped). */
+  employeeAt(clientX: number, clientY: number): EmployeeId | null {
+    const r = this.canvas.getBoundingClientRect();
+    return this.hitTest(clientX - r.left, clientY - r.top);
+  }
+
+  /** Screen-space rectangle of the canvas, used by the tour spotlight. */
+  get element() {
+    return this.canvas;
+  }
+
+  fit() {
+    this.userMovedCamera = false;
+    this.fitCamera();
+  }
+
+  zoomBy(f: number) {
+    const r = this.canvas.getBoundingClientRect();
+    this.zoomAt(r.width / 2, r.height / 2, f);
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Camera & input
+
+  private resize() {
+    const parent = this.canvas.parentElement!;
+    const r = parent.getBoundingClientRect();
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.max(1, Math.round(r.width * this.dpr));
+    this.canvas.height = Math.max(1, Math.round(r.height * this.dpr));
+    this.canvas.style.width = `${r.width}px`;
+    this.canvas.style.height = `${r.height}px`;
+    if (!this.userMovedCamera) this.fitCamera();
+  }
+
+  private fitCamera() {
+    const r = this.canvas.getBoundingClientRect();
+    // the office plus a strip of the street, park and skyline around it
+    const minX = iso(-1, GRID_H + 2.5).x;
+    const maxX = iso(GRID_W + 3, -1).x;
+    const minY = iso(0, 0, 2.3).y - 90;
+    const maxY = iso(GRID_W, GRID_H + 3).y;
+    const s = Math.min(r.width / (maxX - minX), r.height / (maxY - minY));
+    this.scale = Math.max(0.3, Math.min(2.2, s));
+    this.ox = r.width / 2 - ((minX + maxX) / 2) * this.scale;
+    this.oy = r.height / 2 - ((minY + maxY) / 2) * this.scale;
+  }
+
+  private zoomAt(px: number, py: number, f: number) {
+    const ns = Math.max(0.3, Math.min(3.4, this.scale * f));
+    const wx = (px - this.ox) / this.scale;
+    const wy = (py - this.oy) / this.scale;
+    this.scale = ns;
+    this.ox = px - wx * ns;
+    this.oy = py - wy * ns;
+    this.userMovedCamera = true;
+  }
+
+  private local(ev: PointerEvent | WheelEvent) {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+
+  private bindInput() {
+    const cv = this.canvas;
+    cv.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const p = this.local(ev);
+      this.zoomAt(p.x, p.y, Math.exp(-ev.deltaY * 0.0015));
+    }, { passive: false });
+
+    cv.addEventListener("pointerdown", (ev) => {
+      cv.setPointerCapture(ev.pointerId);
+      const p = this.local(ev);
+      this.pointers.set(ev.pointerId, p);
+      if (this.pointers.size === 1) {
+        this.dragStart = { x: p.x, y: p.y, ox: this.ox, oy: this.oy, moved: false };
+      } else if (this.pointers.size === 2) {
+        const [a, b] = [...this.pointers.values()];
+        this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), scale: this.scale };
+        if (this.dragStart) this.dragStart.moved = true;
+      }
+    });
+
+    cv.addEventListener("pointermove", (ev) => {
+      const p = this.local(ev);
+      if (!this.pointers.has(ev.pointerId)) {
+        const hit = this.hitTest(p.x, p.y);
+        this.hovered = hit;
+        this.hoverSpot = hit ? null : this.hotspotAt(p.x, p.y);
+        cv.style.cursor = hit || this.hoverSpot ? "pointer" : "grab";
+        return;
+      }
+      this.pointers.set(ev.pointerId, p);
+      if (this.pinch && this.pointers.size === 2) {
+        const [a, b] = [...this.pointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const target = this.pinch.scale * (d / Math.max(1, this.pinch.dist));
+        this.zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, target / this.scale);
+        return;
+      }
+      if (this.dragStart) {
+        const dx = p.x - this.dragStart.x;
+        const dy = p.y - this.dragStart.y;
+        if (!this.dragStart.moved && Math.hypot(dx, dy) > 5) this.dragStart.moved = true;
+        if (this.dragStart.moved) {
+          this.ox = this.dragStart.ox + dx;
+          this.oy = this.dragStart.oy + dy;
+          this.userMovedCamera = true;
+          cv.style.cursor = "grabbing";
+        }
+      }
+    });
+
+    const end = (ev: PointerEvent) => {
+      const p = this.local(ev);
+      const wasClick = this.pointers.size === 1 && this.dragStart && !this.dragStart.moved;
+      this.pointers.delete(ev.pointerId);
+      if (this.pointers.size < 2) this.pinch = null;
+      if (this.pointers.size === 0) {
+        this.dragStart = null;
+        cv.style.cursor = "grab";
+        if (wasClick) {
+          const hit = this.hitTest(p.x, p.y);
+          const spot = hit ? null : this.hotspotAt(p.x, p.y);
+          if (spot) {
+            for (const l of this.hotspotListeners) l(spot);
+            return;
+          }
+          this.selected = hit;
+          for (const l of this.selectListeners) l(hit);
+        }
+      }
+    };
+    cv.addEventListener("pointerup", end);
+    cv.addEventListener("pointercancel", end);
+    cv.addEventListener("pointerleave", () => {
+      if (this.pointers.size === 0) this.hovered = null;
+    });
+  }
+
+  private charScreen(c: Char) {
+    const p = iso(c.x + c.sitOffset.x, c.y + c.sitOffset.y);
+    return { x: p.x * this.scale + this.ox, y: p.y * this.scale + this.oy };
+  }
+
+  private hotspotAt(px: number, py: number): Hotspot | null {
+    const w = { x: (px - this.ox) / this.scale, y: (py - this.oy) / this.scale };
+    if (inPolygon(w, boardQuad())) return "board";
+    if (this.level >= 8 && inPolygon(w, trophyQuad())) return "trophies";
+    for (const f of FURNITURE) {
+      if (f.kind !== "cabinet" || (this.level >= 8 && f.x === TROPHY_TILE.x && f.y === TROPHY_TILE.y)) continue;
+      const q = [iso(f.x + 0.1, f.y + 0.85, 0), iso(f.x + 0.9, f.y + 0.85, 0), iso(f.x + 0.9, f.y + 0.15, 0), iso(f.x + 0.9, f.y + 0.15, 1.3), iso(f.x + 0.1, f.y + 0.15, 1.3), iso(f.x + 0.1, f.y + 0.85, 1.3)];
+      if (inPolygon(w, q)) return "files";
+    }
+    return null;
+  }
+
+  private hitTest(px: number, py: number): EmployeeId | null {
+    let best: { id: EmployeeId; depth: number } | null = null;
+    for (const c of this.chars.values()) {
+      const s = this.charScreen(c);
+      const cy = s.y - (c.sitting ? 37 : 31) * this.scale;
+      const r = 20 * this.scale;
+      if (Math.hypot(px - s.x, py - cy) < r || (Math.abs(px - s.x) < 11 * this.scale && py < s.y && py > s.y - 64 * this.scale)) {
+        const depth = c.x + c.y;
+        if (!best || depth > best.depth) best = { id: c.e.id, depth };
+      }
+    }
+    return best?.id ?? null;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Simulation
+
+  private release(c: Char) {
+    if (c.reserved && this.reservations.get(c.reserved) === c.e.id) this.reservations.delete(c.reserved);
+    c.reserved = null;
+  }
+
+  private arriveNow(c: Char) {
+    const a = c.arrive;
+    if (!a) return;
+    c.path = [];
+    c.x = a.spot.x + 0.5;
+    c.y = a.spot.y + 0.5;
+    c.facing = a.spot.facing;
+    c.sitting = a.sit;
+    c.sitOffset = a.sit && a.spot.sitOffset ? a.spot.sitOffset : { x: 0, y: 0 };
+    c.atHome = a.home;
+    c.walkPhase = 0;
+    c.arrive = null;
+    a.resolve(true);
+  }
+
+  private update(dt: number) {
+    const tnow = now();
+    if (this.timers.length) {
+      const due = this.timers.filter((x) => x.at <= tnow);
+      if (due.length) {
+        this.timers = this.timers.filter((x) => x.at > tnow);
+        for (const x of due) x.fn();
+      }
+    }
+    for (const c of this.chars.values()) {
+      if (!(c.working && c.atHome && c.sitting && !c.path.length)) continue;
+      const due = this.nextFloat.get(c.e.id) ?? 0;
+      if (tnow < due) continue;
+      this.nextFloat.set(c.e.id, tnow + rand(1.4, 2.6));
+      const icons = WORK_ICONS[c.e.id];
+      if (!icons || !due) continue; // skip the very first tick so icons don't all start together
+      const p = iso(c.x + c.sitOffset.x, c.y + c.sitOffset.y);
+      this.floaters.push({ x: p.x + rand(-8, 8), y: p.y - headTopOffset(true) + 4, text: icons[Math.floor(Math.random() * icons.length)], born: tnow });
+    }
+    if (this.floaters.length) this.floaters = this.floaters.filter((f) => tnow - f.born < 1.8);
+    if (tnow > this.nextBreakTick) {
+      this.nextBreakTick = tnow + rand(1.3, 2.6);
+      this.breakTick(tnow);
+    }
+    for (const c of this.chars.values()) {
+      if (c.statusUntil && tnow > c.statusUntil) this.clearStatus(c.e.id);
+
+      if (c.path.length) {
+        const next = c.path[0];
+        const tx = next.x + 0.5;
+        const ty = next.y + 0.5;
+        const dx = tx - c.x;
+        const dy = ty - c.y;
+        const dist = Math.hypot(dx, dy);
+        const step = WALK_SPEED * dt;
+        if (Math.abs(dx) > Math.abs(dy)) c.facing = dx > 0 ? "+x" : "-x";
+        else if (dist > 0.001) c.facing = dy > 0 ? "+y" : "-y";
+        if (dist <= step) {
+          c.x = tx;
+          c.y = ty;
+          c.path.shift();
+        } else {
+          c.x += (dx / dist) * step;
+          c.y += (dy / dist) * step;
+        }
+        c.walkPhase += dt * 13;
+        if (tnow > c.walkDeadline) this.arriveNow(c);
+      } else if (c.arrive) {
+        this.arriveNow(c);
+      }
+
+      if (!c.busy && !c.held && !c.idleToken && !c.path.length && !c.arrive && c.e.id !== "rosa" && tnow > c.nextIdleAt) {
+        void this.runIdle(c);
+      }
+    }
+  }
+
+  private freeSpot(spots: Spot[]): number {
+    const i = spots.findIndex((s) => !this.reservations.has(tileKey(s.x, s.y)));
+    return i;
+  }
+
+  /** Pick an idle activity using this employee's own habits. */
+  private pickIdle(id: EmployeeId): "coffee" | "sofa" | "chat" | "stretch" | "desk" {
+    const h = PERSONAS[id].habits;
+    const opts = [
+      ["coffee", h.coffee],
+      ["sofa", h.sofa],
+      ["chat", h.chat],
+      ["stretch", h.stretch],
+      ["desk", h.desk],
+    ] as const;
+    let r = Math.random() * opts.reduce((a, [, w]) => a + w, 0);
+    for (const [k, w] of opts) {
+      if ((r -= w) <= 0) return k;
+    }
+    return "desk";
+  }
+
+  private idleDelay(id: EmployeeId): number {
+    const [a, b] = PERSONAS[id].habits.idle;
+    return rand(a, b);
+  }
+
+  private async runIdle(c: Char) {
+    const tok = {};
+    c.idleToken = tok;
+    const alive = () => c.idleToken === tok && !c.busy;
+    const id = c.e.id;
+    const habits = PERSONAS[id].habits;
+    const action = this.pickIdle(id);
+    try {
+      if (action === "coffee") {
+        const spot = this.freeSpot(COFFEE_SPOTS);
+        if (spot < 0) return;
+        this.setStatus(id, id === "grace" || id === "elena" ? "Making tea" : "Grabbing coffee", "walk");
+        if (!(await this.walkTo(id, { kind: "coffee", spot })) || !alive()) return;
+        this.setStatus(id, id === "leo" ? "Another coffee…" : id === "grace" || id === "elena" ? "Brewing tea" : "Making coffee", "idle");
+        await this.wait(3500);
+      } else if (action === "sofa") {
+        const spot = this.freeSpot(LOUNGE_SPOTS);
+        if (spot < 0) return;
+        this.setStatus(id, "Taking a break", "walk");
+        if (!(await this.walkTo(id, { kind: "lounge", spot })) || !alive()) return;
+        this.setStatus(id, id === "pablo" ? "Daydreaming" : id === "kenji" ? "Looking for inspiration" : "Relaxing on the sofa", "idle");
+        await this.wait(rand(6000, 10000));
+      } else if (action === "chat") {
+        const partners = [...this.chars.values()].filter(
+          (p) => p !== c && p.e.id !== "rosa" && !p.busy && !p.held && !p.idleToken && p.atHome && !p.path.length,
+        );
+        if (!partners.length) return;
+        const p = partners[Math.floor(Math.random() * partners.length)];
+        p.idleToken = tok;
+        this.setStatus(id, `${habits.visit} ${p.e.name}`, "walk");
+        const ok = await this.walkTo(id, { kind: "visit", id: p.e.id });
+        if (ok && alive() && p.idleToken === tok && !p.busy) {
+          this.setStatus(id, "Chatting", "idle");
+          this.setStatus(p.e.id, "Chatting", "idle");
+          await this.wait(rand(4000, 6500));
+          if (p.idleToken === tok && !p.busy) this.clearStatus(p.e.id);
+        }
+        if (p.idleToken === tok) {
+          p.idleToken = null;
+          p.nextIdleAt = now() + this.idleDelay(p.e.id);
+        }
+      } else if (action === "stretch") {
+        const s = STRETCH_SPOTS[Math.floor(Math.random() * STRETCH_SPOTS.length)];
+        this.setStatus(id, "Stretching", "walk");
+        if (!(await this.walkTo(id, { kind: "tile", x: s.x, y: s.y, facing: "+y" })) || !alive()) return;
+        this.setStatus(id, "Stretching", "idle");
+        c.jumpUntil = now() + 0.6;
+        await this.wait(2200);
+      } else {
+        // a personal quirk at their own desk
+        if (!this.isAtHome(id) && !(await this.goHome(id))) return;
+        if (!alive()) return;
+        const q = habits.quirks[Math.floor(Math.random() * habits.quirks.length)];
+        this.setStatus(id, q, "idle");
+        this.setWorking(id, id === "omar" || id === "hana" || id === "sofia");
+        await this.wait(rand(5000, 9000));
+        if (alive()) this.setWorking(id, false);
+        return;
+      }
+      if (!alive()) return;
+      this.setStatus(id, "Back to work", "walk");
+      await this.goHome(id);
+    } finally {
+      if (c.idleToken === tok) {
+        c.idleToken = null;
+        c.nextIdleAt = now() + this.idleDelay(id);
+        if (!c.busy && c.tone !== "work") this.clearStatus(id);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Break life: small talk, laughs, coffee refills and ping-pong while the team is on a break
+
+  private after(seconds: number, fn: () => void) {
+    this.timers.push({ at: now() + seconds, fn });
+  }
+
+  private joinBreak(c: Char, coffee: boolean) {
+    c.onBreak = true;
+    if (coffee) this.after(2.5, () => c.onBreak && (c.mug = true));
+    else c.mug = Math.random() < 0.35;
+  }
+
+  private leaveBreak(c: Char) {
+    c.onBreak = false;
+    c.say = "";
+    c.sayUntil = 0;
+    c.talkUntil = 0;
+    c.mug = false;
+    c.playing = false;
+  }
+
+  private speak(c: Char, text: string, seconds: number) {
+    c.say = text;
+    c.sayUntil = now() + seconds;
+    c.talkUntil = now() + Math.min(seconds, 2.6);
+  }
+
+  private faceToward(c: Char, other: Char) {
+    if (c.sitting) return;
+    const dx = other.x - c.x;
+    const dy = other.y - c.y;
+    c.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "+x" : "-x") : dy > 0 ? "+y" : "-y";
+  }
+
+  private settled(c: Char) {
+    return c.onBreak && c.held && !c.busy && !c.path.length && !c.arrive && !c.playing;
+  }
+
+  private breakTick(tnow: number) {
+    const pool = [...this.chars.values()].filter((c) => this.settled(c));
+    if (!pool.length) return;
+    const free = pool.filter((c) => c.sayUntil < tnow);
+    if (!free.length) return;
+    const standing = free.filter((c) => !c.sitting);
+    const r = Math.random();
+
+    if (this.level >= 6 && !this.pingPongOn && standing.length >= 2 && r < 0.1) {
+      const pair = [...standing].sort(() => Math.random() - 0.5);
+      void this.playPingPong(pair[0], pair[1]);
+      return;
+    }
+    if (r < 0.22 && standing.length) {
+      void this.wander(standing[Math.floor(Math.random() * standing.length)]);
+      return;
+    }
+
+    const speaker = free[Math.floor(Math.random() * free.length)];
+    const partners = pool
+      .filter((p) => p !== speaker && p.sayUntil < tnow)
+      .map((p) => ({ p, d: Math.hypot(p.x - speaker.x, p.y - speaker.y) }))
+      .filter((x) => x.d < 3.6)
+      .sort((a, b) => a.d - b.d);
+    if (!partners.length || Math.random() < 0.12) {
+      this.speak(speaker, speaker.mug ? SOLO[0] : SOLO[1 + Math.floor(Math.random() * (SOLO.length - 1))], 2.8);
+      return;
+    }
+    const partner = partners[Math.min(partners.length - 1, Math.floor(Math.random() * Math.min(2, partners.length)))].p;
+    const ex = pickExchange(speaker.e.id);
+    this.faceToward(speaker, partner);
+    this.faceToward(partner, speaker);
+    this.speak(speaker, ex.open, 3.2);
+    this.after(1.9, () => {
+      if (!this.settled(partner)) return;
+      this.speak(partner, ex.reply, 3);
+      if (ex.laugh || Math.random() < 0.25) {
+        this.after(2.4, () => {
+          for (const who of Math.random() < 0.5 ? [speaker, partner] : [speaker]) {
+            if (!this.settled(who)) continue;
+            this.speak(who, LAUGHS[Math.floor(Math.random() * LAUGHS.length)], 1.8);
+            who.jumpUntil = now() + 0.5;
+          }
+        });
+      }
+    });
+  }
+
+  /** A free standing spot in the lounge (or -1). */
+  private freeBreakSpot(): number {
+    return BREAK_SPOTS.findIndex((s) => !this.reservations.has(tileKey(s.x, s.y)));
+  }
+
+  /** Refill coffee, or drift over to another group. */
+  private async wander(c: Char) {
+    const coffee = !c.mug ? this.freeSpot(COFFEE_SPOTS) : -1;
+    if (coffee >= 0) {
+      this.speak(c, "☕ Refill time!", 2.2);
+      if (!(await this.walkTo(c.e.id, { kind: "coffee", spot: coffee }, true)) || !c.onBreak) return;
+      c.playing = true; // busy at the machine: no small talk
+      this.after(2.6, () => {
+        if (!c.onBreak) return;
+        c.mug = true;
+        c.playing = false;
+        const back = this.freeBreakSpot();
+        if (back >= 0) void this.walkTo(c.e.id, { kind: "break", spot: back }, true);
+      });
+      return;
+    }
+    const spot = this.freeBreakSpot();
+    if (spot < 0) return;
+    this.speak(c, "Mind if I join?", 2.2);
+    await this.walkTo(c.e.id, { kind: "break", spot }, true);
+  }
+
+  private async playPingPong(a: Char, b: Char) {
+    this.pingPongOn = true;
+    a.playing = b.playing = true;
+    this.speak(a, "Ping-pong? 🏓", 2.4);
+    this.after(1.2, () => b.playing && this.speak(b, "You're on!", 2));
+    const [okA, okB] = await Promise.all([
+      this.walkTo(a.e.id, { kind: "tile", x: 6, y: 13, facing: "+x" }, true),
+      this.walkTo(b.e.id, { kind: "tile", x: 9, y: 13, facing: "-x" }, true),
+    ]);
+    const stillOn = () => a.playing && b.playing && a.onBreak && b.onBreak;
+    if (!okA || !okB || !stillOn()) {
+      this.pingPongOn = false;
+      return;
+    }
+    const rally = 14;
+    for (let i = 0; i < 5; i++) {
+      this.after(1 + i * 2.8, () => {
+        if (!stillOn()) return;
+        const p = i % 2 ? b : a;
+        this.speak(p, PINGPONG[Math.floor(Math.random() * PINGPONG.length)], 1.8);
+        a.talkUntil = b.talkUntil = now() + 2.8; // paddles swinging
+      });
+    }
+    this.after(rally, () => {
+      this.pingPongOn = false;
+      if (!stillOn()) return;
+      const [win, lose] = Math.random() < 0.5 ? [a, b] : [b, a];
+      this.speak(win, "🏆 I win!", 2.4);
+      win.jumpUntil = now() + 0.8;
+      this.after(1, () => lose.playing && this.speak(lose, "Rematch later!", 2.2));
+      this.after(3, () => {
+        for (const c of [a, b]) {
+          if (!c.onBreak) continue;
+          c.playing = false;
+          const spot = this.freeBreakSpot();
+          if (spot >= 0) void this.walkTo(c.e.id, { kind: "break", spot }, true);
+        }
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Rendering
+
+  private frame = (ts: number) => {
+    const dt = Math.min(0.05, (ts - this.last) / 1000);
+    this.last = ts;
+    this.t += dt;
+    this.dt = dt;
+    this.update(dt);
+    this.render();
+    this.updateBubbles();
+    this.raf = requestAnimationFrame(this.frame);
+  };
+
+  private render() {
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawSky(ctx, this.canvas.width, this.canvas.height, this.t, this.dpr);
+    ctx.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, this.dpr * this.ox, this.dpr * this.oy);
+    ctx.lineJoin = "round";
+
+    // the world outside: ground, then the city and trees behind the building
+    drawGround(ctx, this.t);
+    for (const it of this.backItems) it.draw(ctx, this.t);
+
+    // floor slab
+    box(ctx, 0, 0, -0.35, GRID_W, GRID_H, 0.35, { top: "#E9D9BF", left: "#C9B08A", right: "#B39A75" });
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const z = zoneAt(x, y);
+        const alt = (x + y) % 2 === 0;
+        const color =
+          z === "meeting"
+            ? alt ? "#DCE4F3" : "#D5DEEF"
+            : z === "boss"
+              ? alt ? "#E7E1F3" : "#E1DAEF"
+              : z === "glass"
+                ? alt ? "#E2EEF0" : "#DAE9EC"
+                : z === "wing"
+                  ? alt ? "#EEE6D6" : "#E8DECB"
+                : alt ? "#EEDFC7" : "#E9D8BE";
+        floorTile(ctx, x, y, color);
+      }
+    }
+    drawDecorFloor(ctx, this.level); // lounge rug
+    // business wing lounge rug
+    flatRect(ctx, 24.9, 10.75, 5.0, 4.0, "#2F6F62");
+    flatRect(ctx, 25.08, 10.93, 4.64, 3.64, "#EAD9BC");
+    flatRect(ctx, 25.3, 11.15, 4.2, 3.2, "#D8C39E");
+    flatRect(ctx, 19, 10.5, 4, 4, "rgba(196,181,253,0.35)"); // boss rug
+    flatRect(ctx, 0.1, 15.1, 1.8, 0.8, "#94A3B8"); // entrance mat
+
+    // back walls
+    backWallY(ctx, 0, GRID_W, [
+      [8.5, 10],
+      [11, 12.5],
+      [13.5, 15],
+      [19.6, 21],
+      [21.6, 23],
+      [24.6, 26.1],
+      [27.4, 28.9],
+    ]);
+    backWallX(ctx, 0, GRID_H, [
+      [6.5, 8],
+      [11.5, 13],
+    ]);
+    // meeting screen, whiteboard, art
+    wallPanelY(ctx, 2, 5, 0.85, 1.85, "#1E293B", "#0F172A");
+    wallPanelY(ctx, 2.15, 4.85, 0.95, 1.75, `rgba(47,91,234,${0.75 + 0.1 * Math.sin(this.t)})`, "#0F172A");
+    wallPanelY(ctx, 5.4, 6.4, 1.1, 1.75, "#FFB020", "#8B5E3C");
+    this.wallBoard.draw(ctx, this.dt, this.hoverSpot === "board");
+    drawDecorWalls(ctx, this.level, this.t, this.art);
+
+    // depth-sorted drawables
+    const items: { k: number; draw: () => void }[] = [];
+    for (const f of FURNITURE) {
+      if (this.level >= 8 && f.kind === "cabinet" && f.x === TROPHY_TILE.x && f.y === TROPHY_TILE.y) continue; // became the trophy shelf
+      const owner = f.owner ? this.chars.get(f.owner) : undefined;
+      let glow = 0.3;
+      if (owner) glow = owner.atHome && owner.working ? 0.8 + 0.2 * Math.sin(this.t * 6) : owner.atHome ? 0.35 : 0.12;
+      items.push({ k: f.x + f.w - 0.5 + f.y + f.d - 0.5, draw: () => drawFurniture(ctx, f, glow, this.t) });
+    }
+    const chairSpots: Spot[] = [
+      ...Object.entries(HOME_SEATS)
+        .filter(([id]) => !STANDS_AT_HOME[id as EmployeeId])
+        .map(([, s]) => s),
+      ...MEETING_SEATS,
+    ];
+    for (const s of chairSpots) {
+      const base = s.x + s.y + 1;
+      items.push({ k: base - 0.05, draw: () => chairSeat(ctx, s.x, s.y) });
+      items.push({ k: base + chairBackDepth(s.facing), draw: () => chairBack(ctx, s.x, s.y, s.facing) });
+    }
+    for (const p of PARTITIONS) {
+      for (let i = p.from; i < p.to; i++) {
+        const k = p.at + i + 0.5;
+        if (p.doors.includes(i)) items.push({ k, draw: () => doorPosts(ctx, p.axis, p.at, i, p.tint) });
+        else if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
+        else items.push({ k, draw: () => glassSegment(ctx, p.axis, p.at, i, p.tint) });
+      }
+    }
+    for (const c of this.chars.values()) {
+      // someone sitting ON furniture (the sofa) is drawn after it, not behind it
+      const onFurniture = c.sitting && (c.sitOffset.x !== 0 || c.sitOffset.y !== 0);
+      items.push({ k: c.x + c.y + 0.01 + (onFurniture ? 1.2 : 0), draw: () => this.drawChar(c) });
+    }
+    items.push(...decorItems(ctx, this.level, this.t, this.trophies));
+    items.sort((a, b) => a.k - b.k);
+    for (const it of items) it.draw();
+
+    // street, park and passers-by in front of the building
+    const front = frontDrawables(this.t).sort((a, b) => a.k - b.k);
+    for (const it of front) it.draw(ctx, this.t);
+
+    // work symbols floating up from busy desks
+    if (this.floaters.length) {
+      const tn = now();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 9px Inter, 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
+      for (const f of this.floaters) {
+        const age = (tn - f.born) / 1.8;
+        ctx.globalAlpha = age < 0.15 ? age / 0.15 : Math.max(0, 1 - (age - 0.15) / 0.85);
+        const y = f.y - age * 22;
+        const x = f.x + Math.sin(age * 5 + f.born) * 2;
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        const w = ctx.measureText(f.text).width + 6;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - 6.5, w, 13, 6);
+        ctx.fill();
+        ctx.fillStyle = "#1E293B";
+        ctx.fillText(f.text, x, y + 0.5);
+      }
+      ctx.globalAlpha = 1;
+      ctx.textAlign = "start";
+    }
+  }
+
+  private drawChar(c: Char) {
+    const ctx = this.ctx;
+    const p = iso(c.x + c.sitOffset.x, c.y + c.sitOffset.y);
+    if (this.selected === c.e.id) {
+      ctx.strokeStyle = "#2F5BEA";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 16, 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const jumpLeft = c.jumpUntil - now();
+    const jump = jumpLeft > 0 ? Math.abs(Math.sin(jumpLeft * 10)) * 8 : 0;
+    drawCharacter(ctx, p.x, p.y, c.e, {
+      facing: c.facing,
+      sitting: c.sitting,
+      walkPhase: c.walkPhase,
+      working: c.working && c.atHome,
+      t: this.t + c.e.name.length,
+      jump,
+      talk: c.talkUntil > now(),
+      mug: c.mug,
+      workStyle: this.workStyle(c),
+    });
+  }
+
+  private workStyle(c: Char): "type" | "draw" | "mouse" {
+    const id = c.e.id;
+    if (id === "pablo") return "draw";
+    const phase = Math.floor((this.t + c.e.name.length * 3) / 5) % 3;
+    if (id === "sofia" || id === "kenji") return phase === 0 ? "type" : "mouse";
+    if (id === "hana") return phase === 2 ? "mouse" : "type";
+    return "type";
+  }
+
+  private backItems = backDrawables().sort((a, b) => a.k - b.k);
+  private bubbleSize = new Map<EmployeeId, { w: number; h: number }>();
+  private roomBubble: HTMLDivElement | null = null;
+
+  /** One group label over the meeting room instead of a tower of identical bubbles. */
+  private updateRoomBubble(inMeeting: Char[]) {
+    if (!this.roomBubble) {
+      this.roomBubble = document.createElement("div");
+      this.roomBubble.className = "bubble room-bubble";
+      this.canvas.parentElement?.querySelector(".office-overlay")?.appendChild(this.roomBubble);
+    }
+    const el = this.roomBubble;
+    if (inMeeting.length === 0) {
+      el.style.display = "none";
+      return;
+    }
+    const names = inMeeting.map((c) => c.e.name);
+    const who = names.length <= 3 ? names.join(", ") : `${names.length} people`;
+    const html = `<span class="dot dot-wait"></span><b>Meeting room</b><span class="txt">${escapeHtml(who)}</span>`;
+    if (el.innerHTML !== html) el.innerHTML = html;
+    el.style.display = "flex";
+    const p = iso(3.5, 2.5, 2.2);
+    el.style.transform = `translate(${Math.round(p.x * this.scale + this.ox)}px, ${Math.round(p.y * this.scale + this.oy)}px) translate(-50%, -100%)`;
+    el.style.zIndex = "2000";
+  }
+
+  private breakBubble: HTMLDivElement | null = null;
+
+  /** "Break time · N people" over the lounge instead of ten "On a break" bubbles. */
+  private updateBreakBubble(n: number) {
+    if (!this.breakBubble) {
+      this.breakBubble = document.createElement("div");
+      this.breakBubble.className = "bubble room-bubble";
+      this.canvas.parentElement?.querySelector(".office-overlay")?.appendChild(this.breakBubble);
+    }
+    const el = this.breakBubble;
+    if (n < 2) {
+      el.style.display = "none";
+      return;
+    }
+    const html = `<span class="dot dot-idle"></span><b>☕ Break time</b><span class="txt">${n} people</span>`;
+    if (el.innerHTML !== html) el.innerHTML = html;
+    el.style.display = "flex";
+    const p = iso(0.6, 10.4, 2.6);
+    el.style.transform = `translate(${Math.round(p.x * this.scale + this.ox)}px, ${Math.round(p.y * this.scale + this.oy)}px) translate(-50%, -100%)`;
+    el.style.zIndex = "1900";
+  }
+
+  private updateBubbles() {
+    const showIdle = this.scale >= 0.7;
+    const visible: { c: Char; x: number; y: number; w: number; h: number }[] = [];
+    const inMeeting: Char[] = [];
+    const onBreak: Char[] = [];
+    const tnow = now();
+    for (const c of this.chars.values()) {
+      const speaking = c.say !== "" && c.sayUntil > tnow;
+      if (c.bubble.classList.contains("speech") !== speaking) {
+        c.bubble.classList.toggle("speech", speaking);
+        c.bubbleText = "";
+      }
+      if (speaking) {
+        const html = `<b>${c.e.name}</b><span class="txt">${escapeHtml(c.say)}</span>`;
+        if (c.bubble.style.display === "none") c.bubble.style.display = "flex";
+        if (html !== c.bubbleText) {
+          c.bubble.innerHTML = html;
+          c.bubbleText = html;
+          this.bubbleSize.set(c.e.id, { w: c.bubble.offsetWidth, h: c.bubble.offsetHeight });
+        }
+        const size = this.bubbleSize.get(c.e.id) ?? { w: 120, h: 26 };
+        const sp = this.charScreen(c);
+        visible.push({ c, x: sp.x, y: sp.y - headTopOffset(c.sitting) * this.scale - 6, ...size });
+        continue;
+      }
+      if (c.onBreak && c.held && this.hovered !== c.e.id && this.selected !== c.e.id) {
+        onBreak.push(c);
+        if (c.bubble.style.display !== "none") c.bubble.style.display = "none";
+        continue;
+      }
+      if (c.held && c.status === "In the meeting room" && this.hovered !== c.e.id && this.selected !== c.e.id) {
+        inMeeting.push(c);
+        if (c.bubble.style.display !== "none") c.bubble.style.display = "none";
+        continue;
+      }
+      const text = c.status || (this.hovered === c.e.id || this.selected === c.e.id ? "" : null);
+      const show = text !== null && (c.tone !== "idle" || showIdle || !c.status);
+      if (!show) {
+        if (c.bubble.style.display !== "none") c.bubble.style.display = "none";
+        continue;
+      }
+      const html = c.status
+        ? `<span class="dot dot-${c.tone}"></span><b>${c.e.name}</b><span class="txt">${escapeHtml(c.status)}</span>`
+        : `<b>${c.e.name}</b><span class="txt role">${c.e.role}</span>`;
+      if (c.bubble.style.display === "none") c.bubble.style.display = "flex";
+      if (html !== c.bubbleText) {
+        c.bubble.innerHTML = html;
+        c.bubbleText = html;
+        this.bubbleSize.set(c.e.id, { w: c.bubble.offsetWidth, h: c.bubble.offsetHeight });
+      }
+      const size = this.bubbleSize.get(c.e.id) ?? { w: 120, h: 26 };
+      const s = this.charScreen(c);
+      visible.push({ c, x: s.x, y: s.y - headTopOffset(c.sitting) * this.scale - 6, ...size });
+    }
+
+    this.updateRoomBubble(inMeeting);
+    this.updateBreakBubble(onBreak.length + [...this.chars.values()].filter((c) => c.onBreak && c.say && c.sayUntil > tnow).length);
+
+    // Stack overlapping bubbles upward; characters nearer the viewer keep their spot.
+    visible.sort((a, b) => b.y - a.y);
+    const placed: { l: number; r: number; t: number; b: number }[] = [];
+    for (const v of visible) {
+      let bottom = v.y;
+      const l = v.x - v.w / 2;
+      const r = v.x + v.w / 2;
+      for (let guard = 0; guard < visible.length; guard++) {
+        const hit = placed.find((p) => l < p.r + 2 && r > p.l - 2 && bottom > p.t - 2 && bottom - v.h < p.b + 2);
+        if (!hit) break;
+        bottom = hit.t - 4;
+      }
+      placed.push({ l, r, t: bottom - v.h, b: bottom });
+      v.c.bubble.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(bottom)}px) translate(-50%, -100%)`;
+      v.c.bubble.style.zIndex = String(Math.round((v.c.x + v.c.y) * 10) + (v.c.status ? 1000 : 0));
+    }
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
+}
+
+export const ALL_IDS = TEAM.map((e) => e.id);
+export const nameOf = (id: EmployeeId) => TEAM_BY_ID[id].name;

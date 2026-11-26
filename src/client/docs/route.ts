@@ -1,0 +1,57 @@
+// Decides which job a task becomes: a normal team task, or an office-document job.
+import { languagesIn } from "../../shared/docs";
+import { services } from "../services";
+import { actions, useStore } from "../store";
+
+const TRANSLATE_RE = /\b(translat\w*|terjemah\w*|alih bahasa)\b/i;
+
+export { detectOutput } from "./detect";
+import { detectOutput } from "./detect";
+
+/** Run whatever the composer holds. Returns false if nothing was started. */
+export function runComposer(task: string): boolean {
+  const s = useStore.getState();
+  const docs = services.docs;
+  const tasks = services.tasks;
+  if (!docs || !tasks) return false;
+  const att = s.attachment;
+  const text = task.trim();
+
+  if (att) {
+    const wantsTranslate = s.docAction === "translate" || (s.docAction === "auto" && (TRANSLATE_RE.test(text) || att.kind === "slides"));
+    if (wantsTranslate) {
+      const langs = s.docLangs.length ? s.docLangs : languagesIn(text);
+      if (!langs.length) {
+        actions.toast("Choose the language(s) Elena should translate into.");
+        return false;
+      }
+      if (att.kind === "sheet" && att.ext === "csv") {
+        actions.toast("CSV files can't be translated with formatting. Save it as .xlsx first.");
+        return false;
+      }
+      void docs.translateFile(att, langs.slice(0, 2));
+    } else if (att.kind === "sheet") {
+      void docs.analyze(att, s.docSheet, text || "Analyse this data and highlight the most important insights, trends and outliers.");
+    } else if (att.kind === "doc") {
+      if (s.docAction === "analyze") {
+        actions.toast("Sofia analyses spreadsheets. For documents, Hana reads and summarises.");
+        return false;
+      }
+      void docs.read(att, text || "Summarise this document: the key points, important numbers and anything I should act on.");
+    } else {
+      actions.toast("PowerPoint files can be translated. Pick a language.");
+      return false;
+    }
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
+
+  if (text.length < 3) return false;
+  const out = s.outputKind === "auto" ? detectOutput(text) : s.outputKind;
+  if (out === "image") void docs.image(text, s.imageSize, s.imageQuality);
+  else if (out === "sheet") void docs.workbook(text);
+  else if (out === "slides") void docs.deck(text);
+  else if (out === "site") void docs.site(text);
+  else void tasks.run(text);
+  return true;
+}

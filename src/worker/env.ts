@@ -1,0 +1,50 @@
+export interface Env {
+  DB: D1Database;
+  ASSETS: Fetcher;
+
+  // secrets (.dev.vars locally, `wrangler secret put` in production)
+  OPENROUTER_API_KEY?: string;
+  DEEPGRAM_API_KEY?: string;
+  TOKEN_SECRET?: string;
+  MODEL_STT_FALLBACK?: string;
+  TAVILY_API_KEY?: string;
+  CLOUDFLARE_API_TOKEN?: string;
+  CLOUDFLARE_ACCOUNT_ID?: string;
+  /** Workers AI binding (production); local dev uses the REST API with the token above. */
+  AI?: Ai;
+  MODEL_IMAGE_FAST?: string;
+  MODEL_IMAGE_HIGH?: string;
+  MODEL_IMAGE_FALLBACK?: string;
+  TAVILY_MONTHLY_CAP?: string;
+  /** Owner-only moderation endpoints (/api/admin/*). Unset = admin API disabled. */
+  ADMIN_TOKEN?: string;
+  /** Owner mode: no daily quotas, always the main models (header X-Owner-Token). */
+  OWNER_TOKEN?: string;
+  /** Local dev only (.dev.vars): treat every request as the owner. Never set in production. */
+  OWNER_ALL?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  /** Public Turnstile site key (wrangler var; .dev.vars uses Cloudflare's test key). */
+  TURNSTILE_SITE_KEY?: string;
+
+  // vars (wrangler.jsonc)
+  MODEL_MANAGER: string;
+  MODEL_STAFF: string;
+  MODEL_FREE_FALLBACK: string;
+  REASONING_EFFORT: string;
+  DAILY_BUDGET_USD: string;
+  QUOTA_TASKS: string;
+  QUOTA_CHATS: string;
+  QUOTA_MEETINGS: string;
+  QUOTA_IMAGES: string;
+  QUOTA_SHARES?: string;
+  QUOTA_SITES?: string;
+  IP_QUOTA_MULTIPLIER: string;
+  TASK_MAX_STEPS: string;
+  TASK_TTL_SECONDS: string;
+  MOCK_AI: string;
+}
+
+export function num(v: string | undefined, fallback: number): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}

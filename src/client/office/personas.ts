@@ -1,0 +1,253 @@
+// What makes each employee *them*: how they look, what's on their desk and how they spend idle time.
+import type { EmployeeId } from "../../shared/team";
+
+export interface Look {
+  glasses?: "round" | "square";
+  headwear?: "beanie" | "beret" | "headphones" | "hijab" | "headset";
+  headwearColor?: string;
+  beard?: string;
+  /** "trim": short and neat; "full": long and bushy. */
+  beardStyle?: "trim" | "full";
+  earrings?: string;
+  /** Jacket / blazer / cardigan worn over the shirt. */
+  jacket?: string;
+  tie?: string;
+  hoodie?: boolean;
+  scarf?: string;
+  pants?: string;
+  shoes?: string;
+  /** Body shape: shoulders and waist. */
+  build?: "slim" | "regular" | "broad";
+}
+
+export type DeskProp =
+  | "books"
+  | "globe"
+  | "notebook"
+  | "bigMug"
+  | "mug"
+  | "tea"
+  | "plant"
+  | "cactus"
+  | "penCup"
+  | "calculator"
+  | "chart"
+  | "swatches"
+  | "figurine"
+  | "sketchbook"
+  | "brushes"
+  | "duck"
+  | "energy"
+  | "phone"
+  | "flowers"
+  | "flags"
+  | "clock"
+  | "photo";
+
+export type Slot = "backLeft" | "backRight" | "frontLeft" | "frontRight";
+
+export interface DeskStyle {
+  top: string;
+  monitors: 1 | 2;
+  laptop?: boolean;
+  keyboard: "normal" | "rgb" | "compact";
+  tablet?: boolean;
+  splats?: boolean;
+  props: Partial<Record<Slot, DeskProp>>;
+}
+
+export interface Habits {
+  /** Relative weights of idle activities. */
+  coffee: number;
+  sofa: number;
+  chat: number;
+  stretch: number;
+  desk: number;
+  /** Little things they do at their desk when idle. */
+  quirks: string[];
+  idle: [number, number];
+  /** How they describe going over to a colleague. */
+  visit: string;
+}
+
+export interface Persona {
+  look: Look;
+  desk?: DeskStyle;
+  habits: Habits;
+}
+
+export const PERSONAS: Record<EmployeeId, Persona> = {
+  jason: {
+    look: { jacket: "#1E293B", tie: "#2F5BEA", beard: "#2B2118", beardStyle: "trim", pants: "#1E293B", shoes: "#3B2416", build: "broad" },
+    habits: {
+      coffee: 0.2, sofa: 0.05, chat: 0.45, stretch: 0.05, desk: 0.25,
+      quirks: ["Planning the week", "Reading reports", "On a quick call"],
+      idle: [25, 60],
+      visit: "Checking in with",
+    },
+  },
+  hana: {
+    look: { glasses: "round", jacket: "#0F766E", pants: "#3F4A5A", shoes: "#7C4A2D", build: "slim" },
+    desk: { top: "#F3E6CF", monitors: 1, keyboard: "normal", props: { backLeft: "books", backRight: "globe", frontRight: "notebook" } },
+    habits: {
+      coffee: 0.2, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.35,
+      quirks: ["Reading a long article", "Fact-checking something", "Down a research rabbit hole"],
+      idle: [25, 70],
+      visit: "Sharing a fun fact with",
+    },
+  },
+  leo: {
+    look: { hoodie: true, pants: "#475569", shoes: "#F1F5F9", build: "slim" },
+    desk: { top: "#C99A6B", monitors: 1, keyboard: "normal", props: { backLeft: "plant", backRight: "penCup", frontLeft: "notebook", frontRight: "bigMug" } },
+    habits: {
+      coffee: 0.45, sofa: 0.15, chat: 0.2, stretch: 0.05, desk: 0.15,
+      quirks: ["Hunting for the perfect word", "Rewriting a headline (again)", "Reading it out loud"],
+      idle: [18, 50],
+      visit: "Pitching a headline to",
+    },
+  },
+  sofia: {
+    look: { headwear: "hijab", headwearColor: "#A78BFA", jacket: "#6D28D9", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#E9EDF3", monitors: 2, keyboard: "normal", props: { frontLeft: "chart", frontRight: "calculator" } },
+    habits: {
+      coffee: 0.25, sofa: 0.1, chat: 0.15, stretch: 0.1, desk: 0.4,
+      quirks: ["Double-checking a formula", "Building a pivot table", "Spotted an outlier"],
+      idle: [30, 75],
+      visit: "Showing a chart to",
+    },
+  },
+  kenji: {
+    look: { headwear: "beanie", headwearColor: "#334155", glasses: "square", pants: "#1E3A5F", shoes: "#E11D48", build: "slim" },
+    desk: { top: "#E7CBA4", monitors: 1, keyboard: "normal", props: { backLeft: "cactus", backRight: "figurine", frontLeft: "sketchbook", frontRight: "swatches" } },
+    habits: {
+      coffee: 0.2, sofa: 0.2, chat: 0.2, stretch: 0.1, desk: 0.3,
+      quirks: ["Nudging pixels", "Picking a color palette", "Sketching a layout"],
+      idle: [25, 65],
+      visit: "Getting feedback from",
+    },
+  },
+  pablo: {
+    look: { headwear: "beret", headwearColor: "#111827", beard: "#4A2C1A", beardStyle: "full", scarf: "#FFB020", pants: "#5B4636", shoes: "#5A3A22" },
+    desk: { top: "#FFFFFF", monitors: 1, keyboard: "compact", tablet: true, splats: true, props: { backRight: "brushes", frontLeft: "photo" } },
+    habits: {
+      coffee: 0.25, sofa: 0.25, chat: 0.2, stretch: 0.15, desk: 0.15,
+      quirks: ["Doodling in the margins", "Mixing colors", "Inspired!"],
+      idle: [20, 55],
+      visit: "Showing a doodle to",
+    },
+  },
+  omar: {
+    look: { headwear: "headphones", headwearColor: "#111827", beard: "#1B1B1B", beardStyle: "full", hoodie: true, pants: "#27303F", shoes: "#F8FAFC", build: "broad" },
+    desk: { top: "#3B4252", monitors: 2, keyboard: "rgb", props: { frontLeft: "duck", frontRight: "energy" } },
+    habits: {
+      coffee: 0.15, sofa: 0.05, chat: 0.1, stretch: 0.1, desk: 0.6,
+      quirks: ["Fixing a bug", "Refactoring for fun", "Explaining it to the rubber duck"],
+      idle: [40, 90],
+      visit: "Asking a quick question to",
+    },
+  },
+  ravi: {
+    look: { glasses: "square", beard: "#161616", beardStyle: "trim", pants: "#1E293B", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#E5E7EB", monitors: 2, keyboard: "normal", props: { backLeft: "cactus", frontRight: "mug" } },
+    habits: {
+      coffee: 0.2, sofa: 0.1, chat: 0.2, stretch: 0.15, desk: 0.35,
+      quirks: ["Checking the mobile layout", "Nudging a button 2 px", "Watering Pixel the cactus"],
+      idle: [35, 80],
+      visit: "Showing a layout to",
+    },
+  },
+  lucia: {
+    look: { jacket: "#B45309", earrings: "#FFB020", pants: "#1F2937", shoes: "#7C2D12", build: "slim" },
+    desk: { top: "#F5EFE6", monitors: 1, keyboard: "normal", props: { backLeft: "clock", backRight: "flowers", frontLeft: "notebook", frontRight: "tea" } },
+    habits: {
+      coffee: 0.2, sofa: 0.05, chat: 0.35, stretch: 0.1, desk: 0.3,
+      quirks: ["Tidying the task board", "Checking everyone's deadlines", "Writing tomorrow's to-do list"],
+      idle: [30, 70],
+      visit: "Checking in with",
+    },
+  },
+  lukas: {
+    look: { glasses: "round", tie: "#0F172A", pants: "#334155", shoes: "#3B2416" },
+    desk: { top: "#E9EDF3", monitors: 2, keyboard: "normal", props: { backLeft: "calculator", frontLeft: "chart", frontRight: "mug" } },
+    habits: {
+      coffee: 0.25, sofa: 0.05, chat: 0.15, stretch: 0.1, desk: 0.45,
+      quirks: ["Double-checking a formula", "Rounding to two decimals", "Updating the forecast"],
+      idle: [40, 85],
+      visit: "Asking for numbers from",
+    },
+  },
+  amara: {
+    look: { jacket: "#7C2D12", earrings: "#F8FAFC", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#EFE7DA", monitors: 1, keyboard: "normal", props: { backLeft: "books", backRight: "penCup", frontLeft: "notebook", frontRight: "tea" } },
+    habits: {
+      coffee: 0.2, sofa: 0.1, chat: 0.15, stretch: 0.1, desk: 0.45,
+      quirks: ["Highlighting a clause", "Reading the fine print", "Adding a footnote"],
+      idle: [40, 90],
+      visit: "Asking a quick question to",
+    },
+  },
+  diego: {
+    look: { beard: "#1A1A1A", beardStyle: "trim", pants: "#3F3F46", shoes: "#7C4A2D", build: "broad" },
+    desk: { top: "#F7E8C8", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "figurine", frontLeft: "photo", frontRight: "phone" } },
+    habits: {
+      coffee: 0.3, sofa: 0.15, chat: 0.35, stretch: 0.1, desk: 0.1,
+      quirks: ["Practising a pitch", "Following up a lead", "Ringing the sales bell"],
+      idle: [25, 60],
+      visit: "Pitching an idea to",
+    },
+  },
+  yuna: {
+    look: { headwear: "headphones", headwearColor: "#F8FAFC", pants: "#111827", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#2D2B3A", monitors: 2, keyboard: "compact", props: { backLeft: "cactus", frontLeft: "sketchbook", frontRight: "energy" } },
+    habits: {
+      coffee: 0.2, sofa: 0.2, chat: 0.2, stretch: 0.15, desk: 0.25,
+      quirks: ["Timing a hook to 2 seconds", "Sketching a storyboard", "Humming a soundtrack"],
+      idle: [30, 75],
+      visit: "Showing a storyboard to",
+    },
+  },
+  ingrid: {
+    look: { glasses: "round", jacket: "#475569", pants: "#334155", shoes: "#111827", build: "slim" },
+    desk: { top: "#F1F5F9", monitors: 1, keyboard: "normal", props: { backLeft: "books", backRight: "globe", frontLeft: "notebook", frontRight: "tea" } },
+    habits: {
+      coffee: 0.15, sofa: 0.1, chat: 0.15, stretch: 0.1, desk: 0.5,
+      quirks: ["Checking a primary source", "Comparing two dates", "Marking a claim as verified"],
+      idle: [40, 90],
+      visit: "Double-checking something with",
+    },
+  },
+  chloe: {
+    look: { jacket: "#EC4899", earrings: "#FFB020", pants: "#F5E6DA", shoes: "#BE185D", build: "slim" },
+    desk: { top: "#FFFFFF", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "flowers", frontRight: "phone" } },
+    habits: {
+      coffee: 0.2, sofa: 0.15, chat: 0.45, stretch: 0.05, desk: 0.15,
+      quirks: ["Scrolling the trends", "Drafting a post", "Checking engagement"],
+      idle: [18, 45],
+      visit: "Brainstorming with",
+    },
+  },
+  grace: {
+    look: { jacket: "#16A34A", earrings: "#F8FAFC", pants: "#6B5B4B", shoes: "#3B2416" },
+    desk: { top: "#E4EEDD", monitors: 1, keyboard: "normal", props: { backLeft: "penCup", backRight: "clock", frontLeft: "notebook", frontRight: "tea" } },
+    habits: {
+      coffee: 0.1, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.45,
+      quirks: ["Organizing her notes", "Color-coding action items", "Sipping tea"],
+      idle: [30, 70],
+      visit: "Confirming an action item with",
+    },
+  },
+  elena: {
+    look: { scarf: "#0F766E", pants: "#334155", shoes: "#7C2D12", build: "slim" },
+    desk: { top: "#FFFFFF", monitors: 1, keyboard: "normal", props: { backLeft: "flags", backRight: "books", frontRight: "mug" } },
+    habits: {
+      coffee: 0.25, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.2,
+      quirks: ["Practicing Japanese", "Looking up an idiom", "Switching keyboard layouts"],
+      idle: [22, 60],
+      visit: "Teaching a new word to",
+    },
+  },
+  rosa: {
+    look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
+    habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },
+  },
+};

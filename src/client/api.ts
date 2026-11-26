@@ -1,0 +1,163 @@
+import type {
+  ApiError,
+  ChatReq,
+  ChatRes,
+  ManagerStepReq,
+  ManagerStepRes,
+  TriageRes,
+  QuotaInfo,
+  StaffStepReq,
+  StaffStepRes,
+  TaskStartReq,
+  TaskStartRes,
+} from "../shared/api";
+import type { MeetingInfo, MeetingStartRes, MinutesRes, MinutesTemplate, TranscribeRes } from "../shared/meeting";
+import type { AnalysisPlan, DeckSpec, TextRes, WorkbookSpec } from "../shared/docs";
+import type { ImageBrief, ImageQuality, ImageRes, ImageSize } from "../shared/images";
+import type { ShareCreateReq, ShareCreateRes } from "../shared/share";
+import type { SitePlan, SiteStartRes } from "../shared/site";
+import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
+import { humanToken } from "./turnstile";
+
+export class ApiFailure extends Error {
+  constructor(
+    public code: ApiError["code"] | "network",
+    message: string,
+    public quota?: QuotaInfo,
+  ) {
+    super(message);
+  }
+}
+
+// Owner mode: opening the app once with ?owner=<OWNER_TOKEN> remembers it in this browser.
+const OWNER_KEY = "agentfloor.owner";
+try {
+  const u = new URL(location.href);
+  const t = u.searchParams.get("owner");
+  if (t && /^[A-Za-z0-9_-]{24,128}$/.test(t)) {
+    localStorage.setItem(OWNER_KEY, t);
+    u.searchParams.delete("owner");
+    history.replaceState(null, "", u.toString());
+  }
+} catch {
+  /* not in a browser */
+}
+export const ownerToken = () => {
+  try {
+    return localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+};
+export function leaveOwnerMode() {
+  localStorage.removeItem(OWNER_KEY);
+  location.reload();
+}
+
+async function call<T>(path: string, init: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    const jsonBody = typeof init.body === "string";
+    const owner = ownerToken();
+    res = await fetch(path, {
+      ...init,
+      headers: { ...(jsonBody ? { "Content-Type": "application/json" } : {}), ...(owner ? { "X-Owner-Token": owner } : {}), ...init.headers },
+    });
+  } catch (err) {
+    if ((err as Error).name === "AbortError") throw err;
+    throw new ApiFailure("network", "Can't reach the office right now. Check your connection and try again.");
+  }
+  const data = (await res.json().catch(() => null)) as (T & Partial<ApiError>) | null;
+  if (!res.ok || !data) {
+    throw new ApiFailure(data?.code ?? "internal", data?.error ?? `Request failed (${res.status}).`, data?.quota);
+  }
+  return data;
+}
+
+const post = <T>(path: string, body: unknown, signal?: AbortSignal, headers?: Record<string, string>) =>
+  call<T>(path, { method: "POST", body: JSON.stringify(body), signal, headers });
+
+/** POST that needs a fresh human check (anything that uses quota). */
+async function postHuman<T>(path: string, body: unknown, action: string, signal?: AbortSignal, extra: Record<string, string> = {}): Promise<T> {
+  let token: string | null;
+  try {
+    token = await humanToken(action);
+  } catch (err) {
+    throw new ApiFailure("human", (err as Error).message);
+  }
+  return post<T>(path, body, signal, { ...extra, ...(token ? { "X-Turnstile": token } : {}) });
+}
+
+let chatPassValue: string | null = null;
+
+export const api = {
+  quota: (visitorId: string) => call<QuotaInfo>(`/api/quota?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  startTask: (b: TaskStartReq) => postHuman<TaskStartRes>("/api/task/start", b, "task"),
+  managerStep: (b: ManagerStepReq, signal?: AbortSignal) => post<ManagerStepRes>("/api/agent/manager", b, signal),
+  staffStep: (b: StaffStepReq, signal?: AbortSignal) => post<StaffStepRes>("/api/agent/staff", b, signal),
+  triage: (b: { token: string; task: string }, signal?: AbortSignal) => post<TriageRes>("/api/agent/triage", b, signal),
+  chat: async (b: ChatReq) => {
+    const res = chatPassValue ? await post<ChatRes>("/api/agent/chat", b, undefined, { "X-Chat-Pass": chatPassValue }).catch((err) => {
+      if (err instanceof ApiFailure && err.code === "human") {
+        chatPassValue = null;
+        return null;
+      }
+      throw err;
+    }) : null;
+    const out = res ?? (await postHuman<ChatRes>("/api/agent/chat", b, "chat"));
+    if (out.chatPass) chatPassValue = out.chatPass;
+    return out;
+  },
+
+  meetingStart: (visitorId: string) => postHuman<MeetingStartRes>("/api/meeting/start", { visitorId }, "meeting"),
+  transcribe: (token: string, audio: Blob) =>
+    call<TranscribeRes>(`/api/meeting/transcribe?token=${encodeURIComponent(token)}`, {
+      method: "POST",
+      body: audio,
+      headers: { "Content-Type": audio.type || "audio/webm" },
+    }),
+  suggestNames: (token: string, transcript: string, attendees: string) =>
+    post<{ names: Record<number, string> }>("/api/meeting/suggest-names", { token, transcript, attendees }),
+  minutes: (b: { token: string; transcript: string; info: MeetingInfo; template: MinutesTemplate; language: string }) =>
+    post<MinutesRes>("/api/meeting/minutes", {
+      ...b,
+      template: { id: b.template.id, name: b.template.name, description: b.template.description, sections: b.template.sections },
+    }),
+  sheetPlan: (b: { token: string; question: string; profile: string }) => post<{ plan: AnalysisPlan | null; mode: string }>("/api/docs/sheet-plan", b),
+  sheetReport: (b: { token: string; question: string; profile: string; results: string }) => post<TextRes>("/api/docs/sheet-report", b),
+  workbook: (b: { token: string; task: string; context?: string }) => post<{ spec: WorkbookSpec; mode: TextRes["mode"] }>("/api/docs/workbook", b),
+  deckOutline: (b: { token: string; task: string; context?: string }) => post<TextRes>("/api/docs/deck-outline", b),
+  deckDesign: (b: { token: string; task: string; outline: string }) => post<{ deck: DeckSpec; mode: TextRes["mode"] }>("/api/docs/deck-design", b),
+  readDoc: (b: { token: string; task: string; name: string; document: string }) => post<TextRes>("/api/docs/read", b),
+  translate: (b: { token: string; target: string; items: string[][] }) => post<{ items: string[][]; mode: TextRes["mode"] }>("/api/docs/translate", b),
+  translateText: (b: { token: string; target: string; markdown: string }) => post<TextRes>("/api/docs/translate-text", b),
+
+  generateImage: (b: { visitorId: string; prompt: string; size: ImageSize; quality: ImageQuality }, signal?: AbortSignal) =>
+    postHuman<ImageRes>("/api/image/generate", b, "image", signal),
+  imageBrief: (b: { token: string; task: string; context?: string }, signal?: AbortSignal) => post<ImageBrief>("/api/image/brief", b, signal),
+
+  siteStart: (b: { visitorId: string; task: string }) => postHuman<SiteStartRes>("/api/site/start", b, "site"),
+  sitePlan: (b: { token: string; task: string; context?: string }) => post<{ plan: SitePlan; mode: TextRes["mode"] }>("/api/site/plan", b),
+  siteBuild: (b: { token: string; task: string; plan: string; hasImage: boolean }) => post<{ html: string; mode: TextRes["mode"] }>("/api/site/build", b),
+  siteRevise: (b: { token: string; html: string; change: string; hasImage: boolean }) => post<{ html: string; mode: TextRes["mode"] }>("/api/site/revise", b),
+
+  folderCheck: (b: FolderCheckReq, signal?: AbortSignal) => post<FolderCheckRes>("/api/folder/check", b, signal),
+
+  createShare: (b: ShareCreateReq) => postHuman<ShareCreateRes>("/api/share", b, "share"),
+  deleteShare: (id: string, token: string) => post<{ ok: boolean }>(`/api/share/${id}/delete`, { token }),
+
+  followUpEmail: (token: string, minutes: string, info: MeetingInfo) =>
+    post<{ subject: string; body: string; mode: string }>("/api/meeting/email", { token, minutes, info }),
+};
+
+export function getVisitorId(): string {
+  const KEY = "agentfloor.visitorId";
+  let id = localStorage.getItem(KEY);
+  if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    id = [...a].map((b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(KEY, id);
+  }
+  return id;
+}

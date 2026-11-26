@@ -1,0 +1,16 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+# Only OPENROUTER_API_KEY is needed to try the team; everything else switches features on.
+
+OPENROUTER_API_KEY=            # https://openrouter.ai (Claude models for Jason and the team)
+TOKEN_SECRET=                  # any long random string, signs task tokens
+DEEPGRAM_API_KEY=              # meeting transcription with speaker labels (optional)
+TAVILY_API_KEY=                # web research for Hana and Ingrid (optional)
+CLOUDFLARE_API_TOKEN=          # Workers AI token for Pablo's images in local dev (optional)
+CLOUDFLARE_ACCOUNT_ID=         # your Cloudflare account id (optional, with the token above)
+
+# Optional
+# MOCK_AI=1                    # canned answers, zero cost (UI work)
+# OWNER_ALL=1                  # local only: no daily limits for you on localhost. NEVER in production.
+# TURNSTILE_SITE_KEY=1x00000000000000000000BB          # Cloudflare's always-pass test keys
+# TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# ADMIN_TOKEN= / OWNER_TOKEN=  # moderation API and owner link (see README)

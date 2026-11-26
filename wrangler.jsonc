@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agentfloor",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/s/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agentfloor",
+      "database_id": "c1fc9908-c669-49fb-9d96-deaa7204ec17",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "agentfloor.works", "custom_domain": true },
+    { "pattern": "www.agentfloor.works", "custom_domain": true }
+  ],
+  "vars": {
+    "MODEL_MANAGER": "anthropic/claude-sonnet-5.5",
+    "MODEL_STAFF": "anthropic/claude-haiku-5.5",
+    "MODEL_FREE_FALLBACK": "nvidia/nemotron-3-ultra-550b-a55b:free,baidu/ernie-5.5-flash-preview:free,google/gemma-4-31b-it:free",
+    "MODEL_STT_FALLBACK": "elevenlabs/scribe-v2",
+    "MODEL_IMAGE_FAST": "@cf/black-forest-labs/flux-2-klein-4b",
+    "MODEL_IMAGE_HIGH": "@cf/black-forest-labs/flux-2-klein-9b",
+    "MODEL_IMAGE_FALLBACK": "google/gemini-3.1-flash-lite-image",
+    "TAVILY_MONTHLY_CAP": "900",
+    "REASONING_EFFORT": "low",
+    "DAILY_BUDGET_USD": "1",
+    "QUOTA_TASKS": "10",
+    "QUOTA_CHATS": "50",
+    "QUOTA_MEETINGS": "3",
+    "QUOTA_IMAGES": "5",
+    "QUOTA_SHARES": "20",
+    "QUOTA_SITES": "3",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGT1JD1OqesNVbqO",
+    "IP_QUOTA_MULTIPLIER": "3",
+    "TASK_MAX_STEPS": "24",
+    "TASK_TTL_SECONDS": "900",
+    "MOCK_AI": "0"
+  }
+}

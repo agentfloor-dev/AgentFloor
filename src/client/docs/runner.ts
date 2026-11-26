@@ -1,0 +1,761 @@
+// Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
+import { langCode, type DeckSpec } from "../../shared/docs";
+import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { api, ApiFailure } from "../api";
+import { markdownToDocx } from "../meeting/docx";
+import type { OfficeScene } from "../office/scene";
+import { actions, titleOf, useStore, type Result } from "../store";
+import { documentText, type Attachment } from "./attach";
+import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
+import { applyTranslations, batches, extractUnits, fileKind, translatedName } from "./translate";
+import { buildWorkbook } from "./workbook";
+import type { GeneratedImage, ImageQuality, ImageSize } from "../../shared/images";
+import { imagesLeft, paint } from "../images/pablo";
+import { board } from "../board/board";
+import { award } from "../progress/progress";
+import type { XpEvent } from "../progress/xp";
+import { cleanSiteHtml, SITE_LIMITS } from "../../shared/site";
+import type { QuotaInfo } from "../../shared/api";
+import { FOLDER_LEAD, type FolderMode } from "../../shared/folder";
+import { collect } from "../files/collect";
+import { baseName, displayPath, isLocal, join, write } from "../files/fs";
+
+const JASON: EmployeeId = "jason";
+const name = (id: EmployeeId) => TEAM_BY_ID[id].name;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+class JobCancelled extends Error {}
+
+interface Job {
+  card: string;
+  xp: XpEvent;
+  langs?: string[];
+  done: boolean;
+}
+
+export class DocRunner {
+  private involved = new Set<EmployeeId>();
+  /** The board card and XP event for the job in progress. */
+  private job: Job | null = null;
+
+  constructor(private scene: OfficeScene) {}
+
+  // ------------------------------------------------------------------------------------------
+  // Shared choreography
+
+  private async begin(
+    label: string,
+    xp: XpEvent = "doc",
+    card = label,
+    langs?: string[],
+    starter: (visitorId: string, task: string) => Promise<{ token: string; quota: QuotaInfo }> = (visitorId, task) => api.startTask({ visitorId, task }),
+  ): Promise<string | null> {
+    const s = useStore.getState();
+    if (s.running || s.meeting) {
+      actions.toast("The team is busy. Try again in a moment.");
+      return null;
+    }
+    useStore.setState({ running: true, tab: "activity" });
+    actions.log(`You gave Jason a job: ${label}`);
+    try {
+      const start = await starter(s.visitorId, label.slice(0, 4000).padEnd(3, "."));
+      actions.setQuota(start.quota);
+      this.claim(JASON);
+      this.job = { card: board.add(card, "doc", { who: JASON }), xp, langs, done: false };
+      this.scene.setStatus(JASON, "Reading the brief…", "work");
+      void this.scene.goHome(JASON);
+      return start.token;
+    } catch (err) {
+      useStore.setState({ running: false });
+      if (err instanceof ApiFailure) {
+        actions.setQuota(err.quota);
+        actions.toast(err.message);
+        if (err.code === "quota") this.scene.setStatus("rosa", xp === "site" ? "That's today's free website!" : "That's today's free tasks!", "wait", 6000);
+      }
+      return null;
+    }
+  }
+
+  private claim(id: EmployeeId) {
+    this.involved.add(id);
+    this.scene.setBusy(id, true);
+  }
+
+  private async brief(id: EmployeeId, note: string) {
+    this.claim(id);
+    if (this.job) board.update(this.job.card, { who: id, col: "doing" });
+    if (!this.scene.isAtHome(id)) void this.scene.goHome(id);
+    this.scene.setStatus(JASON, `Heading to ${name(id)}'s desk`, "walk");
+    this.scene.setStatus(id, "Waiting for Jason", "wait");
+    await this.scene.walkTo(JASON, { kind: "visit", id });
+    this.scene.setStatus(JASON, "Giving instructions", "work");
+    actions.log(`Jason briefed ${name(id)}: ${note}`, id);
+    await sleep(1100);
+    this.scene.setStatus(JASON, "Waiting for results", "wait");
+    void this.scene.goHome(JASON);
+    if (!this.scene.isAtHome(id)) await this.scene.goHome(id);
+  }
+
+  private work(id: EmployeeId, status: string) {
+    this.scene.setStatus(id, status, "work");
+    this.scene.setWorking(id, true);
+  }
+
+  private async handOff(from: EmployeeId, to: EmployeeId, note: string) {
+    this.scene.setWorking(from, false);
+    this.claim(to);
+    this.scene.setStatus(from, `Handing over to ${name(to)}`, "walk");
+    await this.scene.walkTo(from, { kind: "visit", id: to });
+    this.scene.setStatus(from, note, "work");
+    actions.log(`${name(from)} handed the work to ${name(to)}.`, from);
+    await sleep(1200);
+    this.scene.setStatus(from, "Back to desk", "walk");
+    void this.scene.goHome(from);
+  }
+
+  private async report(id: EmployeeId) {
+    this.scene.setWorking(id, false);
+    this.scene.setStatus(id, "Reporting results", "walk");
+    await this.scene.walkTo(id, { kind: "visit", id: JASON });
+    this.scene.setStatus(id, "Reporting results", "work");
+    actions.log(`${name(id)} reported back to Jason.`, id);
+    await sleep(1200);
+    this.scene.setStatus(id, "Back to desk", "walk");
+    void this.scene.goHome(id);
+  }
+
+  /** The job's card moves to Done (linked to its result) and the visitor earns XP. */
+  private complete(resultId: string, who: EmployeeId[]) {
+    if (!this.job || this.job.done) return;
+    board.linkResult([this.job.card], resultId);
+    this.job.done = true;
+    award(this.job.xp, { employees: who, languages: this.job.langs });
+  }
+
+  private finish(result: Omit<Result, "id" | "createdAt">, who: EmployeeId[]) {
+    const res = actions.addResult(result);
+    this.complete(res.id, [JASON, ...who]);
+    this.scene.setStatus(JASON, "Done! Result is ready", "work", 4000);
+    this.scene.cheer([JASON, ...who]);
+    actions.log("Jason delivered the result.", JASON);
+  }
+
+  private end() {
+    useStore.setState({ running: false });
+    if (this.job && !this.job.done) board.remove(this.job.card);
+    this.job = null;
+    const ids = [...this.involved];
+    this.involved.clear();
+    window.setTimeout(() => {
+      for (const id of ids) {
+        this.scene.setWorking(id, false);
+        if (id !== JASON) this.scene.clearStatus(id);
+        this.scene.setBusy(id, false);
+      }
+    }, 3500);
+    api.quota(useStore.getState().visitorId).then(actions.setQuota).catch(() => {});
+  }
+
+  private fail(err: unknown) {
+    if (err instanceof JobCancelled) return;
+    const msg = err instanceof ApiFailure ? err.message : "Something went wrong with that file. Please try again.";
+    console.error(err);
+    actions.toast(msg);
+    actions.log(`Problem: ${msg}`);
+    this.scene.setStatus(JASON, "Something went wrong", "wait", 4000);
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Sofia: analyse a spreadsheet
+
+  async analyze(att: Extract<Attachment, { kind: "sheet" }>, sheetIndex: number, question: string) {
+    const sheet = att.sheets[sheetIndex] ?? att.sheets[0];
+    const token = await this.begin(`analyse ${att.name}: ${question}`, "data", `Analyse ${att.name}: ${question}`);
+    if (!token) return;
+    try {
+      await this.brief("sofia", `analyse ${att.name}`);
+      this.work("sofia", "Reading the file…");
+      const table = buildTable(sheet.rows);
+      if (!table.rows.length) throw new ApiFailure("invalid", "That sheet has no data rows.");
+      const profile = profileTable(table, att.name, sheet.name);
+      const profileText = JSON.stringify(profile).slice(0, 19000);
+      await sleep(600);
+      this.work("sofia", "Planning the analysis…");
+      const { plan, mode } = await api.sheetPlan({ token, question, profile: profileText });
+      actions.noteMode(mode as Result["mode"]);
+      const usePlan = plan ?? {
+        queries: [{ title: "Row count", ops: [{ op: "groupBy" as const, by: [], metrics: [{ fn: "count" as const, as: "Rows" }] }] }],
+        charts: [],
+      };
+      this.work("sofia", "Crunching numbers…");
+      const results = executePlan(table, usePlan);
+      await sleep(700);
+      this.work("sofia", "Writing up the findings…");
+      const report = await api.sheetReport({ token, question, profile: profileText, results: resultsText(results) });
+      await this.report("sofia");
+      this.finish(
+        {
+          title: titleOf(report.markdown, `Analysis of ${att.name}`),
+          markdown: report.markdown,
+          task: question,
+          mode: report.mode,
+          extra: { kind: "analysis", file: att.name, table, profile, plan: usePlan, results, token },
+        },
+        ["sofia"],
+      );
+      useStore.setState((s) => ({ lastWork: { ...s.lastWork, sofia: report.markdown } }));
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Follow-up question on an existing analysis (same data, new plan). */
+  async followUp(resultId: string, question: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "analysis") return;
+    const ex = r.extra;
+    if (useStore.getState().running) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    this.claim("sofia");
+    this.work("sofia", "Looking into your question…");
+    try {
+      const profileText = JSON.stringify(ex.profile).slice(0, 19000);
+      let token = ex.token;
+      let planRes;
+      try {
+        planRes = await api.sheetPlan({ token, question, profile: profileText });
+      } catch (err) {
+        if (!(err instanceof ApiFailure) || err.code !== "token") throw err;
+        // the original task session expired: start a new one (uses a task)
+        const start = await api.startTask({ visitorId: useStore.getState().visitorId, task: question });
+        actions.setQuota(start.quota);
+        token = start.token;
+        planRes = await api.sheetPlan({ token, question, profile: profileText });
+      }
+      const plan = planRes.plan ?? ex.plan;
+      const results = executePlan(ex.table, plan);
+      this.work("sofia", "Crunching numbers…");
+      const report = await api.sheetReport({ token, question, profile: profileText, results: resultsText(results) });
+      actions.addResult({
+        title: titleOf(report.markdown, question),
+        markdown: report.markdown,
+        task: question,
+        mode: report.mode,
+        extra: { ...ex, plan, results, token },
+      });
+      actions.log(`Sofia answered: “${question}”`, "sofia");
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("sofia", false);
+      this.scene.clearStatus("sofia");
+      this.scene.setBusy("sofia", false);
+      this.involved.delete("sofia");
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Sofia: build a new spreadsheet
+
+  async workbook(task: string, context?: string) {
+    const token = await this.begin(task, "data", `Spreadsheet: ${task}`);
+    if (!token) return;
+    try {
+      await this.brief("sofia", "build a spreadsheet");
+      this.work("sofia", "Building the spreadsheet…");
+      const { spec, mode } = await api.workbook({ token, task, context });
+      const { blob, issues } = await buildWorkbook(spec);
+      await this.report("sofia");
+      const summary = spec.sheets.map((s) => `- **${s.name}**: ${s.rows.length} rows, ${s.columns.length} columns`).join("\n");
+      this.finish(
+        {
+          title: spec.title,
+          markdown: `# ${spec.title}\n\n${summary}\n\n${spec.notes ? `**Notes from Sofia:** ${spec.notes}\n\n` : ""}*Built by Sofia. Calculated cells use live Excel formulas.*`,
+          task,
+          mode,
+          extra: { kind: "workbook", spec, blob, issues },
+        },
+        ["sofia"],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Leo (content) → Kenji (design): slide decks
+
+  async deck(task: string, context?: string) {
+    const token = await this.begin(task, "doc", `Slides: ${task}`);
+    if (!token) return;
+    try {
+      await this.brief("leo", "write the slides");
+      this.work("leo", "Writing slides…");
+      const outline = await api.deckOutline({ token, task, context });
+      await this.handOff("leo", "kenji", "Here's the content for the deck");
+      this.work("kenji", "Designing slides…");
+      const { deck, mode } = await api.deckDesign({ token, task, outline: outline.markdown });
+      await this.report("kenji");
+      this.finish(
+        {
+          title: deck.title,
+          markdown: deckMarkdown(deck),
+          task,
+          mode,
+          extra: { kind: "deck", spec: deck },
+        },
+        ["leo", "kenji"],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Ravi: websites. Jason, Kenji and Leo plan → Pablo paints a hero (if credits are left) →
+  // Ravi builds one HTML file → Omar checks it. Uses the daily website quota, not a team task.
+
+  async site(task: string, context?: string) {
+    const token = await this.begin(task, "site", `Website: ${task}`, undefined, (visitorId, t) => api.siteStart({ visitorId, task: t }));
+    if (!token) return;
+    let timer = 0;
+    try {
+      await this.brief("kenji", "plan the website with Leo");
+      this.work("kenji", "Planning the layout…");
+      this.claim("leo");
+      this.scene.setStatus("leo", "Joining Kenji", "walk");
+      void this.scene.walkTo("leo", { kind: "visit", id: "kenji" }).then((ok) => ok && this.scene.setStatus("leo", "Writing the page copy", "work"));
+      const { plan, mode: planMode } = await api.sitePlan({ token, task, context });
+      actions.noteMode(planMode);
+      this.scene.setStatus("leo", "Back to desk", "walk");
+      void this.scene.goHome("leo");
+      if (plan.refused) {
+        this.scene.setWorking("kenji", false);
+        this.scene.setStatus("kenji", "We can't build that one", "wait", 5000);
+        const why = plan.reason || "The team can't build that kind of page.";
+        actions.log(`Kenji: ${why}`, "kenji");
+        actions.toast(why);
+        return;
+      }
+      actions.log(`Kenji and Leo planned “${plan.title}”: ${plan.sections.length} sections.`, "kenji");
+
+      let hero: GeneratedImage | undefined;
+      if (plan.imagePrompt && imagesLeft() !== 0) {
+        await this.handOff("kenji", "pablo", "Here's the hero image idea");
+        this.work("pablo", "Painting the hero image…");
+        const out = await paint(`${plan.imagePrompt}. Wide website hero image, no text, no logos.`, "landscape", "fast");
+        this.scene.setWorking("pablo", false);
+        if (out.ok) {
+          hero = out.image;
+          award("image");
+          actions.log("Pablo painted the hero image.", "pablo");
+        } else actions.log(`Pablo: ${out.message} Ravi will design without a photo.`, "pablo");
+        await this.handOff("pablo", "ravi", hero ? "Hero image is ready" : "No photo this time");
+      } else {
+        await this.handOff("kenji", "ravi", "Here's the plan and the copy");
+      }
+
+      const steps = ["Building the site…", "Writing the HTML…", "Styling for mobile…", "Adding the details…", "Polishing…"];
+      let i = 0;
+      this.work("ravi", steps[0]);
+      timer = window.setInterval(() => this.work("ravi", steps[Math.min(steps.length - 1, ++i)]), 6000);
+      const built = await api.siteBuild({ token, task, plan: JSON.stringify(plan), hasImage: !!hero });
+      window.clearInterval(timer);
+
+      await this.handOff("ravi", "omar", "Can you test it?");
+      this.work("omar", "Testing on mobile…");
+      const checked = cleanSiteHtml(built.html);
+      await sleep(900);
+      this.work("omar", checked.fixes.length ? `Fixed ${checked.fixes.length} thing${checked.fixes.length > 1 ? "s" : ""}` : "All good!");
+      await sleep(900);
+      await this.report("omar");
+
+      const who = ["kenji", "leo", ...(hero ? (["pablo"] as const) : []), "ravi", "omar"] as EmployeeId[];
+      const credit = `*Planned by Jason, Kenji (design) and Leo (copy)${hero ? ", hero image by Pablo" : ""}, built by Ravi, tested by Omar.*`;
+      this.finish(
+        {
+          title: plan.title,
+          markdown: `# ${plan.title}
+
+${plan.summary}
+
+**Sections:** ${plan.sections.map((x) => x.heading || x.type).join(" · ")}
+
+**Style:** ${plan.style}
+
+Preview it below, ask Ravi for up to ${SITE_LIMITS.revisions} changes, and download the files to put it online anywhere.
+
+${credit}`,
+          task,
+          mode: built.mode,
+          extra: { kind: "site", html: checked.html, hero, plan, token, revisions: 0, fixes: checked.fixes },
+        },
+        who,
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  /**
+   * The team checks a folder (or one file) from Files: Omar (with Ravi) reviews or fixes code,
+   * Hana summarizes documents, Sofia describes spreadsheets. The report is saved next to the files.
+   */
+  async folderCheck(path: string, isFile: boolean, mode: FolderMode, instruction: string) {
+    const lead = FOLDER_LEAD[mode];
+    const code = mode === "review" || mode === "fix";
+    const label = `${mode === "fix" ? "Review & fix" : mode === "review" ? "Code review" : mode === "summarize" ? "Summarize" : "Spreadsheet overview"}: ${displayPath(path)}`;
+    const picked = await collect(path, isFile);
+    if (!picked.files.length) {
+      actions.toast("Nothing the team can read in there (text, code, PDF, Word or spreadsheets).");
+      return;
+    }
+    const token = await this.begin(`${label}${instruction ? ` (${instruction})` : ""}`, code ? "doc" : mode === "data" ? "data" : "doc", label);
+    if (!token) return;
+    try {
+      await this.brief(lead, `check ${picked.files.length} file${picked.files.length > 1 ? "s" : ""}`);
+      const web = code && picked.files.some((f) => /\.(html?|css|jsx|tsx|vue|svelte)$/i.test(f.path));
+      if (web) {
+        this.claim("ravi");
+        this.scene.setStatus("ravi", `Joining ${name(lead)}`, "walk");
+        void this.scene.walkTo("ravi", { kind: "visit", id: lead }).then((ok) => ok && this.scene.setStatus("ravi", "Checking the HTML & CSS", "work"));
+      }
+      let n = 0;
+      const verb = code ? "Reading" : mode === "data" ? "Opening" : "Reading";
+      this.work(lead, `${verb} ${picked.files[0].path}`);
+      const timer = window.setInterval(() => {
+        n = Math.min(picked.files.length - 1, n + 1);
+        this.work(lead, n < picked.files.length - 1 ? `${verb} ${picked.files[n].path}` : mode === "fix" ? "Fixing the issues…" : "Writing it up…");
+      }, 1600);
+      let res;
+      try {
+        res = await api.folderCheck({ token, mode, folder: displayPath(path), instruction, files: picked.files, skipped: picked.skipped });
+      } finally {
+        window.clearInterval(timer);
+      }
+      if (web) {
+        this.scene.setStatus("ravi", "Back to desk", "walk");
+        void this.scene.goHome("ravi");
+      }
+
+      // save the report (and fixed copies) next to the files
+      const date = new Date().toISOString().slice(0, 10);
+      const reportName = `AgentFloor ${mode === "fix" ? "review & fixes" : mode === "review" ? "code review" : mode === "summarize" ? "summary" : "spreadsheet overview"} ${date}.md`;
+      let savedPath: string | undefined;
+      const fixedFiles: { blob: Blob; filename: string; label: string }[] = [];
+      try {
+        savedPath = await write(picked.root, reportName, res.markdown);
+        if (res.fixes.length) {
+          const fixDir = join(picked.root, "_agentfloor-fixes");
+          for (const f of res.fixes) {
+            const sub = f.path.includes("/") ? join(fixDir, f.path.slice(0, f.path.lastIndexOf("/"))) : fixDir;
+            await write(sub, baseName(f.path), f.content, { overwrite: true });
+            fixedFiles.push({ blob: new Blob([f.content], { type: "text/plain;charset=utf-8" }), filename: baseName(f.path), label: f.path });
+          }
+        }
+      } catch (err) {
+        actions.log(`Couldn't save into ${displayPath(picked.root)}: ${(err as Error).message}`);
+      }
+      await this.report(lead);
+      const where = savedPath ? `\n\n---\n*Saved in Files: ${displayPath(savedPath)}${res.fixes.length ? ` · fixed copies in ${displayPath(join(picked.root, "_agentfloor-fixes"))}${isLocal(path) ? " (your original files are unchanged)" : ""}` : ""}.*` : "";
+      this.finish(
+        {
+          title: label,
+          markdown: `${res.markdown}${where}`,
+          task: instruction || label,
+          mode: res.mode,
+          savedPath,
+          extra: fixedFiles.length ? { kind: "files", files: fixedFiles } : undefined,
+        },
+        web ? [lead, "ravi"] : [lead],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Ask Ravi to change a website he built (same session, max SITE_LIMITS.revisions). */
+  async reviseSite(resultId: string, change: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "site") return;
+    const ex = r.extra;
+    if (ex.revisions >= SITE_LIMITS.revisions && !useStore.getState().quota?.owner) return actions.toast(`That's all ${SITE_LIMITS.revisions} changes for this website. Download it to keep editing.`);
+    const s = useStore.getState();
+    if (s.running || s.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    this.claim("ravi");
+    if (!this.scene.isAtHome("ravi")) await this.scene.goHome("ravi");
+    this.work("ravi", "Updating the site…");
+    actions.log(`You asked Ravi: “${change.length > 80 ? `${change.slice(0, 79)}…` : change}”`, "ravi");
+    try {
+      const res = await api.siteRevise({ token: ex.token, html: ex.html, change, hasImage: !!ex.hero });
+      const checked = cleanSiteHtml(res.html);
+      actions.updateExtra(resultId, { ...ex, html: checked.html, revisions: ex.revisions + 1, fixes: checked.fixes });
+      this.scene.setWorking("ravi", false);
+      this.scene.setStatus("ravi", "Updated! Take a look", "work", 4000);
+      this.scene.cheer(["ravi"]);
+      actions.log("Ravi updated the website.", "ravi");
+    } catch (err) {
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This website session has ended. Download the files to keep editing, or build a new site tomorrow.");
+      else this.fail(err);
+      this.scene.setStatus("ravi", "Couldn't update it", "wait", 4000);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("ravi", false);
+      this.scene.setBusy("ravi", false);
+      this.involved.delete("ravi");
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Pablo: images (no team task needed, uses the visitor's image credits)
+
+  private lock(): boolean {
+    const s = useStore.getState();
+    if (s.running || s.meeting) {
+      actions.toast("The team is busy. Try again in a moment.");
+      return false;
+    }
+    if (imagesLeft() === 0) {
+      actions.toast("Pablo has painted today's free images. Come back tomorrow!");
+      this.scene.setStatus("rosa", "That's today's free images!", "wait", 6000);
+      return false;
+    }
+    useStore.setState({ running: true, tab: "activity" });
+    return true;
+  }
+
+  async image(prompt: string, size: ImageSize, quality: ImageQuality) {
+    if (!this.lock()) return;
+    actions.log(`You asked Pablo for an image: “${prompt.length > 80 ? `${prompt.slice(0, 79)}…` : prompt}”`, "pablo");
+    this.job = { card: board.add(`Image: ${prompt}`, "doc", { who: "pablo", col: "doing" }), xp: "image", done: false };
+    try {
+      this.claim("pablo");
+      if (!this.scene.isAtHome("pablo")) await this.scene.goHome("pablo");
+      this.work("pablo", "Sketching…");
+      await sleep(900);
+      this.work("pablo", quality === "high" ? "Painting carefully…" : "Drawing…");
+      const out = await paint(prompt, size, quality);
+      this.scene.setWorking("pablo", false);
+      if (!out.ok) {
+        this.scene.setStatus("pablo", out.reason === "refused" ? "Can't draw that one" : "Couldn't finish", "wait", 5000);
+        actions.log(`Pablo: ${out.message}`, "pablo");
+        actions.toast(out.message);
+        if (out.reason === "quota") this.scene.setStatus("rosa", "That's today's free images!", "wait", 6000);
+        return;
+      }
+      this.scene.setStatus("pablo", "Done! Take a look", "work", 4000);
+      this.scene.cheer(["pablo"]);
+      const res = actions.addResult({
+        title: `Image: ${prompt.length > 60 ? `${prompt.slice(0, 59)}…` : prompt}`,
+        markdown: `# Pablo's image\n\n**Your request:** ${prompt}\n\n*AI-generated image by Pablo (${out.image.width}×${out.image.height}).*`,
+        task: prompt,
+        mode: "normal",
+        extra: { kind: "images", images: [out.image] },
+      });
+      this.complete(res.id, ["pablo"]);
+      actions.log("Pablo finished your image.", "pablo");
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Pablo paints the deck's image slides (max 3, limited by today's image credits). */
+  async illustrateDeck(resultId: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "deck") return;
+    const ex = r.extra;
+    const slots = ex.spec.slides
+      .map((sl, i) => ({ sl, i }))
+      .filter(({ sl, i }) => sl.layout === "image-placeholder" && !ex.images?.[i])
+      .slice(0, 3);
+    if (!slots.length) return actions.toast("No image slides left to illustrate.");
+    if (!this.lock()) return;
+    const images: Record<number, GeneratedImage> = { ...(ex.images ?? {}) };
+    this.job = { card: board.add(`Illustrate slides: ${ex.spec.title}`, "doc", { who: "pablo", col: "doing" }), xp: "image", done: false };
+    try {
+      this.claim("kenji");
+      this.claim("pablo");
+      this.scene.setStatus("kenji", "Briefing Pablo", "walk");
+      await this.scene.walkTo("kenji", { kind: "visit", id: "pablo" });
+      this.scene.setStatus("kenji", "Briefing Pablo", "work");
+      actions.log(`Kenji asked Pablo to illustrate ${slots.length} slide${slots.length > 1 ? "s" : ""}.`, "kenji");
+      await sleep(1300);
+      this.scene.setStatus("kenji", "Back to desk", "walk");
+      void this.scene.goHome("kenji");
+      let done = 0;
+      for (const { sl, i } of slots) {
+        if (imagesLeft() === 0) {
+          actions.toast("Out of images today. The other slides keep their placeholder.");
+          break;
+        }
+        this.work("pablo", `Drawing slide ${i + 1}…`);
+        const brief = `Presentation slide illustration for "${ex.spec.title}", slide "${sl.title}": ${sl.imageBrief ?? sl.title}. Clean, professional, no text in the image.`;
+        const out = await paint(brief, "landscape", "fast");
+        if (!out.ok) {
+          actions.log(`Pablo: ${out.message}`, "pablo");
+          if (out.reason === "quota") break;
+          continue;
+        }
+        images[i] = out.image;
+        done++;
+        if (done > 1) award("image");
+        actions.updateExtra(resultId, { ...ex, images: { ...images } });
+      }
+      this.scene.setWorking("pablo", false);
+      if (done) {
+        this.complete(resultId, ["kenji", "pablo"]);
+        this.scene.setStatus("pablo", "Slides illustrated!", "work", 4000);
+        this.scene.cheer(["pablo", "kenji"]);
+        actions.log(`Pablo illustrated ${done} slide${done > 1 ? "s" : ""}. Download the .pptx again to get them.`, "pablo");
+        actions.toast(`Pablo illustrated ${done} slide${done > 1 ? "s" : ""}.`);
+      }
+    } finally {
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Hana: read a PDF / Word document
+
+  async read(att: Extract<Attachment, { kind: "doc" }>, task: string) {
+    const token = await this.begin(`${task} (${att.name})`, "doc", `Read ${att.name}: ${task}`);
+    if (!token) return;
+    const text = documentText(att);
+    let timer = 0;
+    try {
+      await this.brief("hana", `read ${att.name}`);
+      let p = 1;
+      this.work("hana", `Reading page 1 of ${att.pages.length}…`);
+      timer = window.setInterval(() => {
+        p = Math.min(att.pages.length, p + 1);
+        this.scene.setStatus("hana", p < att.pages.length ? `Reading page ${p} of ${att.pages.length}…` : "Writing it up…", "work");
+      }, 1500);
+      const res = await api.readDoc({ token, task, name: att.name, document: text });
+      window.clearInterval(timer);
+      await this.report("hana");
+      useStore.setState((s) => ({ hanaDoc: { name: att.name, text }, lastWork: { ...s.lastWork, hana: res.markdown } }));
+      this.finish({ title: titleOf(res.markdown, att.name), markdown: res.markdown, task, mode: res.mode, extra: { kind: "doc", name: att.name, text } }, ["hana"]);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Elena: translation
+
+  async translateFile(att: Attachment, langs: string[]) {
+    const kind = fileKind(att.name);
+    const token = await this.begin(`translate ${att.name} into ${langs.join(" and ")}`, "translation", `Translate ${att.name} → ${langs.join(", ")}`, langs);
+    if (!token) return;
+    try {
+      await this.brief("elena", `translate ${att.name}`);
+      const files: { blob: Blob; filename: string; label: string }[] = [];
+      let mode: Result["mode"] = "normal";
+      for (const lang of langs) {
+        if (kind) {
+          const { zip, units } = extractUnits(att.buf, kind);
+          if (!units.length) throw new ApiFailure("invalid", "That file has no text to translate.");
+          const chunks = batches(units);
+          const translated: string[][] = [];
+          for (let i = 0; i < chunks.length; i++) {
+            this.work("elena", `Translating into ${lang}… ${Math.round((i / chunks.length) * 100)}%`);
+            const res = await api.translate({ token, target: lang, items: chunks[i].map((u) => u.runs) });
+            if (res.mode !== "normal") mode = res.mode;
+            translated.push(...res.items);
+          }
+          this.work("elena", `Translating into ${lang}… 100%`);
+          files.push({ blob: applyTranslations(zip, units, translated, kind), filename: translatedName(att.name, langCode(lang)), label: lang });
+        } else if (att.kind === "doc") {
+          // PDF: translate the text and deliver it as a Word document
+          const text = att.pages.map((p) => `<!-- page ${p.page} -->\n${p.text}`).join("\n\n");
+          const parts = text.match(/[\s\S]{1,20000}(?=\n|$)/g) ?? [text];
+          const out: string[] = [];
+          for (let i = 0; i < parts.length; i++) {
+            this.work("elena", `Translating into ${lang}… ${Math.round((i / parts.length) * 100)}%`);
+            const res = await api.translateText({ token, target: lang, markdown: parts[i] });
+            if (res.mode !== "normal") mode = res.mode;
+            out.push(res.markdown);
+          }
+          const md = `# ${att.name} (${lang})\n\n${out.join("\n\n").replace(/<!--\s*page (\d+)\s*-->/g, "\n**— Page $1 —**\n")}`;
+          files.push({ blob: markdownToDocx(md), filename: translatedName(att.name.replace(/\.pdf$/i, ".docx"), langCode(lang)), label: lang });
+        } else {
+          throw new ApiFailure("invalid", "This file type can't be translated.");
+        }
+      }
+      await this.report("elena");
+      this.finish(
+        {
+          title: `${att.name} → ${langs.join(", ")}`,
+          markdown: `# ${att.name}, translated\n\nElena translated your file into **${langs.join(" and ")}**. ${
+            kind ? "Formatting, tables and layout are kept as they were." : "The PDF text is delivered as a Word document."
+          }\n\nNames, numbers and links were left unchanged. Please have a native speaker review anything important before you send it.`,
+          task: `Translate ${att.name}`,
+          mode,
+          extra: { kind: "files", files },
+        },
+        ["elena"],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Translate an existing result (Markdown) into one or more languages. */
+  async translateResult(resultId: string, langs: string[]) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r) return;
+    const token = await this.begin(`translate “${r.title}” into ${langs.join(" and ")}`, "translation", `Translate “${r.title}” → ${langs.join(", ")}`, langs);
+    if (!token) return;
+    try {
+      await this.brief("elena", `translate “${r.title}”`);
+      let lastId = "";
+      for (const lang of langs) {
+        this.work("elena", `Translating into ${lang}…`);
+        const res = await api.translateText({ token, target: lang, markdown: r.markdown.slice(0, 30000) });
+        lastId = actions.addResult({ title: `${titleOf(res.markdown, r.title)} (${lang})`, markdown: res.markdown, task: `Translate into ${lang}`, mode: res.mode }).id;
+      }
+      await this.report("elena");
+      if (lastId) this.complete(lastId, [JASON, "elena"]);
+      this.scene.setStatus(JASON, "Done! Translations are ready", "work", 4000);
+      this.scene.cheer([JASON, "elena"]);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+}
+
+export function deckMarkdown(deck: DeckSpec): string {
+  const lines = deck.slides.map((s, i) => {
+    const body = [
+      s.subtitle && `*${s.subtitle}*`,
+      ...(s.bullets ?? []).map((b) => `- ${b}`),
+      ...(s.left ?? []).map((b) => `- ${s.leftTitle ? `${s.leftTitle}: ` : ""}${b}`),
+      ...(s.right ?? []).map((b) => `- ${s.rightTitle ? `${s.rightTitle}: ` : ""}${b}`),
+      s.quote && `> ${s.quote}${s.author ? ` — ${s.author}` : ""}`,
+      ...(s.stats ?? []).map((st) => `- **${st.value}** ${st.label}`),
+      s.imageBrief && `*Image: ${s.imageBrief}*`,
+    ].filter(Boolean);
+    return `## ${i + 1}. ${s.title}\n\n${body.join("\n")}`;
+  });
+  return `# ${deck.title}\n\n${lines.join("\n\n")}\n\n*Content by Leo, design by Kenji.*`;
+}

@@ -1,0 +1,199 @@
+import { create } from "zustand";
+import type { AiMode, QuotaInfo } from "../shared/api";
+import type { MeetingInfo, Minutes, MinutesTemplate, Transcript } from "../shared/meeting";
+import type { EmployeeId } from "../shared/team";
+import { getVisitorId } from "./api";
+import type { Tone } from "./office/scene";
+import { notify, type Notice } from "./notices";
+import type { AnalysisPlan, DeckSpec, QueryResult, SheetProfile, WorkbookSpec } from "../shared/docs";
+import type { Attachment } from "./docs/attach";
+import type { Table } from "./docs/sheet";
+import type { WorkbookIssue } from "./docs/workbook";
+import type { GeneratedImage, ImageQuality, ImageSize } from "../shared/images";
+import type { SitePlan } from "../shared/site";
+
+export type ResultExtra =
+  | { kind: "analysis"; file: string; table: Table; profile: SheetProfile; plan: AnalysisPlan; results: QueryResult[]; token: string }
+  | { kind: "workbook"; spec: WorkbookSpec; blob: Blob; issues: WorkbookIssue[] }
+  | { kind: "deck"; spec: DeckSpec; images?: Record<number, GeneratedImage> }
+  | { kind: "files"; files: { blob: Blob; filename: string; label: string }[] }
+  | { kind: "doc"; name: string; text: string }
+  | { kind: "images"; images: GeneratedImage[] }
+  | { kind: "site"; html: string; hero?: GeneratedImage; plan: SitePlan; token: string; revisions: number; fixes: string[] };
+
+export type DocAction = "auto" | "analyze" | "read" | "translate";
+export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site";
+
+export interface MeetingResult {
+  minutes: Minutes;
+  template: MinutesTemplate;
+  info: MeetingInfo;
+  transcript: Transcript;
+  names: Record<number, string>;
+  token: string;
+  reviewed: boolean;
+}
+
+export interface Result {
+  id: string;
+  title: string;
+  markdown: string;
+  task: string;
+  createdAt: number;
+  mode: AiMode;
+  meeting?: MeetingResult;
+  extra?: ResultExtra;
+  /** Where it was saved in Files (set by autosave, or up front by jobs that save themselves). */
+  savedPath?: string;
+}
+
+export type MeetingStep = "setup" | "recording" | "stopped" | "transcribing" | "speakers" | "writing";
+
+export interface MeetingState {
+  step: MeetingStep;
+  info: MeetingInfo;
+  templateId: string;
+  source: "mic" | "mic+tab";
+  language: string;
+  elapsed: number;
+  level: number;
+  paused: boolean;
+  audio?: Blob;
+  audioName?: string;
+  token?: string;
+  transcript?: Transcript;
+  names: Record<number, string>;
+  error?: string;
+  /** Collapsed to a small floating card so the office stays visible. */
+  minimized: boolean;
+}
+
+export interface LogEntry {
+  id: number;
+  t: number;
+  text: string;
+  who?: EmployeeId;
+}
+
+export interface ChatMsg {
+  role: "user" | "assistant";
+  content: string;
+  note?: boolean;
+}
+
+export type Tab = "result" | "activity" | "team";
+
+interface State {
+  visitorId: string;
+  quota: QuotaInfo | null;
+  lastMode: AiMode;
+  statuses: Partial<Record<EmployeeId, { text: string; tone: Tone }>>;
+  log: LogEntry[];
+  running: boolean;
+  results: Result[];
+  currentResultId: string | null;
+  lastWork: Partial<Record<EmployeeId, string>>;
+  selected: EmployeeId | null;
+  chatWith: EmployeeId | null;
+  chats: Partial<Record<EmployeeId, ChatMsg[]>>;
+  chatPending: EmployeeId | null;
+  tab: Tab;
+  tourStep: number | null;
+  toast: string | null;
+  sheetOpen: boolean;
+  /** Employees the visitor sent somewhere (meeting room, sofa, coffee). */
+  held: EmployeeId[];
+  /** The meeting recorder dialog (null when closed). */
+  meeting: MeetingState | null;
+  notices: Notice[];
+  attachment: Attachment | null;
+  docAction: DocAction;
+  docLangs: string[];
+  docSheet: number;
+  outputKind: OutputKind;
+  imageSize: ImageSize;
+  imageQuality: ImageQuality;
+  /** A document Hana keeps on her desk for follow-up chat. */
+  hanaDoc: { name: string; text: string } | null;
+}
+
+let logSeq = 0;
+
+export const useStore = create<State>(() => ({
+  visitorId: getVisitorId(),
+  quota: null,
+  lastMode: "normal",
+  statuses: {},
+  log: [],
+  running: false,
+  results: [],
+  currentResultId: null,
+  lastWork: {},
+  selected: null,
+  chatWith: null,
+  chats: {},
+  chatPending: null,
+  tab: "result",
+  tourStep: null,
+  toast: null,
+  sheetOpen: false,
+  held: [],
+  meeting: null,
+  notices: [],
+  attachment: null,
+  docAction: "auto",
+  docLangs: [],
+  docSheet: 0,
+  outputKind: "auto",
+  imageSize: "square",
+  imageQuality: "fast",
+  hanaDoc: null,
+}));
+
+export const actions = {
+  log(text: string, who?: EmployeeId) {
+    useStore.setState((s) => ({ log: [{ id: ++logSeq, t: Date.now(), text, who }, ...s.log].slice(0, 200) }));
+  },
+  setStatus(id: EmployeeId, text: string, tone: Tone) {
+    useStore.setState((s) => ({ statuses: { ...s.statuses, [id]: { text, tone } } }));
+  },
+  setQuota(quota: QuotaInfo | undefined) {
+    if (!quota) return;
+    useStore.setState((s) => ({ quota, lastMode: quota.mode === "normal" ? s.lastMode : quota.mode }));
+  },
+  noteMode(mode: AiMode) {
+    if (mode !== "normal") useStore.setState({ lastMode: mode });
+  },
+  setSavedPath(id: string, savedPath: string) {
+    useStore.setState((s) => ({ results: s.results.map((r) => (r.id === id ? { ...r, savedPath } : r)) }));
+  },
+  addResult(r: Omit<Result, "id" | "createdAt">) {
+    const res: Result = { ...r, id: crypto.randomUUID(), createdAt: Date.now() };
+    useStore.setState((s) => ({
+      results: [res, ...s.results].slice(0, 20),
+      currentResultId: res.id,
+      tab: "result",
+      sheetOpen: true,
+    }));
+    notify({ title: res.meeting ? "Minutes ready" : "Result ready", body: res.title, resultId: res.id });
+    return res;
+  },
+  updateResult(id: string, markdown: string) {
+    useStore.setState((s) => ({ results: s.results.map((r) => (r.id === id ? { ...r, markdown } : r)) }));
+  },
+  updateExtra(id: string, extra: ResultExtra) {
+    useStore.setState((s) => ({ results: s.results.map((r) => (r.id === id ? { ...r, extra } : r)) }));
+  },
+  toast(msg: string) {
+    useStore.setState({ toast: msg });
+    window.setTimeout(() => {
+      if (useStore.getState().toast === msg) useStore.setState({ toast: null });
+    }, 4500);
+  },
+};
+
+export function titleOf(markdown: string, fallback: string): string {
+  const m = markdown.match(/^#\s+(.+)$/m);
+  const t = (m?.[1] ?? fallback).replace(/[*_`]/g, "").trim();
+  return t.length > 80 ? `${t.slice(0, 79)}…` : t;
+}

@@ -1,0 +1,399 @@
+import { useEffect, useRef, useState } from "react";
+import { LANGUAGES, type ChartSpec, type DeckSpec, type QueryResult, type Slide } from "../../shared/docs";
+import { THEMES, buildDeck } from "../docs/deck";
+import { tablesToXlsx } from "../docs/workbook";
+import { slugify } from "../markdown";
+import { downloadBlob } from "../meeting/docx";
+import { services } from "../services";
+import { actions, useStore, type Result } from "../store";
+import type { GeneratedImage } from "../../shared/images";
+import { imagesLeft, labeledPng } from "../images/pablo";
+import { setWallArt, useProgress } from "../progress/progress";
+import { levelFor } from "../progress/xp";
+import { SiteExtras } from "./SiteExtras";
+
+const PALETTE = ["#2F5BEA", "#FFB020", "#14B8A6", "#EC4899", "#8B5CF6", "#F97316", "#22C55E", "#64748B"];
+
+export function DocExtras({ r }: { r: Result }) {
+  const ex = r.extra;
+  if (!ex) return null;
+  switch (ex.kind) {
+    case "analysis":
+      return <AnalysisExtras r={r} results={ex.results} charts={ex.plan.charts} />;
+    case "workbook":
+      return (
+        <div className="doc-extras">
+          <div className="result-actions">
+            <button type="button" className="btn small primary" onClick={() => downloadBlob(ex.blob, `${slugify(ex.spec.title)}.xlsx`)}>
+              Download .xlsx
+            </button>
+          </div>
+          {ex.issues.length > 0 && (
+            <p className="notice small">
+              {ex.issues.length} formula{ex.issues.length > 1 ? "s" : ""} need a check ({ex.issues.map((i) => `${i.sheet}!${i.cell}`).join(", ")}). They're marked with a comment in the file.
+            </p>
+          )}
+          {ex.spec.sheets.map((s) => (
+            <details key={s.name} className="sheet-preview" open={ex.spec.sheets.length === 1}>
+              <summary>
+                {s.name} <span className="muted small">({s.rows.length} rows)</span>
+              </summary>
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>{s.columns.map((c) => <th key={c.header}>{c.header}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {s.rows.slice(0, 20).map((row, i) => (
+                      <tr key={i}>
+                        {s.columns.map((_, ci) => {
+                          const v = row[ci] ?? "";
+                          return <td key={ci} className={v.startsWith("=") ? "formula" : ""}>{v.startsWith("=") ? `ƒ ${v.slice(1)}` : v}</td>;
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          ))}
+        </div>
+      );
+    case "deck":
+      return <DeckExtras r={r} spec={ex.spec} images={ex.images ?? {}} />;
+    case "images":
+      return <ImagesExtras images={ex.images} title={r.title} />;
+    case "site":
+      return <SiteExtras r={r} site={ex} />;
+    case "files":
+      return (
+        <div className="doc-extras">
+          <div className="result-actions">
+            {ex.files.map((f) => (
+              <button key={f.filename} type="button" className="btn small primary" onClick={() => downloadBlob(f.blob, f.filename)}>
+                Download {f.label} ({f.filename.split(".").pop()})
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    case "doc":
+      return (
+        <div className="doc-extras">
+          <div className="result-actions">
+            <button
+              type="button"
+              className="btn small primary"
+              onClick={() => useStore.setState({ hanaDoc: { name: ex.name, text: ex.text }, chatWith: "hana" })}
+            >
+              Ask Hana about {ex.name.length > 28 ? "this document" : ex.name}
+            </button>
+          </div>
+        </div>
+      );
+  }
+}
+
+function AnalysisExtras({ r, results, charts }: { r: Result; results: QueryResult[]; charts: ChartSpec[] }) {
+  const [q, setQ] = useState("");
+  const running = useStore((s) => s.running);
+  return (
+    <div className="doc-extras">
+      {charts.map((c, i) => {
+        const res = results[c.query];
+        return res && !res.error && res.rows.length ? <ChartView key={i} spec={c} res={res} /> : null;
+      })}
+      <div className="result-actions">
+        <button
+          type="button"
+          className="btn small"
+          onClick={async () => downloadBlob(await tablesToXlsx(results.filter((x) => !x.error)), `${slugify(r.title)}-results.xlsx`)}
+        >
+          Results .xlsx
+        </button>
+      </div>
+      {results.map((res, i) => (
+        <details key={i} className="sheet-preview">
+          <summary>
+            {res.title} <span className="muted small">{res.error ? "(couldn't compute)" : `(${res.rows.length} rows)`}</span>
+          </summary>
+          {res.error ? (
+            <p className="muted small">{res.error}</p>
+          ) : (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>{res.columns.map((c) => <th key={c}>{c}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {res.rows.slice(0, 50).map((row, ri) => (
+                    <tr key={ri}>
+                      {row.map((v, ci) => <td key={ci}>{typeof v === "number" ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : v ?? ""}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
+      ))}
+      <form
+        className="follow-up"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (q.trim().length < 3) return;
+          void services.docs?.followUp(r.id, q.trim());
+          setQ("");
+        }}
+      >
+        <label htmlFor="followup" className="sr-only">Ask Sofia a follow-up question</label>
+        <input id="followup" value={q} maxLength={500} placeholder="Ask Sofia a follow-up, e.g. “Which region grew fastest?”" onChange={(e) => setQ(e.target.value)} />
+        <button type="submit" className="btn small primary" disabled={running || q.trim().length < 3}>Ask</button>
+      </form>
+    </div>
+  );
+}
+
+function ChartView({ spec, res }: { spec: ChartSpec; res: QueryResult }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const xi = res.columns.indexOf(spec.x);
+  const yis = spec.y.map((y) => res.columns.indexOf(y)).filter((i) => i >= 0);
+  const usable = spec.type !== "table" && xi >= 0 && yis.length > 0;
+  useEffect(() => {
+    if (!usable || !ref.current) return;
+    let chart: { destroy(): void } | null = null;
+    let cancelled = false;
+    void import("chart.js/auto").then(({ default: Chart }) => {
+      if (cancelled || !ref.current) return;
+      const rows = res.rows.slice(0, 40);
+      chart = new Chart(ref.current, {
+        type: spec.type as "bar" | "line" | "pie",
+        data: {
+          labels: rows.map((r) => String(r[xi] ?? "")),
+          datasets: yis.map((yi, k) => ({
+            label: res.columns[yi],
+            data: rows.map((r) => (typeof r[yi] === "number" ? (r[yi] as number) : 0)),
+            backgroundColor: spec.type === "pie" ? rows.map((_, i) => PALETTE[i % PALETTE.length]) : PALETTE[k % PALETTE.length],
+            borderColor: PALETTE[k % PALETTE.length],
+            borderWidth: spec.type === "line" ? 2 : 0,
+            tension: 0.25,
+          })),
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: yis.length > 1 || spec.type === "pie" }, title: { display: false } },
+          scales: spec.type === "pie" ? {} : { y: { beginAtZero: true } },
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+      chart?.destroy();
+    };
+  }, [spec, res, usable, xi, yis.join(",")]);
+  if (!usable) return null;
+  return (
+    <figure className="chart-card">
+      <figcaption>
+        <b>{spec.title}</b>
+        <button type="button" className="btn ghost small" onClick={() => ref.current && downloadBlob(dataUrlBlob(ref.current.toDataURL("image/png")), `${slugify(spec.title)}.png`)}>
+          PNG
+        </button>
+      </figcaption>
+      <div className="chart-box">
+        <canvas ref={ref} role="img" aria-label={spec.title} />
+      </div>
+    </figure>
+  );
+}
+
+function dataUrlBlob(url: string): Blob {
+  const [head, data] = url.split(",");
+  const bin = atob(data);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: head.match(/:(.*?);/)?.[1] ?? "image/png" });
+}
+
+function ImagesExtras({ images, title }: { images: GeneratedImage[]; title: string }) {
+  const level = useProgress((s) => levelFor(s.p.xp));
+  return (
+    <div className="doc-extras image-results">
+      {images.map((img, i) => (
+        <figure key={i} className="gen-image">
+          <div className="gen-image-frame" style={{ aspectRatio: `${img.width} / ${img.height}` }}>
+            <img src={img.dataUrl} alt={img.caption ?? img.prompt.slice(0, 160)} />
+            <span className="ai-badge">AI-generated</span>
+          </div>
+          <figcaption>
+            {img.caption && <span>{img.caption}</span>}
+            <span className="muted small">AI-generated by Pablo · {img.width}×{img.height}</span>
+            <span className="result-actions">
+              <button
+                type="button"
+                className="btn small primary"
+                onClick={async () => downloadBlob(await labeledPng(img), `${slugify(title).slice(0, 40) || "pablo-image"}${images.length > 1 ? `-${i + 1}` : ""}.png`)}
+              >
+                Download PNG
+              </button>
+              <button
+                type="button"
+                className="btn small"
+                disabled={level < 5}
+                title={level < 5 ? "Unlocks at office level 5" : "Hang this image in the lounge"}
+                onClick={() => void setWallArt(img.dataUrl).then(() => actions.toast("Framed on the lounge wall. Take a look in the office!"))}
+              >
+                🖼️ Frame on office wall{level < 5 ? " (Lv 5)" : ""}
+              </button>
+              <details className="prompt-details">
+                <summary className="muted small">Prompt</summary>
+                <p className="small">{img.prompt}</p>
+              </details>
+            </span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+function DeckExtras({ r, spec, images }: { r: Result; spec: DeckSpec; images: Record<number, GeneratedImage> }) {
+  const [theme, setTheme] = useState<DeckSpec["theme"]>(spec.theme);
+  const [busy, setBusy] = useState(false);
+  const running = useStore((s) => s.running);
+  useStore((s) => s.quota);
+  const t = THEMES[theme];
+  const empty = spec.slides.filter((s, i) => s.layout === "image-placeholder" && !images[i]).length;
+  const left = imagesLeft();
+  return (
+    <div className="doc-extras">
+      <div className="result-actions">
+        <button
+          type="button"
+          className="btn small primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              downloadBlob(await buildDeck(spec, theme, images), `${slugify(spec.title)}.pptx`);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "Building…" : "Download .pptx"}
+        </button>
+        <span className="muted small">Theme:</span>
+        {(Object.keys(THEMES) as DeckSpec["theme"][]).map((k) => (
+          <button key={k} type="button" className={`chip ${k === theme ? "active" : ""}`} onClick={() => setTheme(k)}>
+            {THEMES[k].name}
+          </button>
+        ))}
+      </div>
+      <div className="slide-grid">
+        {spec.slides.map((s, i) => (
+          <SlideThumb key={i} s={s} n={i + 1} t={t} image={images[i]} />
+        ))}
+      </div>
+      {empty > 0 && (
+        <div className="result-actions">
+          <button
+            type="button"
+            className="btn small"
+            disabled={running || left === 0}
+            onClick={() => void services.docs?.illustrateDeck(r.id)}
+            title={left === 0 ? "Out of images today" : "Uses one image credit per slide"}
+          >
+            🎨 Let Pablo illustrate the slides
+          </button>
+          <span className="muted small">
+            {left === 0 ? "Out of images today." : `${Math.min(empty, 3, left ?? 3)} slide${Math.min(empty, 3, left ?? 3) > 1 ? "s" : ""}, uses ${Math.min(empty, 3, left ?? 3)} of your ${left ?? "?"} image${left === 1 ? "" : "s"} left today`}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SlideThumb({ s, n, t, image }: { s: Slide; n: number; t: (typeof THEMES)[keyof typeof THEMES]; image?: GeneratedImage }) {
+  const section = s.layout === "section";
+  const style = { background: `#${section ? t.sectionBg : t.bg}`, color: `#${t.text}`, fontFamily: t.font };
+  const head = { color: `#${section ? t.sectionText : t.title}`, fontFamily: t.headFont };
+  return (
+    <div className={`slide-thumb layout-${s.layout}`} style={style} title={s.notes ?? ""}>
+      {s.layout === "title" && <span className="bar" style={{ background: `#${t.accent}` }} />}
+      <b style={head}>{s.title}</b>
+      {s.subtitle && <span className="sub">{s.subtitle}</span>}
+      {s.bullets && <ul>{s.bullets.slice(0, 4).map((b) => <li key={b}>{b}</li>)}</ul>}
+      {s.layout === "two-column" && (
+        <div className="cols">
+          <ul>{(s.left ?? []).slice(0, 3).map((b) => <li key={b}>{b}</li>)}</ul>
+          <ul>{(s.right ?? []).slice(0, 3).map((b) => <li key={b}>{b}</li>)}</ul>
+        </div>
+      )}
+      {s.quote && <i className="sub">“{s.quote}”</i>}
+      {s.stats && (
+        <div className="stats">
+          {s.stats.map((st) => (
+            <span key={st.label} style={{ color: `#${t.accent}` }}>
+              <b>{st.value}</b>
+              <small>{st.label}</small>
+            </span>
+          ))}
+        </div>
+      )}
+      {s.layout === "image-placeholder" &&
+        (image ? (
+          <img className="img-ph filled" src={image.dataUrl} alt={s.imageBrief ?? s.title} />
+        ) : (
+          <span className="img-ph" style={{ borderColor: `#${t.accent}` }}>Image</span>
+        ))}
+      <span className="num">{n}</span>
+    </div>
+  );
+}
+
+/** "Translate" for any text result: pick up to 3 languages, Elena does the rest. */
+export function TranslateResult({ r }: { r: Result }) {
+  const [open, setOpen] = useState(false);
+  const [langs, setLangs] = useState<string[]>([]);
+  const running = useStore((s) => s.running);
+  if (r.extra?.kind === "files") return null;
+  return (
+    <div className="translate-result">
+      <button type="button" className="btn small" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        Translate…
+      </button>
+      {open && (
+        <div className="lang-picker">
+          {LANGUAGES.map((l) => (
+            <label key={l.code} className={`chip ${langs.includes(l.name) ? "active" : ""}`}>
+              <input
+                type="checkbox"
+                checked={langs.includes(l.name)}
+                onChange={() =>
+                  setLangs((p) => (p.includes(l.name) ? p.filter((x) => x !== l.name) : p.length >= 3 ? p : [...p, l.name]))
+                }
+              />
+              {l.name}
+            </label>
+          ))}
+          <button
+            type="button"
+            className="btn small primary"
+            disabled={!langs.length || running}
+            onClick={() => {
+              setOpen(false);
+              void services.docs?.translateResult(r.id, langs);
+              actions.toast(`Elena is translating into ${langs.join(", ")}.`);
+              setLangs([]);
+            }}
+          >
+            Translate ({langs.length})
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,347 @@
+import { Hono } from "hono";
+import {
+  LIMITS,
+  chatSchema,
+  managerStepSchema,
+  triageSchema,
+  type TriageRes,
+  staffStepSchema,
+  taskStartSchema,
+  visitorIdSchema,
+  type ApiError,
+  type ChatRes,
+  type ManagerStepRes,
+  type StaffStepRes,
+  type TaskStartRes,
+} from "../shared/api";
+import { num, type Env } from "./env";
+import { callLLM, DemoModeError, type LlmMessage } from "./llm";
+import { decideFromJsonText, decideFromToolCalls } from "./manager";
+import { demoDelay, mockChat, mockFinal, mockPlan, mockReport } from "./mock";
+import {
+  chatSystemPrompt,
+  FINISH_ONLY_TOOLS,
+  MANAGER_TOOLS,
+  managerJsonProtocol,
+  managerSystemPrompt,
+  managerUserPrompt,
+  staffSystemPrompt,
+  staffUserPrompt,
+  researchPlanPrompt,
+  triagePrompt,
+  webResultsBlock,
+  NO_SEARCH_NOTE,
+} from "./prompts";
+import { imageRoutes } from "./images";
+import { reserveSearches, searchAvailable, webSearch, type WebResult } from "./search";
+import { consume, currentMode, ensureSchema, quotaInfo } from "./quota";
+import { randomId, signToken } from "./token";
+import { keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
+import { meetingRoutes } from "./meeting";
+import { docRoutes } from "./docs";
+import { adminApi, cleanupExpired, shareApi, sharePages } from "./shares";
+import { siteRoutes } from "./site";
+import { folderRoutes } from "./folder";
+import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
+import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
+import { apiGuard, cleanupOld, maybeMaintain } from "./guard";
+import { extractOfficeCommand, guessOfficeCommand, type OfficeCommand } from "../shared/office";
+
+const app = new Hono<{ Bindings: Env }>();
+
+app.use("/api/*", apiGuard);
+app.use("/api/*", async (c, next) => {
+  await next();
+  // background housekeeping (replaces a cron trigger)
+  try {
+    c.executionCtx.waitUntil(
+      maybeMaintain(c.env, async (env) => {
+        const n = await cleanupExpired(env);
+        await cleanupOld(env);
+        console.log(`[maintenance] removed ${n} expired shares and old rows`);
+      }).catch((err) => console.error("[maintenance] failed:", err)),
+    );
+  } catch {
+    /* no execution context (tests) */
+  }
+});
+app.use("/api/*", async (c, next) => {
+  await ensureSchema(c.env.DB);
+  const owner = await checkOwner(c.env, c.req.header("X-Owner-Token"));
+  await runAs(owner, () => next());
+});
+
+app.onError((err, c) => {
+  console.error("unhandled error:", err);
+  return c.json<ApiError>({ error: "Something went wrong on our side. Please try again.", code: "internal" }, 500);
+});
+
+app.get("/api/config", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null, owner: isOwnerRequest() }));
+
+app.get("/api/quota", async (c) => {
+  const visitorId = visitorIdSchema.safeParse(c.req.query("visitorId"));
+  if (!visitorId.success) return c.json<ApiError>({ error: "Invalid request.", code: "invalid" }, 400);
+  const { visitorKey } = await keys(c, visitorId.data);
+  return c.json(await quotaInfo(c.env, visitorKey));
+});
+
+app.post("/api/task/start", async (c) => {
+  const body = await parse(c, taskStartSchema);
+  if (body instanceof Response) return body;
+  if (!(await verifyHuman(c))) return humanError(c);
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  if (!(await consume(c.env, "task", visitorKey, ipKey))) {
+    return c.json<ApiError>(
+      { error: "You've used all of today's free team tasks.", code: "quota", quota: await quotaInfo(c.env, visitorKey) },
+      429,
+    );
+  }
+  const id = randomId();
+  const expiresAt = Math.floor(Date.now() / 1000) + num(c.env.TASK_TTL_SECONDS, 900);
+  await c.env.DB.prepare("INSERT INTO task_sessions (id, visitor_key, steps_used, max_steps, expires_at) VALUES (?, ?, 0, ?, ?)")
+    .bind(id, visitorKey, isOwnerRequest() ? OWNER_STEPS : num(c.env.TASK_MAX_STEPS, 16), expiresAt)
+    .run();
+  return c.json<TaskStartRes>({ token: await signToken(secret(c.env), id, expiresAt), quota: await quotaInfo(c.env, visitorKey) });
+});
+
+app.post("/api/agent/manager", async (c) => {
+  const body = await parse(c, managerStepSchema);
+  if (body instanceof Response) return body;
+  if (!(await useTaskStep(c, body.token))) return tokenError(c);
+
+  const finalRound = body.rounds.length >= LIMITS.maxRounds - 1;
+  const canDelegate = !finalRound;
+  const mode = await currentMode(c.env);
+
+  const demo = async (): Promise<ManagerStepRes> => {
+    await demoDelay();
+    if (body.rounds.length === 0) return { type: "delegate", ...mockPlan(body.task), mode: "demo" };
+    return { type: "finish", markdown: mockFinal(body.task, body.rounds), mode: "demo" };
+  };
+
+  try {
+    const user = managerUserPrompt(body.task, body.rounds, finalRound, body.context);
+    const r = await callLLM(c.env, {
+      tier: "manager",
+      mode,
+      maxTokens: 8000,
+      build: (m) =>
+        m === "normal"
+          ? {
+              messages: [
+                { role: "system", content: managerSystemPrompt() },
+                { role: "user", content: user },
+              ],
+              tools: canDelegate ? MANAGER_TOOLS : FINISH_ONLY_TOOLS,
+            }
+          : {
+              messages: [
+                { role: "system", content: `${managerSystemPrompt()}\n\n${managerJsonProtocol(canDelegate)}` },
+                { role: "user", content: user },
+              ],
+            },
+    });
+    const decision =
+      r.mode === "normal"
+        ? decideFromToolCalls(r.toolCalls, r.content, canDelegate)
+        : decideFromJsonText(r.content, canDelegate);
+    if (decision.type === "empty") return c.json(await demo());
+    return c.json<ManagerStepRes>({ ...decision, mode: r.mode });
+  } catch (err) {
+    if (err instanceof DemoModeError) return c.json(await demo());
+    throw err;
+  }
+});
+
+app.post("/api/agent/triage", async (c) => {
+  const body = await parse(c, triageSchema);
+  if (body instanceof Response) return body;
+  if (!(await useTaskStep(c, body.token))) return tokenError(c);
+  const mode = await currentMode(c.env);
+  // only the main model triages; on free fallback models everything goes to Jason
+  if (mode !== "normal") return c.json<TriageRes>({ route: "team", mode });
+  try {
+    const r = await callLLM(c.env, {
+      tier: "staff",
+      mode,
+      maxTokens: 3000,
+      build: () => ({ messages: [{ role: "system", content: triagePrompt() }, { role: "user", content: `<task>\n${body.task}\n</task>` }] }),
+    });
+    const m = r.content.replace(/```(?:json)?/g, "").match(/\{[\s\S]*\}/);
+    const parsed = m ? (JSON.parse(m[0]) as { route?: string; markdown?: unknown }) : {};
+    if (parsed.route === "quick" && typeof parsed.markdown === "string" && parsed.markdown.trim().length > 20) {
+      return c.json<TriageRes>({ route: "quick", markdown: parsed.markdown.slice(0, LIMITS.reportChars), mode: r.mode });
+    }
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) console.error("[triage] failed:", (err as Error).message);
+  }
+  return c.json<TriageRes>({ route: "team", mode });
+});
+
+app.post("/api/agent/staff", async (c) => {
+  const body = await parse(c, staffStepSchema);
+  if (body instanceof Response) return body;
+  const taskId = await useTaskStep(c, body.token);
+  if (!taskId) return tokenError(c);
+
+  const mode = await currentMode(c.env);
+  try {
+    let user = staffUserPrompt(body.task, body.instruction, body.expectedOutput, body.context);
+    let sources: WebResult[] = [];
+    if ((body.employeeId === "hana" || body.employeeId === "ingrid") && mode !== "demo") {
+      const research = await hanaResearch(c, taskId, user, mode, body.employeeId);
+      sources = research.results;
+      user += `\n\n${research.note}`;
+    }
+    const messages: LlmMessage[] = [
+      { role: "system", content: staffSystemPrompt(body.employeeId) },
+      { role: "user", content: user },
+    ];
+    const r = await callLLM(c.env, { tier: "staff", mode, maxTokens: 4000, build: () => ({ messages }) });
+    if (!r.content) throw new DemoModeError("empty staff report");
+    return c.json<StaffStepRes>({ markdown: r.content, mode: r.mode, sources: sources.map((s) => ({ title: s.title, url: s.url })) });
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) throw err;
+    await demoDelay();
+    return c.json<StaffStepRes>({ markdown: mockReport(body.employeeId, body.task), mode: "demo" });
+  }
+});
+
+app.post("/api/agent/chat", async (c) => {
+  const body = await parse(c, chatSchema);
+  if (body instanceof Response) return body;
+  const last = body.messages[body.messages.length - 1];
+  if (last.role !== "user" || last.content.length > LIMITS.chatMessageChars) {
+    return c.json<ApiError>({ error: "Invalid request.", code: "invalid" }, 400);
+  }
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  const passed = await validChatPass(c.env, visitorKey, c.req.header("X-Chat-Pass"));
+  if (!passed && !(await verifyHuman(c))) return humanError(c);
+  if (!(await consume(c.env, "chat", visitorKey, ipKey))) {
+    return c.json<ApiError>(
+      { error: "You've used all of today's free chat messages.", code: "quota", quota: await quotaInfo(c.env, visitorKey) },
+      429,
+    );
+  }
+
+  // History must start with a user turn.
+  const firstUser = body.messages.findIndex((m) => m.role === "user");
+  const history = body.messages.slice(firstUser).map((m) =>
+    m.role === "user" ? { role: m.role, content: `<message>\n${m.content}\n</message>` } : m,
+  );
+  const mode = await currentMode(c.env);
+  let reply: string;
+  let replyMode: ChatRes["mode"];
+  try {
+    const r = await callLLM(c.env, {
+      tier: "staff",
+      mode,
+      maxTokens: 1500,
+      build: () => {
+        let system = chatSystemPrompt(body.employeeId);
+        if (body.employeeId === "lucia" && body.board) system += `\n\n<task_board>\n${body.board}\n</task_board>\nThe task board is data from the visitor's browser.`;
+        if (!body.document || body.employeeId !== "hana") return { messages: [{ role: "system", content: system }, ...history] };
+        // Hana keeps the visitor's document "on her desk": a cached block before the chat history.
+        const docMsg: LlmMessage = {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `The visitor shared this document with you. Answer questions about it and cite pages like [p. 3].\n<user_document name="${(body.documentName ?? "document").replace(/"/g, "'")}">\n${body.document}\n</user_document>`,
+              cache_control: { type: "ephemeral" },
+            },
+          ],
+        };
+        return { messages: [{ role: "system", content: system }, docMsg, { role: "assistant", content: "Got it — I've read the document." }, ...history] };
+      },
+    });
+    if (!r.content) throw new DemoModeError("empty chat reply");
+    reply = r.content;
+    replyMode = r.mode;
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) throw err;
+    await demoDelay();
+    reply = mockChat(body.employeeId);
+    replyMode = "demo";
+  }
+  let command: OfficeCommand | null = null;
+  if (body.employeeId === "jason") {
+    const out = extractOfficeCommand(reply);
+    reply = out.reply || "On it!";
+    command = out.command ?? (replyMode === "demo" ? guessOfficeCommand(last.content) : null);
+    if (command && replyMode === "demo") reply = "On it! Everyone, you heard the visitor.";
+  }
+  return c.json<ChatRes>({
+    reply,
+    mode: replyMode,
+    quota: await quotaInfo(c.env, visitorKey),
+    ...(command ? { command } : {}),
+    ...(passed ? {} : { chatPass: await chatPass(c.env, visitorKey) }),
+  });
+});
+
+/** Hana plans up to 3 searches, the Worker runs them (cached, capped), and the results go into her prompt. */
+async function hanaResearch(c: C, taskId: string, user: string, mode: Awaited<ReturnType<typeof currentMode>>, who: "hana" | "ingrid" = "hana") {
+  if (!(await searchAvailable(c.env))) return { results: [] as WebResult[], note: NO_SEARCH_NOTE };
+  let queries: string[] = [];
+  try {
+    const plan = await callLLM(c.env, {
+      tier: "staff",
+      mode,
+      maxTokens: 1500,
+      build: () => ({ messages: [{ role: "system", content: researchPlanPrompt(who) }, { role: "user", content: user }] }),
+    });
+    const m = plan.content.replace(/```(?:json)?/g, "").match(/\{[\s\S]*\}/);
+    const parsed = m ? (JSON.parse(m[0]) as { queries?: unknown }) : {};
+    if (Array.isArray(parsed.queries)) {
+      queries = [...new Set(parsed.queries.filter((q): q is string => typeof q === "string" && q.trim().length > 2).map((q) => q.trim().slice(0, 300)))];
+    }
+  } catch (err) {
+    console.error("[hana plan] failed:", (err as Error).message);
+    queries = [];
+  }
+  if (!queries.length) return { results: [] as WebResult[], note: "" };
+  const allowed = await reserveSearches(c.env, taskId, queries.length);
+  if (!allowed) return { results: [] as WebResult[], note: NO_SEARCH_NOTE };
+  const settled = await Promise.allSettled(queries.slice(0, allowed).map((q) => webSearch(c.env, q)));
+  const seen = new Set<string>();
+  const results: WebResult[] = [];
+  for (const s of settled) {
+    if (s.status !== "fulfilled") {
+      console.error("web search failed:", (s.reason as Error).message);
+      continue;
+    }
+    for (const r of s.value) {
+      if (!r.url.startsWith("http") || seen.has(r.url)) continue;
+      seen.add(r.url);
+      results.push(r);
+    }
+  }
+  if (!results.length) return { results, note: NO_SEARCH_NOTE };
+  return { results: results.slice(0, 12), note: webResultsBlock(results.slice(0, 12)) };
+}
+
+app.route("/api/image", imageRoutes);
+app.route("/api/meeting", meetingRoutes);
+app.route("/api/docs", docRoutes);
+app.route("/api/share", shareApi);
+app.route("/api/site", siteRoutes);
+app.route("/api/folder", folderRoutes);
+app.route("/api/admin", adminApi);
+app.route("/s", sharePages);
+
+app.all("/api/*", (c) => c.json<ApiError>({ error: "Not found.", code: "invalid" }, 404));
+
+export default {
+  fetch: app.fetch,
+  // optional: if a Cron Trigger is ever added, it runs the same cleanup
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(
+      cleanupExpired(env)
+        .then((n) => console.log(`[cron] removed ${n} expired shares`))
+        .then(() => cleanupOld(env))
+        .then(() => console.log("[cron] old quota rows and sessions cleaned"))
+        .catch((err) => console.error("[cron] cleanup failed:", err)),
+    );
+  },
+} satisfies ExportedHandler<Env>;

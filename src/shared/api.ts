@@ -1,0 +1,137 @@
+// Request/response shapes shared by the browser and the worker gateway.
+import { z } from "zod";
+import { CHATTABLE_IDS, DELEGATABLE_IDS, type EmployeeId } from "./team";
+
+export const LIMITS = {
+  taskChars: 4000,
+  instructionChars: 2000,
+  reportChars: 12000,
+  contextChars: 12000,
+  chatMessageChars: 2000,
+  chatHistory: 16,
+  delegationsPerRound: 4,
+  maxRounds: 3,
+} as const;
+
+export type AiMode = "normal" | "fallback" | "demo";
+
+export interface QuotaInfo {
+  day: string;
+  resetsAt: string;
+  used: { task: number; chat: number; meeting: number; image: number; site: number };
+  limits: { task: number; chat: number; meeting: number; image: number; site: number };
+  mode: AiMode;
+  /** Owner mode: no daily limits. */
+  owner?: boolean;
+}
+
+export const visitorIdSchema = z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
+
+const delegatableId = z.enum(DELEGATABLE_IDS as [EmployeeId, ...EmployeeId[]]);
+const chattableId = z.enum(CHATTABLE_IDS as [EmployeeId, ...EmployeeId[]]);
+
+export const taskStartSchema = z.object({
+  visitorId: visitorIdSchema,
+  task: z.string().trim().min(3).max(LIMITS.taskChars),
+});
+
+export const delegationSchema = z.object({
+  employeeId: delegatableId,
+  instruction: z.string().min(1).max(LIMITS.instructionChars),
+  expectedOutput: z.string().max(600).default(""),
+});
+
+export const roundSchema = z.object({
+  delegations: z
+    .array(delegationSchema.extend({ report: z.string().max(LIMITS.reportChars) }))
+    .max(LIMITS.delegationsPerRound),
+});
+
+export const managerStepSchema = z.object({
+  token: z.string().min(10).max(300),
+  task: z.string().trim().min(3).max(LIMITS.taskChars),
+  rounds: z.array(roundSchema).max(LIMITS.maxRounds),
+  context: z.string().max(LIMITS.contextChars).optional(),
+});
+
+export const triageSchema = z.object({
+  token: z.string().min(10).max(300),
+  task: z.string().trim().min(3).max(LIMITS.taskChars),
+});
+export interface TriageRes {
+  route: "quick" | "team";
+  markdown?: string;
+  mode: AiMode;
+}
+
+export const staffStepSchema = z.object({
+  token: z.string().min(10).max(300),
+  task: z.string().trim().min(3).max(LIMITS.taskChars),
+  employeeId: delegatableId,
+  instruction: z.string().min(1).max(LIMITS.instructionChars),
+  expectedOutput: z.string().max(600).default(""),
+  context: z.string().max(LIMITS.contextChars).optional(),
+});
+
+export const chatSchema = z.object({
+  visitorId: visitorIdSchema,
+  employeeId: chattableId,
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().min(1).max(LIMITS.chatMessageChars * 4),
+      }),
+    )
+    .min(1)
+    .max(LIMITS.chatHistory),
+  /** Hana only: a document the visitor attached (extracted text with page markers). */
+  document: z.string().max(80_000).optional(),
+  documentName: z.string().max(200).optional(),
+  /** Lucia only: the visitor's task board, so she can recap and prioritise. */
+  board: z.string().max(3000).optional(),
+});
+
+export type TaskStartReq = z.infer<typeof taskStartSchema>;
+export type Delegation = z.infer<typeof delegationSchema>;
+export type Round = z.infer<typeof roundSchema>;
+export type ManagerStepReq = z.infer<typeof managerStepSchema>;
+export type StaffStepReq = z.infer<typeof staffStepSchema>;
+export type ChatReq = z.infer<typeof chatSchema>;
+
+export interface TaskStartRes {
+  token: string;
+  quota: QuotaInfo;
+}
+
+export type ManagerStepRes =
+  | { type: "delegate"; note: string; delegations: Delegation[]; mode: AiMode }
+  | { type: "finish"; markdown: string; mode: AiMode };
+
+export interface WebSource {
+  title: string;
+  url: string;
+}
+
+export interface StaffStepRes {
+  markdown: string;
+  mode: AiMode;
+  /** Hana only: web pages she searched (empty when she worked from her own knowledge). */
+  sources?: WebSource[];
+}
+
+export interface ChatRes {
+  reply: string;
+  mode: AiMode;
+  quota: QuotaInfo;
+  /** Lets the next chat messages skip the human check for a while. */
+  chatPass?: string;
+  /** Jason moved people around the office (meeting room, desks, break). */
+  command?: import("./office").OfficeCommand;
+}
+
+export interface ApiError {
+  error: string;
+  code: "quota" | "invalid" | "token" | "upstream" | "internal" | "human";
+  quota?: QuotaInfo;
+}

@@ -1,0 +1,153 @@
+import type { AiMode, QuotaInfo } from "../shared/api";
+import { num, type Env } from "./env";
+import { isOwnerRequest } from "./owner";
+
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site"];
+
+export function utcDay(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function nextUtcMidnight(now = new Date()): string {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  return d.toISOString();
+}
+
+export function limitsFrom(env: Env): Record<QuotaKind, number> {
+  return {
+    task: num(env.QUOTA_TASKS, 3),
+    chat: num(env.QUOTA_CHATS, 15),
+    meeting: num(env.QUOTA_MEETINGS, 1),
+    image: num(env.QUOTA_IMAGES, 2),
+    // safety checks of image prompts (refused prompts don't use an image, but are capped)
+    imgcheck: num(env.QUOTA_IMAGES, 2) * 4,
+    // public share links created, and abuse reports filed (per visitor / IP, per day)
+    share: num(env.QUOTA_SHARES, 10),
+    report: 10,
+    site: num(env.QUOTA_SITES, 1),
+  };
+}
+
+/** Pure check used by consume(): may this visitor (and their IP) use one more unit? */
+export function canConsume(
+  visitorUsed: number,
+  ipUsed: number,
+  limit: number,
+  ipMultiplier: number,
+): boolean {
+  return visitorUsed < limit && ipUsed < limit * ipMultiplier;
+}
+
+export function decideMode(hasKey: boolean, mockFlag: boolean, spend: number, budget: number): AiMode {
+  if (!hasKey || mockFlag) return "demo";
+  if (spend >= budget) return "fallback";
+  return "normal";
+}
+
+let schemaReady = false;
+export async function ensureSchema(db: D1Database): Promise<void> {
+  if (schemaReady) return;
+  await db.batch([
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS usage_daily (key TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (key, day, kind))",
+    ),
+    db.prepare("CREATE TABLE IF NOT EXISTS budget_daily (day TEXT PRIMARY KEY, spend_usd REAL NOT NULL DEFAULT 0)"),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS task_sessions (id TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, steps_used INTEGER NOT NULL DEFAULT 0, max_steps INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
+    ),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, delete_token_hash TEXT NOT NULL, report_count INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, bytes INTEGER NOT NULL DEFAULT 0)",
+    ),
+    db.prepare("CREATE INDEX IF NOT EXISTS shares_expires ON shares (expires_at)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS share_content (share_id TEXT PRIMARY KEY, markdown TEXT NOT NULL, image_count INTEGER NOT NULL DEFAULT 0)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS share_images (share_id TEXT NOT NULL, n INTEGER NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (share_id, n))"),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS share_reports (share_id TEXT NOT NULL, ip_key TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (share_id, ip_key))",
+    ),
+    db.prepare("CREATE TABLE IF NOT EXISTS search_cache (query TEXT PRIMARY KEY, created_at INTEGER NOT NULL, json TEXT NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS search_usage (month TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS task_searches (task_id TEXT PRIMARY KEY, used INTEGER NOT NULL DEFAULT 0)"),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS meeting_sessions (id TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, ip_key TEXT NOT NULL, day TEXT NOT NULL, steps_used INTEGER NOT NULL DEFAULT 0, max_steps INTEGER NOT NULL, expires_at INTEGER NOT NULL, transcribed INTEGER NOT NULL DEFAULT 0, refunded INTEGER NOT NULL DEFAULT 0)",
+    ),
+  ]);
+  schemaReady = true;
+}
+
+async function usageFor(db: D1Database, key: string, day: string): Promise<Record<QuotaKind, number>> {
+  const rows = await db
+    .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
+    .bind(key, day)
+    .all<{ kind: QuotaKind; count: number }>();
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0 };
+  for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
+  return used;
+}
+
+export async function getSpend(db: D1Database, day = utcDay()): Promise<number> {
+  const row = await db.prepare("SELECT spend_usd FROM budget_daily WHERE day = ?").bind(day).first<{ spend_usd: number }>();
+  return row?.spend_usd ?? 0;
+}
+
+export async function addSpend(db: D1Database, usd: number, day = utcDay()): Promise<void> {
+  if (!(usd > 0)) return;
+  await db
+    .prepare(
+      "INSERT INTO budget_daily (day, spend_usd) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET spend_usd = spend_usd + excluded.spend_usd",
+    )
+    .bind(day, usd)
+    .run();
+}
+
+export async function currentMode(env: Env): Promise<AiMode> {
+  // the owner always gets the main models; their spend still counts in the daily total
+  const spend = isOwnerRequest() ? 0 : await getSpend(env.DB);
+  return decideMode(Boolean(env.OPENROUTER_API_KEY), env.MOCK_AI === "1", spend, num(env.DAILY_BUDGET_USD, 1));
+}
+
+export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo> {
+  const day = utcDay();
+  const [u, mode] = await Promise.all([usageFor(env.DB, visitorKey, day), currentMode(env)]);
+  const l = limitsFrom(env);
+  if (isOwnerRequest()) for (const k of KINDS) l[k] = 9999;
+  return {
+    day,
+    resetsAt: nextUtcMidnight(),
+    used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site },
+    limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site },
+    mode,
+    ...(isOwnerRequest() ? { owner: true } : {}),
+  };
+}
+
+/** Would one more unit fit? (no change) */
+export async function hasQuota(env: Env, kind: QuotaKind, visitorKey: string, ipKey: string): Promise<boolean> {
+  if (isOwnerRequest()) return true;
+  const day = utcDay();
+  const [v, ip] = await Promise.all([usageFor(env.DB, visitorKey, day), usageFor(env.DB, ipKey, day)]);
+  return canConsume(v[kind], ip[kind], limitsFrom(env)[kind], num(env.IP_QUOTA_MULTIPLIER, 3));
+}
+
+/** Give back one unit (e.g. when transcription failed). */
+export async function refund(env: Env, kind: QuotaKind, visitorKey: string, ipKey: string, day: string): Promise<void> {
+  if (isOwnerRequest()) return;
+  const sql = "UPDATE usage_daily SET count = MAX(count - 1, 0) WHERE key = ? AND day = ? AND kind = ?";
+  await env.DB.batch([env.DB.prepare(sql).bind(visitorKey, day, kind), env.DB.prepare(sql).bind(ipKey, day, kind)]);
+}
+
+/** Try to consume one unit for both the visitor key and the IP key. Returns false when over quota. */
+export async function consume(env: Env, kind: QuotaKind, visitorKey: string, ipKey: string): Promise<boolean> {
+  if (isOwnerRequest()) return true;
+  const day = utcDay();
+  const [v, ip] = await Promise.all([usageFor(env.DB, visitorKey, day), usageFor(env.DB, ipKey, day)]);
+  const limit = limitsFrom(env)[kind];
+  if (!canConsume(v[kind], ip[kind], limit, num(env.IP_QUOTA_MULTIPLIER, 3))) return false;
+  const upsert =
+    "INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1";
+  await env.DB.batch([
+    env.DB.prepare(upsert).bind(visitorKey, day, kind),
+    env.DB.prepare(upsert).bind(ipKey, day, kind),
+  ]);
+  return true;
+}
