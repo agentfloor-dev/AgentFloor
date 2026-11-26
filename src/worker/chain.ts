@@ -11,20 +11,94 @@ const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d3
 export const ADDRESS_RE = /\b0x[a-fA-F0-9]{40}\b/g;
 export const TX_RE = /\b0x[a-fA-F0-9]{64}\b/g;
 
-const rpcUrl = (env: Env) => env.RH_RPC_URL || CHAIN.rpc;
+const alchemyUrl = (env: Env) => (env.ALCHEMY_API_KEY ? `https://robinhood-mainnet.g.alchemy.com/v2/${env.ALCHEMY_API_KEY}` : null);
+/** A private RPC (Alchemy or RH_RPC_URL) takes batches and parallel calls. */
+const privateRpc = (env: Env) => env.RH_RPC_URL || alchemyUrl(env);
 const explorerUrl = (env: Env) => env.RH_EXPLORER_URL || CHAIN.explorer;
 
-async function rpc<T = string>(env: Env, method: string, params: unknown[]): Promise<T> {
-  const res = await fetch(rpcUrl(env), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "User-Agent": UA },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal: AbortSignal.timeout(10_000),
+// The public RPC answers 429 to batches and parallel calls from Cloudflare's shared IPs, but
+// sequential single calls pass. So without a private RPC, calls go out one at a time.
+const limits = (env: Env) => (privateRpc(env) ? { inFlight: 4, batch: 20 } : { inFlight: 1, batch: 1 });
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function post(url: string, body: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": UA }, body, signal: AbortSignal.timeout(10_000) });
+    if (res.status !== 429 || attempt >= 3) return res;
+    await sleep(400 * 2 ** attempt + Math.random() * 200);
+  }
+}
+
+async function rpcFetch(env: Env, body: string, single: boolean): Promise<Response> {
+  while (inFlight >= limits(env).inFlight) await new Promise<void>((r) => waiting.push(r));
+  inFlight++;
+  try {
+    const priv = privateRpc(env);
+    if (priv) {
+      const res = await post(priv, body).catch(() => null);
+      if (res?.ok) return res;
+      // the private RPC is down or out of quota: fall back to the public one for single calls
+      if (!single) return res ?? new Response(null, { status: 502 });
+    }
+    return await post(CHAIN.rpc, body);
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
+  }
+}
+
+type Pending = { method: string; params: unknown[]; resolve: (v: unknown) => void; reject: (e: Error) => void };
+let queue: Pending[] = [];
+let queueEnv: Env | null = null;
+
+async function flush() {
+  const env = queueEnv as Env;
+  const batch = queue.splice(0, limits(env).batch);
+  if (queue.length) setTimeout(flush, 0);
+  else queueEnv = null;
+  try {
+    const body = batch.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c.method, params: c.params }));
+    const res = await rpcFetch(env, JSON.stringify(body.length === 1 ? body[0] : body), body.length === 1);
+    if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+    const reply = (await res.json()) as { id: number; result?: unknown; error?: { message?: string } } | { id: number; result?: unknown; error?: { message?: string } }[];
+    const data = Array.isArray(reply) ? reply : [reply];
+    const byId = new Map(data.map((d) => [d.id, d]));
+    batch.forEach((c, i) => {
+      const d = byId.get(i);
+      if (!d) c.reject(new Error("RPC: missing reply"));
+      else if (d.error) c.reject(new Error(`RPC: ${d.error.message ?? "error"}`));
+      else c.resolve(d.result);
+    });
+  } catch (e) {
+    if (batch.length === 1) {
+      batch[0].reject(e as Error);
+      return;
+    }
+    // a failed batch: send each call on its own, which can fall back to the public RPC
+    for (const c of batch) {
+      try {
+        const res = await rpcFetch(env, JSON.stringify({ jsonrpc: "2.0", id: 0, method: c.method, params: c.params }), true);
+        if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+        const d = (await res.json()) as { result?: unknown; error?: { message?: string } };
+        if (d.error) c.reject(new Error(`RPC: ${d.error.message ?? "error"}`));
+        else c.resolve(d.result);
+      } catch (err) {
+        c.reject(err as Error);
+      }
+    }
+  }
+}
+
+function rpc<T = string>(env: Env, method: string, params: unknown[]): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (!queueEnv) {
+      queueEnv = env;
+      setTimeout(flush, 0);
+    }
+    queue.push({ method, params, resolve: resolve as (v: unknown) => void, reject });
   });
-  if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
-  const data = (await res.json()) as { result?: T; error?: { message?: string } };
-  if (data.error) throw new Error(`RPC: ${data.error.message ?? "error"}`);
-  return data.result as T;
 }
 
 async function getJson<T>(url: string): Promise<T | null> {
@@ -71,7 +145,8 @@ export function formatUnits(v: bigint, decimals: number, maxFrac = 6): string {
   return `${neg ? "-" : ""}${w}${frac ? `.${frac}` : ""}`;
 }
 
-const call = (env: Env, to: string, data: string) => rpc<string>(env, "eth_call", [{ to, data }, "latest"]).catch(() => "0x");
+/** eth_call; null when the call itself failed (network, rate limit), "0x" when the contract has no such function. */
+const call = (env: Env, to: string, data: string) => rpc<string>(env, "eth_call", [{ to, data }, "latest"]).catch((e: Error) => (/execution reverted|revert/i.test(e.message) ? "0x" : null));
 
 export interface TokenMeta {
   address: string;
@@ -87,10 +162,11 @@ export async function tokenMeta(env: Env, address: string): Promise<TokenMeta | 
   const hit = metaCache.get(a);
   if (hit) return hit;
   const [name, symbol, decimals, supply] = await Promise.all([call(env, a, "0x06fdde03"), call(env, a, "0x95d89b41"), call(env, a, "0x313ce567"), call(env, a, "0x18160ddd")]);
-  if (supply === "0x" && symbol === "0x") return null;
-  const meta: TokenMeta = { address: a, name: decodeString(name), symbol: decodeString(symbol), decimals: Number(big(decimals)) || 18, totalSupply: big(supply) };
+  if ((supply ?? "0x") === "0x" && (symbol ?? "0x") === "0x") return null;
+  const meta: TokenMeta = { address: a, name: decodeString(name ?? "0x"), symbol: decodeString(symbol ?? "0x"), decimals: Number(big(decimals)) || 18, totalSupply: big(supply) };
   if (metaCache.size > 500) metaCache.clear();
-  metaCache.set(a, meta);
+  // only cache a complete read, so a rate-limited call isn't remembered as "no name"
+  if (name !== null && symbol !== null && decimals !== null && supply !== null) metaCache.set(a, meta);
   return meta;
 }
 
@@ -180,6 +256,11 @@ export async function inspectAddress(env: Env, address: string, officialToken?: 
         .filter((b) => b.token?.type === "ERC-20" && b.value && b.value !== "0")
         .slice(0, 25)
         .map((b) => ({ symbol: b.token?.symbol ?? "?", amount: formatUnits(BigInt(b.value!), Number(b.token?.decimals ?? 18)), token: (b.token?.address_hash ?? b.token?.address ?? "").toLowerCase() }));
+    } else if (alchemyUrl(env)) {
+      const list = await rpc<{ tokenBalances?: { contractAddress: string; tokenBalance: string | null }[] }>(env, "alchemy_getTokenBalances", [a]).catch(() => null);
+      const held = (list?.tokenBalances ?? []).filter((b) => big(b.tokenBalance) > 0n).slice(0, 15);
+      const metas = await Promise.all(held.map((b) => tokenMeta(env, b.contractAddress)));
+      out.tokenBalances = held.map((b, i) => ({ symbol: metas[i]?.symbol ?? "?", amount: formatUnits(big(b.tokenBalance), metas[i]?.decimals ?? 18), token: b.contractAddress.toLowerCase() }));
     }
   }
   return out;
@@ -216,7 +297,7 @@ export async function inspectToken(env: Env, address: string, code?: string, off
   if (!meta) return null;
   const bytecode = (code ?? (await rpc<string>(env, "eth_getCode", [a, "latest"]))).toLowerCase();
   const [ownerHex, implSlot] = await Promise.all([call(env, a, "0x8da5cb5b"), rpc<string>(env, "eth_getStorageAt", [a, IMPL_SLOT, "latest"]).catch(() => "0x")]);
-  const owner = ownerHex !== "0x" && strip(ownerHex).length >= 40 ? `0x${strip(ownerHex).slice(-40)}` : null;
+  const owner = ownerHex && ownerHex !== "0x" && strip(ownerHex).length >= 40 ? `0x${strip(ownerHex).slice(-40)}` : null;
   const powers = SELECTORS.filter(([sel]) => bytecode.includes(`63${sel}`)).map(([, what]) => what);
   const report: TokenReport = {
     address: a,
@@ -276,7 +357,7 @@ export async function chainContext(env: Env, text: string): Promise<{ block: str
   const json = JSON.stringify(data, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 1).slice(0, 14000);
   return {
     items: data.length,
-    block: `<chain_data network="${CHAIN.name} (chain id ${CHAIN.id})" read_at="${new Date().toISOString()}" sources="Robinhood Chain RPC; DexScreener; Blockscout when available">\n${json}\n</chain_data>`,
+    block: `<chain_data network="${CHAIN.name} (chain id ${CHAIN.id})" read_at="${new Date().toISOString()}" sources="Robinhood Chain RPC; DexScreener; Blockscout when available" note="token symbols can be copied by anyone; wallet token lists may include spam airdrops">\n${json}\n</chain_data>`,
   };
 }
 
@@ -299,6 +380,14 @@ export async function probe(env: Env, address?: string) {
   }
   const bs = await fetch(`${explorerUrl(env)}/api/v2/stats`, { headers: { Accept: "application/json", "User-Agent": UA }, signal: AbortSignal.timeout(10_000) }).catch((e: Error) => e);
   out.blockscout = bs instanceof Error ? bs.message : bs.status;
-  if (address) out.token = await inspectToken(env, address).catch((e: Error) => e.message);
+  if (address) {
+    // raw calls, so a failure shows its reason instead of a silent "0x"
+    out.raw = await Promise.all(
+      ["0x95d89b41", "0x18160ddd"].map((data) =>
+        rpc<string>(env, "eth_call", [{ to: address, data }, "latest"]).then((r) => r.slice(0, 80), (e: Error) => `ERR ${e.message}`),
+      ),
+    );
+    out.token = await inspectToken(env, address).catch((e: Error) => e.message);
+  }
   return out;
 }

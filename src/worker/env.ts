@@ -28,6 +28,8 @@ export interface Env {
   AGFL_LAUNCHPAD_URL?: string;
   /** Robinhood Chain endpoints (defaults to the official RPC and Blockscout explorer). */
   RH_RPC_URL?: string;
+  /** Alchemy key (secret): faster Robinhood Chain RPC with batches and token balances. */
+  ALCHEMY_API_KEY?: string;
   RH_EXPLORER_URL?: string;
   /** Public Turnstile site key (wrangler var; .dev.vars uses Cloudflare's test key). */
   TURNSTILE_SITE_KEY?: string;
