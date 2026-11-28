@@ -725,6 +725,13 @@ export class OfficeScene {
     }
     if (this.floaters.length) this.floaters = this.floaters.filter((f) => tnow - f.born < 1.8);
     this.guests.update(dt, tnow);
+    // Rosa greets each guest who walks in (a few seconds apart when several arrive together)
+    const arrivals = this.guests.takeArrivals();
+    if (arrivals.length) {
+      const rosa = this.chars.get("rosa");
+      const lines = ["Welcome back!", "Good to see you again!", "Coffee's just past the sofa!"];
+      arrivals.forEach((g, i) => this.after(1.2 + i * 3.2, () => rosa && this.speak(rosa, g.rank === 1 ? "Welcome back, VIP!" : lines[(g.rank + i) % lines.length], 2.6)));
+    }
     if (tnow > this.nextBreakTick) {
       this.nextBreakTick = tnow + rand(1.3, 2.6);
       this.breakTick(tnow);

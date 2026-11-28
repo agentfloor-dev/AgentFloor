@@ -58,10 +58,26 @@ function lookFor(address: string): Employee {
 }
 
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+/** office titles by rank: recognition only, never a claim of ownership */
+export const TITLES = ["VIP Guest", "Office Regular", "Frequent Visitor"];
+export const titleFor = (rank: number) => TITLES[rank - 1] ?? "Guest";
+const TAG = [
+  { bg: "#FFB020", fg: "#0F172A" }, // gold
+  { bg: "#CBD5E1", fg: "#0F172A" }, // silver
+  { bg: "#D9925B", fg: "#2A1606" }, // bronze
+];
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class Guests {
   private list = new Map<string, Guest>();
+  /** guests who just walked in, so Rosa can greet them */
+  private arrivals: HolderGuest[] = [];
+
+  takeArrivals() {
+    const a = this.arrivals;
+    this.arrivals = [];
+    return a;
+  }
 
   set(holders: HolderGuest[], now: number) {
     const want = new Map(holders.map((h) => [h.address.toLowerCase(), h]));
@@ -79,6 +95,7 @@ export class Guests {
     }
     for (const [k, h] of want) {
       if (this.list.has(k)) continue;
+      this.arrivals.push({ ...h, address: k });
       this.list.set(k, { ...h, address: k, e: lookFor(k), x: ENTRANCE.x + 0.5, y: ENTRANCE.y + 0.5, path: [], facing: "-y", walkPhase: 0, nextMoveAt: now + rand(0.3, 2), born: now, leaving: false });
     }
   }
@@ -143,8 +160,8 @@ export class Guests {
           ctx.ellipse(p.x, p.y, 16, 8, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        drawCharacter(ctx, p.x, p.y, g.e, { facing: g.facing, sitting: false, walkPhase: g.walkPhase, working: false, t: t + g.rank * 1.7, jump: 0 });
-        label(ctx, p, `#${g.rank} holder`);
+        drawCharacter(ctx, p.x, p.y, g.e, { facing: g.facing, sitting: false, walkPhase: g.walkPhase, working: false, t: t + g.rank * 1.7, jump: 0, mug: g.rank === 1 });
+        label(ctx, p, titleFor(g.rank), TAG[g.rank - 1] ?? TAG[2]);
         ctx.globalAlpha = 1;
       },
     }));
@@ -158,18 +175,18 @@ export class Guests {
   }
 }
 
-/** a small gold tag above the head, so guests never look like staff */
-function label(ctx: CanvasRenderingContext2D, p: Pt, text: string) {
+/** a small gold, silver or bronze tag above the head, so guests never look like staff */
+function label(ctx: CanvasRenderingContext2D, p: Pt, text: string, c: { bg: string; fg: string }) {
   ctx.font = "700 7.5px Inter, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const w = ctx.measureText(text).width + 9;
   const y = p.y - 70;
-  ctx.fillStyle = "#FFB020";
+  ctx.fillStyle = c.bg;
   ctx.beginPath();
   ctx.roundRect(p.x - w / 2, y - 6, w, 12, 6);
   ctx.fill();
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = c.fg;
   ctx.fillText(text, p.x, y + 0.5);
   ctx.textAlign = "start";
 }

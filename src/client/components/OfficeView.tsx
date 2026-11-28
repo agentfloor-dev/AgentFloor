@@ -8,7 +8,7 @@ import { attachFile } from "./Attachment";
 import { services } from "../services";
 import { renderMarkdown, markdownToPlainText } from "../markdown";
 import { OfficeScene } from "../office/scene";
-import { short, type HolderGuest } from "../office/guests";
+import { short, titleFor, type HolderGuest } from "../office/guests";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { leaveOwnerMode, ownerToken } from "../api";
@@ -107,7 +107,7 @@ function GuestCard({ guest, onClose }: { guest: HolderGuest; onClose: () => void
   return (
     <div className="card profile-card guest-card" role="dialog" aria-label={`Top holder ${guest.rank}`}>
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
-      <div className="guest-tag">#{guest.rank} $AGFL holder</div>
+      <div className={`guest-tag rank-${guest.rank}`}>{titleFor(guest.rank)} · #{guest.rank} $AGFL holder</div>
       <h3 className="guest-addr" title={guest.address}>{short(guest.address)}</h3>
       <p className="guest-share">
         Holds <b>{guest.share.toFixed(2)}%</b> of the supply
@@ -116,7 +116,7 @@ function GuestCard({ guest, onClose }: { guest: HolderGuest; onClose: () => void
       <a className="btn ghost small" href={`https://robinhoodchain.blockscout.com/address/${guest.address}`} target="_blank" rel="noopener">
         View on the explorer
       </a>
-      <p className="guest-note">A visitor, not staff. The top 3 wallets drop by, read live from Robinhood Chain. Cosmetic only.</p>
+      <p className="guest-note">A visitor, not staff. The top 3 wallets drop by, read live from Robinhood Chain. The title is just for fun: it gives no rights, rewards or ownership.</p>
     </div>
   );
 }
