@@ -266,6 +266,69 @@ export async function inspectAddress(env: Env, address: string, officialToken?: 
   return out;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Holders from the chain itself: replay the token's Transfer history (Alchemy's transfers API).
+
+const ZERO = "0x0000000000000000000000000000000000000000";
+const DEAD = "0x000000000000000000000000000000000000dead";
+const hexBlock = (n: number) => `0x${n.toString(16)}`;
+
+interface TransferPage { transfers?: { from: string; to: string; rawContract?: { value?: string | null } }[]; pageKey?: string }
+
+/**
+ * Holder count and top 10 for a token, counted from every Transfer since launch.
+ * With `persist` (the official $AGFL only) balances are kept in D1 and each call replays only new blocks.
+ * Returns null when there is no Alchemy key or the history is longer than `maxPages` × 1000 transfers.
+ */
+export async function chainHolders(env: Env, token: string, totalSupply: bigint, opts: { persist?: boolean; maxPages?: number } = {}) {
+  if (!alchemyUrl(env) || totalSupply <= 0n) return null;
+  const a = token.toLowerCase();
+  const maxPages = opts.maxPages ?? 3;
+  const latest = Number(big(await rpc<string>(env, "eth_blockNumber", [])));
+  const bal = new Map<string, bigint>();
+  let from = 0;
+  if (opts.persist && env.DB) {
+    const row = await env.DB.prepare("SELECT to_block, balances FROM chain_holders WHERE token = ?").bind(a).first<{ to_block: number; balances: string }>().catch(() => null);
+    if (row) {
+      from = row.to_block + 1;
+      for (const [k, v] of Object.entries(JSON.parse(row.balances) as Record<string, string>)) bal.set(k, BigInt(v));
+    }
+  }
+  if (from <= latest) {
+    let pageKey: string | undefined;
+    let pages = 0;
+    do {
+      const r = await rpc<TransferPage>(env, "alchemy_getAssetTransfers", [
+        { fromBlock: hexBlock(from), toBlock: hexBlock(latest), contractAddresses: [a], category: ["erc20"], excludeZeroValue: true, maxCount: "0x3e8", ...(pageKey ? { pageKey } : {}) },
+      ]);
+      for (const x of r.transfers ?? []) {
+        const v = big(x.rawContract?.value ?? "0x0");
+        if (v === 0n) continue;
+        const f = x.from.toLowerCase(), t = x.to.toLowerCase();
+        if (f !== ZERO) bal.set(f, (bal.get(f) ?? 0n) - v);
+        bal.set(t, (bal.get(t) ?? 0n) + v);
+      }
+      pageKey = r.pageKey;
+      if (++pages >= maxPages && pageKey) return null; // too long to count here; never save a half-count
+    } while (pageKey);
+    for (const [k, v] of bal) if (v <= 0n) bal.delete(k);
+    if (opts.persist && env.DB) {
+      const json = JSON.stringify(Object.fromEntries([...bal].map(([k, v]) => [k, `0x${v.toString(16)}`])));
+      await env.DB.prepare("INSERT INTO chain_holders (token, to_block, balances, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(token) DO UPDATE SET to_block = excluded.to_block, balances = excluded.balances, updated_at = excluded.updated_at")
+        .bind(a, latest, json, Math.floor(Date.now() / 1000)).run().catch((e: Error) => console.error("chain_holders save failed:", e.message));
+    }
+  }
+  const live = [...bal].filter(([k, v]) => v > 0n && k !== ZERO && k !== DEAD).sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0));
+  const top = live.slice(0, 10);
+  // contracts among the top holders are usually the pool, the launchpad or a locker
+  const codes = await Promise.all(top.map(([k]) => rpc<string>(env, "eth_getCode", [k, "latest"]).catch(() => "0x")));
+  return {
+    holders: live.length,
+    topHolders: top.map(([k, v], i) => ({ address: k, share: Number((v * 10000n) / totalSupply) / 100, label: codes[i] && codes[i] !== "0x" ? "contract" : undefined })),
+    countedTo: latest,
+  };
+}
+
 export interface TokenReport {
   address: string;
   name: string | null;
@@ -326,6 +389,14 @@ export async function inspectToken(env: Env, address: string, code?: string, off
       share: Number((BigInt(h.value ?? "0") * 10000n) / meta.totalSupply) / 100,
       label: h.address?.name ?? (h.address?.is_contract ? "contract" : undefined),
     }));
+  }
+  // Blockscout refused: count holders from the chain (persisted for the official token)
+  if (report.holders === undefined) {
+    const h = await chainHolders(env, a, meta.totalSupply, { persist: report.isOfficialAgfl, maxPages: report.isOfficialAgfl ? 40 : 3 }).catch(() => null);
+    if (h) {
+      report.holders = h.holders;
+      report.topHolders = h.topHolders;
+    }
   }
   if (Array.isArray(pairs) && pairs.length) {
     const top = [...pairs].sort((x, y) => (y.liquidity?.usd ?? 0) - (x.liquidity?.usd ?? 0))[0];

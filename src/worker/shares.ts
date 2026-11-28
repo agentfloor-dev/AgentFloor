@@ -226,6 +226,15 @@ adminApi.delete("/shares/:id", async (c) => {
 
 adminApi.post("/cleanup", async (c) => c.json({ removed: await cleanupExpired(c.env) }));
 
+/** Usage for one UTC day (default today): what visitors used, counted once per visitor (owner use never counts). */
+adminApi.get("/stats", async (c) => {
+  const q = c.req.query("day");
+  const day = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : new Date().toISOString().slice(0, 10);
+  const rows = await c.env.DB.prepare("SELECT kind, SUM(count) AS n, COUNT(DISTINCT key) AS visitors FROM usage_daily WHERE day = ? AND key LIKE 'v:%' GROUP BY kind").bind(day).all<{ kind: string; n: number; visitors: number }>();
+  const all = await c.env.DB.prepare("SELECT COUNT(DISTINCT key) AS v FROM usage_daily WHERE day = ? AND key LIKE 'v:%'").bind(day).first<{ v: number }>();
+  return c.json({ day, visitors: all?.v ?? 0, used: Object.fromEntries((rows.results ?? []).map((r) => [r.kind, { count: r.n, visitors: r.visitors }])) });
+});
+
 /** Check that Robinhood Chain data sources answer from the Worker (optional ?address=). */
 adminApi.get("/chain-probe", async (c) => {
   const { probe } = await import("./chain");

@@ -19,3 +19,6 @@ docs-site/dist/
 # social media assets (kept locally)
 brand/
 *.tsbuildinfo
+
+# launch-day script (local only)
+.launch/

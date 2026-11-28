@@ -337,10 +337,11 @@ async function hanaResearch(c: C, taskId: string, user: string, mode: Awaited<Re
 /** The official $AGFL facts and, once it is live, a read-only ledger (cached 5 minutes). */
 app.get("/api/token-info", async (c) => {
   const cache = (caches as unknown as { default: Cache }).default;
-  const key = new Request(new URL("/api/token-info", c.req.url).toString());
+  const address = c.env.AGFL_ADDRESS?.trim() || null;
+  // the address is part of the cache key, so setting it at launch never serves a stale "not live yet"
+  const key = new Request(new URL(`/api/token-info?a=${address ?? "none"}`, c.req.url).toString());
   const hit = await cache.match(key);
   if (hit) return hit;
-  const address = c.env.AGFL_ADDRESS?.trim() || null;
   const body: Record<string, unknown> = {
     live: !!address,
     name: "AgentFloor",
