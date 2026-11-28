@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { FURNITURE, GRID_H, GRID_W, HOME_SEATS, MEETING_SEATS, PARTITIONS, zoneAt } from "../office/layout";
 import { PERSONAS } from "../office/personas";
 import type { EmployeeId } from "../../shared/team";
+import { drawStatsScreen, type DayStats } from "../office/statsboard";
 
 export interface Quality { shadows: boolean; low: boolean }
 export type Hotspot3D = "board" | "trophies" | "files";
@@ -63,6 +64,8 @@ export interface Office3D {
   ball: THREE.Mesh;
   hotspots: THREE.Object3D[];
   cabinetAtTrophy: THREE.Object3D | null;
+  /** Redraw the lobby stats screen. */
+  drawStats: (stats: DayStats | null, t: number) => void;
 }
 
 export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
@@ -322,6 +325,22 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   const neonM = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshStandardMaterial({ map: neon, emissive: C("#ffffff"), emissiveMap: neon, emissiveIntensity: 1.2 }));
   neonM.position.set(0.03, 2.2, 14.5); neonM.rotation.y = Math.PI / 2; levels[10].add(neonM);
 
+  // the lobby stats screen behind reception, under the neon sign (same drawing as the 2D wall)
+  const statsCanvas = document.createElement("canvas");
+  statsCanvas.width = 768; statsCanvas.height = 300;
+  const statsTex = new THREE.CanvasTexture(statsCanvas);
+  statsTex.colorSpace = THREE.SRGBColorSpace;
+  statsTex.anisotropy = 4;
+  const statsM = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.9), new THREE.MeshBasicMaterial({ map: statsTex, toneMapped: false }));
+  statsM.position.set(0.04, 1.3, 14.5); statsM.rotation.y = Math.PI / 2; walls.west.add(statsM);
+  const drawStats = (stats: DayStats | null, t: number) => {
+    const c = statsCanvas.getContext("2d")!;
+    c.clearRect(0, 0, statsCanvas.width, statsCanvas.height);
+    drawStatsScreen(c, statsCanvas.width, statsCanvas.height, stats, t);
+    statsTex.needsUpdate = true;
+  };
+  drawStats(null, 0);
+
   // ---- outside -------------------------------------------------------------------------------------
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), mat("#7CC46A", { r: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.01, D / 2); ground.receiveShadow = q.shadows; root.add(ground);
@@ -339,5 +358,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy };
+  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats };
 }

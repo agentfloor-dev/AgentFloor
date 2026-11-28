@@ -43,7 +43,8 @@ import {
 import { findPath } from "./path";
 import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
-import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, TROPHY_TILE, trophyQuad } from "./decor";
+import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
+import type { DayStats } from "./statsboard";
 import { boardQuad, WallBoard } from "./wallboard";
 import { setDecorBlocked } from "./layout";
 import type { Card } from "../board/cards";
@@ -156,6 +157,7 @@ export class OfficeScene {
   private level = 1;
   private trophies = 0;
   private art: HTMLImageElement | null = null;
+  private stats: DayStats | null = null;
   private wallBoard = new WallBoard();
   private hotspotListeners: ((h: Hotspot) => void)[] = [];
   private nextBreakTick = 0;
@@ -254,6 +256,11 @@ export class OfficeScene {
     const img = new Image();
     img.src = dataUrl;
     this.art = img;
+  }
+
+  /** Today's numbers for the lobby screen. */
+  setStats(stats: DayStats | null) {
+    this.stats = stats;
   }
 
   setBoard(cards: Card[]) {
@@ -1058,6 +1065,7 @@ export class OfficeScene {
       guests: this.guests.all(),
       level: this.level,
       trophies: this.trophies,
+      stats: this.stats,
       selected: this.selected,
       guestSelected: this.guestSelected,
       t: this.t,
@@ -1147,6 +1155,7 @@ export class OfficeScene {
     wallPanelY(ctx, 5.4, 6.4, 1.1, 1.75, "#FFB020", "#8B5E3C");
     this.wallBoard.draw(ctx, this.dt, this.hoverSpot === "board");
     drawDecorWalls(ctx, this.level, this.t, this.art);
+    drawStatsWall(ctx, this.stats, this.t);
 
     // depth-sorted drawables
     const items: { k: number; draw: () => void }[] = [];

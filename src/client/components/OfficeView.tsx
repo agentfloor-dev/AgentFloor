@@ -9,6 +9,7 @@ import { services } from "../services";
 import { renderMarkdown, markdownToPlainText } from "../markdown";
 import { OfficeScene } from "../office/scene";
 import { short, titleFor, type HolderGuest } from "../office/guests";
+import type { DayStats } from "../office/statsboard";
 import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
@@ -71,6 +72,27 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     };
     void load();
     const id = setInterval(load, 5 * 60 * 1000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [scene]);
+
+  // today's numbers for the lobby screen; the worker caches them for a minute
+  useEffect(() => {
+    if (!scene) return;
+    let stop = false;
+    const load = async () => {
+      if (document.hidden) return;
+      try {
+        const r = await fetch("/api/stats/today");
+        if (r.ok && !stop) scene.setStats((await r.json()) as DayStats);
+      } catch {
+        // keep the last numbers
+      }
+    };
+    void load();
+    const id = setInterval(load, 60 * 1000);
     return () => {
       stop = true;
       clearInterval(id);

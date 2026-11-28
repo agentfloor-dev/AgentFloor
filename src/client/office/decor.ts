@@ -1,6 +1,7 @@
 // Office upgrades unlocked by levelling up (purely visual): plants and a rug, a big espresso
 // machine, floor lamps, framed wall art, a ping-pong table, a team photo board and window planters,
 // a trophy shelf, a fish tank and a neon sign.
+import { drawStatsScreen, STATS_SCREEN, type DayStats } from "./statsboard";
 import { TEAM, TEAM_BY_ID } from "../../shared/team";
 import { box, drawFurniture, flatRect, iso, poly, shade, type BoxColors, type Pt } from "./draw";
 import type { Tile } from "./layout";
@@ -159,7 +160,7 @@ function photoBoard(ctx: CanvasRenderingContext2D) {
 function neonSign(ctx: CanvasRenderingContext2D, t: number) {
   const y0 = 13.15;
   const y1 = 15.85;
-  const z1 = 1.85;
+  const z1 = 2.25; // above the lobby stats screen
   const w = (y1 - y0) * 32;
   const flicker = Math.sin(t * 23) > 0.985 ? 0.55 : 1;
   onWallX(ctx, y1, z1, () => {
@@ -217,6 +218,18 @@ function planters(ctx: CanvasRenderingContext2D) {
       dot(ctx, { x: p.x - 1, y: p.y - 1.6 }, 1.6, FLOWER[(i + 2) % FLOWER.length]);
     }
   }
+}
+
+/** The lobby stats screen behind reception (always there, from level 0). */
+export function drawStatsWall(ctx: CanvasRenderingContext2D, stats: DayStats | null, t: number) {
+  const S = STATS_SCREEN;
+  const w = (S.y1 - S.y0) * 32;
+  const h = (S.z1 - S.z0) * 40;
+  onWallX(ctx, S.y1, S.z1, () => {
+    ctx.fillStyle = "rgba(15,23,42,0.18)";
+    ctx.fillRect(1.5, 1.5, w, h);
+    drawStatsScreen(ctx, w, h, stats, t);
+  });
 }
 
 export function drawDecorWalls(ctx: CanvasRenderingContext2D, level: number, t: number, art: HTMLImageElement | null) {

@@ -57,6 +57,8 @@ export class View3D {
   private controls: OrbitControls;
   private office: Office3D;
   private people = new Map<string, Person>();
+  private statsSeen: unknown = undefined;
+  private statsBlink = -1;
   private overlay: HTMLDivElement;
   private ring: THREE.Mesh;
   private raf = 0;
@@ -235,6 +237,13 @@ export class View3D {
     // level decorations and the cabinet the trophy shelf replaces
     this.office.levels.forEach((g, i) => (g.visible = i <= st.level));
     if (this.office.cabinetAtTrophy) this.office.cabinetAtTrophy.visible = st.level < 8;
+    // the lobby stats screen: redrawn when the numbers change, and twice a second for the live dot
+    const blink = Math.floor(st.t * 2);
+    if (st.stats !== this.statsSeen || blink !== this.statsBlink) {
+      this.statsSeen = st.stats;
+      this.statsBlink = blink;
+      this.office.drawStats(st.stats, st.t);
+    }
     // the ping-pong ball, on the same clock as the 2D table
     const ph = (st.t * 0.55) % 2, u = ph < 1 ? ph : 2 - ph;
     this.office.ball.position.set(7.15 + u * 1.7, 0.82 + Math.abs(Math.sin(u * Math.PI * 2)) * 0.28, 13.5);

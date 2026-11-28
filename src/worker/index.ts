@@ -359,6 +359,22 @@ app.get("/api/token-info", async (c) => {
   return res;
 });
 
+// Today on the floor: what visitors used today (owner use never counts), for the lobby screen.
+app.get("/api/stats/today", async (c) => {
+  const cache = (caches as unknown as { default: Cache }).default;
+  const key = new Request(new URL("/api/stats/today", c.req.url).toString());
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const day = new Date().toISOString().slice(0, 10);
+  const rows = await c.env.DB.prepare("SELECT kind, SUM(count) AS n FROM usage_daily WHERE day = ? AND key LIKE 'v:%' GROUP BY kind").bind(day).all<{ kind: string; n: number }>();
+  const v = await c.env.DB.prepare("SELECT COUNT(DISTINCT key) AS n FROM usage_daily WHERE day = ? AND key LIKE 'v:%'").bind(day).first<{ n: number }>();
+  const by = Object.fromEntries((rows.results ?? []).map((r) => [r.kind, r.n]));
+  const body = { day, tasks: by.task ?? 0, sites: by.site ?? 0, meetings: by.meeting ?? 0, images: by.image ?? 0, chats: by.chat ?? 0, visitors: v?.n ?? 0 };
+  const res = new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } });
+  c.executionCtx.waitUntil(cache.put(key, res.clone()));
+  return res;
+});
+
 app.route("/api/image", imageRoutes);
 app.route("/api/meeting", meetingRoutes);
 app.route("/api/docs", docRoutes);
