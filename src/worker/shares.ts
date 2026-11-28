@@ -4,6 +4,8 @@ import { Hono } from "hono";
 import type { ApiError } from "../shared/api";
 import {
   MAX_SHARE_BYTES,
+  MAX_SHARE_OG,
+  SHARE_OG_N,
   MAX_TOTAL_SHARE_BYTES,
   shareCreateSchema,
   shareDeleteSchema,
@@ -110,6 +112,19 @@ export async function cleanupExpired(env: Env, now = nowS()): Promise<number> {
   return removed;
 }
 
+/** Plain-text start of a share, for link previews. */
+function excerpt(md: string, max = 180): string {
+  const text = md
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s.*$/m, " ") // the first heading repeats the title
+    .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, " ") // list markers
+    .replace(/[#>*_`|~]+|-{2,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text || "Made by the AI team at AgentFloor.";
+}
+
 function html(body: string, status = 200): Response {
   return new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", ...SHARE_HEADERS } });
 }
@@ -123,7 +138,7 @@ export const shareApi = new Hono<{ Bindings: Env }>();
 
 shareApi.post("/", async (c) => {
   const len = Number(c.req.header("Content-Length") ?? 0);
-  if (len > MAX_SHARE_BYTES * 1.45) return c.json<ApiError>({ error: "That result is too large to share (1 MB max).", code: "invalid" }, 413);
+  if (len > MAX_SHARE_BYTES * 1.45 + MAX_SHARE_OG) return c.json<ApiError>({ error: "That result is too large to share (1 MB max).", code: "invalid" }, 413);
   const body = await parse(c, shareCreateSchema);
   if (body instanceof Response) return body;
   if (!(await verifyHuman(c))) return humanError(c);
@@ -138,8 +153,12 @@ shareApi.post("/", async (c) => {
   const total = new TextEncoder().encode(markdown).length + images.reduce((a, i) => a + i.bytes.length, 0);
   if (total > MAX_SHARE_BYTES) return c.json<ApiError>({ error: "That result is too large to share (1 MB max).", code: "invalid" }, 413);
 
+  // the link preview card is optional: a bad one is dropped, never an error
+  const og = body.og ? decodeImage(body.og) : null;
+  const stored = total + (og?.bytes.length ?? 0);
+
   const space = await c.env.DB.prepare("SELECT COALESCE(SUM(bytes), 0) AS b FROM shares").first<{ b: number }>();
-  if ((space?.b ?? 0) + total > MAX_TOTAL_SHARE_BYTES) {
+  if ((space?.b ?? 0) + stored > MAX_TOTAL_SHARE_BYTES) {
     return c.json<ApiError>({ error: "Sharing is very busy right now. Please try again later.", code: "upstream" }, 503);
   }
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
@@ -157,9 +176,10 @@ shareApi.post("/", async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(
       "INSERT INTO shares (id, created_at, expires_at, kind, title, delete_token_hash, report_count, hidden, bytes) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?)",
-    ).bind(id, created, expiresAt, body.kind, body.title, await hashToken(c.env, token), total),
+    ).bind(id, created, expiresAt, body.kind, body.title, await hashToken(c.env, token), stored),
     c.env.DB.prepare("INSERT INTO share_content (share_id, markdown, image_count) VALUES (?, ?, ?)").bind(id, markdown, images.length),
     ...images.map((img, n) => c.env.DB.prepare("INSERT INTO share_images (share_id, n, mime, data) VALUES (?, ?, ?, ?)").bind(id, n, img.mime, toBase64(img.bytes))),
+    ...(og?.mime === "image/jpeg" ? [c.env.DB.prepare("INSERT INTO share_images (share_id, n, mime, data) VALUES (?, ?, ?, ?)").bind(id, SHARE_OG_N, og.mime, toBase64(og.bytes))] : []),
   ]);
 
   const origin = new URL(c.req.url).origin;
@@ -258,8 +278,15 @@ sharePages.get("/:id", async (c) => {
   if (row.hidden) return html(messagePage("This page is under review", "It was reported by visitors and is hidden until it has been checked."), 451);
   const content = await c.env.DB.prepare("SELECT markdown, image_count FROM share_content WHERE share_id = ?").bind(row.id).first<{ markdown: string; image_count: number }>();
   if (!content) return gone();
+  const hasOg = await c.env.DB.prepare("SELECT 1 AS y FROM share_images WHERE share_id = ? AND n = ?").bind(row.id, SHARE_OG_N).first<{ y: number }>();
+  const origin = new URL(c.req.url).origin;
   return html(
     sharePage({
+      preview: {
+        url: `${origin}/s/${row.id}`,
+        image: hasOg ? `${origin}/s/${row.id}/og.jpg` : `${origin}/og-image.png`,
+        description: excerpt(content.markdown),
+      },
       id: row.id,
       kind: row.kind,
       title: row.title,
@@ -269,6 +296,18 @@ sharePages.get("/:id", async (c) => {
       reported: c.req.query("reported") === "1",
     }),
   );
+});
+
+// the link preview card: fetched by X, Slack, Discord and the like when the link is posted
+sharePages.get("/:id/og.jpg", async (c) => {
+  const row = await getShare(c.env, c.req.param("id"));
+  if (!row || row.hidden || row.expires_at <= nowS()) return new Response("Not found", { status: 404, headers: SHARE_HEADERS });
+  const img = await c.env.DB.prepare("SELECT mime, data FROM share_images WHERE share_id = ? AND n = ?").bind(row.id, SHARE_OG_N).first<{ mime: string; data: string }>();
+  if (!img || img.mime !== "image/jpeg") return new Response("Not found", { status: 404, headers: SHARE_HEADERS });
+  const bin = atob(img.data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Response(bytes, { headers: { ...SHARE_HEADERS, "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600", "Content-Security-Policy": "default-src 'none'; sandbox" } });
 });
 
 sharePages.get("/:id/img/:n", async (c) => {

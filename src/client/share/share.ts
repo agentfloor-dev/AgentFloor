@@ -5,6 +5,7 @@ import { MAX_SHARE_BYTES, type ShareExpiry, type ShareKind } from "../../shared/
 import { api } from "../api";
 import { transcriptToText } from "../meeting/outputs";
 import { useStore, type Result } from "../store";
+import { makeOgCard } from "./ogcard";
 
 export interface MyLink {
   id: string;
@@ -138,7 +139,8 @@ export async function buildShare(r: Result, includeTranscript: boolean) {
 
 export async function createShare(r: Result, expiresDays: ShareExpiry, includeTranscript: boolean): Promise<MyLink> {
   const payload = await buildShare(r, includeTranscript);
-  const res = await api.createShare({ visitorId: useStore.getState().visitorId, ...payload, expiresDays });
+  const og = await makeOgCard({ kind: payload.kind, title: payload.title, markdown: payload.markdown, picture: payload.images[0] });
+  const res = await api.createShare({ visitorId: useStore.getState().visitorId, ...payload, expiresDays, og });
   const link: MyLink = { id: res.id, url: res.url, deleteUrl: res.deleteUrl, token: res.deleteToken, title: payload.title, kind: payload.kind, createdAt: Date.now(), expiresAt: res.expiresAt };
   saveLinks([link, ...useShares.getState().links]);
   return link;

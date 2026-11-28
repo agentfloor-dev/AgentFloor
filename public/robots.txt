@@ -2,3 +2,16 @@ User-agent: *
 Allow: /
 Disallow: /s/
 Disallow: /api/
+
+# Link preview bots may read shared pages, so a posted link shows its card.
+# Shared pages stay out of search results (noindex on every page).
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: WhatsApp
+Allow: /
+Disallow: /api/

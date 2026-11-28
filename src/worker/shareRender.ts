@@ -117,9 +117,27 @@ export const KIND_LABEL: Record<ShareKind, string> = {
   image: "AI image",
 };
 
-function shell(title: string, body: string): string {
+export interface SharePreview {
+  url: string;
+  image: string;
+  description: string;
+}
+
+/** Open Graph and Twitter card tags, so a posted link shows a real preview. */
+function previewTags(title: string, p: SharePreview): string {
+  const t = esc(`${title} · AgentFloor`);
+  const d = esc(p.description);
+  return `<meta name="description" content="${d}"><meta property="og:type" content="article"><meta property="og:site_name" content="AgentFloor">
+<meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${esc(p.url)}">
+<meta property="og:image" content="${esc(p.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${esc(p.image)}">
+`;
+}
+
+function shell(title: string, body: string, preview?: SharePreview): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)} · AgentFloor</title><style>${CSS}</style></head><body>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)} · AgentFloor</title>
+${preview ? previewTags(title, preview) : ""}<style>${CSS}</style></head><body>
 <header><a class="brand" href="/">${LOGO}<span class="wm">Agent<span>Floor</span></span></a><a class="cta" href="/">Try it free</a></header>${body}</body></html>`;
 }
 
@@ -131,6 +149,7 @@ export function sharePage(p: {
   createdAt: number;
   expiresAt: number;
   reported?: boolean;
+  preview?: SharePreview;
 }): string {
   const day = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
   const notes = [
@@ -145,6 +164,7 @@ ${notes}<div class="content">${p.html}</div></article>
 <div class="promo"><span><b>Made with AgentFloor</b><br>An office of AI employees that works on your tasks while you watch.</span><a class="cta" href="/">Try it free</a></div></main>
 <footer><span>AI-generated content. Check important facts before relying on them. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://x.com/agentfloorworks">X</a></span>
 <form method="post" action="/s/${p.id}/report"><button type="submit">Report this page</button></form></footer>`,
+    p.preview,
   );
 }
 

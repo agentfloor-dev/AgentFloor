@@ -14,6 +14,10 @@ export const MAX_SHARE_BYTES = 1024 * 1024;
 export const MAX_TOTAL_SHARE_BYTES = 300 * 1024 * 1024;
 export const MAX_SHARE_IMAGES = 8;
 export const MAX_SHARE_MARKDOWN = 150_000;
+/** The link preview card (1200 × 630 JPEG, made in the browser), as a data URL. */
+export const MAX_SHARE_OG = 400_000;
+/** share_images row that holds the preview card (content images use 0-99). */
+export const SHARE_OG_N = 999;
 
 /** Images are referenced from the Markdown as ![alt](share-image:N). */
 export const SHARE_IMAGE_REF = /share-image:(\d{1,2})/g;
@@ -28,6 +32,7 @@ export const shareCreateSchema = z.object({
     .max(MAX_SHARE_IMAGES)
     .default([]),
   expiresDays: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(30),
+  og: z.string().max(MAX_SHARE_OG).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).optional(),
 });
 export type ShareCreateReq = z.input<typeof shareCreateSchema>;
 
