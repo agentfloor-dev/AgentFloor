@@ -22,6 +22,15 @@ Press **Step in** in the toolbar to make your own avatar. Choose a name, hair, h
 
 Your avatar is saved in this browser only.
 
+## Make it your office
+
+Press **🎨 Office** in the toolbar:
+
+- **Office name** and **logo:** they appear on the meeting room screen, in 2D and 3D.
+- **Floor:** Classic, Warm wood or Midnight.
+
+It's saved in this browser only, so other visitors see their own office.
+
 ## Other visitors
 
 When other people have the office open at the same time, their avatars appear on your floor with their name tags. They also see yours, and each avatar moves where its owner walks.

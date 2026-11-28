@@ -13,6 +13,21 @@ You can follow every step in the office and in the **Activity** tab, and press *
 
 Press the **🎙** button in the corner of the task box, say what you need (up to a minute) and press **Stop**. Your words appear in the box as text, so you can check them before you press **Give to Jason**. Your browser asks for microphone access the first time. The recording is turned into text and then discarded.
 
+## Show the team a picture
+
+Press **📎 Attach** (or drop a file on the office) and pick a **PNG, JPG or WEBP**: a screenshot, a photo, a design or a chart. Kenji looks at it first and writes down everything he sees, then Jason's team works on your task with that in hand:
+
+- a **design review** of a landing page, post or logo (Kenji);
+- an **error screen** to explain and fix (Omar);
+- the **numbers in a chart** or a photo of a table (Sofia);
+- **text in an image** to translate (Elena).
+
+The image is sent to the AI provider for this task only and isn't stored.
+
+## Projects: bigger goals, step by step
+
+Pick **Project (step by step)** as the output and describe a bigger goal, like *"launch an online shop for handmade candles in two weeks"*. Jason splits it into 3 to 7 steps, which also appear on the task board. Open **Projects** and press **Run** on each step: every step is one task, and it builds on the results of the steps before it. Projects are saved in your browser.
+
 ## Writing a good task
 
 - **Say what you want delivered.** *"A one-page launch plan"* works better than *"help with my launch"*.
@@ -26,6 +41,12 @@ Press **Recipes** for ready-made tasks, or **Save as recipe** to keep one of you
 
 ## Results
 
-Each result shows who worked on it. You can **edit** it in place, **copy** it as Markdown or plain text, **download** a `.md` file, **email** it, **translate** it, or **share** it as a link. Every result is also saved to **📁 Files → Results** automatically.
+Each result shows who worked on it. Under every result:
+
+- **✏️ Ask for changes:** tell Jason what to change ("shorter, friendlier, add a pricing table"). The team reworks it and the revised version arrives as a new result. Uses one task.
+- **📣 Content kit:** Chloe and Pablo turn the result into an X thread, a LinkedIn post, an Instagram caption and an image to go with it. Uses one task and one image.
+- **🔊 Read aloud:** hear the start of the result. In chat, every reply has a 🔊 button too, and each employee has their own voice.
+
+You can also **edit** it in place, **copy** it as Markdown or plain text, **download** a `.md` file, **email** it, **translate** it, or **share** it as a link. Every result is also saved to **📁 Files → Results** automatically.
 
 If a result says *"Made with the free fallback model"*, the day's AI budget was used up and the team switched to a lighter model. See [Free limits](/limits).
