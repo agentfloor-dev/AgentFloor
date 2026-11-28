@@ -34,6 +34,8 @@
 - **Speak a task, hear the answer.** Press the mic in the task box and your words become the task text; press 🔊 on a result or chat reply and the team reads it out loud, each in their own voice.
 - **Show the team a picture.** Attach a screenshot, photo, design or chart: Kenji describes it and the team works from it (design reviews, error screens, chart numbers, text to translate).
 - **Revise, repurpose, plan.** Ask for changes on any result, turn it into a content kit (X thread, LinkedIn post, Instagram caption and an image), or give Jason a bigger goal as a project he splits into steps.
+- **The team knows your business.** Fill in a business profile once and every task and chat starts from it. Download results as PDF or Word with your logo on top.
+- **Shared offices.** Invite a colleague with a link: you walk the same floor, watch the same team and get each other's results.
 - **Make it your office.** Your name and logo on the meeting room screen, and a choice of floors.
 - **$AGFL holder perks.** Verify a wallet by signing a free message (no transaction) and get bigger daily limits, the Holder Lounge, formal wear for your avatar, Theo the senior strategist, and a vote on what's next. Utility inside the office only.
 - **Live office touches.** A lobby screen shows what visitors did today, the top 3 $AGFL holders visit as guests, and holder milestones get a party with a banner.

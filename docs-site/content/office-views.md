@@ -31,6 +31,16 @@ Press **🎨 Office** in the toolbar:
 
 It's saved in this browser only, so other visitors see their own office.
 
+## Shared offices
+
+Press **Invite** in the toolbar to copy a link to your office. Whoever opens it joins you in a shared office of up to 12 people:
+
+- you see each other's avatars;
+- when one of you gives the team a task, everyone sees the team at work;
+- results you make there go to everyone's result list, marked "Shared by…". Untick **Share my results** to keep yours to yourself.
+
+Anyone with the link can join, so share it only with people you trust. Press **Leave** to go back to the public floor.
+
 ## Other visitors
 
 When other people have the office open at the same time, their avatars appear on your floor with their name tags. They also see yours, and each avatar moves where its owner walks.

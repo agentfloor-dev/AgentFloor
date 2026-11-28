@@ -15,8 +15,31 @@ interface HolderState {
 
 export const useHolder = create<HolderState>(() => ({ status: null, poll: null, open: false, busy: "", error: "" }));
 
-type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
+type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown>; disconnect?: () => Promise<void> };
 const wallet = (): Eip1193 | null => (window as unknown as { ethereum?: Eip1193 }).ethereum ?? null;
+
+// WalletConnect: a phone wallet scans a QR (or opens by tap on mobile). Loaded only when used.
+let wcId: Promise<string | null> | null = null;
+const walletConnectId = () =>
+  (wcId ??= fetch("/api/config")
+    .then((r) => r.json() as Promise<{ walletConnectProjectId?: string | null }>)
+    .then((c) => c.walletConnectProjectId ?? null)
+    .catch(() => null));
+const ROBINHOOD = { id: 4663, rpc: "https://rpc.mainnet.chain.robinhood.com" };
+async function walletConnect(): Promise<Eip1193> {
+  const projectId = await walletConnectId();
+  if (!projectId) throw new Error("WalletConnect isn't set up yet.");
+  const { EthereumProvider } = await import("@walletconnect/ethereum-provider");
+  const provider = await EthereumProvider.init({
+    projectId,
+    optionalChains: [ROBINHOOD.id, 1],
+    rpcMap: { [ROBINHOOD.id]: ROBINHOOD.rpc },
+    showQrModal: true,
+    metadata: { name: "AgentFloor", description: "Verify that you hold $AGFL", url: location.origin, icons: [`${location.origin}/favicon.svg`] },
+  });
+  await provider.connect();
+  return provider as unknown as Eip1193;
+}
 const toHex = (s: string) => `0x${[...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 
 async function refreshQuota() {
@@ -29,6 +52,7 @@ async function refreshQuota() {
 
 export const holderUi = {
   hasWallet: () => !!wallet(),
+  walletConnectReady: async () => !!(await walletConnectId()),
   open() {
     useHolder.setState({ open: true, error: "" });
     void holderUi.load();
@@ -47,11 +71,24 @@ export const holderUi = {
     }
   },
 
-  async connect() {
-    const w = wallet();
-    if (!w) {
-      useHolder.setState({ error: "No wallet found in this browser. Open agentfloor.works in your wallet app's browser, or install a wallet extension." });
-      return;
+  /** `via`: the wallet in this browser, or a phone wallet through WalletConnect */
+  async connect(via: "browser" | "walletconnect" = wallet() ? "browser" : "walletconnect") {
+    let w: Eip1193 | null = null;
+    if (via === "browser") {
+      w = wallet();
+      if (!w) {
+        useHolder.setState({ error: "No wallet found in this browser. Use WalletConnect with a phone wallet, or install a wallet extension." });
+        return;
+      }
+    } else {
+      try {
+        useHolder.setState({ busy: "connect", error: "" });
+        w = await walletConnect();
+      } catch (err) {
+        const msg = (err as Error).message || "";
+        useHolder.setState({ busy: "", error: /reject|closed|cancel/i.test(msg) ? "You closed WalletConnect. Nothing was signed." : msg || "WalletConnect didn't connect. Please try again." });
+        return;
+      }
     }
     const v = useStore.getState().visitorId;
     try {
@@ -64,6 +101,7 @@ export const holderUi = {
       const signature = (await w.request({ method: "personal_sign", params: [toHex(message), account] })) as string;
       useHolder.setState({ busy: "check" });
       const status = await api.holderVerify({ visitorId: v, message, signature });
+      if (via === "walletconnect") void w.disconnect?.().catch(() => {}); // the session isn't needed after the signature
       useHolder.setState({ status, busy: "", error: "" });
       void refreshQuota();
       void holderUi.load();

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { TIER_FACTOR, TIER_NAME } from "../../shared/holder";
 import { holderUi, useHolder } from "../holder/holder";
 
@@ -15,6 +15,10 @@ const PERKS: { what: string; holder: string; supporter: string }[] = [
 
 function Status() {
   const { status, busy, error } = useHolder();
+  const [wcReady, setWcReady] = useState(false);
+  useEffect(() => {
+    void holderUi.walletConnectReady().then(setWcReady);
+  }, []);
   const busyText = busy === "connect" ? "Waiting for your wallet…" : busy === "sign" ? "Sign the message in your wallet…" : busy === "check" ? "Reading the chain…" : "";
   if (!status) return <p className="muted">Loading…</p>;
   if (!status.live) return <p className="muted">Holder verification opens once $AGFL is live.</p>;
@@ -32,10 +36,19 @@ function Status() {
             <b>One wallet unlocks up to 3 browsers</b> (say, your phone and your laptop).
           </li>
         </ul>
-        <button type="button" className="btn primary" disabled={!!busy} onClick={() => void holderUi.connect()}>
-          {busyText || "Connect wallet"}
-        </button>
-        {!holderUi.hasWallet() && <p className="muted small">No wallet in this browser? Open agentfloor.works in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet and others), or install a wallet extension.</p>}
+        <div className="hh-connect-row">
+          {holderUi.hasWallet() && (
+            <button type="button" className="btn primary" disabled={!!busy} onClick={() => void holderUi.connect("browser")}>
+              {busyText || "Connect wallet"}
+            </button>
+          )}
+          {wcReady && (
+            <button type="button" className={`btn ${holderUi.hasWallet() ? "" : "primary"}`} disabled={!!busy} onClick={() => void holderUi.connect("walletconnect")}>
+              {!holderUi.hasWallet() && busyText ? busyText : "Phone wallet (WalletConnect)"}
+            </button>
+          )}
+        </div>
+        {!holderUi.hasWallet() && !wcReady && <p className="muted small">No wallet in this browser? Open agentfloor.works in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet and others), or install a wallet extension.</p>}
         {error && <p className="hh-error">{error}</p>}
       </div>
     );
@@ -61,7 +74,7 @@ function Status() {
       {status.tier === 0 && !waiting && <p className="hh-note">Hold at least {fmt(status.mins.holder)} AGFL for {status.holdHours} hours to unlock Holder perks.</p>}
       {status.tier === 1 && <p className="hh-note">{fmt(status.mins.supporter)} AGFL or more makes you a Supporter (3× limits).</p>}
       <div className="hh-actions">
-        <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => void holderUi.connect()}>
+        <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => void holderUi.connect(holderUi.hasWallet() ? "browser" : "walletconnect")}>
           {busyText || "Verify again"}
         </button>
         <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => void holderUi.unlink()}>

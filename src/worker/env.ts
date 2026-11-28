@@ -54,6 +54,8 @@ export interface Env {
   /** hours tokens must be held before they count (default 24) */
   HOLDER_HOLD_HOURS?: string;
   QUOTA_PLANS?: string;
+  /** public WalletConnect (Reown) project id: holders verify from a phone wallet */
+  WALLETCONNECT_PROJECT_ID?: string;
   QUOTA_TTS?: string;
   IP_QUOTA_MULTIPLIER: string;
   TASK_MAX_STEPS: string;

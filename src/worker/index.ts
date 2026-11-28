@@ -82,7 +82,9 @@ app.onError((err, c) => {
   return c.json<ApiError>({ error: "Something went wrong on our side. Please try again.", code: "internal" }, 500);
 });
 
-app.get("/api/config", (c) => c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null, owner: isOwnerRequest() }));
+app.get("/api/config", (c) =>
+  c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null, owner: isOwnerRequest(), walletConnectProjectId: c.env.WALLETCONNECT_PROJECT_ID?.trim() || null }),
+);
 
 app.get("/api/quota", async (c) => {
   const visitorId = visitorIdSchema.safeParse(c.req.query("visitorId"));

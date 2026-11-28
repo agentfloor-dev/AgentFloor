@@ -30,6 +30,11 @@ Please don't put passwords, payment details or other sensitive personal data int
 
 Meeting audio, voice clips and uploaded files are **not stored**.
 
+## Your business profile and shared offices
+
+- **Your business** is saved in your browser and sent to the AI providers with each task and chat. Switch it off or clear it any time.
+- In a **shared office** (an invite link), the people in the room see your avatar, what your team is working on and the results you create there, live and never stored. Untick **Share my results** to keep yours private.
+
 ## Seen by other visitors
 
 If you step into the office with an avatar, people who have the office open at the same time see your avatar, the name you chose and where it stands. This is sent live and never stored. See [2D, 3D and visitors](/office-views).

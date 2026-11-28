@@ -8,7 +8,7 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 2. Press **Connect wallet** and choose an account.
 3. Sign the message. It starts with *"AgentFloor: verify that this wallet holds $AGFL."* Signing is free: it is **not a transaction**, it approves nothing, and nothing leaves your wallet.
 
-On a phone, open agentfloor.works in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet and others).
+On a phone, press **Phone wallet (WalletConnect)** and approve in your wallet app, or open agentfloor.works in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet and others). On a computer, WalletConnect shows a QR code to scan with your phone.
 
 > Only ever sign that exact message. AgentFloor never asks you to send tokens, approve a transaction or share your seed phrase.
 

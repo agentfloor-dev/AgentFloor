@@ -2451,3 +2451,4 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .room-banner .dot { width: 9px; height: 9px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
 .room-share { display: flex; align-items: center; gap: 5px; color: var(--muted); }
 @media (max-width: 860px) { .room-banner { top: 50px; } }
+.hh-connect-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }

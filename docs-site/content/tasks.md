@@ -13,6 +13,10 @@ You can follow every step in the office and in the **Activity** tab, and press *
 
 Press the **🎙** button in the corner of the task box, say what you need (up to a minute) and press **Stop**. Your words appear in the box as text, so you can check them before you press **Give to Jason**. Your browser asks for microphone access the first time. The recording is turned into text and then discarded.
 
+## Tell the team about your business
+
+Press **🏷️ Tell the team about your business** under the task box (or **Your business** in the menu) and fill in what you like: your business name, what you do, your customers, your products, your tone of voice, where you are, and anything else. The team uses it on every task and chat, so you don't have to explain your business again. It is saved in your browser, and you can switch it off at any time.
+
 ## Show the team a picture
 
 Press **📎 Attach** (or drop a file on the office) and pick a **PNG, JPG or WEBP**: a screenshot, a photo, a design or a chart. Kenji looks at it first and writes down everything he sees, then Jason's team works on your task with that in hand:
@@ -45,6 +49,7 @@ Each result shows who worked on it. Under every result:
 
 - **✏️ Ask for changes:** tell Jason what to change ("shorter, friendlier, add a pricing table"). The team reworks it and the revised version arrives as a new result. Uses one task.
 - **📣 Content kit:** Chloe and Pablo turn the result into an X thread, a LinkedIn post, an Instagram caption and an image to go with it. Uses one task and one image.
+- **PDF** and **Word:** download the result with your logo and business name in the header (from **🎨 Office** and **Your business**) and the date and page numbers in the footer. The Word file stays editable.
 - **🔊 Read aloud:** hear the start of the result. In chat, every reply has a 🔊 button too, and each employee has their own voice.
 
 You can also **edit** it in place, **copy** it as Markdown or plain text, **download** a `.md` file, **email** it, **translate** it, or **share** it as a link. Every result is also saved to **📁 Files → Results** automatically.
