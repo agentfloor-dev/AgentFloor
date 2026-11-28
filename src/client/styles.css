@@ -1012,7 +1012,7 @@ select {
     padding-top: 6px;
   }
   .office {
-    height: calc(100dvh - 60px - 46dvh + 18px);
+    height: calc(100dvh - 54px - 46dvh + 18px);
   }
   .profile-card {
     left: 8px;
@@ -2246,3 +2246,56 @@ button.card-title.link {
 .icon-link:hover { background: var(--bg); color: var(--text); }
 
 a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ---------- phones: top bar, menu, toolbar and a bottom sheet that scrolls as one ---------- */
+.q-short, .menu-btn { display: none; }
+.menu-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.18); }
+.mobile-menu {
+  position: fixed; top: calc(54px + env(safe-area-inset-top, 0px)); right: 10px; z-index: 61;
+  width: min(280px, calc(100vw - 20px)); max-height: calc(100dvh - 80px); overflow-y: auto;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+  padding: 8px; display: flex; flex-direction: column;
+}
+.mobile-menu a, .mobile-menu button {
+  display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 10px; border: 0; background: none;
+  font: 600 15px var(--body, inherit); color: var(--text); text-decoration: none; cursor: pointer;
+}
+.mobile-menu a:hover, .mobile-menu button:hover, .mobile-menu a:focus-visible, .mobile-menu button:focus-visible { background: var(--bg); }
+.mobile-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+@media (max-width: 860px) {
+  .hide-sm { display: none !important; }
+  .q-long { display: none; }
+  .q-short { display: inline; }
+  .app { overflow-x: clip; }
+  .topbar { height: 54px; padding: 0 10px 0 12px; gap: 8px; }
+  .topbar .brand { flex: none; }
+  .topbar .brand svg { width: 30px; height: 30px; }
+  .wordmark { font-size: 18px; }
+  .topbar-right { gap: 6px; min-width: 0; flex-wrap: nowrap; }
+  .quota-pill { white-space: nowrap; min-height: 34px; }
+  .level-pill { white-space: nowrap; padding: 5px 9px; gap: 6px; }
+  .level-pill .xpbar { width: 26px; }
+  .menu-btn {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 4px; flex: none;
+    width: 38px; height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer;
+  }
+  .menu-btn span { display: block; height: 2px; border-radius: 2px; background: var(--text); }
+  /* the office toolbar becomes one row you can swipe */
+  .office-toolbar {
+    left: 8px; right: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    justify-content: flex-start; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch;
+  }
+  .office-toolbar::-webkit-scrollbar { display: none; }
+  .office-toolbar > * { flex: none; white-space: nowrap; }
+  /* the sheet scrolls as one, so results and links below the composer are always reachable */
+  .side { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .side > .composer, .side > .tabs { flex: none; }
+  .side > .tabs { position: sticky; top: 0; z-index: 2; background: var(--card); }
+  .side > .tab-body { flex: none; overflow: visible; min-height: 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 380px) {
+  .wordmark { display: none; }
+}
+@media (max-width: 860px) {
+  .office-toolbar { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 28px; }
+}

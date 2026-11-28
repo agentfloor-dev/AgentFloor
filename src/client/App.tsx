@@ -69,6 +69,7 @@ export function App() {
   const [scene, setScene] = useState<OfficeScene | null>(null);
   const [runner, setRunner] = useState<TaskRunner | null>(null);
   const [meetingRunner, setMeetingRunner] = useState<MeetingRunner | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const tab = useStore((s) => s.tab);
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
@@ -121,13 +122,21 @@ export function App() {
             }}
             title="Your free quota for today"
           >
-            {tasksLeft === null
-              ? "Loading…"
-              : quota?.owner
-                ? "👑 Owner mode · unlimited"
-                : `${tasksLeft} tasks · ${chatsLeft} chats · ${imagesLeft} images · ${sitesLeft} sites left`}
+            {tasksLeft === null ? (
+              "Loading…"
+            ) : quota?.owner ? (
+              <>
+                <span className="q-long">👑 Owner mode · unlimited</span>
+                <span className="q-short">👑 Owner</span>
+              </>
+            ) : (
+              <>
+                <span className="q-long">{`${tasksLeft} tasks · ${chatsLeft} chats · ${imagesLeft} images · ${sitesLeft} sites left`}</span>
+                <span className="q-short">{`${tasksLeft} tasks left`}</span>
+              </>
+            )}
           </button>
-          <button type="button" className="btn ghost small" onClick={() => filesUi.open()}>
+          <button type="button" className="btn ghost small hide-sm" onClick={() => filesUi.open()}>
             📁 Files
           </button>
           <button type="button" className="btn ghost small hide-sm" onClick={() => useShares.setState({ dialog: { resultId: null } })}>
@@ -136,7 +145,7 @@ export function App() {
           <a className="btn ghost small hide-sm" href={LINKS.docs} target="_blank" rel="noopener">
             Docs
           </a>
-          <button type="button" className="btn ghost small" onClick={() => useStore.setState({ tourStep: 0 })}>
+          <button type="button" className="btn ghost small hide-sm" onClick={() => useStore.setState({ tourStep: 0 })}>
             Tour
           </button>
           <a className="icon-link hide-sm" href={LINKS.github} target="_blank" rel="noopener" aria-label="AgentFloor on GitHub" title="Source code on GitHub">
@@ -145,8 +154,32 @@ export function App() {
           <a className="icon-link hide-sm" href={LINKS.x} target="_blank" rel="noopener" aria-label="AgentFloor on X" title={`Follow ${LINKS.xHandle} on X`}>
             <XIcon />
           </a>
+          <button type="button" className="menu-btn show-sm" aria-label="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
+            <span />
+            <span />
+            <span />
+          </button>
         </div>
       </header>
+      {menuOpen && (
+        <>
+          <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
+          <nav id="mobile-menu" className="mobile-menu" aria-label="Menu" onClick={() => setMenuOpen(false)}>
+            <button type="button" onClick={() => filesUi.open()}>📁 Files</button>
+            <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
+            <button type="button" onClick={() => useStore.setState({ tourStep: 0 })}>Take the tour</button>
+            <hr />
+            <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
+            <a href="/token" target="_blank" rel="noopener">$AGFL token</a>
+            <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
+            <a href={LINKS.x} target="_blank" rel="noopener">X {LINKS.xHandle}</a>
+            <hr />
+            <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+            <a href="/terms" target="_blank" rel="noopener">Terms</a>
+            <a href="/ai" target="_blank" rel="noopener">AI disclosure</a>
+          </nav>
+        </>
+      )}
 
       {lastMode !== "normal" && (
         <div className="banner" role="status">
