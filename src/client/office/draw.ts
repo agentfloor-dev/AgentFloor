@@ -1373,7 +1373,8 @@ function torsoPath(ctx: CanvasRenderingContext2D, sx: number, top: number, botto
 
 /** Draw a character with feet at screen point (sx, sy). */
 export function drawCharacter(ctx: CanvasRenderingContext2D, sx: number, sy: number, e: Employee, pose: CharPose) {
-  const look: Look = PERSONAS[e.id]?.look ?? {};
+  // visitors (holder guests) carry their own look; staff use their persona's
+  const look: Look = (e as Employee & { look?: Look }).look ?? PERSONAS[e.id]?.look ?? {};
   const front = pose.facing === "+x" || pose.facing === "+y";
   // screen direction: +x and -y point right on screen, +y and -x point left
   const dir = pose.facing === "+x" || pose.facing === "-y" ? 1 : -1;

@@ -22,3 +22,6 @@ brand/
 
 # launch-day script (local only)
 .launch/
+
+# video production tools (local only)
+.film/

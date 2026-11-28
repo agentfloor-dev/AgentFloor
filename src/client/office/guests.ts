@@ -1,6 +1,7 @@
 // Holder guests: the top $AGFL wallets (contracts excluded) visit the office and stroll around the lobby
 // and lounges. Purely cosmetic: they take no tasks and never touch the employees' logic.
 import type { Employee, EmployeeId, HairStyle } from "../../shared/team";
+import type { Look } from "./personas";
 import { drawCharacter, iso, type Pt } from "./draw";
 import { canStep, isWalkable, type Facing, type Tile } from "./layout";
 import { findPath } from "./path";
@@ -31,13 +32,19 @@ const SPOTS: Tile[] = [
   { x: 25, y: 8 }, { x: 27, y: 9 }, { x: 28, y: 10 }, { x: 25, y: 12 }, { x: 29, y: 12 }, { x: 27, y: 14 },
 ];
 const ENTRANCE: Tile = { x: 5, y: 14 };
-const SHIRTS = ["#0EA5E9", "#F97316", "#10B981", "#E11D48", "#8B5CF6", "#F59E0B", "#14B8A6", "#6366F1"];
 const HAIRS = ["#1F2937", "#6B4423", "#B45309", "#111827", "#9CA3AF", "#7C2D12"];
 const SKINS = ["#F2D3B3", "#E0B48C", "#C68B5E", "#8D5A3B", "#F5DCC4"];
 const STYLES: HairStyle[] = ["short", "bob", "long", "bun", "spiky", "curly", "ponytail", "bald"];
 
-/** a stable look from the wallet address, so a wallet always looks the same */
-function lookFor(address: string): Employee {
+/** dressed for the occasion: the top holders arrive in formal wear, the VIP in a black tuxedo */
+const OUTFITS: Look[] = [
+  { jacket: "#0B0B10", tie: "#D4AF37", pants: "#0B0B10", shoes: "#0B0B10", glasses: "square", build: "broad" }, // VIP: tuxedo, gold tie
+  { jacket: "#1C2A4D", tie: "#C9CED6", pants: "#1C2A4D", shoes: "#4A2A16", build: "regular" }, // navy suit, silver tie
+  { jacket: "#5B1A2B", tie: "#D4AF37", pants: "#1A1A20", shoes: "#0B0B10", build: "regular" }, // burgundy velvet, gold tie
+];
+
+/** a stable look from the wallet address (hair, skin) plus the outfit for their rank */
+function lookFor(address: string, rank = 3): Employee & { look: Look } {
   const n = (i: number) => parseInt(address.slice(2 + i * 2, 4 + i * 2), 16) || 0;
   return {
     id: `guest-${address}` as EmployeeId,
@@ -50,10 +57,11 @@ function lookFor(address: string): Employee {
     chattable: false,
     skills: "",
     workingStatus: "",
-    shirt: SHIRTS[n(0) % SHIRTS.length],
+    shirt: "#F8FAFC", // crisp white shirt under the jacket
     hair: HAIRS[n(1) % HAIRS.length],
     hairStyle: STYLES[n(2) % STYLES.length],
     skin: SKINS[n(3) % SKINS.length],
+    look: { ...OUTFITS[Math.min(rank, 3) - 1], earrings: n(4) % 2 ? "#D4AF37" : undefined },
   };
 }
 
@@ -85,6 +93,7 @@ export class Guests {
       const h = want.get(k);
       if (h) {
         g.share = h.share;
+        if (g.rank !== h.rank) g.e = lookFor(k, h.rank); // a new rank, a new outfit
         g.rank = h.rank;
         g.leaving = false;
       } else if (!g.leaving) {
@@ -96,7 +105,7 @@ export class Guests {
     for (const [k, h] of want) {
       if (this.list.has(k)) continue;
       this.arrivals.push({ ...h, address: k });
-      this.list.set(k, { ...h, address: k, e: lookFor(k), x: ENTRANCE.x + 0.5, y: ENTRANCE.y + 0.5, path: [], facing: "-y", walkPhase: 0, nextMoveAt: now + rand(0.3, 2), born: now, leaving: false });
+      this.list.set(k, { ...h, address: k, e: lookFor(k, h.rank), x: ENTRANCE.x + 0.5, y: ENTRANCE.y + 0.5, path: [], facing: "-y", walkPhase: 0, nextMoveAt: now + rand(0.3, 2), born: now, leaving: false });
     }
   }
 
