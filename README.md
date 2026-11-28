@@ -29,7 +29,11 @@
   - A task board on the wall moves cards as work happens.
   - The office levels up with new decorations as you use it.
   - You can tell Jason in chat to gather everyone in the meeting room or give them a break.
-- **Share results** as read-only public pages that expire (1, 7 or 30 days), with a secret delete link and a report button.
+- **2D or 3D.** Switch the office to 3D any time: orbit around it, or walk through it at eye height (WASD, or a stick on phones). Every feature works in both views.
+- **Step in yourself.** Make an avatar, walk the floor, and see the other visitors who have the office open right now.
+- **Speak a task.** Press the mic in the task box and your words become the task text.
+- **Live office touches.** A lobby screen shows what visitors did today, the top 3 $AGFL holders visit as guests, and holder milestones get a party with a banner.
+- **Share results** as read-only public pages that expire (1, 7 or 30 days), with a secret delete link, a report button and a preview card when the link is posted.
 
 | ![The team at work](docs/screenshots/team-at-work.png) | ![Break time in the lounge](docs/screenshots/break-time.png) |
 |---|---|
@@ -53,11 +57,12 @@ Every employee is an AI (see [/ai](https://agentfloor.works/ai)). Answers follow
 
 ## Tech stack
 
-- **Client:** Vite, React 19, TypeScript, Zustand, and a hand-drawn Canvas 2D isometric renderer (no game engine, no sprite sheets).
+- **Client:** Vite, React 19, TypeScript, Zustand, and a hand-drawn Canvas 2D isometric renderer (no game engine, no sprite sheets). The optional 3D view uses three.js, loaded only when chosen, and draws the same simulation.
+- **Presence:** one Cloudflare Durable Object room with hibernatable WebSockets.
 - **Server:** a Cloudflare Worker with Hono and D1 (SQLite) acting as a thin gateway. The browser orchestrates each step so every move can be animated.
 - **AI:**
   - Claude Sonnet (Jason) and Claude Haiku (the team) through OpenRouter, with free-model fallback when the daily budget is used up
-  - Deepgram for meeting transcripts
+  - Deepgram for meeting transcripts and voice input
   - Tavily for web research
   - FLUX on Cloudflare Workers AI for images
 - **In the browser:** ExcelJS, pptxgenjs, pdf.js, docxtemplater and Chart.js. Uploaded files are processed locally, not on the server.

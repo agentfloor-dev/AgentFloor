@@ -9,6 +9,10 @@
 
 You can follow every step in the office and in the **Activity** tab, and press **Cancel** at any time.
 
+## Speak instead of typing
+
+Press the **🎙** button in the corner of the task box, say what you need (up to a minute) and press **Stop**. Your words appear in the box as text, so you can check them before you press **Give to Jason**. Your browser asks for microphone access the first time. The recording is turned into text and then discarded.
+
 ## Writing a good task
 
 - **Say what you want delivered.** *"A one-page launch plan"* works better than *"help with my launch"*.

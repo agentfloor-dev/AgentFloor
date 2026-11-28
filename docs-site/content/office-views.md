@@ -1,0 +1,44 @@
+# 2D, 3D and visitors
+
+## Two views of one office
+
+The switch at the bottom left changes the view. Both views show the same office at the same moment, so every feature works in either one: assign tasks, click the team, open the task board, the trophy shelf and the files cabinet.
+
+- **2D** is the isometric office. Drag to look around and use **+ / −** or pinch to zoom.
+- **3D** has two cameras:
+  - **Overview:** drag to orbit around the office, scroll or pinch to zoom.
+  - **Walk:** walk through the office at eye height. Drag to look around and use **W A S D** or the arrow keys to move (hold **Shift** to go faster). On a phone, use the on-screen stick. Press **Esc** or **Overview** to go back.
+
+3D needs WebGL. On phones it uses lighter graphics (no shadows, simpler shapes). If your device can't show 3D, the office stays in 2D. Your choice is remembered in this browser.
+
+## Your avatar
+
+Press **Step in** in the toolbar to make your own avatar. Choose a name, hair, hair colour, skin, outfit, colour and glasses, then press **Step in**.
+
+- Your avatar walks in through the front door and wears a blue **You** tag.
+- **Click anywhere on the floor** in 2D and it walks there. If you click furniture, it goes to the nearest free spot.
+- In 3D **walk** mode, the camera is you. Your avatar follows wherever you walk.
+- Click your avatar, or press **Your avatar**, to change your look or to **Leave the office**.
+
+Your avatar is saved in this browser only.
+
+## Other visitors
+
+When other people have the office open at the same time, their avatars appear on your floor with their name tags. They also see yours, and each avatar moves where its owner walks.
+
+- The **"N here now"** pill counts everyone who has the office open, including people without an avatar.
+- **Click another visitor to wave.** Your avatar waves back at them.
+- Only your avatar, its name and its position are shared, live. Nothing is stored. If you don't want to be seen, don't step in, or press **Leave the office**.
+- The room holds up to 60 people at once. A tab left in the background for a minute gives up its place.
+
+## Holder guests
+
+The top 3 wallets holding $AGFL visit the office as guests: **VIP Guest**, **Office Regular** and **Frequent Visitor**. Rosa greets them when they arrive. It's cosmetic only. See [The $AGFL token](/token).
+
+## Today on the floor
+
+The screen behind reception shows what visitors did today: visitors, tasks, sites, meetings, images and chats. It updates every minute and resets at midnight UTC.
+
+## Holder milestone parties
+
+When the number of $AGFL holders passes a milestone (50, 100, 250, 500, 1,000 and so on), a banner goes up on the back wall for a week. The first time you visit after a new milestone, the team celebrates: confetti, cheers, and a thank-you from Jason.

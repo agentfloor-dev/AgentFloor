@@ -10,10 +10,10 @@ Your results, Files workspace, uploaded files, office level, task board, templat
 
 To do a task, the team sends what it needs to the AI providers:
 
-- your task text;
+- your task text, or a short voice clip when you speak a task;
 - the material you choose to share with them, such as extracted document text, spreadsheet summaries, meeting audio or the files in a folder you ask them to check.
 
-The providers are OpenRouter (Claude models, and free models in light mode), Deepgram (meetings), Tavily (web search) and Cloudflare Workers AI (images).
+The providers are OpenRouter (Claude models, and free models in light mode), Deepgram (meetings and voice messages), Tavily (web search) and Cloudflare Workers AI (images).
 
 Please don't put passwords, payment details or other sensitive personal data into tasks.
 
@@ -24,7 +24,11 @@ Please don't put passwords, payment details or other sensitive personal data int
 - A web search cache for up to two days.
 - Shared pages, until they expire or you delete them.
 
-Meeting audio and uploaded files are **not stored**.
+Meeting audio, voice clips and uploaded files are **not stored**.
+
+## Seen by other visitors
+
+If you step into the office with an avatar, people who have the office open at the same time see your avatar, the name you chose and where it stands. This is sent live and never stored. See [2D, 3D and visitors](/office-views).
 
 ## Safety
 

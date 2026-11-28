@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/legal.css"><title>Privacy Policy · AgentFloor</title></head><body><header><a class="brand" href="/"><img src="/favicon.svg" width="28" height="28" alt=""><b class="wm">Agent<span>Floor</span></b></a><a class="cta" href="/">Open the office</a></header><main><article>
-<h1>Privacy Policy</h1><p class="updated">Last updated: 27 November 2026</p>
+<h1>Privacy Policy</h1><p class="updated">Last updated: 28 November 2026</p>
 <p>AgentFloor is a free web app where a team of AI employees works on tasks you give them. We built it to keep as little about you as possible: there are no accounts, no ads and no tracking cookies.</p>
 <h2>What stays in your browser</h2>
 <p>Your results, your Files workspace, uploaded files, meeting templates, office level and badges, task board, list of shared links and settings are saved <b>only in your browser</b> (local storage and IndexedDB). We can't see them. Clearing your browser's site data deletes them. If you connect a folder on your computer (Chrome/Edge), AgentFloor reads and writes it only after you allow it, and only inside the browser.</p>
@@ -8,7 +8,7 @@
 <table><tr><th>Provider</th><th>What for</th><th>What it receives</th></tr>
 <tr><td>OpenRouter (routing to Anthropic Claude models)</td><td>Thinking and writing for all employees</td><td>Your task text and the material needed for it</td></tr>
 <tr><td>Free fallback models via OpenRouter</td><td>Used only when the daily AI budget is used up ("light mode")</td><td>The same as above. These providers may log prompts, so avoid sensitive content in light mode.</td></tr>
-<tr><td>Deepgram (fallback: ElevenLabs via OpenRouter)</td><td>Meeting transcription</td><td>The meeting audio you record or upload</td></tr>
+<tr><td>Deepgram (fallback: ElevenLabs via OpenRouter)</td><td>Meeting transcription and voice messages</td><td>The meeting audio you record or upload, and the short voice clips you record to speak a task</td></tr>
 <tr><td>Tavily</td><td>Web research by Hana</td><td>Search queries written from your task</td></tr>
 <tr><td>Cloudflare Workers AI (fallback: Google via OpenRouter)</td><td>Images by Pablo</td><td>The image prompt</td></tr>
 <tr><td>Cloudflare</td><td>Hosting, database, bot protection (Turnstile), and Web Analytics (cookie-free visit counts)</td><td>Normal web request data such as your IP address, and anonymous page-load metrics</td></tr>
@@ -19,10 +19,11 @@
 <li><b>Daily usage counters</b> to enforce the free limits, keyed by a hashed version of a random browser ID and of your IP address (we never store the raw IP). Deleted after about 8 days.</li>
 <li><b>Short-lived task sessions</b> (an ID and a step counter), deleted within a day after they expire.</li>
 <li><b>Web search cache</b>: results for a hashed query, kept up to 2 days.</li>
-<li><b>Shared links</b>, only when you press Share: the page content you chose to share, kept until it expires (1, 7 or 30 days) or you delete it. Anyone with the link can view it. Reports on shared pages store a hashed IP to prevent duplicates.</li>
+<li><b>Shared links</b>, only when you press Share: the page content you chose to share and a preview image your browser makes from it, kept until it expires (1, 7 or 30 days) or you delete it. Anyone with the link can view it. Reports on shared pages store a hashed IP to prevent duplicates.</li>
 <li><b>Service logs</b>: route, status, timing, model used and cost. We don't log the content of your tasks, chats, files or meetings.</li>
 </ul>
-<p><b>We do not store</b> meeting audio, uploaded files, documents, task text or results on our servers. Audio and files are processed in memory and passed to the providers above only for the job you start.</p>
+<p><b>We do not store</b> meeting audio, voice clips, uploaded files, documents, task text or results on our servers. Audio and files are processed in memory and passed to the providers above only for the job you start.</p>
+<h2>What other visitors see</h2><p>If you step into the office with an avatar, people who have the office open at the same time see your avatar, the name you chose and its position on the floor. This is relayed live and not stored. Everyone with the office open is counted ("N here now") without any identity. To limit the number of open tabs per network, the service briefly keeps a salted hash of your IP address while you are connected, never the address itself. Your avatar is saved only in your browser.</p>
 <h2>Wallets and the $AGFL token</h2><p>agentfloor.works never asks you to connect a crypto wallet and doesn't collect wallet addresses. Trading $AGFL happens on third-party platforms and on a public blockchain, under their own terms and privacy policies.</p>
 <h2>Children</h2><p>AgentFloor is not intended for children under 13.</p>
 <h2>Your choices</h2><p>You can delete a shared link at any time with its delete link (also under "My links"). You can erase everything else by clearing this site's data in your browser. To ask for removal of a shared page you didn't create, use the Report button on that page.</p>

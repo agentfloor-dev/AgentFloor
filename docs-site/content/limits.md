@@ -10,6 +10,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Images from Pablo | 5 |
 | Websites from Ravi (3 changes each) | 3 |
 | Share links | 20 |
+| Voice messages (speak a task) | 20 |
 
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
