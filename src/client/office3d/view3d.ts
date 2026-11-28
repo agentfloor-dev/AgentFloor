@@ -59,6 +59,7 @@ export class View3D {
   private people = new Map<string, Person>();
   private statsSeen: unknown = undefined;
   private statsBlink = -1;
+  private milestoneSeen: number | null = null;
   private overlay: HTMLDivElement;
   private ring: THREE.Mesh;
   private raf = 0;
@@ -120,7 +121,7 @@ export class View3D {
     this.office = buildOffice3D(s, { shadows: !low, low });
     const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots]);
     freeze(this.office.root, keep);
-    for (const w of Object.values(this.office.walls)) freeze(w, new Set());
+    for (const w of Object.values(this.office.walls)) freeze(w, new Set([this.office.banner]));
     for (const lv of this.office.levels) freeze(lv, new Set(this.office.hotspots));
 
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.4, 32), new THREE.MeshBasicMaterial({ color: "#2F5BEA", transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
@@ -237,6 +238,11 @@ export class View3D {
     // level decorations and the cabinet the trophy shelf replaces
     this.office.levels.forEach((g, i) => (g.visible = i <= st.level));
     if (this.office.cabinetAtTrophy) this.office.cabinetAtTrophy.visible = st.level < 8;
+    // the holder milestone banner
+    if (st.milestone !== this.milestoneSeen) {
+      this.milestoneSeen = st.milestone;
+      this.office.drawBanner(st.milestone);
+    }
     // the lobby stats screen: redrawn when the numbers change, and twice a second for the live dot
     const blink = Math.floor(st.t * 2);
     if (st.stats !== this.statsSeen || blink !== this.statsBlink) {

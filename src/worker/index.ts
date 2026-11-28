@@ -334,6 +334,18 @@ async function hanaResearch(c: C, taskId: string, user: string, mode: Awaited<Re
   return { results: results.slice(0, 12), note: webResultsBlock(results.slice(0, 12)) };
 }
 
+const MILESTONES = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+
+/** Record each holder milestone the first time it is reached; return the latest one. */
+async function holderMilestone(env: Env, token: string, holders: number | undefined) {
+  const a = token.toLowerCase();
+  const now = Math.floor(Date.now() / 1000);
+  const reached = MILESTONES.filter((n) => holders !== undefined && holders >= n);
+  if (reached.length) await env.DB.batch(reached.map((n) => env.DB.prepare("INSERT OR IGNORE INTO holder_milestones (token, n, reached_at) VALUES (?, ?, ?)").bind(a, n, now)));
+  const row = await env.DB.prepare("SELECT n, reached_at FROM holder_milestones WHERE token = ? ORDER BY n DESC LIMIT 1").bind(a).first<{ n: number; reached_at: number }>();
+  return row ? { n: row.n, at: row.reached_at * 1000 } : null;
+}
+
 /** The official $AGFL facts and, once it is live, a read-only ledger (cached 5 minutes). */
 app.get("/api/token-info", async (c) => {
   const cache = (caches as unknown as { default: Cache }).default;
@@ -354,6 +366,7 @@ app.get("/api/token-info", async (c) => {
     readAt: new Date().toISOString(),
   };
   if (address) body.ledger = await inspectToken(c.env, address, undefined, address).catch(() => null);
+  if (address) body.milestone = await holderMilestone(c.env, address, (body.ledger as { holders?: number } | null)?.holders).catch(() => null);
   const res = new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
   c.executionCtx.waitUntil(cache.put(key, res.clone()));
   return res;

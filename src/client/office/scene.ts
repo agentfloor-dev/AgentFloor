@@ -45,6 +45,7 @@ import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { DayStats } from "./statsboard";
+import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { boardQuad, WallBoard } from "./wallboard";
 import { setDecorBlocked } from "./layout";
 import type { Card } from "../board/cards";
@@ -158,6 +159,7 @@ export class OfficeScene {
   private trophies = 0;
   private art: HTMLImageElement | null = null;
   private stats: DayStats | null = null;
+  private milestone: number | null = null;
   private wallBoard = new WallBoard();
   private hotspotListeners: ((h: Hotspot) => void)[] = [];
   private nextBreakTick = 0;
@@ -283,6 +285,26 @@ export class OfficeScene {
 
   cheerAll() {
     this.cheer(TEAM.map((e) => e.id));
+  }
+
+  /** The holder milestone banner on the back wall (null takes it down). */
+  setMilestone(n: number | null) {
+    this.milestone = n;
+  }
+
+  /** A holder milestone was reached: the whole team cheers, Jason thanks everyone. */
+  party(n: number) {
+    const ids = TEAM.map((e) => e.id);
+    for (let i = 0; i < 3; i++) this.after(i * 1.3, () => this.cheer(ids));
+    const jason = this.chars.get("jason");
+    const rosa = this.chars.get("rosa");
+    if (jason) this.speak(jason, `${n.toLocaleString("en-US")} holders. Thank you!`, 4);
+    if (rosa) this.after(1.4, () => this.speak(rosa, "Cake's at the coffee bar!", 3.2));
+    const others = ids.filter((id) => id !== "jason" && id !== "rosa").sort(() => Math.random() - 0.5).slice(0, 4);
+    others.forEach((id, i) => this.after(0.7 + i * 0.8, () => {
+      const c = this.chars.get(id);
+      if (c) this.speak(c, PARTY_LINES[(i + Math.floor(Math.random() * PARTY_LINES.length)) % PARTY_LINES.length], 2.2);
+    }));
   }
 
   /** Top holders who visit the office (cosmetic). */
@@ -1066,6 +1088,7 @@ export class OfficeScene {
       level: this.level,
       trophies: this.trophies,
       stats: this.stats,
+      milestone: this.milestone,
       selected: this.selected,
       guestSelected: this.guestSelected,
       t: this.t,
@@ -1154,6 +1177,13 @@ export class OfficeScene {
     wallPanelY(ctx, 2.15, 4.85, 0.95, 1.75, `rgba(47,91,234,${0.75 + 0.1 * Math.sin(this.t)})`, "#0F172A");
     wallPanelY(ctx, 5.4, 6.4, 1.1, 1.75, "#FFB020", "#8B5E3C");
     this.wallBoard.draw(ctx, this.dt, this.hoverSpot === "board");
+    if (this.milestone) {
+      const o = iso(BANNER.x0, 0.02, BANNER.z1);
+      ctx.save();
+      ctx.transform(1, 0.5, 0, 1, o.x, o.y);
+      drawPartyBanner(ctx, this.milestone);
+      ctx.restore();
+    }
     drawDecorWalls(ctx, this.level, this.t, this.art);
     drawStatsWall(ctx, this.stats, this.t);
 

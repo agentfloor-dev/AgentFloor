@@ -5,6 +5,7 @@ import { FURNITURE, GRID_H, GRID_W, HOME_SEATS, MEETING_SEATS, PARTITIONS, zoneA
 import { PERSONAS } from "../office/personas";
 import type { EmployeeId } from "../../shared/team";
 import { drawStatsScreen, type DayStats } from "../office/statsboard";
+import { BANNER, BANNER_BOX, drawPartyBanner } from "../office/party";
 
 export interface Quality { shadows: boolean; low: boolean }
 export type Hotspot3D = "board" | "trophies" | "files";
@@ -66,6 +67,9 @@ export interface Office3D {
   cabinetAtTrophy: THREE.Object3D | null;
   /** Redraw the lobby stats screen. */
   drawStats: (stats: DayStats | null, t: number) => void;
+  /** The holder milestone banner on the back wall (kept out of the static merge). */
+  banner: THREE.Mesh;
+  drawBanner: (n: number | null) => void;
 }
 
 export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
@@ -341,6 +345,30 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   };
   drawStats(null, 0);
 
+  // the holder milestone banner and bunting on the back wall, drawn like the 2D one
+  const S = 5;
+  const bannerCanvas = document.createElement("canvas");
+  bannerCanvas.width = BANNER_BOX.w * S; bannerCanvas.height = BANNER_BOX.h * S;
+  const bannerTex = new THREE.CanvasTexture(bannerCanvas);
+  bannerTex.colorSpace = THREE.SRGBColorSpace;
+  bannerTex.anisotropy = 4;
+  const bw = BANNER_BOX.w / 32, bh = (BANNER_BOX.h / 40) * 1.3;
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, alphaTest: 0.4, toneMapped: false }));
+  const topY = H_WALL - 0.12; // the bunting hangs from just under the ceiling
+  banner.position.set(BANNER.x0 + (BANNER_BOX.x + BANNER_BOX.w / 2) / 32, topY - bh / 2, 0.05);
+  banner.visible = false;
+  walls.north.add(banner);
+  const drawBanner = (n: number | null) => {
+    banner.visible = n !== null;
+    if (n === null) return;
+    const c = bannerCanvas.getContext("2d")!;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, bannerCanvas.width, bannerCanvas.height);
+    c.setTransform(S, 0, 0, S, -BANNER_BOX.x * S, -BANNER_BOX.y * S);
+    drawPartyBanner(c, n);
+    bannerTex.needsUpdate = true;
+  };
+
   // ---- outside -------------------------------------------------------------------------------------
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), mat("#7CC46A", { r: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.01, D / 2); ground.receiveShadow = q.shadows; root.add(ground);
@@ -358,5 +386,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats };
+  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, banner, drawBanner };
 }

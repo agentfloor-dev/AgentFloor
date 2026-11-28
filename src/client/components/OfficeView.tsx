@@ -10,6 +10,8 @@ import { renderMarkdown, markdownToPlainText } from "../markdown";
 import { OfficeScene } from "../office/scene";
 import { short, titleFor, type HolderGuest } from "../office/guests";
 import type { DayStats } from "../office/statsboard";
+import { PARTY_DAYS, PARTY_KEY } from "../office/party";
+import { confettiBurst } from "./Progress";
 import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
@@ -63,9 +65,24 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       try {
         const r = await fetch("/api/token-info");
         if (!r.ok) return;
-        const info = (await r.json()) as { ledger?: { topHolders?: { address: string; share: number; label?: string }[] } };
+        const info = (await r.json()) as { ledger?: { topHolders?: { address: string; share: number; label?: string }[] }; milestone?: { n: number; at: number } | null };
         const wallets = (info.ledger?.topHolders ?? []).filter((h) => !h.label).slice(0, 3);
-        if (!stop) scene.setGuests(wallets.map((h, i) => ({ address: h.address, share: h.share, rank: i + 1 })));
+        if (stop) return;
+        scene.setGuests(wallets.map((h, i) => ({ address: h.address, share: h.share, rank: i + 1 })));
+        // a holder milestone in the last week: the banner stays up; each visitor gets the party once
+        const m = info.milestone;
+        const fresh = m && Date.now() - m.at < PARTY_DAYS * 86_400_000 ? m : null;
+        scene.setMilestone(fresh?.n ?? null);
+        if (fresh && fresh.n > Number(localStorage.getItem(PARTY_KEY) || 0)) {
+          localStorage.setItem(PARTY_KEY, String(fresh.n));
+          setTimeout(() => {
+            if (stop) return;
+            scene.party(fresh.n);
+            confettiBurst();
+            actions.toast(`AgentFloor just passed ${fresh.n.toLocaleString("en-US")} holders. Party on the floor!`);
+            actions.log(`$AGFL passed ${fresh.n.toLocaleString("en-US")} holders. The team celebrated.`, "jason");
+          }, 2500);
+        }
       } catch {
         // no ledger, no guests
       }

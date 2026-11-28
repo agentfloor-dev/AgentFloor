@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { resetProgress, TEAM_SIZE, useProgress } from "../progress/progress";
 import { BADGES, DAILY_XP_CAP, levelProgress, MAX_LEVEL, UNLOCKS, XP } from "../progress/xp";
 
@@ -114,12 +114,24 @@ export function TrophyModal() {
   );
 }
 
-/** A short confetti burst over the office on every level-up. */
+const CONFETTI_EVENT = "agentfloor:confetti";
+/** Fire the confetti burst from anywhere (the holder milestone party). */
+export function confettiBurst() {
+  window.dispatchEvent(new Event(CONFETTI_EVENT));
+}
+
+/** A short confetti burst over the office on every level-up (and on a holder milestone party). */
 export function Confetti() {
   const celebrate = useProgress((s) => s.celebrate);
+  const [extra, setExtra] = useState(0);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!celebrate || !ref.current) return;
+    const on = () => setExtra((n) => n + 1);
+    window.addEventListener(CONFETTI_EVENT, on);
+    return () => window.removeEventListener(CONFETTI_EVENT, on);
+  }, []);
+  useEffect(() => {
+    if ((!celebrate && !extra) || !ref.current) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const cv = ref.current;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -162,6 +174,6 @@ export function Confetti() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [celebrate]);
+  }, [celebrate, extra]);
   return <canvas ref={ref} className="confetti" aria-hidden="true" />;
 }
