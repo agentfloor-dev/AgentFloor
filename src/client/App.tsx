@@ -20,6 +20,8 @@ import { avatarUi } from "./avatar/avatar";
 import { HolderHub } from "./components/HolderHub";
 import { ProjectsPanel } from "./components/ProjectsPanel";
 import { OfficeSettings } from "./components/OfficeSettings";
+import { ProfilePanel } from "./components/ProfilePanel";
+import { profileUi } from "./profile/profile";
 import { officeUi } from "./office/theme";
 import { projectsUi } from "./projects/projects";
 import { holderUi, startHolder } from "./holder/holder";
@@ -102,7 +104,7 @@ export function App() {
     const meeting = new MeetingRunner(s);
     Object.assign(services, { scene: s, tasks, meeting, docs: new DocRunner(s) });
     bindScene(s);
-    if (import.meta.env.DEV) (window as unknown as { __scene: OfficeScene }).__scene = s; // for local visual tests
+    if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions }); // for local visual tests and films
     window.setTimeout(() => award("visit"), 1500);
     setScene(s);
     setRunner(tasks);
@@ -181,6 +183,7 @@ export function App() {
             <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
             <button type="button" onClick={() => projectsUi.open()}>Projects</button>
             <button type="button" onClick={() => officeUi.open()}>Your office</button>
+            <button type="button" onClick={() => profileUi.open()}>Your business</button>
             <button type="button" onClick={() => holderUi.open()}>$AGFL holder perks</button>
             <button type="button" onClick={() => useStore.setState({ tourStep: 0 })}>Take the tour</button>
             <hr />
@@ -243,6 +246,7 @@ export function App() {
       <HolderHub />
       <ProjectsPanel />
       <OfficeSettings />
+      <ProfilePanel />
       <ShareDialog />
       <Confetti />
       <Tour scene={scene} />

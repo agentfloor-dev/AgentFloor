@@ -12,6 +12,8 @@ import { DocExtras, TranslateResult } from "./DocExtras";
 import { AttachmentChip, AttachButton } from "./Attachment";
 import { VoiceButton } from "./VoiceButton";
 import { ResultExtras } from "./ResultExtras";
+import { ProfileHint } from "./ProfilePanel";
+import { downloadPdf, downloadWord } from "../export/branded";
 import { runComposer } from "../docs/route";
 import { services } from "../services";
 import { IMAGE_SIZES, type ImageQuality, type ImageSize } from "../../shared/images";
@@ -141,6 +143,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           {quota?.owner ? "👑 Owner mode: unlimited tasks" : left > 0 ? `${left} of ${quota!.limits.task} free team tasks left today` : "No free team tasks left today. Chat with the team, or come back tomorrow!"}
         </p>
       )}
+      <ProfileHint />
       {naming !== null && (
         <form
           className="name-recipe"
@@ -277,6 +280,8 @@ export function ResultPanel() {
         <button type="button" className="btn small" onClick={() => void copy(false)}>Copy Markdown</button>
         <button type="button" className="btn small" onClick={() => void copy(true)}>Copy text</button>
         <button type="button" className="btn small" onClick={download}>Download .md</button>
+        <button type="button" className="btn small" onClick={() => void downloadPdf(r)} title="A PDF with your logo and business name on top">PDF</button>
+        <button type="button" className="btn small" onClick={() => void downloadWord(r)} title="An editable Word file with your logo and business name on top">Word</button>
         <button type="button" className="btn small" onClick={email}>Email</button>
         <button type="button" className="btn small primary" onClick={() => useShares.setState({ dialog: { resultId: r.id } })}>
           Share link

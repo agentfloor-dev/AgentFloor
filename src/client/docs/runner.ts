@@ -1,4 +1,5 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
+import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
 import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { api, ApiFailure } from "../api";
@@ -31,6 +32,11 @@ interface Job {
   xp: XpEvent;
   langs?: string[];
   done: boolean;
+}
+
+/** The visitor's business profile in front of any other reference material. */
+function withProfile(context: string | undefined, max: number): string | undefined {
+  return [currentProfileBlock(), context].filter(Boolean).join("\n\n").slice(0, max) || undefined;
 }
 
 export class DocRunner {
@@ -266,7 +272,7 @@ export class DocRunner {
     try {
       await this.brief("sofia", "build a spreadsheet");
       this.work("sofia", "Building the spreadsheet…");
-      const { spec, mode } = await api.workbook({ token, task, context });
+      const { spec, mode } = await api.workbook({ token, task, context: withProfile(context, 12000) });
       const { blob, issues } = await buildWorkbook(spec);
       await this.report("sofia");
       const summary = spec.sheets.map((s) => `- **${s.name}**: ${s.rows.length} rows, ${s.columns.length} columns`).join("\n");
@@ -296,7 +302,7 @@ export class DocRunner {
     try {
       await this.brief("leo", "write the slides");
       this.work("leo", "Writing slides…");
-      const outline = await api.deckOutline({ token, task, context });
+      const outline = await api.deckOutline({ token, task, context: withProfile(context, 20000) });
       await this.handOff("leo", "kenji", "Here's the content for the deck");
       this.work("kenji", "Designing slides…");
       const { deck, mode } = await api.deckDesign({ token, task, outline: outline.markdown });
@@ -332,7 +338,7 @@ export class DocRunner {
       this.claim("leo");
       this.scene.setStatus("leo", "Joining Kenji", "walk");
       void this.scene.walkTo("leo", { kind: "visit", id: "kenji" }).then((ok) => ok && this.scene.setStatus("leo", "Writing the page copy", "work"));
-      const { plan, mode: planMode } = await api.sitePlan({ token, task, context });
+      const { plan, mode: planMode } = await api.sitePlan({ token, task, context: withProfile(context, 8000) });
       actions.noteMode(planMode);
       this.scene.setStatus("leo", "Back to desk", "walk");
       void this.scene.goHome("leo");

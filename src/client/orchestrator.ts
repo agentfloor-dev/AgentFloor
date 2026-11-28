@@ -1,4 +1,5 @@
 // Runs a team task in the browser so every step can be animated in the office.
+import { currentProfileBlock } from "./profile/profile";
 import { LIMITS, type AiMode, type Delegation, type Round } from "../shared/api";
 type AiModeLite = AiMode;
 import { TEAM_BY_ID, type EmployeeId } from "../shared/team";
@@ -29,6 +30,7 @@ export class TaskRunner {
   private jobs = new Map<EmployeeId, number>();
   private jobSeq = 0;
   private context: string | undefined;
+  private profile = "";
   private images: GeneratedImage[] = [];
   /** Board cards of the running task (one per delegated subtask). */
   private cards: string[] = [];
@@ -73,7 +75,10 @@ export class TaskRunner {
       actions.toast("Finish or close the meeting first.");
       return;
     }
-    this.context = context?.slice(0, 12000);
+    // the visitor's business profile rides along with every task, ahead of any other material
+    this.profile = currentProfileBlock();
+    this.context = [this.profile, context].filter(Boolean).join("\n\n").slice(0, 12000) || undefined;
+    const ownContext = !!context;
     this.images = [];
     this.cards = [];
     this.cardSource = opts.source ?? "team";
@@ -112,14 +117,14 @@ export class TaskRunner {
         actions.log("Kenji is looking at the image you sent.", "kenji");
         try {
           const v = await api.vision({ token, task, image: opts.image }, signal);
-          this.context = `<image_from_visitor name="${(opts.imageName ?? "image").replace(/"/g, "'")}">\nWhat the image shows (described by Kenji, who looked at it):\n${v.description}\n</image_from_visitor>`;
+          this.context = `${this.profile ? `${this.profile}\n\n` : ""}<image_from_visitor name="${(opts.imageName ?? "image").replace(/"/g, "'")}">\nWhat the image shows (described by Kenji, who looked at it):\n${v.description}\n</image_from_visitor>`;
         } finally {
           this.releaseIfCurrent("kenji", kJob);
         }
         if (signal.aborted) return;
       }
       // Lucia sees every new task first and handles the quick ones herself
-      if (!this.context && task.length <= 800) {
+      if (!ownContext && !opts.image && task.length <= 800) {
         const quick = await this.luciaTriage(token, task, signal, involved);
         if (signal.aborted) return;
         if (quick) {
@@ -211,7 +216,7 @@ export class TaskRunner {
     this.scene.setStatus(JASON, "Lucia is checking it…", "wait");
     let res: { route: "quick" | "team"; markdown?: string; mode: AiModeLite } | null = null;
     try {
-      res = await api.triage({ token, task }, signal);
+      res = await api.triage({ token, task, ...(this.profile ? { profile: this.profile } : {}) }, signal);
     } catch (err) {
       if (signal.aborted) throw err;
     }

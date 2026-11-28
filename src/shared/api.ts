@@ -1,6 +1,7 @@
 // Request/response shapes shared by the browser and the worker gateway.
 import { z } from "zod";
 import { CHATTABLE_IDS, DELEGATABLE_IDS, HOLDER_ONLY_IDS, type EmployeeId } from "./team";
+import { profileText } from "./profile";
 
 export const LIMITS = {
   taskChars: 4000,
@@ -57,6 +58,7 @@ export const managerStepSchema = z.object({
 export const triageSchema = z.object({
   token: z.string().min(10).max(300),
   task: z.string().trim().min(3).max(LIMITS.taskChars),
+  profile: profileText,
 });
 export interface TriageRes {
   route: "quick" | "team";
@@ -85,6 +87,8 @@ export const chatSchema = z.object({
     )
     .min(1)
     .max(LIMITS.chatHistory),
+  /** The visitor's business profile (reference block), when they filled one in. */
+  profile: profileText,
   /** Hana only: a document the visitor attached (extracted text with page markers). */
   document: z.string().max(80_000).optional(),
   documentName: z.string().max(200).optional(),

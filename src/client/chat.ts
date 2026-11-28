@@ -1,3 +1,4 @@
+import { currentProfileBlock } from "./profile/profile";
 import { LIMITS } from "../shared/api";
 import type { EmployeeId } from "../shared/team";
 import { api, ApiFailure } from "./api";
@@ -58,6 +59,7 @@ export async function sendChat(scene: OfficeScene, id: EmployeeId, text: string)
       employeeId: id,
       ...(doc ? { document: doc.text, documentName: doc.name } : {}),
       ...(id === "lucia" ? { board: boardSummary() } : {}),
+      ...(currentProfileBlock() ? { profile: currentProfileBlock() } : {}),
       messages: history
         .filter((m) => !m.note)
         .slice(-LIMITS.chatHistory)

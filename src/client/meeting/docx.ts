@@ -237,6 +237,56 @@ export function markdownToDocx(markdown: string, base?: ArrayBuffer): Blob {
   return zip.generate({ type: "blob", mimeType: DOCX_MIME }) as Blob;
 }
 
+export interface DocBrand {
+  /** business name for the header */
+  name: string;
+  /** PNG or JPEG logo as bytes, with its pixel size */
+  logo?: { bytes: Uint8Array; ext: "png" | "jpeg"; width: number; height: number } | null;
+  /** small grey line in the footer */
+  footer: string;
+}
+
+/** A clean document with your logo and business name in the header and a footer line. */
+export function brandedDocx(markdown: string, brand: DocBrand): Blob {
+  const zip = defaultPackage();
+  const docXml = zip.file("word/document.xml")!.asText();
+  const ids = styleIds(zip.file("word/styles.xml")!.asText());
+  const body = mdToBlocks(markdown).map((b) => blockXml(b, ids)).join("");
+
+  const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  let drawing = "";
+  const headerRels: string[] = [];
+  if (brand.logo) {
+    zip.file(`word/media/logo.${brand.logo.ext}`, brand.logo.bytes);
+    headerRels.push(`<Relationship Id="rLogo" Type="${R}/image" Target="media/logo.${brand.logo.ext}"/>`);
+    const h = 457200; // 0.5 inch
+    const w = Math.round((h * brand.logo.width) / Math.max(1, brand.logo.height));
+    drawing = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="1" name="Logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="logo"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rLogo" xmlns:r="${R}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:t xml:space="preserve">   </w:t></w:r>`;
+  }
+  const rule = '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="6" w:color="CBD5E1"/></w:pBdr>';
+  zip.file(
+    "word/header1.xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr>${rule}<w:spacing w:after="0"/></w:pPr>${drawing}<w:r><w:rPr><w:b/><w:color w:val="0F172A"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${esc(brand.name)}</w:t></w:r></w:p></w:hdr>`,
+  );
+  zip.file(
+    "word/footer1.xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="${W}"><w:p><w:pPr><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:color w:val="94A3B8"/><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve">${esc(brand.footer)}   ·   Page </w:t></w:r><w:r><w:rPr><w:color w:val="94A3B8"/><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="94A3B8"/><w:sz w:val="16"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="94A3B8"/><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`,
+  );
+  if (headerRels.length) zip.file("word/_rels/header1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${headerRels.join("")}</Relationships>`);
+  zip.file(
+    "word/_rels/document.xml.rels",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rHdr" Type="${R}/header" Target="header1.xml"/><Relationship Id="rFtr" Type="${R}/footer" Target="footer1.xml"/></Relationships>`,
+  );
+  const ct = zip.file("[Content_Types].xml")!.asText().replace(
+    "</Types>",
+    `<Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`,
+  );
+  zip.file("[Content_Types].xml", ct);
+  const sect = `<w:sectPr xmlns:r="${R}"><w:headerReference w:type="default" r:id="rHdr"/><w:footerReference w:type="default" r:id="rFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>`;
+  zip.file("word/document.xml", docXml.replace(/<w:body>[\s\S]*<\/w:body>/, `<w:body>${body}${sect}</w:body>`));
+  return zip.generate({ type: "blob", mimeType: DOCX_MIME }) as Blob;
+}
+
 /** A downloadable example of a tagged template. */
 export function sampleTemplateDocx(): Blob {
   return markdownToDocx(`# {title}
