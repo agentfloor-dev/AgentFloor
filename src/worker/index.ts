@@ -83,7 +83,7 @@ app.onError((err, c) => {
 });
 
 app.get("/api/config", (c) =>
-  c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null, owner: isOwnerRequest(), walletConnectProjectId: c.env.WALLETCONNECT_PROJECT_ID?.trim() || null }),
+  c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null, owner: isOwnerRequest(), privyAppId: c.env.PRIVY_APP_ID?.trim() || null }),
 );
 
 app.get("/api/quota", async (c) => {
