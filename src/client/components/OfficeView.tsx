@@ -8,6 +8,7 @@ import { attachFile } from "./Attachment";
 import { services } from "../services";
 import { renderMarkdown, markdownToPlainText } from "../markdown";
 import { OfficeScene } from "../office/scene";
+import { short, type HolderGuest } from "../office/guests";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { leaveOwnerMode, ownerToken } from "../api";
@@ -18,12 +19,14 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const [scene, setScene] = useState<OfficeScene | null>(null);
   const selected = useStore((s) => s.selected);
   const chatWith = useStore((s) => s.chatWith);
+  const [guest, setGuest] = useState<HolderGuest | null>(null);
 
   useEffect(() => {
     const s = new OfficeScene(canvasRef.current!, overlayRef.current!);
     s.onStatus((id, text, tone) => actions.setStatus(id, text, tone));
     s.onSelect((id) => useStore.setState({ selected: id }));
     s.onHeld((ids) => useStore.setState({ held: ids }));
+    s.onGuest(setGuest);
     setScene(s);
     onScene(s);
     return () => s.destroy();
@@ -34,6 +37,29 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   useEffect(() => {
     scene?.select(selected);
   }, [scene, selected]);
+
+  // the top 3 $AGFL wallets (contracts and pools excluded) visit the office; refreshed every 5 minutes
+  useEffect(() => {
+    if (!scene) return;
+    let stop = false;
+    const load = async () => {
+      try {
+        const r = await fetch("/api/token-info");
+        if (!r.ok) return;
+        const info = (await r.json()) as { ledger?: { topHolders?: { address: string; share: number; label?: string }[] } };
+        const wallets = (info.ledger?.topHolders ?? []).filter((h) => !h.label).slice(0, 3);
+        if (!stop) scene.setGuests(wallets.map((h, i) => ({ address: h.address, share: h.share, rank: i + 1 })));
+      } catch {
+        // no ledger, no guests
+      }
+    };
+    void load();
+    const id = setInterval(load, 5 * 60 * 1000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [scene]);
 
   const close = () => {
     scene?.select(null);
@@ -72,6 +98,25 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       {selected && selected !== "rosa" && scene && <ProfileCard id={selected} scene={scene} onClose={close} />}
       {selected === "rosa" && <RosaCard onClose={close} />}
       {chatWith && scene && <ChatPanel id={chatWith} scene={scene} />}
+      {guest && <GuestCard guest={guest} onClose={() => setGuest(null)} />}
+    </div>
+  );
+}
+
+function GuestCard({ guest, onClose }: { guest: HolderGuest; onClose: () => void }) {
+  return (
+    <div className="card profile-card guest-card" role="dialog" aria-label={`Top holder ${guest.rank}`}>
+      <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
+      <div className="guest-tag">#{guest.rank} $AGFL holder</div>
+      <h3 className="guest-addr" title={guest.address}>{short(guest.address)}</h3>
+      <p className="guest-share">
+        Holds <b>{guest.share.toFixed(2)}%</b> of the supply
+      </p>
+      <code className="guest-full">{guest.address}</code>
+      <a className="btn ghost small" href={`https://robinhoodchain.blockscout.com/address/${guest.address}`} target="_blank" rel="noopener">
+        View on the explorer
+      </a>
+      <p className="guest-note">A visitor, not staff. The top 3 wallets drop by, read live from Robinhood Chain. Cosmetic only.</p>
     </div>
   );
 }

@@ -48,6 +48,7 @@ import { boardQuad, WallBoard } from "./wallboard";
 import { setDecorBlocked } from "./layout";
 import type { Card } from "../board/cards";
 import type { Pt } from "./draw";
+import { Guests, type HolderGuest } from "./guests";
 
 export type Hotspot = "board" | "trophies" | "files";
 
@@ -164,6 +165,9 @@ export class OfficeScene {
   private nextFloat = new Map<EmployeeId, number>();
 
   private selectListeners: ((id: EmployeeId | null) => void)[] = [];
+  private guests = new Guests();
+  private guestSelected: string | null = null;
+  private guestListeners: ((g: HolderGuest | null) => void)[] = [];
   private statusListeners: ((id: EmployeeId, text: string, tone: Tone) => void)[] = [];
   private heldListeners: ((ids: EmployeeId[]) => void)[] = [];
 
@@ -270,6 +274,15 @@ export class OfficeScene {
 
   cheerAll() {
     this.cheer(TEAM.map((e) => e.id));
+  }
+
+  /** Top holders who visit the office (cosmetic). */
+  setGuests(list: HolderGuest[]) {
+    this.guests.set(list, now());
+  }
+
+  onGuest(cb: (g: HolderGuest | null) => void) {
+    this.guestListeners.push(cb);
   }
 
   onSelect(cb: (id: EmployeeId | null) => void) {
@@ -603,6 +616,14 @@ export class OfficeScene {
         this.dragStart = null;
         cv.style.cursor = "grab";
         if (wasClick) {
+          const guest = this.guestAt(p.x, p.y);
+          this.guestSelected = guest?.address ?? null;
+          for (const l of this.guestListeners) l(guest);
+          if (guest) {
+            this.selected = null;
+            for (const l of this.selectListeners) l(null);
+            return;
+          }
           const hit = this.hitTest(p.x, p.y);
           const spot = hit ? null : this.hotspotAt(p.x, p.y);
           if (spot) {
@@ -636,6 +657,14 @@ export class OfficeScene {
       if (inPolygon(w, q)) return "files";
     }
     return null;
+  }
+
+  private guestAt(px: number, py: number): HolderGuest | null {
+    return this.guests.hit((x, y) => {
+      const w = iso(x, y);
+      const sx = w.x * this.scale + this.ox, sy = w.y * this.scale + this.oy;
+      return Math.hypot(px - sx, py - (sy - 31 * this.scale)) < 20 * this.scale || (Math.abs(px - sx) < 11 * this.scale && py < sy && py > sy - 64 * this.scale);
+    });
   }
 
   private hitTest(px: number, py: number): EmployeeId | null {
@@ -695,6 +724,7 @@ export class OfficeScene {
       this.floaters.push({ x: p.x + rand(-8, 8), y: p.y - headTopOffset(true) + 4, text: icons[Math.floor(Math.random() * icons.length)], born: tnow });
     }
     if (this.floaters.length) this.floaters = this.floaters.filter((f) => tnow - f.born < 1.8);
+    this.guests.update(dt, tnow);
     if (tnow > this.nextBreakTick) {
       this.nextBreakTick = tnow + rand(1.3, 2.6);
       this.breakTick(tnow);
@@ -1091,6 +1121,7 @@ export class OfficeScene {
       const onFurniture = c.sitting && (c.sitOffset.x !== 0 || c.sitOffset.y !== 0);
       items.push({ k: c.x + c.y + 0.01 + (onFurniture ? 1.2 : 0), draw: () => this.drawChar(c) });
     }
+    items.push(...this.guests.items(ctx, this.t, now(), this.guestSelected));
     items.push(...decorItems(ctx, this.level, this.t, this.trophies));
     items.sort((a, b) => a.k - b.k);
     for (const it of items) it.draw();

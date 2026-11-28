@@ -16,6 +16,7 @@ Any address you see anywhere else is not ours unless it matches that page. This 
 
 - It is a token for people who like what we're building.
 - It has **no utility today**. It doesn't unlock features, credits or higher limits, and we make no promise that it ever will.
+- The top 3 holder wallets (contracts and pools don't count) appear as visiting guests in the office. It's cosmetic only: they show a shortened address and their share of supply, read live from the chain.
 - It is **not an investment**. It gives no ownership, revenue share or voting rights.
 - **AgentFloor stays free.** You never need the token to use the office.
 
