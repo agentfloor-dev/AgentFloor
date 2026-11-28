@@ -38,6 +38,7 @@ import { consume, currentMode, ensureSchema, quotaInfo } from "./quota";
 import { randomId, sha256Hex, signToken } from "./token";
 import { keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
 import { HOLDER_ONLY_IDS } from "../shared/team";
+import { ROOM_ID } from "../shared/presence";
 import { extraRoutes } from "./extras";
 import { holderRoutes, holderTier, pollAdmin, taskHolderTier } from "./holder";
 import { voiceRoutes } from "./voice";
@@ -414,7 +415,11 @@ app.get("/api/presence", async (c) => {
   const ipHash = (await sha256Hex(`${secret(c.env)}:presence:${c.req.header("CF-Connecting-IP") ?? "local"}`)).slice(0, 16);
   const headers = new Headers(c.req.raw.headers);
   headers.set("X-Presence-Ip", ipHash);
-  const room = c.env.PRESENCE.get(c.env.PRESENCE.idFromName("floor"));
+  // an invite link opens a private room; everyone else shares the public floor
+  const roomId = c.req.query("room") ?? "";
+  const isPrivate = ROOM_ID.test(roomId);
+  headers.set("X-Presence-Private", isPrivate ? "1" : "0");
+  const room = c.env.PRESENCE.get(c.env.PRESENCE.idFromName(isPrivate ? `room:${roomId}` : "floor"));
   return room.fetch(c.req.url, { headers });
 });
 

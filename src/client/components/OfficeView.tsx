@@ -13,7 +13,7 @@ import type { DayStats } from "../office/statsboard";
 import { PARTY_DAYS, PARTY_KEY } from "../office/party";
 import { confettiBurst } from "./Progress";
 import { avatarUi, useAvatar } from "../avatar/avatar";
-import { startPresence, usePresence } from "../presence";
+import { roomLink, roomUi, startPresence, usePresence, useRoom } from "../presence";
 import { holderUi, useHolder } from "../holder/holder";
 import { speak, useSpeech } from "../speech";
 import { useOfficeLook } from "../office/theme";
@@ -130,15 +130,37 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     scene?.setAvatar(avatar);
     presenceRef.current?.setSpec(avatar);
   }, [scene, avatar]);
+  const roomId = useRoom((st) => st.id);
   useEffect(() => {
     if (!scene) return;
-    const p = startPresence(scene, () => useAvatar.getState().spec, () => useHolder.getState().status?.pass ?? null);
+    const p = startPresence(scene, () => useAvatar.getState().spec, () => useHolder.getState().status?.pass ?? null, roomId);
     presenceRef.current = p;
+    // in a private room: your new results go to everyone, and so does what your team is doing
+    const offResults = roomId
+      ? useStore.subscribe((st, prev) => {
+          const fresh = st.results[0];
+          if (!fresh || fresh === prev.results[0] || fresh.sharedBy || !useRoom.getState().share) return;
+          if (prev.results.some((r) => r.id === fresh.id)) return;
+          p.shareResult({ title: fresh.title, markdown: fresh.markdown });
+        })
+      : () => {};
+    const sent = new Map<string, number>();
+    let live = true; // scene listeners can't be removed; this one goes quiet when the room changes
+    if (roomId)
+      scene.onStatus((id, text, tone) => {
+        if (!live || p.applying() || !useStore.getState().running) return;
+        const now = Date.now();
+        if (now - (sent.get(id) ?? 0) < 600) return; // a few per second at most
+        sent.set(id, now);
+        p.sendStatus({ who: id, text, tone });
+      });
     return () => {
+      live = false;
+      offResults();
       p.stop();
       presenceRef.current = null;
     };
-  }, [scene]);
+  }, [scene, roomId]);
 
   // today's numbers for the lobby screen; the worker caches them for a minute
   useEffect(() => {
@@ -243,7 +265,8 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
           <button type="button" aria-label="Fit office to screen" onClick={() => scene?.fit()}>⤢</button>
         </div>
       )}
-      {here > 1 && (
+      {roomId && <RoomBanner id={roomId} here={here} />}
+      {here > 1 && !roomId && (
         <div className="presence-pill" role="status" title="People looking at the office right now">
           <span className="dot" aria-hidden="true" /> {here} here now
         </div>
@@ -452,6 +475,35 @@ function DesktopNotifyToggle() {
       />
       <span>Notify me on my desktop when work is done (even in another tab)</span>
     </label>
+  );
+}
+
+/** A private room: who's here, the invite link, and whether your results are shared. */
+function RoomBanner({ id, here }: { id: string; here: number }) {
+  const share = useRoom((st) => st.share);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(roomLink(id));
+      actions.toast("Invite link copied.");
+    } catch {
+      actions.toast(roomLink(id));
+    }
+  };
+  return (
+    <div className="room-banner" role="status">
+      <span className="dot" aria-hidden="true" />
+      <b>Shared office</b>
+      <span className="muted">{here > 1 ? `${here} here` : "Only you so far"}</span>
+      <label className="room-share" title="Results you make here go to everyone in this office">
+        <input type="checkbox" checked={share} onChange={(e) => roomUi.setShare(e.target.checked)} /> Share my results
+      </label>
+      <button type="button" className="btn small" onClick={() => void copy()}>
+        Copy invite
+      </button>
+      <button type="button" className="btn small ghost" onClick={() => roomUi.leave()}>
+        Leave
+      </button>
+    </div>
   );
 }
 

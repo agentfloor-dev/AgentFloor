@@ -15,6 +15,9 @@ interface Tag {
   spec: AvatarSpec | null;
   pos: PPos | null;
   tier: number;
+  /** private room (invite link): results and team status are shared */
+  priv: boolean;
+  lastResult: number;
   /** rate limit window */
   win: number;
   count: number;
@@ -73,24 +76,26 @@ export class Presence extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     const ip = req.headers.get("X-Presence-Ip") ?? "local";
+    const priv = req.headers.get("X-Presence-Private") === "1";
+    const cap = priv ? PRESENCE.maxPrivateRoom : PRESENCE.maxRoom;
     const all = this.ctx.getWebSockets();
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server);
     // a full room (or too many tabs from one place): say so, then close
     const fromIp = all.filter((w) => this.tag(w)?.ip === ip).length;
-    if (all.length >= PRESENCE.maxRoom || fromIp >= PRESENCE.maxPerIp) {
-      server.close(4001, all.length >= PRESENCE.maxRoom ? "room full" : "too many tabs");
+    if (all.length >= cap || fromIp >= PRESENCE.maxPerIp) {
+      server.close(4001, all.length >= cap ? "room full" : "too many tabs");
       return new Response(null, { status: 101, webSocket: client });
     }
-    const tag: Tag = { id: randomId(), ip, spec: null, pos: null, tier: 0, win: 0, count: 0 };
+    const tag: Tag = { id: randomId(), ip, spec: null, pos: null, tier: 0, priv, lastResult: 0, win: 0, count: 0 };
     server.serializeAttachment(tag);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
     const t = this.tag(ws);
-    if (!t || typeof raw !== "string" || raw.length > PRESENCE.maxMsgBytes) return;
+    if (!t || typeof raw !== "string" || raw.length > (t.priv ? PRESENCE.maxResultBytes + 2000 : PRESENCE.maxMsgBytes)) return;
     // rate limit: drop what goes over, close persistent floods
     const sec = Math.floor(Date.now() / 1000);
     if (sec !== t.win) {
@@ -148,6 +153,29 @@ export class Presence extends DurableObject<Env> {
         ws.serializeAttachment(t);
         if (t.spec) this.broadcast({ t: "wave", id: t.id }, ws);
         break;
+      case "result": {
+        // private rooms only, not too often, plain text sizes
+        const now = Date.now();
+        if (!t.priv || now - t.lastResult < PRESENCE.resultEverySeconds * 1000) return ws.serializeAttachment(t);
+        const r = m.result as { title?: unknown; markdown?: unknown } | undefined;
+        const title = typeof r?.title === "string" ? r.title.slice(0, 160) : "";
+        const markdown = typeof r?.markdown === "string" ? r.markdown.slice(0, PRESENCE.maxResultBytes) : "";
+        if (!title || !markdown) return ws.serializeAttachment(t);
+        t.lastResult = now;
+        ws.serializeAttachment(t);
+        this.broadcast({ t: "result", id: t.id, from: t.spec?.name || "A teammate", result: { title, markdown } }, ws);
+        break;
+      }
+      case "status": {
+        if (!t.priv) return ws.serializeAttachment(t);
+        ws.serializeAttachment(t);
+        const s = m.status as { who?: unknown; text?: unknown; tone?: unknown } | undefined;
+        if (typeof s?.who !== "string" || !/^[a-z]{2,12}$/.test(s.who)) return;
+        const text = typeof s.text === "string" ? s.text.slice(0, 80) : "";
+        const tone = typeof s.tone === "string" && /^[a-z]{2,8}$/.test(s.tone) ? s.tone : "work";
+        this.broadcast({ t: "status", status: { who: s.who, text, tone } }, ws);
+        break;
+      }
       default:
         ws.serializeAttachment(t);
     }

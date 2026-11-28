@@ -295,6 +295,7 @@ export function ResultPanel() {
           </button>
         </p>
       )}
+      {r.sharedBy && <p className="notice small">Shared by {r.sharedBy} in your shared office.</p>}
       <ResultExtras r={r} />
       {r.meeting && <MeetingActions r={{ ...r, meeting: r.meeting }} />}
       <DocExtras r={r} />

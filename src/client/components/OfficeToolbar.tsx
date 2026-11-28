@@ -3,7 +3,7 @@ import { TEAM, type EmployeeId } from "../../shared/team";
 import { sendTo } from "../commands";
 import type { OfficeScene } from "../office/scene";
 import { services } from "../services";
-import { useStore } from "../store";
+import { actions, useStore } from "../store";
 import { Avatar } from "./bits";
 import { useBoard } from "../board/board";
 import { filesUi } from "../files/ui";
@@ -11,6 +11,7 @@ import { avatarUi, useAvatar } from "../avatar/avatar";
 import { holderUi } from "../holder/holder";
 import { projectsUi } from "../projects/projects";
 import { officeUi } from "../office/theme";
+import { roomUi } from "../presence";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
@@ -58,6 +59,22 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
       </button>
       <button type="button" className="btn small tool" onClick={() => projectsUi.open()}>
         Projects
+      </button>
+      <button
+        type="button"
+        className="btn small tool"
+        title="Get a link that brings a colleague into this office with you"
+        onClick={async () => {
+          const link = roomUi.create();
+          try {
+            await navigator.clipboard.writeText(link);
+            actions.toast("Invite link copied. Whoever opens it joins your office.");
+          } catch {
+            actions.toast(`Invite link: ${link}`);
+          }
+        }}
+      >
+        Invite
       </button>
       <button type="button" className="btn small tool" onClick={() => officeUi.open()} title="Name your office, add your logo, pick the floor">
         🎨 Office

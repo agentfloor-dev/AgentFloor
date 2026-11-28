@@ -10,7 +10,26 @@ export interface PPos {
 }
 
 /** browser → server */
-export type ClientMsg = { t: "hello"; spec: AvatarSpec | null; pos: PPos | null; pass?: string | null } | { t: "spec"; spec: AvatarSpec | null } | { t: "pass"; pass: string | null } | { t: "pos"; pos: PPos } | { t: "wave" };
+/** a result shared with everyone in a private room */
+export interface SharedResult {
+  title: string;
+  markdown: string;
+}
+/** what the team is doing in someone's office (mirrored to the others in a private room) */
+export interface TeamStatus {
+  who: string;
+  text: string;
+  tone: string;
+}
+
+export type ClientMsg =
+  | { t: "hello"; spec: AvatarSpec | null; pos: PPos | null; pass?: string | null }
+  | { t: "spec"; spec: AvatarSpec | null }
+  | { t: "pass"; pass: string | null }
+  | { t: "pos"; pos: PPos }
+  | { t: "wave" }
+  | { t: "result"; result: SharedResult }
+  | { t: "status"; status: TeamStatus };
 
 export interface Peer {
   id: string;
@@ -28,7 +47,9 @@ export type ServerMsg =
   | { t: "pos"; id: string; pos: PPos }
   | { t: "wave"; id: string }
   | { t: "leave"; id: string }
-  | { t: "count"; n: number };
+  | { t: "count"; n: number }
+  | { t: "result"; id: string; from: string; result: SharedResult }
+  | { t: "status"; status: TeamStatus };
 
 export const PRESENCE = {
   /** people in the room at once (with or without an avatar) */
@@ -38,4 +59,12 @@ export const PRESENCE = {
   /** position updates a browser may send per second */
   maxMsgsPerSecond: 8,
   maxMsgBytes: 1024,
+  /** private rooms (invite links): people, and the size of a shared result */
+  maxPrivateRoom: 12,
+  maxResultBytes: 60_000,
+  /** a shared result per tab at most this often */
+  resultEverySeconds: 8,
 };
+
+/** Invite-link room ids: 10 lowercase letters and digits. */
+export const ROOM_ID = /^[a-z0-9]{10}$/;

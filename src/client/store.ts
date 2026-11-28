@@ -45,6 +45,8 @@ export interface Result {
   extra?: ResultExtra;
   /** Where it was saved in Files (set by autosave, or up front by jobs that save themselves). */
   savedPath?: string;
+  /** shared with you by someone in your private room */
+  sharedBy?: string;
 }
 
 export type MeetingStep = "setup" | "recording" | "stopped" | "transcribing" | "speakers" | "writing";
