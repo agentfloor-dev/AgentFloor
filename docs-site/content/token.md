@@ -4,7 +4,7 @@
 
 ## The official address
 
-The only official contract address is published on **[agentfloor.works/token](https://agentfloor.works/token)**. The token isn't live yet; the address will appear there at launch.
+The only official contract address is published on **[agentfloor.works/token](https://agentfloor.works/token)**. $AGFL is live on Robinhood Chain. The official contract address is `0xbffd399c3b2a575b3dbbb89b4f77c257bd5254cc` ([explorer](https://robinhoodchain.blockscout.com/token/0xbffd399c3b2a575b3dbbb89b4f77c257bd5254cc)). Always check it against [agentfloor.works/token](https://agentfloor.works/token).
 
 Any address you see anywhere else is not ours unless it matches that page. This includes direct messages, replies, ads and look-alike accounts. We will never:
 
