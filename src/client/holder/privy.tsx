@@ -79,6 +79,20 @@ function mount(appId: string) {
   );
 }
 
+/** Start Privy in the background (when the Holders panel opens), so the picker opens instantly. */
+export function preloadPrivy(appId: string) {
+  mount(appId);
+}
+
+/** True once the picker can open. */
+export const isPrivyReady = () => !!openModal;
+
+/** Resolves once the picker can open (or after `ms`). */
+export async function privyReady(ms = 15000) {
+  for (let i = 0; i < ms / 50 && !openModal; i++) await new Promise((r) => setTimeout(r, 50));
+  return !!openModal;
+}
+
 /** Open Privy's wallet picker and resolve with the chosen wallet's provider and address. */
 export async function connectWithPrivy(appId: string): Promise<{ provider: Eip1193; address: string }> {
   mount(appId);

@@ -47,6 +47,10 @@ export const holderUi = {
   open() {
     useHolder.setState({ open: true, error: "" });
     void holderUi.load();
+    // warm up the wallet picker while the visitor reads the panel
+    void privyAppId().then((id) => {
+      if (id) void import("./privy").then((m) => m.preloadPrivy(id));
+    });
   },
   close: () => useHolder.setState({ open: false }),
 
