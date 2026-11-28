@@ -1,15 +1,23 @@
 import { useRef } from "react";
 import { LANGUAGES } from "../../shared/docs";
 import type { EmployeeId } from "../../shared/team";
-import { AttachError, describe, readAttachment } from "../docs/attach";
+import { AttachError, describe, IMAGE_EXTS, readAttachment, readImageAttachment } from "../docs/attach";
 import { services } from "../services";
 import { actions, useStore, type DocAction } from "../store";
 
-const ACCEPT = ".xlsx,.csv,.pdf,.docx,.pptx";
+const ACCEPT = ".xlsx,.csv,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp";
 
 /** Read a file and put it on the composer. If it was dropped on someone, route it to them. */
 export async function attachFile(file: File, droppedOn?: EmployeeId | null) {
   try {
+    if (IMAGE_EXTS.includes(file.name.split(".").pop()?.toLowerCase() ?? "") || file.type.startsWith("image/")) {
+      const img = await readImageAttachment(file);
+      useStore.setState({ attachment: img, docAction: "auto", docSheet: 0, sheetOpen: true });
+      const who: EmployeeId = droppedOn && !["rosa"].includes(droppedOn) ? droppedOn : "kenji";
+      services.scene?.setStatus(who, "Got your picture!", "work", 2500);
+      actions.toast(`${img.name} is ready. Tell Jason what you need: a design review, reading an error, the numbers in a chart…`);
+      return;
+    }
     const att = await readAttachment(file);
     let action: DocAction = "auto";
     if (droppedOn === "elena" || att.kind === "slides") action = "translate";
@@ -38,7 +46,7 @@ export function AttachButton() {
   const running = useStore((s) => s.running);
   return (
     <>
-      <button type="button" className="btn ghost small" disabled={running} onClick={() => ref.current?.click()} title="Attach Excel, CSV, PDF, Word or PowerPoint (max 5 MB)">
+      <button type="button" className="btn ghost small" disabled={running} onClick={() => ref.current?.click()} title="Attach an image, Excel, CSV, PDF, Word or PowerPoint">
         📎 Attach
       </button>
       <input
@@ -62,6 +70,22 @@ export function AttachmentChip() {
   const langs = useStore((s) => s.docLangs);
   const sheet = useStore((s) => s.docSheet);
   if (!att) return null;
+  if (att.kind === "image") {
+    return (
+      <div className="attachment">
+        <div className="att-head">
+          <img className="att-thumb" src={att.dataUrl} alt="" />
+          <span className="att-name">
+            <b>{att.name}</b>
+            <span className="muted small">The team looks at it first, then works on your task.</span>
+          </span>
+          <button type="button" className="icon-btn" aria-label="Remove image" onClick={() => useStore.setState({ attachment: null, docAction: "auto", docLangs: [] })}>
+            ×
+          </button>
+        </div>
+      </div>
+    );
+  }
   const icon = att.kind === "sheet" ? "📊" : att.kind === "doc" ? (att.format === "pdf" ? "📕" : "📄") : "📽️";
   const actionsFor: { value: DocAction; label: string }[] =
     att.kind === "sheet"

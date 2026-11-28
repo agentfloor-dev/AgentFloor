@@ -9,6 +9,8 @@ import { useBoard } from "../board/board";
 import { filesUi } from "../files/ui";
 import { avatarUi, useAvatar } from "../avatar/avatar";
 import { holderUi } from "../holder/holder";
+import { projectsUi } from "../projects/projects";
+import { officeUi } from "../office/theme";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
@@ -53,6 +55,12 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
       </button>
       <button type="button" className="btn small tool" onClick={() => avatarUi.open()}>
         {hasAvatar ? "Your avatar" : "Step in"}
+      </button>
+      <button type="button" className="btn small tool" onClick={() => projectsUi.open()}>
+        Projects
+      </button>
+      <button type="button" className="btn small tool" onClick={() => officeUi.open()} title="Name your office, add your logo, pick the floor">
+        🎨 Office
       </button>
       <button type="button" className="btn small tool holder-btn" onClick={() => holderUi.open()}>
         Holders

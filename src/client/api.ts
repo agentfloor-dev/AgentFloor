@@ -16,6 +16,7 @@ import type { AnalysisPlan, DeckSpec, TextRes, WorkbookSpec } from "../shared/do
 import type { ImageBrief, ImageQuality, ImageRes, ImageSize } from "../shared/images";
 import type { ShareCreateReq, ShareCreateRes } from "../shared/share";
 import type { HolderStatus, Poll } from "../shared/holder";
+import type { PlanRes, VisionRes } from "../shared/extras";
 import type { SitePlan, SiteStartRes } from "../shared/site";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
 import { humanToken } from "./turnstile";
@@ -110,6 +111,23 @@ export const api = {
     return out;
   },
 
+  vision: (b: { token: string; task: string; image: string }, signal?: AbortSignal) => post<VisionRes>("/api/vision", b, signal),
+  plan: (b: { visitorId: string; goal: string }) => postHuman<PlanRes>("/api/plan", b, "plan"),
+  /** a short clip of an employee reading out loud (MP3) */
+  speak: async (b: { visitorId: string; text: string; voice: string }): Promise<Blob> => {
+    let res: Response;
+    try {
+      const owner = ownerToken();
+      res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json", ...(owner ? { "X-Owner-Token": owner } : {}) }, body: JSON.stringify(b) });
+    } catch {
+      throw new ApiFailure("network", "Can't reach the office right now. Check your connection and try again.");
+    }
+    if (!res.ok) {
+      const d = (await res.json().catch(() => null)) as Partial<ApiError> | null;
+      throw new ApiFailure(d?.code ?? "internal", d?.error ?? `Request failed (${res.status}).`);
+    }
+    return res.blob();
+  },
   holderStatus: (v: string) => call<HolderStatus>(`/api/holder/status?v=${encodeURIComponent(v)}`, { method: "GET" }),
   holderPoll: (v: string) => call<{ poll: Poll | null }>(`/api/holder/poll?v=${encodeURIComponent(v)}`, { method: "GET" }),
   holderNonce: (visitorId: string) => post<{ message: string }>("/api/holder/nonce", { visitorId }),

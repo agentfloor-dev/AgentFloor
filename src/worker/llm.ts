@@ -3,12 +3,14 @@ import type { AiMode } from "../shared/api";
 import type { Env } from "./env";
 import { addSpend } from "./quota";
 
-export interface ContentPart {
-  type: "text";
-  text: string;
-  /** Anthropic prompt caching via OpenRouter: mark large, stable blocks (documents). */
-  cache_control?: { type: "ephemeral" };
-}
+export type ContentPart =
+  | {
+      type: "text";
+      text: string;
+      /** Anthropic prompt caching via OpenRouter: mark large, stable blocks (documents). */
+      cache_control?: { type: "ephemeral" };
+    }
+  | { type: "image_url"; image_url: { url: string } };
 
 export interface LlmMessage {
   role: "system" | "user" | "assistant";
@@ -17,7 +19,7 @@ export interface LlmMessage {
 
 /** Free fallback models get plain strings (no cache_control support). */
 function flatten(messages: LlmMessage[]): LlmMessage[] {
-  return messages.map((m) => (typeof m.content === "string" ? m : { ...m, content: m.content.map((p) => p.text).join("\n\n") }));
+  return messages.map((m) => (typeof m.content === "string" ? m : { ...m, content: m.content.map((p) => (p.type === "text" ? p.text : "[image]")).join("\n\n") }));
 }
 
 export interface ToolCall {

@@ -343,7 +343,7 @@ function DocFileView({ path, blob }: { path: string; blob: Blob }) {
             {att.sheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
           </select>
         )}
-        <span className="muted small">{att.kind === "sheet" ? `${Math.max(0, (att.sheets[sheet]?.rows.length ?? 1) - 1)} rows` : att.kind === "doc" ? `${att.pages.length} page${att.pages.length > 1 ? "s" : ""}` : `${att.slideCount} slides`}</span>
+        <span className="muted small">{att.kind === "sheet" ? `${Math.max(0, (att.sheets[sheet]?.rows.length ?? 1) - 1)} rows` : att.kind === "doc" ? `${att.pages.length} page${att.pages.length > 1 ? "s" : ""}` : att.kind === "image" ? `${att.width}×${att.height}` : `${att.slideCount} slides`}</span>
         <button type="button" className="btn small primary" onClick={useInTask}>📎 Use in a task</button>
       </div>
       {att.kind === "sheet" && (

@@ -22,7 +22,7 @@ export type ResultExtra =
   | { kind: "site"; html: string; hero?: GeneratedImage; plan: SitePlan; token: string; revisions: number; fixes: string[] };
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site";
+export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;

@@ -53,6 +53,8 @@ export interface Env {
   SUPPORTER_MIN?: string;
   /** hours tokens must be held before they count (default 24) */
   HOLDER_HOLD_HOURS?: string;
+  QUOTA_PLANS?: string;
+  QUOTA_TTS?: string;
   IP_QUOTA_MULTIPLIER: string;
   TASK_MAX_STEPS: string;
   TASK_TTL_SECONDS: string;

@@ -49,6 +49,7 @@ import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, 
 import type { DayStats } from "./statsboard";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
+import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
 import { boardQuad, WallBoard } from "./wallboard";
 import { setDecorBlocked } from "./layout";
 import type { Card } from "../board/cards";
@@ -165,6 +166,21 @@ export class OfficeScene {
   private art: HTMLImageElement | null = null;
   private stats: DayStats | null = null;
   private milestone: number | null = null;
+  private look: { theme: OfficeTheme; name: string; logo: HTMLImageElement | null; logoSrc: string | null } = { theme: "classic", name: "", logo: null, logoSrc: null };
+
+  /** Your office: name and logo on the meeting room screen, and the floor colours. */
+  setOfficeLook(name: string, logo: string | null, theme: OfficeTheme) {
+    this.look.name = name;
+    this.look.theme = theme;
+    if (logo !== this.look.logoSrc) {
+      this.look.logoSrc = logo;
+      if (logo) {
+        const img = new Image();
+        img.src = logo;
+        this.look.logo = img;
+      } else this.look.logo = null;
+    }
+  }
   private wallBoard = new WallBoard();
   private hotspotListeners: ((h: Hotspot) => void)[] = [];
   private nextBreakTick = 0;
@@ -1138,6 +1154,7 @@ export class OfficeScene {
       trophies: this.trophies,
       stats: this.stats,
       milestone: this.milestone,
+      look: this.look,
       visitors: this.visitors.all(),
       selected: this.selected,
       guestSelected: this.guestSelected,
@@ -1187,16 +1204,7 @@ export class OfficeScene {
       for (let x = 0; x < GRID_W; x++) {
         const z = zoneAt(x, y);
         const alt = (x + y) % 2 === 0;
-        const color =
-          z === "meeting"
-            ? alt ? "#DCE4F3" : "#D5DEEF"
-            : z === "boss"
-              ? alt ? "#E7E1F3" : "#E1DAEF"
-              : z === "glass"
-                ? alt ? "#E2EEF0" : "#DAE9EC"
-                : z === "wing"
-                  ? alt ? "#EEE6D6" : "#E8DECB"
-                : alt ? "#EEDFC7" : "#E9D8BE";
+        const color = FLOORS[this.look.theme][z][alt ? 0 : 1];
         floorTile(ctx, x, y, color);
       }
     }
@@ -1224,7 +1232,14 @@ export class OfficeScene {
     ]);
     // meeting screen, whiteboard, art
     wallPanelY(ctx, 2, 5, 0.85, 1.85, "#1E293B", "#0F172A");
-    wallPanelY(ctx, 2.15, 4.85, 0.95, 1.75, `rgba(47,91,234,${0.75 + 0.1 * Math.sin(this.t)})`, "#0F172A");
+    if (this.look.name || this.look.logo) {
+      // your office: logo and name on the meeting room screen
+      const o = iso(2.15, 0.01, 1.75);
+      ctx.save();
+      ctx.transform(1, 0.5, 0, 1, o.x, o.y);
+      drawOfficeScreen(ctx, (4.85 - 2.15) * 32, (1.75 - 0.95) * 40, this.look.name, this.look.logo);
+      ctx.restore();
+    } else wallPanelY(ctx, 2.15, 4.85, 0.95, 1.75, `rgba(47,91,234,${0.75 + 0.1 * Math.sin(this.t)})`, "#0F172A");
     wallPanelY(ctx, 5.4, 6.4, 1.1, 1.75, "#FFB020", "#8B5E3C");
     this.wallBoard.draw(ctx, this.dt, this.hoverSpot === "board");
     if (this.milestone) {

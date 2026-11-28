@@ -15,6 +15,8 @@ import { confettiBurst } from "./Progress";
 import { avatarUi, useAvatar } from "../avatar/avatar";
 import { startPresence, usePresence } from "../presence";
 import { holderUi, useHolder } from "../holder/holder";
+import { speak, useSpeech } from "../speech";
+import { useOfficeLook } from "../office/theme";
 import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
@@ -115,6 +117,12 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     if (!scene) return;
     scene.visitors.onLocked = () => actions.toast("The Holder Lounge is for verified $AGFL holders. Press Holders to learn more.");
   }, [scene]);
+
+  // your office: name, logo and floor
+  const look = useOfficeLook();
+  useEffect(() => {
+    scene?.setOfficeLook(look.name, look.logo, look.theme);
+  }, [scene, look.name, look.logo, look.theme]);
 
   // your avatar on the floor, and everyone else's (presence)
   const avatar = useAvatar((st) => st.spec);
@@ -447,6 +455,17 @@ function DesktopNotifyToggle() {
   );
 }
 
+/** 🔊 on a chat reply: the employee reads it out loud in their own voice. */
+function SpeakButton({ k, text, who }: { k: string; text: string; who: EmployeeId }) {
+  const speech = useSpeech();
+  const on = speech.playing === k, loading = speech.loading === k;
+  return (
+    <button type="button" className={`speak-btn${on ? " on" : ""}`} aria-label={on ? "Stop" : "Read aloud"} title={on ? "Stop" : "Read aloud"} onClick={() => void speak(k, text, who)}>
+      {loading ? "…" : on ? "■" : "🔊"}
+    </button>
+  );
+}
+
 function ChatPanel({ id, scene }: { id: EmployeeId; scene: OfficeScene }) {
   const e = TEAM_BY_ID[id];
   const msgs = useStore((s) => s.chats[id]);
@@ -484,7 +503,10 @@ function ChatPanel({ id, scene }: { id: EmployeeId; scene: OfficeScene }) {
           m.role === "user" ? (
             <div key={i} className="msg user">{m.content}</div>
           ) : (
-            <div key={i} className={`msg bot ${m.note ? "note" : ""}`} dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }} />
+            <div key={i} className={`msg-wrap bot`}>
+              <div className={`msg bot ${m.note ? "note" : ""}`} dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }} />
+              {!m.note && <SpeakButton k={`chat:${id}:${i}`} text={m.content} who={id} />}
+            </div>
           ),
         )}
         {pending && <div className="msg bot typing"><span /><span /><span /></div>}

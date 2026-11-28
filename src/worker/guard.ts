@@ -7,6 +7,8 @@ const MB = 1024 * 1024;
 /** Largest body each route accepts (longest prefix wins). */
 const BODY_CAPS: [string, number][] = [
   ["/api/meeting/transcribe", 26 * MB],
+  ["/api/voice/transcribe", 3.2 * MB],
+  ["/api/vision", 2 * MB],
   ["/api/share", 1.6 * MB],
   ["/api/folder", 0.5 * MB],
   ["/api/docs", 1 * MB],

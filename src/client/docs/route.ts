@@ -1,4 +1,5 @@
 // Decides which job a task becomes: a normal team task, or an office-document job.
+import { projectsUi } from "../projects/projects";
 import { languagesIn } from "../../shared/docs";
 import { services } from "../services";
 import { actions, useStore } from "../store";
@@ -17,6 +18,12 @@ export function runComposer(task: string): boolean {
   const att = s.attachment;
   const text = task.trim();
 
+  if (att?.kind === "image") {
+    // the team looks at the picture first, then works on the task as usual
+    void tasks.run(text || "Take a look at this image: tell me what it shows and what I should do about it.", undefined, { image: att.dataUrl, imageName: att.name });
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
   if (att) {
     const wantsTranslate = s.docAction === "translate" || (s.docAction === "auto" && (TRANSLATE_RE.test(text) || att.kind === "slides"));
     if (wantsTranslate) {
@@ -47,6 +54,14 @@ export function runComposer(task: string): boolean {
   }
 
   if (text.length < 3) return false;
+  if (s.outputKind === "project") {
+    if (text.length < 10) {
+      actions.toast("Describe the goal in a sentence or two, and Jason will plan the steps.");
+      return false;
+    }
+    void projectsUi.plan(text);
+    return true;
+  }
   const out = s.outputKind === "auto" ? detectOutput(text) : s.outputKind;
   if (out === "image") void docs.image(text, s.imageSize, s.imageQuality);
   else if (out === "sheet") void docs.workbook(text);

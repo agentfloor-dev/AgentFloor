@@ -67,7 +67,7 @@ export class TaskRunner {
   }
 
   /** Run a team task. `context` (e.g. meeting minutes) is shared with Jason and the staff as reference material. */
-  async run(task: string, context?: string, opts: { source?: CardSource } = {}) {
+  async run(task: string, context?: string, opts: { source?: CardSource; image?: string; imageName?: string } = {}) {
     if (this.running) return;
     if (useStore.getState().meeting) {
       actions.toast("Finish or close the meeting first.");
@@ -103,6 +103,21 @@ export class TaskRunner {
     const alexJob = this.claim(JASON);
 
     try {
+      // a picture from the visitor: Kenji looks at it first and writes down everything he sees
+      if (opts.image) {
+        involved.add("kenji");
+        const kJob = this.claim("kenji");
+        this.scene.setStatus("kenji", "Looking at your image…", "work");
+        this.scene.setWorking("kenji", true);
+        actions.log("Kenji is looking at the image you sent.", "kenji");
+        try {
+          const v = await api.vision({ token, task, image: opts.image }, signal);
+          this.context = `<image_from_visitor name="${(opts.imageName ?? "image").replace(/"/g, "'")}">\nWhat the image shows (described by Kenji, who looked at it):\n${v.description}\n</image_from_visitor>`;
+        } finally {
+          this.releaseIfCurrent("kenji", kJob);
+        }
+        if (signal.aborted) return;
+      }
       // Lucia sees every new task first and handles the quick ones herself
       if (!this.context && task.length <= 800) {
         const quick = await this.luciaTriage(token, task, signal, involved);

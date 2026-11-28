@@ -659,7 +659,7 @@ ${credit}`,
   // ------------------------------------------------------------------------------------------
   // Elena: translation
 
-  async translateFile(att: Attachment, langs: string[]) {
+  async translateFile(att: Exclude<Attachment, { kind: "image" }>, langs: string[]) {
     const kind = fileKind(att.name);
     const token = await this.begin(`translate ${att.name} into ${langs.join(" and ")}`, "translation", `Translate ${att.name} → ${langs.join(", ")}`, langs);
     if (!token) return;

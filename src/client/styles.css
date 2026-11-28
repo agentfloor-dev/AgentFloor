@@ -2405,3 +2405,36 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .av-choice.locked { color: #8A6D2A; }
 .btn.holder-btn { border-color: #F5D58A; background: #FFF8E6; color: #7C5A12; }
 .notice.holder-note { background: #FFF8E6; border-color: #F5D58A; }
+
+/* ---- Result follow-ups ------------------------------------------------------------------- */
+.revise-box { display: grid; gap: 6px; margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--line, #e3e8f2); border-radius: 12px; background: #F8FAFF; }
+.revise-box textarea { font: inherit; font-size: 14px; border: 1px solid var(--line, #e3e8f2); border-radius: 10px; padding: 8px 10px; resize: vertical; }
+.revise-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.att-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line, #e3e8f2); flex: none; }
+.msg-wrap.bot { display: flex; align-items: flex-end; gap: 4px; }
+.speak-btn { flex: none; border: 0; background: transparent; cursor: pointer; font-size: 14px; opacity: 0.55; padding: 2px 4px; border-radius: 8px; }
+.speak-btn:hover, .speak-btn.on { opacity: 1; background: rgba(47, 91, 234, 0.08); }
+
+/* ---- Projects ---------------------------------------------------------------------------- */
+.projects-modal { width: min(720px, 100%); }
+.project { border: 1px solid var(--line, #e3e8f2); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+.project-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.project-head h3 { margin: 0; font-family: var(--display); font-size: 17px; }
+.project-head p { margin: 2px 0 0; }
+.psteps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.pstep { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #F8FAFF; }
+.pstep .dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #E2E8F0; color: #334155; flex: none; }
+.pstep.done .dot { background: #16A34A; color: #fff; }
+.pstep.running .dot { background: #2F5BEA; color: #fff; }
+.pstep .pst-title { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 14px; }
+
+/* ---- Your office ------------------------------------------------------------------------- */
+.office-modal { width: min(560px, 100%); }
+.office-body { display: grid; gap: 14px; }
+.logo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logo-preview { width: 56px; height: 56px; object-fit: contain; border: 1px solid var(--line, #e3e8f2); border-radius: 10px; background: #fff; }
+.logo-empty { width: 56px; height: 56px; display: grid; place-items: center; border: 1px dashed var(--line, #e3e8f2); border-radius: 10px; }
+.theme-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.theme-card { display: flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line, #e3e8f2); border-radius: 12px; background: #fff; cursor: pointer; }
+.theme-card .sw { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.15); }
+.theme-card[aria-checked="true"] { border-color: #2F5BEA; box-shadow: 0 0 0 2px rgba(47, 91, 234, 0.2); }

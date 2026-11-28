@@ -11,6 +11,7 @@ import { MeetingActions } from "./MeetingActions";
 import { DocExtras, TranslateResult } from "./DocExtras";
 import { AttachmentChip, AttachButton } from "./Attachment";
 import { VoiceButton } from "./VoiceButton";
+import { ResultExtras } from "./ResultExtras";
 import { runComposer } from "../docs/route";
 import { services } from "../services";
 import { IMAGE_SIZES, type ImageQuality, type ImageSize } from "../../shared/images";
@@ -86,6 +87,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="slides">Slides (.pptx)</option>
                 <option value="image">Image (Pablo)</option>
                 <option value="site">Website (Ravi)</option>
+                <option value="project">Project (step by step)</option>
               </select>
             </label>
           )}
@@ -288,6 +290,7 @@ export function ResultPanel() {
           </button>
         </p>
       )}
+      <ResultExtras r={r} />
       {r.meeting && <MeetingActions r={{ ...r, meeting: r.meeting }} />}
       <DocExtras r={r} />
       <div className="result-actions">

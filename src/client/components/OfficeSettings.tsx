@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from "react";
+import { officeUi, readLogo, THEMES, useOfficeLook, type OfficeLook } from "../office/theme";
+import { actions } from "../store";
+
+/** "Make it your office": a name and a logo on the meeting room screen, and the floor's colours. */
+export function OfficeSettings() {
+  const look = useOfficeLook();
+  const [d, setD] = useState<OfficeLook>({ name: look.name, logo: look.logo, theme: look.theme });
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (look.open) setD({ name: look.name, logo: look.logo, theme: look.theme });
+  }, [look.open]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!look.open) return null;
+  const save = () => {
+    officeUi.save({ ...d, name: d.name.replace(/\s+/g, " ").trim().slice(0, 28) });
+    officeUi.close();
+    actions.toast("Your office is updated. Look at the meeting room screen.");
+  };
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={(e) => e.target === e.currentTarget && officeUi.close()}>
+      <section className="card modal office-modal" role="dialog" aria-modal="true" aria-label="Your office">
+        <header className="modal-head">
+          <div>
+            <h2>Make it your office</h2>
+            <p className="muted small">Your name and logo go on the meeting room screen. Saved in this browser only.</p>
+          </div>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={officeUi.close}>
+            ×
+          </button>
+        </header>
+        <div className="modal-body office-body">
+          <label className="av-row">
+            <span className="av-label">Office name</span>
+            <input value={d.name} maxLength={28} placeholder="e.g. Sunrise Bakery HQ" onChange={(e) => setD({ ...d, name: e.target.value })} />
+          </label>
+          <div className="av-row">
+            <span className="av-label">Logo</span>
+            <div className="logo-row">
+              {d.logo ? <img className="logo-preview" src={d.logo} alt="Your logo" /> : <span className="logo-empty muted small">No logo</span>}
+              <button type="button" className="btn small" onClick={() => file.current?.click()}>
+                {d.logo ? "Change logo" : "Upload logo"}
+              </button>
+              {d.logo && (
+                <button type="button" className="btn small ghost" onClick={() => setD({ ...d, logo: null })}>
+                  Remove
+                </button>
+              )}
+              <input
+                ref={file}
+                type="file"
+                hidden
+                accept=".png,.jpg,.jpeg,.webp,.svg"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  try {
+                    setD({ ...d, logo: await readLogo(f) });
+                  } catch {
+                    actions.toast("That image couldn't be read. Try a PNG or JPG.");
+                  }
+                }}
+              />
+            </div>
+          </div>
+          <div className="av-row">
+            <span className="av-label">Floor</span>
+            <div className="theme-row" role="radiogroup" aria-label="Floor">
+              {THEMES.map((t) => (
+                <button key={t.id} type="button" role="radio" aria-checked={d.theme === t.id} className="theme-card" onClick={() => setD({ ...d, theme: t.id })}>
+                  <span className="sw" style={{ background: t.swatch }} />
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <footer className="avatar-foot">
+          <button type="button" className="btn small ghost" onClick={() => setD({ name: "", logo: null, theme: "classic" })}>
+            Reset
+          </button>
+          <button type="button" className="btn small primary" onClick={save}>
+            Save
+          </button>
+        </footer>
+      </section>
+    </div>
+  );
+}

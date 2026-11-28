@@ -7,6 +7,7 @@ import type { EmployeeId } from "../../shared/team";
 import { drawStatsScreen, type DayStats } from "../office/statsboard";
 import { BANNER, BANNER_BOX, drawPartyBanner } from "../office/party";
 import { drawLoungeSign } from "../office/loungeSign";
+import { drawOfficeScreen, FLOORS, type OfficeTheme } from "../office/theme";
 
 export interface Quality { shadows: boolean; low: boolean }
 export type Hotspot3D = "board" | "trophies" | "files";
@@ -71,6 +72,9 @@ export interface Office3D {
   /** The holder milestone banner on the back wall (kept out of the static merge). */
   banner: THREE.Mesh;
   drawBanner: (n: number | null) => void;
+  floor: THREE.Mesh;
+  paintFloor: (theme: OfficeTheme) => void;
+  drawTv: (name: string, logo: HTMLImageElement | null) => void;
 }
 
 export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
@@ -82,7 +86,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   const hotspots: THREE.Object3D[] = [];
 
   // ---- floor, coloured by zone like the 2D office ---------------------------------------------
-  const ZONE: Record<string, [string, string]> = { open: ["#EEDFC7", "#E9D8BE"], meeting: ["#DCE4F3", "#D5DEEF"], boss: ["#E7E1F3", "#E1DAEF"], glass: ["#E2EEF0", "#DAE9EC"], wing: ["#EEE6D6", "#E8DECB"] };
+  const ZONE = FLOORS.classic;
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
     const c = C(ZONE[zoneAt(x, y)][(x + y) % 2]);
@@ -99,6 +103,16 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   const floor = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
   floor.receiveShadow = q.shadows;
   root.add(floor);
+  /** repaint the floor in another theme (the floor stays out of the static merge) */
+  const paintFloor = (theme: OfficeTheme) => {
+    const attr = fg.getAttribute("color") as THREE.BufferAttribute;
+    let i = 0;
+    for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
+      const c = C(FLOORS[theme][zoneAt(x, y)][(x + y) % 2]);
+      for (let k = 0; k < 4; k++) attr.setXYZ(i++, c.r, c.g, c.b);
+    }
+    attr.needsUpdate = true;
+  };
   // rugs
   box(4.4, 0.012, 3.2, mat("#C8643A", { r: 1 }), 2.2, 0.008, 9.8, root, { cast: false });
   box(3.8, 0.014, 2.6, mat("#E9A061", { r: 1 }), 2.2, 0.012, 9.8, root, { cast: false });
@@ -282,7 +296,24 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   root.add(boardM);
   hotspots.push(boardM);
   box(3.3, 1.7, 0.03, mat("#9AA3B2", { m: 0.5 }), 20.5, 1.7, 0.0, root);
-  const tvT = screenTex("text");
+  // the meeting room TV: its own canvas, so it can show your office's logo and name
+  const tvCanvas = document.createElement("canvas");
+  tvCanvas.width = 760; tvCanvas.height = 420;
+  const tvT = new THREE.CanvasTexture(tvCanvas);
+  tvT.colorSpace = THREE.SRGBColorSpace;
+  const drawTv = (name: string, logo: HTMLImageElement | null) => {
+    const c = tvCanvas.getContext("2d")!;
+    if (name || logo) drawOfficeScreen(c, tvCanvas.width, tvCanvas.height, name, logo);
+    else {
+      const g = c.createLinearGradient(0, 0, 0, tvCanvas.height);
+      g.addColorStop(0, "#2F5BEA");
+      g.addColorStop(1, "#1E3FAE");
+      c.fillStyle = g;
+      c.fillRect(0, 0, tvCanvas.width, tvCanvas.height);
+    }
+    tvT.needsUpdate = true;
+  };
+  drawTv("", null);
   const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.05), new THREE.MeshStandardMaterial({ map: tvT, emissive: C("#ffffff"), emissiveMap: tvT, emissiveIntensity: 0.8 }));
   tv.position.set(3.5, 1.7, 0.03);
   root.add(tv);
@@ -397,5 +428,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, banner, drawBanner };
+  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, banner, drawBanner, floor, paintFloor, drawTv };
 }

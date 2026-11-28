@@ -7,7 +7,36 @@ export type Cell = string | number | Date | null;
 export type Attachment =
   | { kind: "sheet"; name: string; size: number; ext: "xlsx" | "csv"; sheets: { name: string; rows: Cell[][] }[]; buf: ArrayBuffer }
   | { kind: "doc"; name: string; size: number; format: "pdf" | "docx"; pages: { page: number; text: string }[]; estimatedPages: boolean; buf: ArrayBuffer }
-  | { kind: "slides"; name: string; size: number; slideCount: number; buf: ArrayBuffer };
+  | { kind: "slides"; name: string; size: number; slideCount: number; buf: ArrayBuffer }
+  /** a picture for the team to look at (screenshot, photo, design), downscaled in the browser */
+  | { kind: "image"; name: string; size: number; dataUrl: string; width: number; height: number };
+
+export const IMAGE_EXTS = ["png", "jpg", "jpeg", "webp"];
+
+/** Read an image and shrink it (longest side 1600 px, JPEG) so it fits one request. */
+export async function readImageAttachment(file: File): Promise<Extract<Attachment, { kind: "image" }>> {
+  if (file.size > 15 * 1024 * 1024) throw new AttachError("That image is larger than 15 MB.");
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    throw new AttachError("That image couldn't be read. Try a PNG or JPG.");
+  }
+  for (const [side, q] of [[1600, 0.85], [1280, 0.8], [1024, 0.75]] as const) {
+    const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext("2d")!;
+    ctx.fillStyle = "#FFFFFF"; // transparent PNGs on white
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const dataUrl = cv.toDataURL("image/jpeg", q);
+    if (dataUrl.length < 1_350_000) return { kind: "image", name: file.name, size: file.size, dataUrl, width: w, height: h };
+  }
+  throw new AttachError("That image is too detailed to send. Try a smaller screenshot.");
+}
 
 export class AttachError extends Error {}
 
@@ -214,5 +243,6 @@ export function describe(a: Attachment): string {
     return `${a.sheets.length} sheet${a.sheets.length > 1 ? "s" : ""} · ${rows.toLocaleString()} rows`;
   }
   if (a.kind === "doc") return `${a.pages.length} page${a.pages.length > 1 ? "s" : ""}${a.estimatedPages ? " (est.)" : ""}`;
+  if (a.kind === "image") return `Image · ${a.width}×${a.height}`;
   return `${a.slideCount} slides`;
 }

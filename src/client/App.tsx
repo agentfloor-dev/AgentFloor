@@ -18,6 +18,10 @@ import { Confetti, LevelPill, TrophyModal } from "./components/Progress";
 import { AvatarEditor } from "./components/AvatarEditor";
 import { avatarUi } from "./avatar/avatar";
 import { HolderHub } from "./components/HolderHub";
+import { ProjectsPanel } from "./components/ProjectsPanel";
+import { OfficeSettings } from "./components/OfficeSettings";
+import { officeUi } from "./office/theme";
+import { projectsUi } from "./projects/projects";
 import { holderUi, startHolder } from "./holder/holder";
 import { ShareDialog } from "./components/ShareDialog";
 import { useBoard } from "./board/board";
@@ -175,6 +179,8 @@ export function App() {
             <button type="button" onClick={() => filesUi.open()}>📁 Files</button>
             <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
             <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
+            <button type="button" onClick={() => projectsUi.open()}>Projects</button>
+            <button type="button" onClick={() => officeUi.open()}>Your office</button>
             <button type="button" onClick={() => holderUi.open()}>$AGFL holder perks</button>
             <button type="button" onClick={() => useStore.setState({ tourStep: 0 })}>Take the tour</button>
             <hr />
@@ -235,6 +241,8 @@ export function App() {
       <TrophyModal />
       <AvatarEditor />
       <HolderHub />
+      <ProjectsPanel />
+      <OfficeSettings />
       <ShareDialog />
       <Confetti />
       <Tour scene={scene} />

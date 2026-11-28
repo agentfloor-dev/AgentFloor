@@ -61,6 +61,8 @@ export class View3D {
   private statsSeen: unknown = undefined;
   private statsBlink = -1;
   private milestoneSeen: number | null = null;
+  private themeSeen = "";
+  private tvSeen = "";
   private overlay: HTMLDivElement;
   private ring: THREE.Mesh;
   private raf = 0;
@@ -120,7 +122,7 @@ export class View3D {
     s.add(sun, sun.target);
 
     this.office = buildOffice3D(s, { shadows: !low, low });
-    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots]);
+    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor]);
     freeze(this.office.root, keep);
     for (const w of Object.values(this.office.walls)) freeze(w, new Set([this.office.banner]));
     for (const lv of this.office.levels) freeze(lv, new Set(this.office.hotspots));
@@ -244,6 +246,16 @@ export class View3D {
     // level decorations and the cabinet the trophy shelf replaces
     this.office.levels.forEach((g, i) => (g.visible = i <= st.level));
     if (this.office.cabinetAtTrophy) this.office.cabinetAtTrophy.visible = st.level < 8;
+    // your office: floor theme, and the logo and name on the meeting room TV
+    if (st.look.theme !== this.themeSeen) {
+      this.themeSeen = st.look.theme;
+      this.office.paintFloor(st.look.theme);
+    }
+    const tvKey = `${st.look.name}|${st.look.logoSrc ?? ""}|${st.look.logo?.complete ? 1 : 0}`;
+    if (tvKey !== this.tvSeen) {
+      this.tvSeen = tvKey;
+      this.office.drawTv(st.look.name, st.look.logo);
+    }
     // the holder milestone banner
     if (st.milestone !== this.milestoneSeen) {
       this.milestoneSeen = st.milestone;
