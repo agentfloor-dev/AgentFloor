@@ -2311,3 +2311,27 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .guest-note { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
 .guest-tag.rank-2 { background: #CBD5E1; }
 .guest-tag.rank-3 { background: #D9925B; color: #2A1606; }
+
+/* ---------- 3D office ---------- */
+.office3d { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: #CFE4FF; }
+.office3d-canvas { display: block; touch-action: none; }
+.office3d-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.office3d-overlay .bubble { position: absolute; left: 0; top: 0; will-change: transform; }
+.bubble.guest-bubble { padding: 3px; gap: 6px; background: transparent; box-shadow: none; }
+.bubble.guest-bubble::after { display: none; }
+.bubble.guest-bubble .guest-pill { font-weight: 700; font-size: 11px; padding: 3px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18); }
+.bubble.guest-bubble .txt { background: #fff; padding: 3px 8px; border-radius: 999px; font-size: 11px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14); }
+.office3d-loading { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; font: 600 15px var(--body, inherit); color: var(--navy); background: rgba(207, 228, 255, 0.85); }
+.office3d-hint { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 3; font-size: 12.5px; font-weight: 600; color: #fff; background: rgba(15, 23, 42, 0.62); padding: 6px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+.office3d-joy { position: absolute; left: 18px; bottom: 26px; z-index: 4; width: 112px; height: 112px; border-radius: 50%; background: rgba(15, 23, 42, 0.18); border: 2px solid rgba(255, 255, 255, 0.7); display: grid; place-items: center; touch-action: none; }
+.office3d-joy span { width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25); }
+.zoom-controls.cam3d button { width: auto; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.zoom-controls.cam3d button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.view-toggle { position: absolute; left: 14px; bottom: 14px; z-index: 9; display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); }
+.view-toggle button { border: 0; background: transparent; font: 700 13px var(--body, inherit); color: var(--muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.view-toggle button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+@media (max-width: 860px) {
+  .view-toggle { left: 8px; bottom: 30px; }
+  .office3d-joy { bottom: 74px; }
+}
+.office3d-joy[hidden], .office3d-hint[hidden] { display: none; }

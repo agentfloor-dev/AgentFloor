@@ -1,0 +1,452 @@
+// The 3D view of the office. It draws the same simulation the 2D office runs (OfficeScene), so every
+// feature keeps working: it reads where everyone is and what they're doing, and sends clicks back.
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { EmployeeId } from "../../shared/team";
+import { canStep, GRID_H, GRID_W, isWalkable, type Facing } from "../office/layout";
+import type { Char, Hotspot, OfficeScene } from "../office/scene";
+import { titleFor, type Guest } from "../office/guests";
+import { buildOffice3D, type Office3D } from "./world3d";
+import { buildFigure, poseFigure, type Figure, type Pose } from "./people3d";
+
+export type CamMode = "overview" | "walk";
+const ROT: Record<Facing, number> = { "+y": 0, "-y": Math.PI, "+x": Math.PI / 2, "-x": -Math.PI / 2 };
+const TAG = [["#FFB020", "#0F172A"], ["#CBD5E1", "#0F172A"], ["#D9925B", "#2A1606"]];
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+interface Person { fig: Figure; id: string; guest?: boolean; yaw: number; bubble: HTMLDivElement; html: string }
+
+/** Merge static meshes by material: thousands of furniture parts become a few draw calls. */
+function freeze(group: THREE.Object3D, keep: Set<THREE.Object3D>) {
+  const byMat = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; cast: boolean }>();
+  const remove: THREE.Mesh[] = [];
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material)) return;
+    for (let p: THREE.Object3D | null = m; p && p !== group; p = p.parent) if (keep.has(p)) return;
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    for (const name of Object.keys(g.attributes)) if (!["position", "normal", "uv", "color"].includes(name)) g.deleteAttribute(name);
+    if (!g.attributes.uv) return; // keep anything unusual as it is
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    const e = byMat.get(m.material) ?? { geos: [], cast: false };
+    e.geos.push(g);
+    e.cast ||= m.castShadow;
+    byMat.set(m.material, e);
+    remove.push(m);
+  });
+  for (const m of remove) m.parent?.remove(m);
+  for (const [mtl, { geos, cast }] of byMat) {
+    const sameAttrs = geos.every((g) => Object.keys(g.attributes).sort().join() === Object.keys(geos[0].attributes).sort().join());
+    if (!sameAttrs) { for (const g of geos) { const me = new THREE.Mesh(g, mtl); me.castShadow = cast; me.receiveShadow = true; group.add(me); } continue; }
+    const merged = mergeGeometries(geos, false);
+    if (!merged) continue;
+    const me = new THREE.Mesh(merged, mtl);
+    me.castShadow = cast;
+    me.receiveShadow = true;
+    group.add(me);
+  }
+}
+
+export class View3D {
+  private renderer: THREE.WebGLRenderer;
+  private scene3 = new THREE.Scene();
+  private camera: THREE.PerspectiveCamera;
+  private controls: OrbitControls;
+  private office: Office3D;
+  private people = new Map<string, Person>();
+  private overlay: HTMLDivElement;
+  private ring: THREE.Mesh;
+  private raf = 0;
+  private mode: CamMode = "overview";
+  private modeListeners: ((m: CamMode) => void)[] = [];
+  private ro: ResizeObserver;
+  private keys = new Set<string>();
+  private walk = { x: 5.5, z: 12.5, yaw: Math.PI, pitch: -0.05 };
+  private joy: { id: number; x0: number; y0: number; dx: number; dy: number } | null = null;
+  private drag: { id: number; x: number; y: number; moved: boolean; yaw: number; pitch: number } | null = null;
+  private last = performance.now();
+  private hover: string | null = null;
+  private joyEl: HTMLDivElement;
+  private hintEl: HTMLDivElement;
+  private disposers: (() => void)[] = [];
+
+  constructor(private container: HTMLElement, private sim: OfficeScene, private opts: { mobile: boolean }) {
+    const low = opts.mobile;
+    this.renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1.25 : 2));
+    this.renderer.shadowMap.enabled = !low;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.domElement.className = "office3d-canvas";
+    container.appendChild(this.renderer.domElement);
+    this.overlay = document.createElement("div");
+    this.overlay.className = "office3d-overlay";
+    container.appendChild(this.overlay);
+    this.joyEl = document.createElement("div");
+    this.joyEl.className = "office3d-joy";
+    this.joyEl.innerHTML = "<span></span>";
+    this.joyEl.hidden = true;
+    container.appendChild(this.joyEl);
+    this.hintEl = document.createElement("div");
+    this.hintEl.className = "office3d-hint";
+    this.hintEl.hidden = true;
+    container.appendChild(this.hintEl);
+
+    const s = this.scene3;
+    s.background = new THREE.Color("#CFE4FF");
+    s.fog = new THREE.Fog("#CFE4FF", 45, 150);
+    this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 400);
+    s.add(new THREE.HemisphereLight("#EAF3FF", "#CDBB9A", low ? 2.2 : 1.6));
+    const sun = new THREE.DirectionalLight("#FFF1D8", low ? 2.4 : 3.2);
+    sun.position.set(-18, 34, 42);
+    sun.target.position.set(15, 0, 8);
+    if (!low) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 120 });
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.03;
+      for (let x = 4; x < 30; x += 8) for (let z = 4; z < 16; z += 8) { const l = new THREE.PointLight("#FFF4E0", 5, 10, 2); l.position.set(x, 2.8, z); s.add(l); }
+    }
+    s.add(sun, sun.target);
+
+    this.office = buildOffice3D(s, { shadows: !low, low });
+    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots]);
+    freeze(this.office.root, keep);
+    for (const w of Object.values(this.office.walls)) freeze(w, new Set());
+    for (const lv of this.office.levels) freeze(lv, new Set(this.office.hotspots));
+
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.4, 32), new THREE.MeshBasicMaterial({ color: "#2F5BEA", transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.visible = false;
+    s.add(this.ring);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 5;
+    this.controls.maxDistance = 55;
+    this.controls.maxPolarAngle = 1.32;
+    this.controls.screenSpacePanning = false;
+    this.resetView();
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(container);
+    this.resize();
+    this.bindInput();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  // ---- public API -------------------------------------------------------------------------------
+  getMode() { return this.mode; }
+  onMode(cb: (m: CamMode) => void) { this.modeListeners.push(cb); }
+  setMode(m: CamMode) {
+    if (m === this.mode) return;
+    this.mode = m;
+    this.controls.enabled = m === "overview";
+    this.camera.fov = m === "walk" ? 70 : 45;
+    this.camera.updateProjectionMatrix();
+    if (m === "walk") {
+      // start where the overview was looking, at eye height, on a free tile
+      const t = this.controls.target;
+      const tile = this.nearestFree(t.x, t.z);
+      this.walk.x = tile.x + 0.5; this.walk.z = tile.y + 0.5;
+      this.walk.yaw = Math.atan2(-(t.x - this.camera.position.x), -(t.z - this.camera.position.z));
+      this.walk.pitch = -0.05;
+    } else this.resetView();
+    this.joyEl.hidden = !(m === "walk" && this.opts.mobile);
+    this.hintEl.hidden = m !== "walk";
+    this.hintEl.textContent = this.opts.mobile ? "Drag to look around, use the stick to walk" : "Drag to look around, W A S D or arrow keys to walk";
+    for (const l of this.modeListeners) l(m);
+  }
+  resetView() {
+    this.camera.position.set(25, 16.5, 24);
+    this.controls.target.set(14.5, 0, 7.5);
+    this.controls.update();
+  }
+  /** where a person's head is on screen (used by tests and the drop hint) */
+  screenOf(id: string) {
+    const p = this.people.get(id);
+    if (!p) return null;
+    const v = new THREE.Vector3(p.fig.root.position.x, 1.1, p.fig.root.position.z).project(this.camera);
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height };
+  }
+
+  /** the employee under a screen point (for dropping files on someone) */
+  employeeAt(clientX: number, clientY: number): EmployeeId | null {
+    const hit = this.pickAt(clientX, clientY);
+    return hit?.kind === "staff" ? (hit.id as EmployeeId) : null;
+  }
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    for (const d of this.disposers) d();
+    this.controls.dispose();
+    this.renderer.dispose();
+    this.scene3.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
+    this.container.innerHTML = "";
+  }
+
+  // ---- internals --------------------------------------------------------------------------------
+  private resize() {
+    const r = this.container.getBoundingClientRect();
+    this.renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
+    this.renderer.domElement.style.width = "100%";
+    this.renderer.domElement.style.height = "100%";
+    this.camera.aspect = Math.max(1, r.width) / Math.max(1, r.height);
+    this.camera.updateProjectionMatrix();
+  }
+
+  private nearestFree(x: number, z: number) {
+    const fx = Math.floor(x), fz = Math.floor(z);
+    for (let r = 0; r < 12; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+      const tx = fx + dx, tz = fz + dz;
+      if (tx >= 0 && tz >= 0 && tx < GRID_W && tz < GRID_H && isWalkable(tx, tz)) return { x: tx, y: tz };
+    }
+    return { x: 5, y: 12 };
+  }
+
+  private person(key: string, e: Parameters<typeof buildFigure>[0], guest: boolean) {
+    let p = this.people.get(key);
+    if (!p) {
+      const fig = buildFigure(e, { outline: !this.opts.mobile, lowPoly: this.opts.mobile });
+      fig.root.traverse((o) => (o.userData.pick = { kind: guest ? "guest" : "staff", id: key }));
+      this.scene3.add(fig.root);
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.style.display = "none";
+      this.overlay.appendChild(bubble);
+      p = { fig, id: key, guest, yaw: 0, bubble, html: "" };
+      this.people.set(key, p);
+    }
+    return p;
+  }
+
+  private frame = (now: number) => {
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    const st = this.sim.viewState();
+    // level decorations and the cabinet the trophy shelf replaces
+    this.office.levels.forEach((g, i) => (g.visible = i <= st.level));
+    if (this.office.cabinetAtTrophy) this.office.cabinetAtTrophy.visible = st.level < 8;
+    // the ping-pong ball, on the same clock as the 2D table
+    const ph = (st.t * 0.55) % 2, u = ph < 1 ? ph : 2 - ph;
+    this.office.ball.position.set(7.15 + u * 1.7, 0.82 + Math.abs(Math.sin(u * Math.PI * 2)) * 0.28, 13.5);
+
+    // staff and guests
+    const seen = new Set<string>();
+    for (const c of st.chars) this.syncChar(c, st.now, st.t, dt, st.selected);
+    for (const c of st.chars) seen.add(c.e.id);
+    for (const g of st.guests) { this.syncGuest(g, st.t, dt, st.guestSelected); seen.add(`guest:${g.address}`); }
+    for (const [k, p] of this.people) if (!seen.has(k)) { this.scene3.remove(p.fig.root); p.bubble.remove(); this.people.delete(k); }
+
+    // the selection ring
+    const selKey = st.selected ?? (st.guestSelected ? `guest:${st.guestSelected}` : null);
+    const sel = selKey ? this.people.get(selKey) : undefined;
+    this.ring.visible = !!sel;
+    if (sel) { this.ring.position.set(sel.fig.root.position.x, 0.03, sel.fig.root.position.z); (this.ring.material as THREE.MeshBasicMaterial).color.set(st.guestSelected ? "#FFB020" : "#2F5BEA"); }
+
+    // camera
+    if (this.mode === "overview") {
+      this.controls.update();
+      const cp = this.camera.position;
+      const w = this.office.walls;
+      w.north.visible = cp.z > 0; w.west.visible = cp.x > 0; w.south.visible = cp.z < GRID_H; w.east.visible = cp.x < GRID_W;
+      for (const c of this.office.ceiling) c.visible = false;
+    } else {
+      this.stepWalk(dt);
+      for (const w of Object.values(this.office.walls)) w.visible = true;
+      for (const c of this.office.ceiling) c.visible = true;
+      const { x, z, yaw, pitch } = this.walk;
+      this.camera.position.set(x, 1.55, z);
+      this.camera.lookAt(x - Math.sin(yaw) * Math.cos(pitch), 1.55 + Math.sin(pitch), z - Math.cos(yaw) * Math.cos(pitch));
+    }
+    this.renderer.render(this.scene3, this.camera);
+    this.placeBubbles();
+    this.raf = requestAnimationFrame(this.frame);
+  };
+
+  private syncChar(c: Readonly<Char>, now: number, t: number, dt: number, selected: EmployeeId | null) {
+    const p = this.person(c.e.id, c.e, false);
+    const f = p.fig;
+    f.root.position.set(c.x + c.sitOffset.x, 0, c.y + c.sitOffset.y);
+    this.turn(p, ROT[c.facing], dt);
+    const walking = c.path.length > 0;
+    let pose: Pose = "stand";
+    if (walking) pose = "walk";
+    else if (c.playing && c.talkUntil > now) pose = "swing";
+    else if (c.sitting) pose = c.working && c.atHome ? "type" : "sit";
+    else if (c.talkUntil > now) pose = "talk";
+    const left = c.jumpUntil - now;
+    poseFigure(f, pose, t + c.e.name.length, c.walkPhase, { mug: c.mug, jump: left > 0 ? Math.abs(Math.sin(left * 10)) * 0.15 : 0 });
+    // bubbles: what they say first, then their status (same look as the 2D office)
+    let html = "";
+    let cls = "bubble";
+    if (c.say && c.sayUntil > now) { html = `<b>${esc(c.e.name)}</b><span class="txt">${esc(c.say)}</span>`; cls = "bubble speech"; }
+    else if (c.status) html = `<b>${esc(c.e.name)}</b><span class="txt">${esc(c.status)}</span>`;
+    else if (this.hover === c.e.id || selected === c.e.id) html = `<b>${esc(c.e.name)}</b><span class="txt">${esc(c.e.role)}</span>`;
+    this.setBubble(p, html, cls);
+  }
+
+  private syncGuest(g: Readonly<Guest>, t: number, dt: number, selected: string | null) {
+    const key = `guest:${g.address}`;
+    const p = this.person(key, g.e, true);
+    p.fig.root.position.set(g.x, 0, g.y);
+    this.turn(p, ROT[g.facing], dt);
+    poseFigure(p.fig, g.path.length ? "walk" : "stand", t + g.rank * 1.7, g.walkPhase, { mug: g.rank === 1 });
+    const [bg, fg] = TAG[g.rank - 1] ?? TAG[2];
+    const html = `<span class="guest-pill" style="background:${bg};color:${fg}">${esc(titleFor(g.rank))}</span>${selected === g.address ? `<span class="txt">${esc(g.address.slice(0, 6))}…${esc(g.address.slice(-4))}</span>` : ""}`;
+    this.setBubble(p, html, "bubble guest-bubble");
+  }
+
+  private turn(p: Person, target: number, dt: number) {
+    let d = target - p.yaw;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    p.yaw += d * Math.min(1, dt * 12);
+    p.fig.root.rotation.y = p.yaw;
+  }
+
+  private setBubble(p: Person, html: string, cls: string) {
+    if (html !== p.html) {
+      p.html = html;
+      p.bubble.innerHTML = html;
+      p.bubble.className = cls;
+    }
+    p.bubble.style.display = html ? "flex" : "none";
+  }
+
+  private placeBubbles() {
+    const r = this.container.getBoundingClientRect();
+    const v = new THREE.Vector3();
+    const items: { p: Person; x: number; y: number; d: number }[] = [];
+    for (const p of this.people.values()) {
+      if (!p.html) continue;
+      v.set(p.fig.root.position.x, p.fig.parts.head.position.y + 0.42 + (p.fig.parts.head.parent?.position.y ?? 0), p.fig.root.position.z);
+      const d = v.distanceTo(this.camera.position);
+      v.project(this.camera);
+      if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 || (this.mode === "walk" && d > 14)) { p.bubble.style.display = "none"; continue; }
+      items.push({ p, x: (v.x * 0.5 + 0.5) * r.width, y: (-v.y * 0.5 + 0.5) * r.height, d });
+    }
+    // nearer bubbles on top
+    items.sort((a, b) => b.d - a.d).forEach((it, i) => {
+      it.p.bubble.style.transform = `translate(${Math.round(it.x)}px, ${Math.round(it.y)}px) translate(-50%, -100%)`;
+      it.p.bubble.style.zIndex = String(i + 1);
+    });
+  }
+
+  private stepWalk(dt: number) {
+    let fwd = 0, side = 0;
+    if (this.keys.has("w") || this.keys.has("arrowup")) fwd += 1;
+    if (this.keys.has("s") || this.keys.has("arrowdown")) fwd -= 1;
+    if (this.keys.has("a") || this.keys.has("arrowleft")) side -= 1;
+    if (this.keys.has("d") || this.keys.has("arrowright")) side += 1;
+    if (this.joy) { fwd -= this.joy.dy / 50; side += this.joy.dx / 50; }
+    const len = Math.hypot(fwd, side);
+    if (len < 0.05) return;
+    const speed = (this.keys.has("shift") ? 3.6 : 2.2) * Math.min(1, len);
+    fwd /= Math.max(1, len); side /= Math.max(1, len);
+    const { yaw } = this.walk;
+    const dx = (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * speed * dt;
+    const dz = (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * speed * dt;
+    const ok = (nx: number, nz: number) => {
+      const a = { x: Math.floor(this.walk.x), y: Math.floor(this.walk.z) }, b = { x: Math.floor(nx), y: Math.floor(nz) };
+      if (b.x < 0 || b.y < 0 || b.x >= GRID_W || b.y >= GRID_H) return false;
+      if (a.x === b.x && a.y === b.y) return true;
+      return isWalkable(b.x, b.y) && (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 1 || canStep(a, b));
+    };
+    if (ok(this.walk.x + dx, this.walk.z)) this.walk.x += dx;
+    if (ok(this.walk.x, this.walk.z + dz)) this.walk.z += dz;
+  }
+
+  private pickAt(clientX: number, clientY: number): { kind: "staff" | "guest"; id: string } | { kind: "hotspot"; id: Hotspot } | null {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    const targets: THREE.Object3D[] = [...[...this.people.values()].map((p) => p.fig.root), ...this.office.hotspots.filter((h) => { for (let o: THREE.Object3D | null = h; o; o = o.parent) if (!o.visible) return false; return true; })];
+    for (const hit of ray.intersectObjects(targets, true)) {
+      const pk = hit.object.userData.pick as { kind: "staff" | "guest"; id: string } | undefined;
+      if (pk) return pk;
+      const hs = hit.object.userData.hotspot as Hotspot | undefined;
+      if (hs) return { kind: "hotspot", id: hs };
+    }
+    return null;
+  }
+
+  private click(clientX: number, clientY: number) {
+    const hit = this.pickAt(clientX, clientY);
+    if (!hit) { this.sim.pick(null); this.sim.pickGuest(null); return; }
+    if (hit.kind === "staff") this.sim.pick(hit.id as EmployeeId);
+    else if (hit.kind === "guest") this.sim.pickGuest(hit.id.replace(/^guest:/, ""));
+    else this.sim.openHotspot(hit.id as Hotspot);
+  }
+
+  private bindInput() {
+    const cv = this.renderer.domElement;
+    const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, ev: K, fn: (e: HTMLElementEventMap[K]) => void, o?: AddEventListenerOptions) => {
+      el.addEventListener(ev, fn as EventListener, o);
+      this.disposers.push(() => el.removeEventListener(ev, fn as EventListener));
+    };
+    on(cv, "pointerdown", (e) => {
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, yaw: this.walk.yaw, pitch: this.walk.pitch };
+    });
+    on(cv, "pointermove", (e) => {
+      if (this.drag && this.drag.id === e.pointerId) {
+        const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
+        if (Math.hypot(dx, dy) > 6) this.drag.moved = true;
+        if (this.mode === "walk" && this.drag.moved) {
+          this.walk.yaw = this.drag.yaw + dx * 0.005;
+          this.walk.pitch = Math.max(-0.9, Math.min(0.6, this.drag.pitch + dy * 0.004));
+        }
+      } else if (!this.opts.mobile && e.pointerType === "mouse") {
+        const hit = this.pickAt(e.clientX, e.clientY);
+        this.hover = hit?.kind === "staff" ? hit.id : null;
+        cv.style.cursor = hit ? "pointer" : this.mode === "walk" ? "grab" : "default";
+      }
+    });
+    on(cv, "pointerup", (e) => {
+      if (this.drag && this.drag.id === e.pointerId && !this.drag.moved) this.click(e.clientX, e.clientY);
+      this.drag = null;
+    });
+    on(cv, "pointercancel", () => (this.drag = null));
+    on(window, "keydown", (e) => {
+      if (this.mode !== "walk") return;
+      const tgt = e.target as HTMLElement;
+      if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA" || tgt.isContentEditable)) return;
+      const k = e.key.toLowerCase();
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].includes(k)) { this.keys.add(k); if (k.startsWith("arrow")) e.preventDefault(); }
+      if (k === "escape") this.setMode("overview");
+    });
+    on(window, "keyup", (e) => this.keys.delete(e.key.toLowerCase()));
+    on(window, "blur", () => this.keys.clear());
+    // the touch stick for walking on phones
+    const stick = this.joyEl.querySelector("span") as HTMLSpanElement;
+    on(this.joyEl, "pointerdown", (e) => { this.joyEl.setPointerCapture(e.pointerId); this.joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; e.stopPropagation(); });
+    on(this.joyEl, "pointermove", (e) => {
+      if (!this.joy || this.joy.id !== e.pointerId) return;
+      const dx = e.clientX - this.joy.x0, dy = e.clientY - this.joy.y0, l = Math.hypot(dx, dy), k = l > 50 ? 50 / l : 1;
+      this.joy.dx = dx * k; this.joy.dy = dy * k;
+      stick.style.transform = `translate(${this.joy.dx}px, ${this.joy.dy}px)`;
+    });
+    const end = () => { this.joy = null; stick.style.transform = ""; };
+    on(this.joyEl, "pointerup", end);
+    on(this.joyEl, "pointercancel", end);
+  }
+}
+
+/** Can this browser draw the 3D office? */
+export function webglAvailable() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}

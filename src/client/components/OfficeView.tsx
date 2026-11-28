@@ -9,9 +9,19 @@ import { services } from "../services";
 import { renderMarkdown, markdownToPlainText } from "../markdown";
 import { OfficeScene } from "../office/scene";
 import { short, titleFor, type HolderGuest } from "../office/guests";
+import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { leaveOwnerMode, ownerToken } from "../api";
+
+function setView(v: "2d" | "3d") {
+  useStore.setState({ view: v });
+  try {
+    localStorage.setItem("agentfloor.view", v);
+  } catch {
+    // private mode: the choice lasts for this visit
+  }
+}
 
 export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -20,6 +30,12 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const selected = useStore((s) => s.selected);
   const chatWith = useStore((s) => s.chatWith);
   const [guest, setGuest] = useState<HolderGuest | null>(null);
+  const view = useStore((s) => s.view);
+  const tourStep = useStore((s) => s.tourStep);
+  const v3Ref = useRef<HTMLDivElement>(null);
+  const [v3, setV3] = useState<View3D | null>(null);
+  const [camMode, setCamMode] = useState<CamMode>("overview");
+  const [loading3d, setLoading3d] = useState(false);
 
   useEffect(() => {
     const s = new OfficeScene(canvasRef.current!, overlayRef.current!);
@@ -61,6 +77,45 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     };
   }, [scene]);
 
+  // the 3D view: loaded only when chosen; it draws the same simulation, so every feature keeps working
+  useEffect(() => {
+    if (!scene || view !== "3d") return;
+    let dead = false;
+    let inst: View3D | null = null;
+    setLoading3d(true);
+    import("../office3d/view3d")
+      .then((m) => {
+        if (dead || !v3Ref.current) return;
+        if (!m.webglAvailable()) {
+          setView("2d");
+          actions.toast("3D isn't available in this browser, so the office stays in 2D.");
+          return;
+        }
+        inst = new m.View3D(v3Ref.current, scene, { mobile: window.matchMedia("(max-width: 860px), (pointer: coarse)").matches });
+        inst.onMode(setCamMode);
+        if (import.meta.env.DEV) (window as unknown as { __view3d: View3D }).__view3d = inst; // for local tests
+        scene.setDrawEnabled(false);
+        setV3(inst);
+      })
+      .catch(() => {
+        setView("2d");
+        actions.toast("The 3D office couldn't load, so it's back in 2D.");
+      })
+      .finally(() => !dead && setLoading3d(false));
+    return () => {
+      dead = true;
+      inst?.destroy();
+      setV3(null);
+      setCamMode("overview");
+      scene.setDrawEnabled(true);
+    };
+  }, [scene, view]);
+
+  // the guided tour points at the 2D office
+  useEffect(() => {
+    if (tourStep !== null && view === "3d") setView("2d");
+  }, [tourStep, view]);
+
   const close = () => {
     scene?.select(null);
     useStore.setState({ selected: null });
@@ -83,16 +138,30 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
         e.preventDefault();
         setDragOver(false);
         const file = e.dataTransfer.files[0];
-        if (file) void attachFile(file, scene?.employeeAt(e.clientX, e.clientY));
+        if (file) void attachFile(file, v3 ? v3.employeeAt(e.clientX, e.clientY) : scene?.employeeAt(e.clientX, e.clientY));
       }}
     >
       {dragOver && <div className="drop-hint">Drop the file on Sofia (spreadsheets), Hana (documents) or Elena (translation)</div>}
       <canvas ref={canvasRef} className="office-canvas" aria-label="Isometric office with the AgentFloor team" role="img" />
       <div ref={overlayRef} className="office-overlay" />
-      <div className="zoom-controls">
-        <button type="button" aria-label="Zoom in" onClick={() => scene?.zoomBy(1.2)}>+</button>
-        <button type="button" aria-label="Zoom out" onClick={() => scene?.zoomBy(1 / 1.2)}>−</button>
-        <button type="button" aria-label="Fit office to screen" onClick={() => scene?.fit()}>⤢</button>
+      {view === "3d" && <div ref={v3Ref} className="office3d" />}
+      {view === "3d" && loading3d && <div className="office3d-loading">Building the 3D office…</div>}
+      {view === "3d" ? (
+        <div className="zoom-controls cam3d" role="group" aria-label="3D camera">
+          <button type="button" className={camMode === "overview" ? "on" : ""} aria-pressed={camMode === "overview"} onClick={() => v3?.setMode("overview")}>Overview</button>
+          <button type="button" className={camMode === "walk" ? "on" : ""} aria-pressed={camMode === "walk"} onClick={() => v3?.setMode("walk")}>Walk</button>
+          <button type="button" aria-label="Reset the view" onClick={() => { v3?.setMode("overview"); v3?.resetView(); }}>⤢</button>
+        </div>
+      ) : (
+        <div className="zoom-controls">
+          <button type="button" aria-label="Zoom in" onClick={() => scene?.zoomBy(1.2)}>+</button>
+          <button type="button" aria-label="Zoom out" onClick={() => scene?.zoomBy(1 / 1.2)}>−</button>
+          <button type="button" aria-label="Fit office to screen" onClick={() => scene?.fit()}>⤢</button>
+        </div>
+      )}
+      <div className="view-toggle" role="group" aria-label="Office view">
+        <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>2D</button>
+        <button type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D</button>
       </div>
       {scene && <OfficeToolbar scene={scene} />}
       {selected && selected !== "rosa" && scene && <ProfileCard id={selected} scene={scene} onClose={close} />}

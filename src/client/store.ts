@@ -101,6 +101,8 @@ interface State {
   tourStep: number | null;
   toast: string | null;
   sheetOpen: boolean;
+  /** 2D or 3D office view (remembered in this browser). */
+  view: "2d" | "3d";
   /** Employees the visitor sent somewhere (meeting room, sofa, coffee). */
   held: EmployeeId[];
   /** The meeting recorder dialog (null when closed). */
@@ -137,6 +139,7 @@ export const useStore = create<State>(() => ({
   tourStep: null,
   toast: null,
   sheetOpen: false,
+  view: (() => { try { return localStorage.getItem("agentfloor.view") === "3d" ? "3d" : "2d"; } catch { return "2d"; } })(),
   held: [],
   meeting: null,
   notices: [],

@@ -95,7 +95,7 @@ export type Target =
   | { kind: "break"; spot: number }
   | { kind: "tile"; x: number; y: number; facing?: Facing };
 
-interface Char {
+export interface Char {
   e: Employee;
   x: number;
   y: number;
@@ -171,10 +171,12 @@ export class OfficeScene {
   private statusListeners: ((id: EmployeeId, text: string, tone: Tone) => void)[] = [];
   private heldListeners: ((ids: EmployeeId[]) => void)[] = [];
 
+  private overlayEl: HTMLDivElement;
   constructor(
     private canvas: HTMLCanvasElement,
     overlay: HTMLDivElement,
   ) {
+    this.overlayEl = overlay;
     this.ctx = canvas.getContext("2d")!;
     for (const e of TEAM) {
       const seat = HOME_SEATS[e.id];
@@ -1031,10 +1033,61 @@ export class OfficeScene {
     this.t += dt;
     this.dt = dt;
     this.update(dt);
-    this.render();
-    this.updateBubbles();
+    if (this.drawEnabled) {
+      this.render();
+      this.updateBubbles();
+    }
     this.raf = requestAnimationFrame(this.frame);
   };
+
+  // ------------------------------------------------------------------------------------------
+  // Other views (the 3D office) read the same simulation and send clicks back through these.
+
+  private drawEnabled = true;
+  /** Stop drawing the 2D canvas and its bubbles while another view shows the office; the simulation keeps running. */
+  setDrawEnabled(on: boolean) {
+    this.drawEnabled = on;
+    this.overlayEl.style.visibility = on ? "" : "hidden";
+    if (on) this.resize();
+  }
+
+  /** Read-only state for other views. */
+  viewState() {
+    return {
+      chars: [...this.chars.values()] as readonly Readonly<Char>[],
+      guests: this.guests.all(),
+      level: this.level,
+      trophies: this.trophies,
+      selected: this.selected,
+      guestSelected: this.guestSelected,
+      t: this.t,
+      now: now(),
+    };
+  }
+
+  /** Select an employee as if they were clicked in the 2D office. */
+  pick(id: EmployeeId | null) {
+    this.selected = id;
+    this.guestSelected = null;
+    for (const l of this.guestListeners) l(null);
+    for (const l of this.selectListeners) l(id);
+  }
+
+  /** Select a holder guest by wallet address (null clears). */
+  pickGuest(address: string | null) {
+    const g = address ? this.guests.all().find((x) => x.address === address) ?? null : null;
+    this.guestSelected = g?.address ?? null;
+    for (const l of this.guestListeners) l(g ? { address: g.address, share: g.share, rank: g.rank } : null);
+    if (g) {
+      this.selected = null;
+      for (const l of this.selectListeners) l(null);
+    }
+  }
+
+  /** Open the task board, the trophy shelf or the files cabinet. */
+  openHotspot(h: Hotspot) {
+    for (const l of this.hotspotListeners) l(h);
+  }
 
   private render() {
     const ctx = this.ctx;

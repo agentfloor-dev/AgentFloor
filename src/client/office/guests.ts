@@ -12,7 +12,7 @@ export interface HolderGuest {
   rank: number;
 }
 
-interface Guest extends HolderGuest {
+export interface Guest extends HolderGuest {
   e: Employee;
   x: number;
   y: number;
@@ -80,6 +80,11 @@ export class Guests {
   private list = new Map<string, Guest>();
   /** guests who just walked in, so Rosa can greet them */
   private arrivals: HolderGuest[] = [];
+
+  /** read-only list, for other views */
+  all(): readonly Readonly<Guest>[] {
+    return [...this.list.values()];
+  }
 
   takeArrivals() {
     const a = this.arrivals;
