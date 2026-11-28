@@ -46,6 +46,7 @@ export interface Env {
   QUOTA_IMAGES: string;
   QUOTA_SHARES?: string;
   QUOTA_SITES?: string;
+  QUOTA_VOICE?: string;
   IP_QUOTA_MULTIPLIER: string;
   TASK_MAX_STEPS: string;
   TASK_TTL_SECONDS: string;

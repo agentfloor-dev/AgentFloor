@@ -10,6 +10,7 @@ import { Avatar, StatusDot } from "./bits";
 import { MeetingActions } from "./MeetingActions";
 import { DocExtras, TranslateResult } from "./DocExtras";
 import { AttachmentChip, AttachButton } from "./Attachment";
+import { VoiceButton } from "./VoiceButton";
 import { runComposer } from "../docs/route";
 import { services } from "../services";
 import { IMAGE_SIZES, type ImageQuality, type ImageSize } from "../../shared/images";
@@ -46,6 +47,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
       <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : "Assign a task to Jason"}</label>
+      <div className="composer-input">
       <textarea
         id="task"
         rows={3}
@@ -68,6 +70,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           }
         }}
       />
+      <VoiceButton disabled={running} onText={(t) => setTask((cur) => (cur.trim() ? `${cur.trim()} ${t}` : t).slice(0, LIMITS.taskChars))} />
+      </div>
       {attachment && <AttachmentChip />}
       <div className="composer-row">
         <div className="composer-tools">

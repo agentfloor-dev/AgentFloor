@@ -2,8 +2,8 @@ import type { AiMode, QuotaInfo } from "../shared/api";
 import { num, type Env } from "./env";
 import { isOwnerRequest } from "./owner";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -26,6 +26,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     share: num(env.QUOTA_SHARES, 10),
     report: 10,
     site: num(env.QUOTA_SITES, 1),
+    // spoken requests turned into text (short clips)
+    voice: num(env.QUOTA_VOICE, 20),
   };
 }
 
@@ -80,7 +82,7 @@ async function usageFor(db: D1Database, key: string, day: string): Promise<Recor
     .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
     .bind(key, day)
     .all<{ kind: QuotaKind; count: number }>();
-  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0 };
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0 };
   for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
   return used;
 }

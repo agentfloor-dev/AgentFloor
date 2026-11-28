@@ -109,6 +109,20 @@ export const api = {
     return out;
   },
 
+  /** A short spoken request, as text (the audio is not kept). */
+  voice: async (visitorId: string, audio: Blob) => {
+    let token: string | null;
+    try {
+      token = await humanToken("voice");
+    } catch (err) {
+      throw new ApiFailure("human", (err as Error).message);
+    }
+    return call<{ text: string }>(`/api/voice/transcribe?v=${encodeURIComponent(visitorId)}`, {
+      method: "POST",
+      body: audio,
+      headers: { "Content-Type": audio.type.split(";")[0] || "audio/webm", ...(token ? { "X-Turnstile": token } : {}) },
+    });
+  },
   meetingStart: (visitorId: string) => postHuman<MeetingStartRes>("/api/meeting/start", { visitorId }, "meeting"),
   transcribe: (token: string, audio: Blob) =>
     call<TranscribeRes>(`/api/meeting/transcribe?token=${encodeURIComponent(token)}`, {

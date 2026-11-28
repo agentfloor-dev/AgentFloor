@@ -2355,3 +2355,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   .avatar-body { flex-direction: column; align-items: stretch; }
   .avatar-preview { flex-direction: row; justify-content: center; }
 }
+
+/* ---- Voice input ------------------------------------------------------------------------- */
+.voice-btn.is-rec { color: #E11D48; border-color: #FECDD3; background: #FFF1F2; }
+.voice-btn.is-rec::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E11D48; margin-right: 6px; animation: voice-pulse 1s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { opacity: 0.3; } }
+.composer-input { position: relative; }
+.composer-input textarea { width: 100%; padding-right: 46px; }
+.composer-input .voice-btn { position: absolute; right: 8px; bottom: 10px; min-width: 34px; height: 30px; padding: 0 8px; border-radius: 999px; background: #fff; border: 1px solid var(--line, #e3e8f2); }
+.composer-input .voice-btn.is-rec { background: #FFF1F2; border-color: #FECDD3; }
