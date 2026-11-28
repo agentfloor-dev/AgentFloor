@@ -48,6 +48,11 @@ export interface Env {
   QUOTA_SITES?: string;
   PRESENCE: DurableObjectNamespace<import("./presence").Presence>;
   QUOTA_VOICE?: string;
+  /** whole $AGFL tokens for the Holder and Supporter tiers */
+  HOLDER_MIN?: string;
+  SUPPORTER_MIN?: string;
+  /** hours tokens must be held before they count (default 24) */
+  HOLDER_HOLD_HOURS?: string;
   IP_QUOTA_MULTIPLIER: string;
   TASK_MAX_STEPS: string;
   TASK_TTL_SECONDS: string;

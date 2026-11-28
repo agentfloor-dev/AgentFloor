@@ -37,6 +37,7 @@ import { reserveSearches, searchAvailable, webSearch, type WebResult } from "./s
 import { consume, currentMode, ensureSchema, quotaInfo } from "./quota";
 import { randomId, sha256Hex, signToken } from "./token";
 import { keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
+import { holderRoutes, pollAdmin } from "./holder";
 import { voiceRoutes } from "./voice";
 import { meetingRoutes } from "./meeting";
 import { docRoutes } from "./docs";
@@ -405,10 +406,12 @@ app.get("/api/presence", async (c) => {
 app.route("/api/image", imageRoutes);
 app.route("/api/meeting", meetingRoutes);
 app.route("/api/voice", voiceRoutes);
+app.route("/api/holder", holderRoutes);
 app.route("/api/docs", docRoutes);
 app.route("/api/share", shareApi);
 app.route("/api/site", siteRoutes);
 app.route("/api/folder", folderRoutes);
+pollAdmin(adminApi);
 app.route("/api/admin", adminApi);
 app.route("/s", sharePages);
 

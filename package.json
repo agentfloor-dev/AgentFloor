@@ -14,6 +14,8 @@
     "docs:deploy": "node docs-site/build.mjs && wrangler deploy --config docs-site/wrangler.jsonc"
   },
   "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
     "chart.js": "^4.6.2",
     "docxtemplater": "^3.71.1",
     "dompurify": "^3.5.0",

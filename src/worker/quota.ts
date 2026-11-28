@@ -1,9 +1,10 @@
 import type { AiMode, QuotaInfo } from "../shared/api";
 import { num, type Env } from "./env";
 import { isOwnerRequest } from "./owner";
+import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from "../shared/holder";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -28,6 +29,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     site: num(env.QUOTA_SITES, 1),
     // spoken requests turned into text (short clips)
     voice: num(env.QUOTA_VOICE, 20),
+    // holder verifications (each one reads the chain)
+    verify: 12,
   };
 }
 
@@ -82,7 +85,7 @@ async function usageFor(db: D1Database, key: string, day: string): Promise<Recor
     .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
     .bind(key, day)
     .all<{ kind: QuotaKind; count: number }>();
-  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0 };
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0 };
   for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
   return used;
 }
@@ -108,10 +111,26 @@ export async function currentMode(env: Env): Promise<AiMode> {
   return decideMode(Boolean(env.OPENROUTER_API_KEY), env.MOCK_AI === "1", spend, num(env.DAILY_BUDGET_USD, 1));
 }
 
+/** Verified $AGFL holders get bigger limits for some kinds (see shared/holder.ts). */
+async function boostFor(env: Env, visitorKey: string): Promise<number> {
+  const row = await env.DB.prepare("SELECT tier, checked_at FROM holder_links WHERE visitor_key = ?")
+    .bind(visitorKey)
+    .first<{ tier: number; checked_at: number }>()
+    .catch(() => null);
+  if (!row || row.checked_at < Date.now() / 1000 - HOLDER_VALID_HOURS * 3600) return 1;
+  return TIER_FACTOR[(row.tier === 2 ? 2 : row.tier === 1 ? 1 : 0) as HolderTier];
+}
+
+async function limitsFor(env: Env, visitorKey: string): Promise<Record<QuotaKind, number>> {
+  const l = limitsFrom(env);
+  const k = await boostFor(env, visitorKey);
+  if (k > 1) for (const kind of BOOSTED_KINDS) l[kind] = Math.round(l[kind] * k);
+  return l;
+}
+
 export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo> {
   const day = utcDay();
-  const [u, mode] = await Promise.all([usageFor(env.DB, visitorKey, day), currentMode(env)]);
-  const l = limitsFrom(env);
+  const [u, mode, l] = await Promise.all([usageFor(env.DB, visitorKey, day), currentMode(env), limitsFor(env, visitorKey)]);
   if (isOwnerRequest()) for (const k of KINDS) l[k] = 9999;
   return {
     day,
@@ -127,8 +146,8 @@ export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo
 export async function hasQuota(env: Env, kind: QuotaKind, visitorKey: string, ipKey: string): Promise<boolean> {
   if (isOwnerRequest()) return true;
   const day = utcDay();
-  const [v, ip] = await Promise.all([usageFor(env.DB, visitorKey, day), usageFor(env.DB, ipKey, day)]);
-  return canConsume(v[kind], ip[kind], limitsFrom(env)[kind], num(env.IP_QUOTA_MULTIPLIER, 3));
+  const [v, ip, l] = await Promise.all([usageFor(env.DB, visitorKey, day), usageFor(env.DB, ipKey, day), limitsFor(env, visitorKey)]);
+  return canConsume(v[kind], ip[kind], l[kind], num(env.IP_QUOTA_MULTIPLIER, 3));
 }
 
 /** Give back one unit (e.g. when transcription failed). */
@@ -142,8 +161,8 @@ export async function refund(env: Env, kind: QuotaKind, visitorKey: string, ipKe
 export async function consume(env: Env, kind: QuotaKind, visitorKey: string, ipKey: string): Promise<boolean> {
   if (isOwnerRequest()) return true;
   const day = utcDay();
-  const [v, ip] = await Promise.all([usageFor(env.DB, visitorKey, day), usageFor(env.DB, ipKey, day)]);
-  const limit = limitsFrom(env)[kind];
+  const [v, ip, l] = await Promise.all([usageFor(env.DB, visitorKey, day), usageFor(env.DB, ipKey, day), limitsFor(env, visitorKey)]);
+  const limit = l[kind];
   if (!canConsume(v[kind], ip[kind], limit, num(env.IP_QUOTA_MULTIPLIER, 3))) return false;
   const upsert =
     "INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1";

@@ -462,3 +462,29 @@ export async function probe(env: Env, address?: string) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Holder checks: an ERC-20 balance now and at a block about `hours` ago (archive read).
+
+/** A block number (hex) from roughly `hours` ago, estimated from the chain's recent block rate. */
+export async function blockHoursAgo(env: Env, hours: number): Promise<string> {
+  const latest = await rpc<{ number: string; timestamp: string }>(env, "eth_getBlockByNumber", ["latest", false]);
+  const n = Number(BigInt(latest.number));
+  const span = Math.min(n - 1, 200_000);
+  const past = await rpc<{ timestamp: string }>(env, "eth_getBlockByNumber", [`0x${(n - span).toString(16)}`, false]);
+  const perBlock = Math.max(0.05, (Number(BigInt(latest.timestamp)) - Number(BigInt(past.timestamp))) / span);
+  const back = Math.round((hours * 3600) / perBlock);
+  return `0x${Math.max(1, n - back).toString(16)}`;
+}
+
+/** balanceOf(holder) on `token` at a block ("latest" or a hex number). Null when the read fails. */
+export async function balanceAt(env: Env, token: string, holder: string, block: string): Promise<bigint | null> {
+  const data = `0x70a08231${holder.toLowerCase().replace(/^0x/, "").padStart(64, "0")}`;
+  try {
+    const r = await rpc<string>(env, "eth_call", [{ to: token.toLowerCase(), data }, block]);
+    return r && r !== "0x" ? BigInt(r) : 0n;
+  } catch (e) {
+    // before the token existed, the call reverts: no balance then
+    return /execution reverted|revert/i.test((e as Error).message) ? 0n : null;
+  }
+}

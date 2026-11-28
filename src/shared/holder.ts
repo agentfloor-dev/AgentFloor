@@ -1,0 +1,52 @@
+// $AGFL holder perks: tiers, what each unlocks, and the request shapes. Utility inside the office only.
+import { z } from "zod";
+import { visitorIdSchema } from "./api";
+
+/** 0: not verified (or below the minimum) · 1: Holder · 2: Supporter */
+export type HolderTier = 0 | 1 | 2;
+export const TIER_NAME: Record<HolderTier, string> = { 0: "Visitor", 1: "Holder", 2: "Supporter" };
+/** Daily limit multiplier for tasks, images and websites. */
+export const TIER_FACTOR: Record<HolderTier, number> = { 0: 1, 1: 2, 2: 3 };
+/** Hours a verification counts before it has to be re-checked against the chain. */
+export const HOLDER_RECHECK_HOURS = 6;
+/** The balance must also have been there this long ago (no borrowing tokens for a minute). */
+export const HOLDER_HOLD_HOURS = 24;
+/** Without a fresh check, perks last this long after the last one. */
+export const HOLDER_VALID_HOURS = HOLDER_RECHECK_HOURS + 24;
+/** What the tier multiplier applies to. */
+export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site"] as const;
+
+export const holderNonceSchema = z.object({ visitorId: visitorIdSchema });
+export const holderVerifySchema = z.object({
+  visitorId: visitorIdSchema,
+  message: z.string().min(20).max(1000),
+  signature: z.string().regex(/^0x[0-9a-fA-F]{130}$/),
+});
+export const holderVoteSchema = z.object({ visitorId: visitorIdSchema, pollId: z.number().int().positive(), option: z.number().int().min(0).max(9) });
+
+export interface HolderStatus {
+  tier: HolderTier;
+  address: string | null;
+  /** whole tokens, as text: what counts (held for the whole hold window) and what's there now */
+  balance: string | null;
+  balanceNow: string | null;
+  /** how long tokens must be held before they count */
+  holdHours: number;
+  /** the minimum balances for each tier, whole tokens */
+  mins: { holder: number; supporter: number };
+  checkedAt: number | null;
+  /** signed proof of the tier for other parts of the office (presence) */
+  pass: string | null;
+  live: boolean;
+}
+
+export interface Poll {
+  id: number;
+  question: string;
+  options: string[];
+  counts: number[];
+  closesAt: number | null;
+  closed: boolean;
+  /** your wallet's choice, when verified */
+  mine: number | null;
+}
