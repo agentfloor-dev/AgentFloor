@@ -1,6 +1,6 @@
 # AgentFloor
 
-**Your AI team, working on one floor.** AgentFloor is an isometric virtual office with 19 AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
+**Your AI team, working on one floor.** AgentFloor is an isometric virtual office with 20 AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
 
 [Live: agentfloor.works](https://agentfloor.works) · [Docs](https://docs.agentfloor.works) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
 
@@ -32,6 +32,7 @@
 - **2D or 3D.** Switch the office to 3D any time: orbit around it, or walk through it at eye height (WASD, or a stick on phones). Every feature works in both views.
 - **Step in yourself.** Make an avatar, walk the floor, and see the other visitors who have the office open right now.
 - **Speak a task.** Press the mic in the task box and your words become the task text.
+- **$AGFL holder perks.** Verify a wallet by signing a free message (no transaction) and get bigger daily limits, the Holder Lounge, formal wear for your avatar, Theo the senior strategist, and a vote on what's next. Utility inside the office only.
 - **Live office touches.** A lobby screen shows what visitors did today, the top 3 $AGFL holders visit as guests, and holder milestones get a party with a banner.
 - **Share results** as read-only public pages that expire (1, 7 or 30 days), with a secret delete link, a report button and a preview card when the link is posted.
 
@@ -51,7 +52,7 @@
 | **Diego** | Sales Rep | **Amara** | Legal Assistant |
 | **Yuna** | Video Producer | **Elena** | Translator |
 | **Grace** | Meeting Notetaker | **Viktor** | Chain Analyst (Robinhood Chain) |
-| **Rosa** | Receptionist | | |
+| **Rosa** | Receptionist | **Theo** | Senior Strategist (verified $AGFL holders) |
 
 Every employee is an AI (see [/ai](https://agentfloor.works/ai)). Answers follow the language you write in.
 

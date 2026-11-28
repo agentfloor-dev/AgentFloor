@@ -13,7 +13,7 @@ To do a task, the team sends what it needs to the AI providers:
 - your task text, or a short voice clip when you speak a task;
 - the material you choose to share with them, such as extracted document text, spreadsheet summaries, meeting audio or the files in a folder you ask them to check.
 
-The providers are OpenRouter (Claude models, and free models in light mode), Deepgram (meetings and voice messages), Tavily (web search) and Cloudflare Workers AI (images).
+The providers are OpenRouter (Claude models, and free models in light mode), Deepgram (meetings and voice messages), Tavily (web search), Cloudflare Workers AI (images) and Alchemy (reading Robinhood Chain, including a wallet address you verify).
 
 Please don't put passwords, payment details or other sensitive personal data into tasks.
 
@@ -23,6 +23,8 @@ Please don't put passwords, payment details or other sensitive personal data int
 - Task sessions.
 - A web search cache for up to two days.
 - Shared pages, until they expire or you delete them.
+
+- If you verify a wallet in the Holders panel: the wallet address, its tier and balances, linked to a hashed browser ID. Deleted when you press Disconnect or after 30 days without use. The signature isn't kept.
 
 Meeting audio, voice clips and uploaded files are **not stored**.
 

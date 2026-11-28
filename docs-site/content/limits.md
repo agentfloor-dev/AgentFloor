@@ -14,6 +14,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
+- **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images and websites. See [Holder perks](/holders).
 
 ## Light mode
 

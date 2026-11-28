@@ -10,15 +10,17 @@ Any address you see anywhere else is not ours unless it matches that page. This 
 
 - DM you first;
 - ask for your seed phrase or private keys;
-- ask you to connect a wallet to agentfloor.works.
+- ask you to send tokens or approve a transaction.
+
+The only wallet action on agentfloor.works is signing the free AgentFloor message in the optional Holders panel. It starts with *"AgentFloor: verify that this wallet holds $AGFL."* and is not a transaction. See [Holder perks](/holders).
 
 ## What it is, and what it isn't
 
 - It is a token for people who like what we're building.
-- It has **no utility today**. It doesn't unlock features, credits or higher limits, and we make no promise that it ever will.
+- Its utility is **inside the office**. Verified holders get bigger daily limits, the Holder Lounge, formal wear and a gold name tag, Theo the senior strategist, and a vote on what's next. See [Holder perks](/holders).
 - The top 3 holder wallets (contracts and pools don't count) appear as visiting guests in the office, titled VIP Guest, Office Regular and Frequent Visitor. It's cosmetic only and gives no rights, rewards or ownership: they show a shortened address and their share of supply, read live from the chain.
 - When the holder count passes a milestone, the office throws a small party with a banner on the wall. That's cosmetic too.
-- It is **not an investment**. It gives no ownership, revenue share or voting rights.
+- It is **not an investment**. It gives no ownership, revenue share, returns or governance rights. Holder votes are informal and non-binding, and perks can change or end.
 - **AgentFloor stays free.** You never need the token to use the office.
 
 ## Before you buy

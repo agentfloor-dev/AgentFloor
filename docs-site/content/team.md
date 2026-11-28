@@ -46,4 +46,10 @@ Every employee is an AI with their own skills, personality, desk and habits. You
 | **Grace** | Meeting Notetaker | Turns meeting recordings into minutes with decisions and action items. |
 | **Rosa** | Receptionist | Welcomes you and shows your free use for today. |
 
+## Holder Lounge
+
+| | Role | Good for |
+|---|---|---|
+| **Theo** | Senior Strategist | Verified $AGFL holders only. Decision memos: options and trade-offs, go-to-market, competitors, scenarios and risks. Never financial advice. See [Holder perks](/holders). |
+
 > Tip: you don't need to pick people yourself. Describe what you want and Jason chooses the team.

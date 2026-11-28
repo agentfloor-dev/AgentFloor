@@ -7,7 +7,7 @@ const STEPS = [
   {
     target: "office",
     title: "Welcome to AgentFloor!",
-    text: "I'm Rosa, the receptionist. This is your team: ten AI employees, each with their own desk and skills.",
+    text: "I'm Rosa, the receptionist. This is your team: twenty AI employees, each with their own desk and skills.",
   },
   {
     target: "composer",
