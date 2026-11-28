@@ -7,11 +7,13 @@ import { useStore } from "../store";
 import { Avatar } from "./bits";
 import { useBoard } from "../board/board";
 import { filesUi } from "../files/ui";
+import { avatarUi, useAvatar } from "../avatar/avatar";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
 export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
   const held = useStore((s) => s.held);
+  const hasAvatar = useAvatar((s) => !!s.spec);
   const statuses = useStore((s) => s.statuses); // re-render when someone becomes busy/free
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Set<EmployeeId>>(new Set());
@@ -47,6 +49,9 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
       </button>
       <button type="button" className="btn small tool" onClick={() => filesUi.open()}>
         Files
+      </button>
+      <button type="button" className="btn small tool" onClick={() => avatarUi.open()}>
+        {hasAvatar ? "Your avatar" : "Step in"}
       </button>
       {held.length > 0 && (
         <button type="button" className="btn small tool" onClick={() => sendTo(scene, held, "home")}>

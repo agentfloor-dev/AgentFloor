@@ -12,6 +12,7 @@ import { short, titleFor, type HolderGuest } from "../office/guests";
 import type { DayStats } from "../office/statsboard";
 import { PARTY_DAYS, PARTY_KEY } from "../office/party";
 import { confettiBurst } from "./Progress";
+import { avatarUi, useAvatar } from "../avatar/avatar";
 import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
@@ -46,6 +47,8 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     s.onSelect((id) => useStore.setState({ selected: id }));
     s.onHeld((ids) => useStore.setState({ held: ids }));
     s.onGuest(setGuest);
+    if (import.meta.env.DEV) (window as unknown as { __scene: OfficeScene }).__scene = s; // for local tests
+    s.onVisitor((id) => id === "me" && avatarUi.open());
     setScene(s);
     onScene(s);
     return () => s.destroy();
@@ -94,6 +97,12 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       clearInterval(id);
     };
   }, [scene]);
+
+  // your avatar on the floor
+  const avatar = useAvatar((st) => st.spec);
+  useEffect(() => {
+    scene?.setAvatar(avatar);
+  }, [scene, avatar]);
 
   // today's numbers for the lobby screen; the worker caches them for a minute
   useEffect(() => {

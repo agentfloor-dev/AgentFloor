@@ -15,6 +15,8 @@ import { services } from "./services";
 import { actions, useStore } from "./store";
 import { BoardPanel } from "./components/BoardPanel";
 import { Confetti, LevelPill, TrophyModal } from "./components/Progress";
+import { AvatarEditor } from "./components/AvatarEditor";
+import { avatarUi } from "./avatar/avatar";
 import { ShareDialog } from "./components/ShareDialog";
 import { useBoard } from "./board/board";
 import { award, onProgress, useProgress } from "./progress/progress";
@@ -167,6 +169,7 @@ export function App() {
           <nav id="mobile-menu" className="mobile-menu" aria-label="Menu" onClick={() => setMenuOpen(false)}>
             <button type="button" onClick={() => filesUi.open()}>📁 Files</button>
             <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
+            <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
             <button type="button" onClick={() => useStore.setState({ tourStep: 0 })}>Take the tour</button>
             <hr />
             <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
@@ -224,6 +227,7 @@ export function App() {
       <BoardPanel />
       <FilesPanel />
       <TrophyModal />
+      <AvatarEditor />
       <ShareDialog />
       <Confetti />
       <Tour scene={scene} />

@@ -18,6 +18,8 @@ import {
   wallSegment,
   headTopOffset,
   iso,
+  TH,
+  TW,
   wallPanelY,
 } from "./draw";
 import {
@@ -51,6 +53,7 @@ import { setDecorBlocked } from "./layout";
 import type { Card } from "../board/cards";
 import type { Pt } from "./draw";
 import { Guests, type HolderGuest } from "./guests";
+import { Visitors, type AvatarSpec } from "./visitors";
 
 export type Hotspot = "board" | "trophies" | "files";
 
@@ -170,6 +173,9 @@ export class OfficeScene {
 
   private selectListeners: ((id: EmployeeId | null) => void)[] = [];
   private guests = new Guests();
+  /** your avatar and the other people looking at the office */
+  readonly visitors = new Visitors();
+  private visitorListeners: ((id: string) => void)[] = [];
   private guestSelected: string | null = null;
   private guestListeners: ((g: HolderGuest | null) => void)[] = [];
   private statusListeners: ((id: EmployeeId, text: string, tone: Tone) => void)[] = [];
@@ -314,6 +320,27 @@ export class OfficeScene {
 
   onGuest(cb: (g: HolderGuest | null) => void) {
     this.guestListeners.push(cb);
+  }
+
+  /** Your avatar in the office (null removes it). */
+  setAvatar(spec: AvatarSpec | null) {
+    this.visitors.setMe(spec, now());
+  }
+
+  /** A visitor was clicked ("me" for your own avatar). */
+  onVisitor(cb: (id: string) => void) {
+    this.visitorListeners.push(cb);
+  }
+
+  /** Clicked a visitor in another view (3D). */
+  pickVisitor(id: string) {
+    if (id === "me") for (const l of this.visitorListeners) l("me");
+    else this.visitors.wave("me", now());
+  }
+
+  /** Walk your avatar to a tile (from another view). */
+  walkMeTo(tile: { x: number; y: number }) {
+    return this.visitors.goTo(tile);
   }
 
   onSelect(cb: (id: EmployeeId | null) => void) {
@@ -647,6 +674,11 @@ export class OfficeScene {
         this.dragStart = null;
         cv.style.cursor = "grab";
         if (wasClick) {
+          const visitor = this.visitorAt(p.x, p.y);
+          if (visitor) {
+            this.pickVisitor(visitor.me ? "me" : visitor.id);
+            return;
+          }
           const guest = this.guestAt(p.x, p.y);
           this.guestSelected = guest?.address ?? null;
           for (const l of this.guestListeners) l(guest);
@@ -660,6 +692,12 @@ export class OfficeScene {
           if (spot) {
             for (const l of this.hotspotListeners) l(spot);
             return;
+          }
+          // an empty spot on the floor: your avatar walks there
+          if (!hit && !this.selected && this.visitors.me()) {
+            const w = { x: (p.x - this.ox) / this.scale, y: (p.y - this.oy) / this.scale };
+            const a = w.x / (TW / 2), b = w.y / (TH / 2);
+            this.visitors.goTo({ x: Math.floor((a + b) / 2), y: Math.floor((b - a) / 2) });
           }
           this.selected = hit;
           for (const l of this.selectListeners) l(hit);
@@ -688,6 +726,14 @@ export class OfficeScene {
       if (inPolygon(w, q)) return "files";
     }
     return null;
+  }
+
+  private visitorAt(px: number, py: number) {
+    return this.visitors.hit((x, y) => {
+      const w = iso(x, y);
+      const sx = w.x * this.scale + this.ox, sy = w.y * this.scale + this.oy;
+      return Math.hypot(px - sx, py - (sy - 31 * this.scale)) < 18 * this.scale || (Math.abs(px - sx) < 10 * this.scale && py < sy && py > sy - 64 * this.scale);
+    });
   }
 
   private guestAt(px: number, py: number): HolderGuest | null {
@@ -756,6 +802,7 @@ export class OfficeScene {
     }
     if (this.floaters.length) this.floaters = this.floaters.filter((f) => tnow - f.born < 1.8);
     this.guests.update(dt, tnow);
+    this.visitors.update(dt);
     // Rosa greets each guest who walks in (a few seconds apart when several arrive together)
     const arrivals = this.guests.takeArrivals();
     if (arrivals.length) {
@@ -1089,6 +1136,7 @@ export class OfficeScene {
       trophies: this.trophies,
       stats: this.stats,
       milestone: this.milestone,
+      visitors: this.visitors.all(),
       selected: this.selected,
       guestSelected: this.guestSelected,
       t: this.t,
@@ -1221,6 +1269,7 @@ export class OfficeScene {
       items.push({ k: c.x + c.y + 0.01 + (onFurniture ? 1.2 : 0), draw: () => this.drawChar(c) });
     }
     items.push(...this.guests.items(ctx, this.t, now(), this.guestSelected));
+    items.push(...this.visitors.items(ctx, this.t, now()));
     items.push(...decorItems(ctx, this.level, this.t, this.trophies));
     items.sort((a, b) => a.k - b.k);
     for (const it of items) it.draw();

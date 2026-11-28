@@ -7,6 +7,7 @@ import type { EmployeeId } from "../../shared/team";
 import { canStep, GRID_H, GRID_W, isWalkable, type Facing } from "../office/layout";
 import type { Char, Hotspot, OfficeScene } from "../office/scene";
 import { titleFor, type Guest } from "../office/guests";
+import type { Walker } from "../office/visitors";
 import { buildOffice3D, type Office3D } from "./world3d";
 import { buildFigure, poseFigure, type Figure, type Pose } from "./people3d";
 
@@ -157,11 +158,15 @@ export class View3D {
     if (m === "walk") {
       // start where the overview was looking, at eye height, on a free tile
       const t = this.controls.target;
-      const tile = this.nearestFree(t.x, t.z);
+      const me = this.sim.visitors.me();
+      const tile = me ? this.nearestFree(me.x, me.y) : this.nearestFree(t.x, t.z);
       this.walk.x = tile.x + 0.5; this.walk.z = tile.y + 0.5;
       this.walk.yaw = Math.atan2(-(t.x - this.camera.position.x), -(t.z - this.camera.position.z));
       this.walk.pitch = -0.05;
-    } else this.resetView();
+    } else {
+      this.sim.visitors.drive(null);
+      this.resetView();
+    }
     this.joyEl.hidden = !(m === "walk" && this.opts.mobile);
     this.hintEl.hidden = m !== "walk";
     this.hintEl.textContent = this.opts.mobile ? "Drag to look around, use the stick to walk" : "Drag to look around, W A S D or arrow keys to walk";
@@ -188,6 +193,7 @@ export class View3D {
   }
   destroy() {
     cancelAnimationFrame(this.raf);
+    this.sim.visitors.drive(null);
     this.ro.disconnect();
     for (const d of this.disposers) d();
     this.controls.dispose();
@@ -259,6 +265,7 @@ export class View3D {
     for (const c of st.chars) this.syncChar(c, st.now, st.t, dt, st.selected);
     for (const c of st.chars) seen.add(c.e.id);
     for (const g of st.guests) { this.syncGuest(g, st.t, dt, st.guestSelected); seen.add(`guest:${g.address}`); }
+    for (const w of st.visitors) { this.syncVisitor(w, st.t, dt); seen.add(`visitor:${w.id}`); }
     for (const [k, p] of this.people) if (!seen.has(k)) { this.scene3.remove(p.fig.root); p.bubble.remove(); this.people.delete(k); }
 
     // the selection ring
@@ -275,7 +282,12 @@ export class View3D {
       w.north.visible = cp.z > 0; w.west.visible = cp.x > 0; w.south.visible = cp.z < GRID_H; w.east.visible = cp.x < GRID_W;
       for (const c of this.office.ceiling) c.visible = false;
     } else {
+      const bx = this.walk.x, bz = this.walk.z;
       this.stepWalk(dt);
+      // in walk mode the camera is you: your avatar stands where you stand (and others see you there)
+      const fx = -Math.sin(this.walk.yaw), fz = -Math.cos(this.walk.yaw);
+      const facing: Facing = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? "+x" : "-x") : fz > 0 ? "+y" : "-y";
+      this.sim.visitors.drive({ x: this.walk.x, y: this.walk.z, facing, moving: Math.hypot(this.walk.x - bx, this.walk.z - bz) > 0.0005 });
       for (const w of Object.values(this.office.walls)) w.visible = true;
       for (const c of this.office.ceiling) c.visible = true;
       const { x, z, yaw, pitch } = this.walk;
@@ -317,6 +329,26 @@ export class View3D {
     poseFigure(p.fig, g.path.length ? "walk" : "stand", t + g.rank * 1.7, g.walkPhase, { mug: g.rank === 1 });
     const [bg, fg] = TAG[g.rank - 1] ?? TAG[2];
     const html = `<span class="guest-pill" style="background:${bg};color:${fg}">${esc(titleFor(g.rank))}</span>${selected === g.address ? `<span class="txt">${esc(g.address.slice(0, 6))}…${esc(g.address.slice(-4))}</span>` : ""}`;
+    this.setBubble(p, html, "bubble guest-bubble");
+  }
+
+  private syncVisitor(w: Readonly<Walker>, t: number, dt: number) {
+    const p = this.person(`visitor:${w.id}`, w.e, true);
+    p.fig.root.userData.look ??= w.e;
+    if (p.fig.root.userData.look !== w.e) {
+      // a new look: rebuild the figure
+      this.scene3.remove(p.fig.root);
+      p.fig = buildFigure(w.e, { outline: !this.opts.mobile, lowPoly: this.opts.mobile });
+      p.fig.root.traverse((o) => (o.userData.pick = { kind: "guest", id: `visitor:${w.id}` }));
+      p.fig.root.userData.look = w.e;
+      this.scene3.add(p.fig.root);
+    }
+    // your own figure is hidden while the walk camera is you
+    p.fig.root.visible = !(w.me && w.driven);
+    p.fig.root.position.set(w.x, 0, w.y);
+    this.turn(p, ROT[w.facing], dt);
+    poseFigure(p.fig, w.moving || w.path.length ? "walk" : "stand", t, w.walkPhase, {});
+    const html = p.fig.root.visible ? `<span class="guest-pill" style="${w.me ? "background:#2F5BEA;color:#fff" : "background:#fff;color:#0F172A"}">${esc(w.me ? "You" : w.spec.name || "Visitor")}</span>` : "";
     this.setBubble(p, html, "bubble guest-bubble");
   }
 
@@ -385,7 +417,7 @@ export class View3D {
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
-    const targets: THREE.Object3D[] = [...[...this.people.values()].map((p) => p.fig.root), ...this.office.hotspots.filter((h) => { for (let o: THREE.Object3D | null = h; o; o = o.parent) if (!o.visible) return false; return true; })];
+    const targets: THREE.Object3D[] = [...[...this.people.values()].filter((p) => p.fig.root.visible).map((p) => p.fig.root), ...this.office.hotspots.filter((h) => { for (let o: THREE.Object3D | null = h; o; o = o.parent) if (!o.visible) return false; return true; })];
     for (const hit of ray.intersectObjects(targets, true)) {
       const pk = hit.object.userData.pick as { kind: "staff" | "guest"; id: string } | undefined;
       if (pk) return pk;
@@ -399,6 +431,7 @@ export class View3D {
     const hit = this.pickAt(clientX, clientY);
     if (!hit) { this.sim.pick(null); this.sim.pickGuest(null); return; }
     if (hit.kind === "staff") this.sim.pick(hit.id as EmployeeId);
+    else if (hit.id.startsWith("visitor:")) this.sim.pickVisitor(hit.id.slice(8));
     else if (hit.kind === "guest") this.sim.pickGuest(hit.id.replace(/^guest:/, ""));
     else this.sim.openHotspot(hit.id as Hotspot);
   }
