@@ -16,6 +16,11 @@
       "migrations_dir": "migrations"
     }
   ],
+  // presence: one room for everyone looking at the office (hibernatable WebSockets)
+  "durable_objects": {
+    "bindings": [{ "name": "PRESENCE", "class_name": "Presence" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Presence"] }],
   "observability": { "enabled": true },
   "workers_dev": true,
   "preview_urls": false,

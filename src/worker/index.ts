@@ -35,7 +35,7 @@ import {
 import { imageRoutes } from "./images";
 import { reserveSearches, searchAvailable, webSearch, type WebResult } from "./search";
 import { consume, currentMode, ensureSchema, quotaInfo } from "./quota";
-import { randomId, signToken } from "./token";
+import { randomId, sha256Hex, signToken } from "./token";
 import { keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
 import { voiceRoutes } from "./voice";
 import { meetingRoutes } from "./meeting";
@@ -389,6 +389,19 @@ app.get("/api/stats/today", async (c) => {
   return res;
 });
 
+// Presence: who else is looking at the office (one WebSocket per tab, one room for everyone).
+app.get("/api/presence", async (c) => {
+  if (c.req.header("Upgrade") !== "websocket") return c.json<ApiError>({ error: "Expected a WebSocket.", code: "invalid" }, 426);
+  const origin = c.req.header("Origin");
+  if (origin && new URL(origin).host !== new URL(c.req.url).host) return c.json<ApiError>({ error: "Cross-site requests are not allowed.", code: "invalid" }, 403);
+  // the room caps tabs per IP; it only ever sees a salted hash
+  const ipHash = (await sha256Hex(`${secret(c.env)}:presence:${c.req.header("CF-Connecting-IP") ?? "local"}`)).slice(0, 16);
+  const headers = new Headers(c.req.raw.headers);
+  headers.set("X-Presence-Ip", ipHash);
+  const room = c.env.PRESENCE.get(c.env.PRESENCE.idFromName("floor"));
+  return room.fetch(c.req.url, { headers });
+});
+
 app.route("/api/image", imageRoutes);
 app.route("/api/meeting", meetingRoutes);
 app.route("/api/voice", voiceRoutes);
@@ -400,6 +413,8 @@ app.route("/api/admin", adminApi);
 app.route("/s", sharePages);
 
 app.all("/api/*", (c) => c.json<ApiError>({ error: "Not found.", code: "invalid" }, 404));
+
+export { Presence } from "./presence";
 
 export default {
   fetch: app.fetch,

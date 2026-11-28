@@ -4,8 +4,8 @@
 // Jason's office. Grid units are tiles.
 import type { EmployeeId } from "../../shared/team";
 
-export const GRID_W = 30;
-export const GRID_H = 16;
+import { GRID_H, GRID_W } from "../../shared/grid";
+export { GRID_H, GRID_W };
 
 /** Facing directions in grid space. "+y"/"+x" face the viewer, "-x"/"-y" face away. */
 export type Facing = "+x" | "-x" | "+y" | "-y";

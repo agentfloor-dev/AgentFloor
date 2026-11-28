@@ -334,8 +334,8 @@ export class OfficeScene {
 
   /** Clicked a visitor in another view (3D). */
   pickVisitor(id: string) {
-    if (id === "me") for (const l of this.visitorListeners) l("me");
-    else this.visitors.wave("me", now());
+    if (id !== "me") this.visitors.wave("me", now()); // say hi back
+    for (const l of this.visitorListeners) l(id);
   }
 
   /** Walk your avatar to a tile (from another view). */

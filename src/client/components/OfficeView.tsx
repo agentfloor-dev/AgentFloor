@@ -13,6 +13,7 @@ import type { DayStats } from "../office/statsboard";
 import { PARTY_DAYS, PARTY_KEY } from "../office/party";
 import { confettiBurst } from "./Progress";
 import { avatarUi, useAvatar } from "../avatar/avatar";
+import { startPresence, usePresence } from "../presence";
 import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
@@ -31,6 +32,8 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<OfficeScene | null>(null);
+  const presenceRef = useRef<ReturnType<typeof startPresence> | null>(null);
+  const here = usePresence((st) => st.n);
   const selected = useStore((s) => s.selected);
   const chatWith = useStore((s) => s.chatWith);
   const [guest, setGuest] = useState<HolderGuest | null>(null);
@@ -48,7 +51,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     s.onHeld((ids) => useStore.setState({ held: ids }));
     s.onGuest(setGuest);
     if (import.meta.env.DEV) (window as unknown as { __scene: OfficeScene }).__scene = s; // for local tests
-    s.onVisitor((id) => id === "me" && avatarUi.open());
+    s.onVisitor((id) => (id === "me" ? avatarUi.open() : presenceRef.current?.wave()));
     setScene(s);
     onScene(s);
     return () => s.destroy();
@@ -98,11 +101,21 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     };
   }, [scene]);
 
-  // your avatar on the floor
+  // your avatar on the floor, and everyone else's (presence)
   const avatar = useAvatar((st) => st.spec);
   useEffect(() => {
     scene?.setAvatar(avatar);
+    presenceRef.current?.setSpec(avatar);
   }, [scene, avatar]);
+  useEffect(() => {
+    if (!scene) return;
+    const p = startPresence(scene, () => useAvatar.getState().spec);
+    presenceRef.current = p;
+    return () => {
+      p.stop();
+      presenceRef.current = null;
+    };
+  }, [scene]);
 
   // today's numbers for the lobby screen; the worker caches them for a minute
   useEffect(() => {
@@ -205,6 +218,11 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
           <button type="button" aria-label="Zoom in" onClick={() => scene?.zoomBy(1.2)}>+</button>
           <button type="button" aria-label="Zoom out" onClick={() => scene?.zoomBy(1 / 1.2)}>−</button>
           <button type="button" aria-label="Fit office to screen" onClick={() => scene?.fit()}>⤢</button>
+        </div>
+      )}
+      {here > 1 && (
+        <div className="presence-pill" role="status" title="People looking at the office right now">
+          <span className="dot" aria-hidden="true" /> {here} here now
         </div>
       )}
       <div className="view-toggle" role="group" aria-label="Office view">
