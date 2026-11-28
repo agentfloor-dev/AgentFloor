@@ -9,7 +9,7 @@ export const usePresence = create<{ n: number; connected: boolean }>(() => ({ n:
 
 const SEND_EVERY_MS = 200;
 
-export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | null): { setSpec: (s: AvatarSpec | null) => void; wave: () => void; stop: () => void } {
+export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | null, getPass: () => string | null): { setSpec: (s: AvatarSpec | null) => void; setPass: (p: string | null) => void; wave: () => void; stop: () => void } {
   let ws: WebSocket | null = null;
   let stopped = false;
   let retry = 0;
@@ -32,14 +32,14 @@ export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | nu
     switch (m.t) {
       case "init":
         scene.visitors.clearOthers();
-        for (const p of m.peers) scene.visitors.upsertOther(p.id, p.spec, toPos(p.pos), now);
+        for (const p of m.peers) scene.visitors.upsertOther(p.id, p.spec, toPos(p.pos), now, p.tier);
         usePresence.setState({ n: m.n, connected: true });
         break;
       case "join":
-        scene.visitors.upsertOther(m.peer.id, m.peer.spec, toPos(m.peer.pos), now);
+        scene.visitors.upsertOther(m.peer.id, m.peer.spec, toPos(m.peer.pos), now, m.peer.tier);
         break;
       case "spec":
-        scene.visitors.upsertOther(m.id, m.spec, null, now);
+        scene.visitors.upsertOther(m.id, m.spec, null, now, m.tier);
         break;
       case "pos": {
         const o = scene.visitors.all().find((w) => !w.me && w.id === m.id);
@@ -66,7 +66,7 @@ export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | nu
     sock.onopen = () => {
       retry = 0;
       last = myPos();
-      send({ t: "hello", spec: getSpec(), pos: last });
+      send({ t: "hello", spec: getSpec(), pos: last, pass: getPass() });
     };
     sock.onmessage = (e) => {
       try {
@@ -114,6 +114,7 @@ export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | nu
 
   return {
     setSpec: (spec) => send({ t: "spec", spec }),
+    setPass: (pass) => send({ t: "pass", pass }),
     wave: () => send({ t: "wave" }),
     stop: () => {
       stopped = true;

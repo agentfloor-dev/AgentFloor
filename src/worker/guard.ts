@@ -81,4 +81,6 @@ export async function cleanupOld(env: Env, now = Date.now()): Promise<void> {
     env.DB.prepare("DELETE FROM search_cache WHERE created_at < ?").bind(s - 2 * 86400),
     env.DB.prepare("DELETE FROM task_searches WHERE task_id NOT IN (SELECT id FROM task_sessions)"),
   ]);
+  // holder links nobody has used for 30 days (the table exists once migration 0009 ran)
+  await env.DB.prepare("DELETE FROM holder_links WHERE checked_at < ?").bind(s - 30 * 86400).run().catch(() => {});
 }

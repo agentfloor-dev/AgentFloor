@@ -1,6 +1,6 @@
 // Request/response shapes shared by the browser and the worker gateway.
 import { z } from "zod";
-import { CHATTABLE_IDS, DELEGATABLE_IDS, type EmployeeId } from "./team";
+import { CHATTABLE_IDS, DELEGATABLE_IDS, HOLDER_ONLY_IDS, type EmployeeId } from "./team";
 
 export const LIMITS = {
   taskChars: 4000,
@@ -27,7 +27,7 @@ export interface QuotaInfo {
 
 export const visitorIdSchema = z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
 
-const delegatableId = z.enum(DELEGATABLE_IDS as [EmployeeId, ...EmployeeId[]]);
+const delegatableId = z.enum([...DELEGATABLE_IDS, ...HOLDER_ONLY_IDS] as [EmployeeId, ...EmployeeId[]]);
 const chattableId = z.enum(CHATTABLE_IDS as [EmployeeId, ...EmployeeId[]]);
 
 export const taskStartSchema = z.object({

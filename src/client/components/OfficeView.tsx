@@ -14,6 +14,7 @@ import { PARTY_DAYS, PARTY_KEY } from "../office/party";
 import { confettiBurst } from "./Progress";
 import { avatarUi, useAvatar } from "../avatar/avatar";
 import { startPresence, usePresence } from "../presence";
+import { holderUi, useHolder } from "../holder/holder";
 import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
@@ -101,6 +102,20 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     };
   }, [scene]);
 
+  // verified holder: formal wear, a gold tag and the lounge for your avatar; others see it via the pass
+  const tier = useHolder((st) => st.status?.tier ?? 0);
+  const pass = useHolder((st) => st.status?.pass ?? null);
+  useEffect(() => {
+    scene?.visitors.setMyTier(tier);
+  }, [scene, tier]);
+  useEffect(() => {
+    presenceRef.current?.setPass(pass);
+  }, [pass]);
+  useEffect(() => {
+    if (!scene) return;
+    scene.visitors.onLocked = () => actions.toast("The Holder Lounge is for verified $AGFL holders. Press Holders to learn more.");
+  }, [scene]);
+
   // your avatar on the floor, and everyone else's (presence)
   const avatar = useAvatar((st) => st.spec);
   useEffect(() => {
@@ -109,7 +124,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   }, [scene, avatar]);
   useEffect(() => {
     if (!scene) return;
-    const p = startPresence(scene, () => useAvatar.getState().spec);
+    const p = startPresence(scene, () => useAvatar.getState().spec, () => useHolder.getState().status?.pass ?? null);
     presenceRef.current = p;
     return () => {
       p.stop();
@@ -257,6 +272,7 @@ function GuestCard({ guest, onClose }: { guest: HolderGuest; onClose: () => void
 }
 
 function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScene; onClose: () => void }) {
+  const holderTier = useHolder((st) => st.status?.tier ?? 0);
   const e = TEAM_BY_ID[id];
   const status = useStore((s) => s.statuses[id]);
   const last = useStore((s) => s.lastWork[id]);
@@ -325,11 +341,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🎨 Ask Pablo for an image
         </button>
       )}
-      {e.chattable && (
+      {e.holderOnly && !holderTier && (
+        <p className="notice small holder-note">
+          {e.name} works with verified $AGFL holders. Verify your wallet to chat with him or have Jason bring him onto your tasks.
+        </p>
+      )}
+      {e.chattable && (e.holderOnly && !holderTier ? (
+        <button type="button" className="btn block holder-btn" onClick={() => holderUi.open()}>
+          🔒 Holder perks
+        </button>
+      ) : (
         <button type="button" className="btn primary block" onClick={() => useStore.setState({ chatWith: id, selected: null })}>
           Chat with {e.name}
         </button>
-      )}
+      ))}
     </div>
   );
 }

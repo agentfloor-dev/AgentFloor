@@ -21,7 +21,7 @@ import { demoDelay, mockChat, mockFinal, mockPlan, mockReport } from "./mock";
 import {
   chatSystemPrompt,
   FINISH_ONLY_TOOLS,
-  MANAGER_TOOLS,
+  managerTools,
   managerJsonProtocol,
   managerSystemPrompt,
   managerUserPrompt,
@@ -37,7 +37,8 @@ import { reserveSearches, searchAvailable, webSearch, type WebResult } from "./s
 import { consume, currentMode, ensureSchema, quotaInfo } from "./quota";
 import { randomId, sha256Hex, signToken } from "./token";
 import { keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
-import { holderRoutes, pollAdmin } from "./holder";
+import { HOLDER_ONLY_IDS } from "../shared/team";
+import { holderRoutes, holderTier, pollAdmin, taskHolderTier } from "./holder";
 import { voiceRoutes } from "./voice";
 import { meetingRoutes } from "./meeting";
 import { docRoutes } from "./docs";
@@ -110,7 +111,11 @@ app.post("/api/task/start", async (c) => {
 app.post("/api/agent/manager", async (c) => {
   const body = await parse(c, managerStepSchema);
   if (body instanceof Response) return body;
-  if (!(await useTaskStep(c, body.token))) return tokenError(c);
+  const managerTask = await useTaskStep(c, body.token);
+  if (!managerTask) return tokenError(c);
+  // verified $AGFL holders get Theo on the team
+  const holder = (await taskHolderTier(c.env, managerTask)) > 0;
+  const extra = holder ? HOLDER_ONLY_IDS : [];
 
   const finalRound = body.rounds.length >= LIMITS.maxRounds - 1;
   const canDelegate = !finalRound;
@@ -132,22 +137,22 @@ app.post("/api/agent/manager", async (c) => {
         m === "normal"
           ? {
               messages: [
-                { role: "system", content: managerSystemPrompt() },
+                { role: "system", content: managerSystemPrompt(holder) },
                 { role: "user", content: user },
               ],
-              tools: canDelegate ? MANAGER_TOOLS : FINISH_ONLY_TOOLS,
+              tools: canDelegate ? managerTools(holder) : FINISH_ONLY_TOOLS,
             }
           : {
               messages: [
-                { role: "system", content: `${managerSystemPrompt()}\n\n${managerJsonProtocol(canDelegate)}` },
+                { role: "system", content: `${managerSystemPrompt(holder)}\n\n${managerJsonProtocol(canDelegate, holder)}` },
                 { role: "user", content: user },
               ],
             },
     });
     const decision =
       r.mode === "normal"
-        ? decideFromToolCalls(r.toolCalls, r.content, canDelegate)
-        : decideFromJsonText(r.content, canDelegate);
+        ? decideFromToolCalls(r.toolCalls, r.content, canDelegate, extra)
+        : decideFromJsonText(r.content, canDelegate, extra);
     if (decision.type === "empty") return c.json(await demo());
     return c.json<ManagerStepRes>({ ...decision, mode: r.mode });
   } catch (err) {
@@ -186,6 +191,10 @@ app.post("/api/agent/staff", async (c) => {
   if (body instanceof Response) return body;
   const taskId = await useTaskStep(c, body.token);
   if (!taskId) return tokenError(c);
+  const holderOnly = HOLDER_ONLY_IDS.includes(body.employeeId);
+  if (holderOnly && !(await taskHolderTier(c.env, taskId))) {
+    return c.json<ApiError>({ error: "Theo works with verified $AGFL holders only.", code: "invalid" }, 403);
+  }
 
   const mode = await currentMode(c.env);
   try {
@@ -206,7 +215,8 @@ app.post("/api/agent/staff", async (c) => {
       { role: "system", content: `${staffSystemPrompt(body.employeeId)}\n\n${tokenFacts(c.env)}` },
       { role: "user", content: user },
     ];
-    const r = await callLLM(c.env, { tier: "staff", mode, maxTokens: 4000, build: () => ({ messages }) });
+    // the holder-only strategist thinks on the manager's model, with room for a longer memo
+    const r = await callLLM(c.env, { tier: holderOnly ? "manager" : "staff", mode, maxTokens: holderOnly ? 8000 : 4000, build: () => ({ messages }) });
     if (!r.content) throw new DemoModeError("empty staff report");
     return c.json<StaffStepRes>({ markdown: r.content, mode: r.mode, sources: sources.map((s) => ({ title: s.title, url: s.url })) });
   } catch (err) {
@@ -224,6 +234,9 @@ app.post("/api/agent/chat", async (c) => {
     return c.json<ApiError>({ error: "Invalid request.", code: "invalid" }, 400);
   }
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  if (HOLDER_ONLY_IDS.includes(body.employeeId) && !(await holderTier(c.env, visitorKey))) {
+    return c.json<ApiError>({ error: "Theo works with verified $AGFL holders only. Press Holders in the office to verify.", code: "invalid" }, 403);
+  }
   const passed = await validChatPass(c.env, visitorKey, c.req.header("X-Chat-Pass"));
   if (!passed && !(await verifyHuman(c))) return humanError(c);
   if (!(await consume(c.env, "chat", visitorKey, ipKey))) {

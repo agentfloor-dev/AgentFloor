@@ -406,6 +406,7 @@ export class View3D {
       const a = { x: Math.floor(this.walk.x), y: Math.floor(this.walk.z) }, b = { x: Math.floor(nx), y: Math.floor(nz) };
       if (b.x < 0 || b.y < 0 || b.x >= GRID_W || b.y >= GRID_H) return false;
       if (a.x === b.x && a.y === b.y) return true;
+      if (!this.sim.visitors.canEnter(b.x, b.y)) return false; // the Holder Lounge
       return isWalkable(b.x, b.y) && (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 1 || canStep(a, b));
     };
     if (ok(this.walk.x + dx, this.walk.z)) this.walk.x += dx;

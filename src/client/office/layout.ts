@@ -51,6 +51,7 @@ export const PARTITIONS: Partition[] = [
   { axis: "y", at: 9, from: 18, to: 24, doors: [20], tint: "#C4B5FD", material: "glass" }, // boss room north (door side)
   { axis: "x", at: 18, from: 9, to: 16, doors: [], tint: "#C4B5FD", material: "wall" }, // wall between glass room and boss room
   { axis: "x", at: 24, from: 9, to: 16, doors: [], tint: "#C4B5FD", material: "wall" }, // boss room east: solid wall (one door only: the glass front)
+  { axis: "y", at: 9, from: 24, to: 30, doors: [27], tint: "#E9B949", material: "glass" }, // the Holder Lounge front: gold glass, one door
 ];
 
 export type FurnitureKind =
@@ -143,7 +144,9 @@ export const FURNITURE: Furniture[] = [
   { kind: "beanbag", x: 29, y: 13, w: 1, d: 1, walkable: true },
   { kind: "bigPlant", x: 24, y: 15, w: 1, d: 1 },
   { kind: "plant", x: 29, y: 15, w: 1, d: 1 },
-  { kind: "plant", x: 25, y: 10, w: 1, d: 1 },
+  // The Holder Lounge (behind the gold glass): Theo's desk in the corner
+  { kind: "desk", x: 25, y: 10, w: 1, d: 1, seatSide: "-y", owner: "theo" },
+  { kind: "plant", x: 24, y: 9, w: 1, d: 1 },
   // Jason's office: Lucia's desk in the corner by the door, turned towards the business wing lounge
   { kind: "desk", x: 19, y: 10, w: 1, d: 1, seatSide: "-x", owner: "lucia" },
 ];
@@ -168,6 +171,7 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   omar: { x: 14, y: 12, facing: "+y" },
   ravi: { x: 14, y: 15, facing: "-y" },
   jason: { x: 21, y: 13, facing: "-y" },
+  theo: { x: 25, y: 9, facing: "+y" },
   rosa: { x: 1, y: 12, facing: "+y" },
 };
 

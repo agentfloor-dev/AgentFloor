@@ -256,6 +256,17 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
       visit: "Teaching a new word to",
     },
   },
+  theo: {
+    // the Holder Lounge's strategist: a navy suit with a gold tie, like the holders he works with
+    look: { jacket: "#1C2A4D", tie: "#D4AF37", glasses: "round", beard: "#2B1D14", beardStyle: "trim", pants: "#1C2A4D", shoes: "#4A2A16", build: "regular" },
+    desk: { top: "#5B3A24", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "books", frontRight: "bigMug", backRight: "globe" } },
+    habits: {
+      coffee: 0.2, sofa: 0.2, chat: 0.05, stretch: 0.05, desk: 0.5,
+      quirks: ["Sketching a decision tree", "Re-reading a memo", "Weighing two options"],
+      idle: [50, 110],
+      visit: "Walking a plan through with",
+    },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { avatarUi, useAvatar } from "../avatar/avatar";
 import { drawCharacter } from "../office/draw";
 import type { Facing } from "../office/layout";
-import { AV_COLORS, AV_GLASSES, AV_HAIRS, AV_OUTFITS, AV_SKINS, AV_STYLES, avatarEmployee, cleanName, randomAvatar, type AvatarSpec } from "../office/visitors";
+import { AV_COLORS, AV_GLASSES, AV_HAIRS, AV_OUTFITS, AV_SKINS, AV_STYLES, HOLDER_OUTFITS, avatarEmployee, cleanName, randomAvatar, type AvatarSpec } from "../office/visitors";
+import { holderUi, useHolder } from "../holder/holder";
 import { actions } from "../store";
 
 const STYLE_LABEL: Record<string, string> = { short: "Short", bob: "Bob", long: "Long", bun: "Bun", spiky: "Spiky", curly: "Curly", ponytail: "Ponytail", bald: "Bald" };
-const OUTFIT_LABEL: Record<string, string> = { tee: "T-shirt", hoodie: "Hoodie", cardigan: "Cardigan" };
+const OUTFIT_LABEL: Record<string, string> = { tee: "T-shirt", hoodie: "Hoodie", cardigan: "Cardigan", suit: "Navy suit", tux: "Tuxedo", velvet: "Velvet" };
 const GLASSES_LABEL: Record<string, string> = { none: "None", round: "Round", square: "Square" };
 const FACINGS: Facing[] = ["+y", "+x", "-y", "-x"];
 
-function Preview({ spec }: { spec: AvatarSpec }) {
+function Preview({ spec, tier }: { spec: AvatarSpec; tier: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
@@ -20,7 +21,7 @@ function Preview({ spec }: { spec: AvatarSpec }) {
     cv.width = 150 * dpr;
     cv.height = 180 * dpr;
     const ctx = cv.getContext("2d")!;
-    const e = avatarEmployee("preview", spec);
+    const e = avatarEmployee("preview", spec, tier);
     let raf = 0;
     const start = performance.now();
     const tick = (ts: number) => {
@@ -40,7 +41,7 @@ function Preview({ spec }: { spec: AvatarSpec }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [spec, turn]);
+  }, [spec, turn, tier]);
   return (
     <div className="avatar-preview">
       <canvas ref={ref} style={{ width: 150, height: 180 }} aria-label="Your avatar" role="img" />
@@ -82,6 +83,7 @@ function Choices({ label, list, names, value, onPick }: { label: string; list: r
 export function AvatarEditor() {
   const open = useAvatar((s) => s.open);
   const current = useAvatar((s) => s.spec);
+  const tier = useHolder((s) => s.status?.tier ?? 0);
   const [d, setD] = useState<AvatarSpec>(() => avatarUi.draft());
   useEffect(() => {
     if (open) setD(avatarUi.draft());
@@ -107,7 +109,7 @@ export function AvatarEditor() {
           </button>
         </header>
         <div className="modal-body avatar-body">
-          <Preview spec={d} />
+          <Preview spec={d} tier={tier} />
           <div className="av-fields">
             <label className="av-row">
               <span className="av-label">Name</span>
@@ -118,6 +120,25 @@ export function AvatarEditor() {
             <Swatches label="Hair colour" list={AV_HAIRS} value={d.hair} onPick={(v) => set("hair", v)} />
             <Swatches label="Skin" list={AV_SKINS} value={d.skin} onPick={(v) => set("skin", v)} />
             <Choices label="Outfit" list={AV_OUTFITS} names={OUTFIT_LABEL} value={d.outfit} onPick={(v) => set("outfit", v as AvatarSpec["outfit"])} />
+            <div className="av-row">
+              <span className="av-label">Formal wear {tier > 0 ? "· holder perk" : "· $AGFL holders"}</span>
+              <div className="av-choices" role="radiogroup" aria-label="Formal wear">
+                {HOLDER_OUTFITS.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={d.outfit === v}
+                    className={`av-choice formal${tier > 0 ? "" : " locked"}`}
+                    title={tier > 0 ? undefined : "Verify that you hold $AGFL to wear this"}
+                    onClick={() => (tier > 0 ? set("outfit", v) : holderUi.open())}
+                  >
+                    {tier > 0 ? "" : "🔒 "}
+                    {OUTFIT_LABEL[v]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <Swatches label="Colour" list={AV_COLORS} value={d.color} onPick={(v) => set("color", v)} />
             <Choices label="Glasses" list={AV_GLASSES} names={GLASSES_LABEL} value={d.glasses} onPick={(v) => set("glasses", v as AvatarSpec["glasses"])} />
           </div>

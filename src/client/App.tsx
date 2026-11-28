@@ -17,6 +17,8 @@ import { BoardPanel } from "./components/BoardPanel";
 import { Confetti, LevelPill, TrophyModal } from "./components/Progress";
 import { AvatarEditor } from "./components/AvatarEditor";
 import { avatarUi } from "./avatar/avatar";
+import { HolderHub } from "./components/HolderHub";
+import { holderUi, startHolder } from "./holder/holder";
 import { ShareDialog } from "./components/ShareDialog";
 import { useBoard } from "./board/board";
 import { award, onProgress, useProgress } from "./progress/progress";
@@ -78,6 +80,9 @@ export function App() {
   const toast = useStore((s) => s.toast);
   const sheetOpen = useStore((s) => s.sheetOpen);
   const visitorId = useStore((s) => s.visitorId);
+
+  // $AGFL holder tier for this browser (perks, kept fresh)
+  useEffect(() => startHolder(), []);
 
   useEffect(() => {
     api.quota(visitorId).then(actions.setQuota).catch(() => actions.toast("Can't reach the office right now."));
@@ -170,6 +175,7 @@ export function App() {
             <button type="button" onClick={() => filesUi.open()}>📁 Files</button>
             <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
             <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
+            <button type="button" onClick={() => holderUi.open()}>$AGFL holder perks</button>
             <button type="button" onClick={() => useStore.setState({ tourStep: 0 })}>Take the tour</button>
             <hr />
             <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
@@ -228,6 +234,7 @@ export function App() {
       <FilesPanel />
       <TrophyModal />
       <AvatarEditor />
+      <HolderHub />
       <ShareDialog />
       <Confetti />
       <Tour scene={scene} />

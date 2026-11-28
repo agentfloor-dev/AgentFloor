@@ -7,8 +7,9 @@ import { drawCharacter, iso, type Pt } from "./draw";
 import { canStep, isWalkable, type Facing, type Tile } from "./layout";
 import { findPath } from "./path";
 
-export { AV_COLORS, AV_GLASSES, AV_HAIRS, AV_OUTFITS, AV_SKINS, AV_STYLES, cleanName, randomAvatar, sanitizeAvatar, type AvatarSpec } from "../../shared/avatar";
-import type { AvatarSpec } from "../../shared/avatar";
+export { AV_COLORS, AV_GLASSES, AV_HAIRS, AV_OUTFITS, AV_SKINS, AV_STYLES, HOLDER_OUTFITS, cleanName, randomAvatar, sanitizeAvatar, type AvatarSpec } from "../../shared/avatar";
+import { forTier, type AvatarSpec } from "../../shared/avatar";
+import { inLounge } from "../../shared/grid";
 
 const shade = (hex: string, k: number) => {
   const n = parseInt(hex.slice(1), 16);
@@ -17,8 +18,16 @@ const shade = (hex: string, k: number) => {
 };
 
 /** An office character for an avatar: casual clothes (formal wear is for the holder guests). */
-export function avatarEmployee(id: string, a: AvatarSpec): Employee & { look: Look } {
-  const look: Look = { pants: "#334155", shoes: "#1F2937", build: "regular" };
+/** Formal wear for verified holders, the same cuts the top 3 holder guests arrive in. */
+const FORMAL: Record<string, Look> = {
+  tux: { jacket: "#0B0B10", tie: "#D4AF37", pants: "#0B0B10", shoes: "#0B0B10" },
+  suit: { jacket: "#1C2A4D", tie: "#C9CED6", pants: "#1C2A4D", shoes: "#4A2A16" },
+  velvet: { jacket: "#5B1A2B", tie: "#D4AF37", pants: "#1A1A20", shoes: "#0B0B10" },
+};
+
+export function avatarEmployee(id: string, spec: AvatarSpec, tier = 0): Employee & { look: Look } {
+  const a = forTier(spec, tier);
+  const look: Look = { pants: "#334155", shoes: "#1F2937", build: "regular", ...(FORMAL[a.outfit] ?? {}) };
   if (a.glasses !== "none") look.glasses = a.glasses;
   if (a.outfit === "hoodie") look.hoodie = true;
   if (a.outfit === "cardigan") look.jacket = a.color;
@@ -33,7 +42,7 @@ export function avatarEmployee(id: string, a: AvatarSpec): Employee & { look: Lo
     chattable: false,
     skills: "",
     workingStatus: "",
-    shirt: a.outfit === "cardigan" ? "#F8FAFC" : a.outfit === "hoodie" ? shade(a.color, 0.92) : a.color,
+    shirt: a.outfit === "cardigan" || FORMAL[a.outfit] ? "#F8FAFC" : a.outfit === "hoodie" ? shade(a.color, 0.92) : a.color,
     hair: a.hair,
     hairStyle: a.hairStyle,
     skin: a.skin,
@@ -59,6 +68,8 @@ export interface Walker {
   /** driven by the 3D walk camera (yours only): position set directly, figure hidden in 3D */
   driven: boolean;
   wave: number;
+  /** verified $AGFL holder tier: a gold name tag, formal wear, the lounge */
+  tier: number;
 }
 
 const ENTRANCE: Tile = { x: 5, y: 14 };
@@ -68,6 +79,27 @@ const ROT_FACING = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(
 
 export class Visitors {
   private meW: Walker | null = null;
+  private myTier = 0;
+  /** you tried to walk into the Holder Lounge without holder status */
+  onLocked: (() => void) | null = null;
+
+  /** Your verified holder tier (unlocks formal wear and the lounge). */
+  setMyTier(tier: number) {
+    this.myTier = tier;
+    const w = this.meW;
+    if (!w) return;
+    w.tier = tier;
+    w.e = avatarEmployee("me", w.spec, tier);
+    // lost the status inside the lounge: step out
+    if (!tier && inLounge(Math.floor(w.x), Math.floor(w.y))) this.goTo({ x: 27, y: 7 });
+  }
+
+  /** May your avatar stand on this tile? */
+  canEnter(x: number, y: number) {
+    return this.myTier > 0 || !inLounge(x, y);
+  }
+
+  private stepMe = (a: Tile, b: Tile) => canStep(a, b) && this.canEnter(b.x, b.y);
   private others = new Map<string, Walker>();
 
   me(): Readonly<Walker> | null {
@@ -86,7 +118,7 @@ export class Visitors {
     }
     if (this.meW) {
       this.meW.spec = spec;
-      this.meW.e = avatarEmployee("me", spec);
+      this.meW.e = avatarEmployee("me", spec, this.myTier);
       return;
     }
     const w = this.walker("me", true, spec, now);
@@ -96,20 +128,24 @@ export class Visitors {
   }
 
   private walker(id: string, me: boolean, spec: AvatarSpec, now: number, at: Tile = ENTRANCE): Walker {
-    return { id, me, spec, e: avatarEmployee(id, spec), x: at.x + 0.5, y: at.y + 0.5, path: [], facing: "-y", walkPhase: 0, born: now, goal: null, moving: false, driven: false, wave: 0 };
+    return { id, me, spec, e: avatarEmployee(id, spec, me ? this.myTier : 0), x: at.x + 0.5, y: at.y + 0.5, path: [], facing: "-y", walkPhase: 0, born: now, goal: null, moving: false, driven: false, wave: 0, tier: me ? this.myTier : 0 };
   }
 
   /** Walk your avatar to a floor tile. Returns false when there is no way there. */
   goTo(tile: Tile): boolean {
     const w = this.meW;
     if (!w) return false;
+    if (!this.canEnter(tile.x, tile.y)) {
+      this.onLocked?.();
+      return false;
+    }
     // a click on furniture: the nearest free tile next to it
     let goal: Tile | null = isWalkable(tile.x, tile.y) ? tile : null;
     for (let r = 1; !goal && r <= 2; r++) {
       for (let dy = -r; dy <= r && !goal; dy++) for (let dx = -r; dx <= r && !goal; dx++) if (isWalkable(tile.x + dx, tile.y + dy)) goal = { x: tile.x + dx, y: tile.y + dy };
     }
     if (!goal) return false;
-    const path = findPath({ x: Math.floor(w.x), y: Math.floor(w.y) }, goal, canStep);
+    const path = findPath({ x: Math.floor(w.x), y: Math.floor(w.y) }, goal, this.stepMe);
     if (!path) return false;
     w.path = path;
     w.driven = false;
@@ -139,15 +175,18 @@ export class Visitors {
   }
 
   /** Another visitor: appear (at their position), change look, or move. */
-  upsertOther(id: string, spec: AvatarSpec, pos: { x: number; y: number; facing: Facing; moving: boolean } | null, now: number) {
+  upsertOther(id: string, spec: AvatarSpec, pos: { x: number; y: number; facing: Facing; moving: boolean } | null, now: number, tier?: number) {
     let w = this.others.get(id);
     if (!w) {
       const at = pos && isWalkable(Math.floor(pos.x), Math.floor(pos.y)) ? { x: Math.floor(pos.x), y: Math.floor(pos.y) } : ENTRANCE;
       w = this.walker(id, false, spec, now, at);
+      w.tier = tier ?? 0;
+      w.e = avatarEmployee(id, spec, w.tier);
       this.others.set(id, w);
-    } else if (JSON.stringify(w.spec) !== JSON.stringify(spec)) {
+    } else if (JSON.stringify(w.spec) !== JSON.stringify(spec) || (tier !== undefined && tier !== w.tier)) {
       w.spec = spec;
-      w.e = avatarEmployee(id, spec);
+      if (tier !== undefined) w.tier = tier;
+      w.e = avatarEmployee(id, spec, w.tier);
     }
     if (pos) {
       w.goal = { x: pos.x, y: pos.y };
@@ -226,7 +265,7 @@ export class Visitors {
         }
         const waving = now < w.wave;
         drawCharacter(ctx, p.x, p.y, w.e, { facing: w.facing, sitting: false, walkPhase: w.walkPhase, working: false, t, jump: waving ? Math.abs(Math.sin(t * 9)) * 5 : 0, mug: false });
-        label(ctx, p, w.me ? "You" : w.spec.name || "Visitor", w.me ? { bg: "#2F5BEA", fg: "#FFFFFF" } : { bg: "#FFFFFF", fg: "#0F172A" });
+        label(ctx, p, w.me ? "You" : w.spec.name || "Visitor", w.me ? { bg: "#2F5BEA", fg: "#FFFFFF", ring: w.tier > 0 } : w.tier > 0 ? { bg: "#F5C451", fg: "#3B2A00" } : { bg: "#FFFFFF", fg: "#0F172A" });
         ctx.globalAlpha = 1;
       },
     }));
@@ -241,7 +280,7 @@ export class Visitors {
 }
 
 /** a small name tag above the head (blue for you, white for other visitors) */
-function label(ctx: CanvasRenderingContext2D, p: Pt, text: string, c: { bg: string; fg: string }) {
+function label(ctx: CanvasRenderingContext2D, p: Pt, text: string, c: { bg: string; fg: string; ring?: boolean }) {
   ctx.font = "700 7.5px Inter, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -253,6 +292,10 @@ function label(ctx: CanvasRenderingContext2D, p: Pt, text: string, c: { bg: stri
   ctx.beginPath();
   ctx.roundRect(p.x - w / 2, y - 6, w, 12, 6);
   ctx.fill();
+  if (c.ring) {
+    ctx.strokeStyle = "#F5C451";
+    ctx.lineWidth = 1.6;
+  }
   ctx.stroke();
   ctx.fillStyle = c.fg;
   ctx.fillText(text, p.x, y + 0.5);

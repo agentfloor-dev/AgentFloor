@@ -107,6 +107,12 @@ export async function holderTier(env: Env, visitorKey: string): Promise<HolderTi
   return (row.tier === 2 ? 2 : row.tier === 1 ? 1 : 0) as HolderTier;
 }
 
+/** The holder tier of the visitor who started a task (by task session id). */
+export async function taskHolderTier(env: Env, taskId: string): Promise<HolderTier> {
+  const row = await env.DB.prepare("SELECT visitor_key FROM task_sessions WHERE id = ?").bind(taskId).first<{ visitor_key: string }>().catch(() => null);
+  return row ? holderTier(env, row.visitor_key) : 0;
+}
+
 /** Balance now and HOLDER_HOLD_HOURS ago; the tier uses the lower one. */
 async function readHolding(env: Env, token: string, address: string) {
   const meta = await tokenMeta(env, token);

@@ -15,6 +15,7 @@ import type { MeetingInfo, MeetingStartRes, MinutesRes, MinutesTemplate, Transcr
 import type { AnalysisPlan, DeckSpec, TextRes, WorkbookSpec } from "../shared/docs";
 import type { ImageBrief, ImageQuality, ImageRes, ImageSize } from "../shared/images";
 import type { ShareCreateReq, ShareCreateRes } from "../shared/share";
+import type { HolderStatus, Poll } from "../shared/holder";
 import type { SitePlan, SiteStartRes } from "../shared/site";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
 import { humanToken } from "./turnstile";
@@ -109,6 +110,12 @@ export const api = {
     return out;
   },
 
+  holderStatus: (v: string) => call<HolderStatus>(`/api/holder/status?v=${encodeURIComponent(v)}`, { method: "GET" }),
+  holderPoll: (v: string) => call<{ poll: Poll | null }>(`/api/holder/poll?v=${encodeURIComponent(v)}`, { method: "GET" }),
+  holderNonce: (visitorId: string) => post<{ message: string }>("/api/holder/nonce", { visitorId }),
+  holderVerify: (b: { visitorId: string; message: string; signature: string }) => post<HolderStatus>("/api/holder/verify", b),
+  holderUnlink: (visitorId: string) => post<HolderStatus>("/api/holder/unlink", { visitorId }),
+  holderVote: (b: { visitorId: string; pollId: number; option: number }) => post<{ poll: Poll | null }>("/api/holder/vote", b),
   /** A short spoken request, as text (the audio is not kept). */
   voice: async (visitorId: string, audio: Blob) => {
     let token: string | null;

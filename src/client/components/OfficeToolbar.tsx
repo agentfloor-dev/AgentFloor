@@ -8,6 +8,7 @@ import { Avatar } from "./bits";
 import { useBoard } from "../board/board";
 import { filesUi } from "../files/ui";
 import { avatarUi, useAvatar } from "../avatar/avatar";
+import { holderUi } from "../holder/holder";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
@@ -52,6 +53,9 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
       </button>
       <button type="button" className="btn small tool" onClick={() => avatarUi.open()}>
         {hasAvatar ? "Your avatar" : "Step in"}
+      </button>
+      <button type="button" className="btn small tool holder-btn" onClick={() => holderUi.open()}>
+        Holders
       </button>
       {held.length > 0 && (
         <button type="button" className="btn small tool" onClick={() => sendTo(scene, held, "home")}>

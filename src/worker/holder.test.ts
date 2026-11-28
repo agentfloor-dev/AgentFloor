@@ -32,3 +32,21 @@ describe("recoverAddress", () => {
     expect(recoverAddress(message, `0x${"00".repeat(65)}`)).toBeNull();
   });
 });
+
+import { managerSystemPrompt, managerTools } from "./prompts";
+import { decideFromToolCalls } from "./manager";
+
+describe("Theo, the holder-only strategist", () => {
+  const enumOf = (holder: boolean) => ((managerTools(holder)[0].function.parameters.properties as Record<string, { enum?: readonly string[] }>).employee_id.enum ?? []);
+  it("is on Jason's team only for verified holders", () => {
+    expect(enumOf(false)).not.toContain("theo");
+    expect(enumOf(true)).toContain("theo");
+    expect(managerSystemPrompt(false)).not.toContain("Theo");
+    expect(managerSystemPrompt(true)).toContain("Theo");
+  });
+  it("delegations to Theo count only with holder status", () => {
+    const call = [{ name: "delegate", args: { employee_id: "theo", instruction: "Write a decision memo", expected_output: "memo" } }];
+    expect(decideFromToolCalls(call, "", true).type).toBe("empty");
+    expect(decideFromToolCalls(call, "", true, ["theo"]).type).toBe("delegate");
+  });
+});

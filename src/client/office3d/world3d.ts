@@ -6,6 +6,7 @@ import { PERSONAS } from "../office/personas";
 import type { EmployeeId } from "../../shared/team";
 import { drawStatsScreen, type DayStats } from "../office/statsboard";
 import { BANNER, BANNER_BOX, drawPartyBanner } from "../office/party";
+import { drawLoungeSign } from "../office/loungeSign";
 
 export interface Quality { shadows: boolean; low: boolean }
 export type Hotspot3D = "board" | "trophies" | "files";
@@ -161,7 +162,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
 
   // ---- furniture -------------------------------------------------------------------------------------
   const wood = mat("#C9A57A", { r: 0.6 }), darkWood = mat("#6B4A33", { r: 0.5 }), leg = mat("#9AA3B2", { m: 0.6, r: 0.35 }), white = mat("#F7F7F5", { r: 0.5 });
-  const SCREEN_OF: Partial<Record<EmployeeId, string>> = { omar: "code", ravi: "code", viktor: "code", sofia: "chart", lukas: "chart", kenji: "canvas", pablo: "canvas" };
+  const SCREEN_OF: Partial<Record<EmployeeId, string>> = { theo: "chart", omar: "code", ravi: "code", viktor: "code", sofia: "chart", lukas: "chart", kenji: "canvas", pablo: "canvas" };
   const screenTex = (kind: string) => canvasTex(256, 160, (g, w, h) => {
     g.fillStyle = ({ code: "#0F172A", chart: "#064E3B", canvas: "#4C1D95" } as Record<string, string>)[kind] ?? "#1E3A8A";
     g.fillRect(0, 0, w, h);
@@ -344,6 +345,16 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     statsTex.needsUpdate = true;
   };
   drawStats(null, 0);
+
+  // the Holder Lounge sign over the gold glass door (both faces, so it reads from inside and out)
+  const signTex = canvasTex(560, 80, (c, w, h) => drawLoungeSign(c, w, h));
+  const signM = new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false });
+  for (const [z, ry] of [[9.07, 0], [8.93, Math.PI]] as const) {
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.4), signM);
+    sign.position.set(27.5, H_PART + 0.28, z);
+    sign.rotation.y = ry;
+    root.add(sign);
+  }
 
   // the holder milestone banner and bunting on the back wall, drawn like the 2D one
   const S = 5;

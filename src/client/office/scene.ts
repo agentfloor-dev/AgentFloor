@@ -48,6 +48,7 @@ import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { DayStats } from "./statsboard";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
+import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { boardQuad, WallBoard } from "./wallboard";
 import { setDecorBlocked } from "./layout";
 import type { Card } from "../board/cards";
@@ -77,6 +78,7 @@ const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
   yuna: ["🎬", "🎞️", "▶️"],
   ingrid: ["🔎", "✅", "❓"],
   viktor: ["⛓️", "🔗", "0x"],
+  theo: ["♟️", "🧭", "📈"],
 };
 
 function inPolygon(p: Pt, poly: Pt[]): boolean {
@@ -1259,6 +1261,19 @@ export class OfficeScene {
       for (let i = p.from; i < p.to; i++) {
         const k = p.at + i + 0.5;
         if (p.doors.includes(i)) items.push({ k, draw: () => doorPosts(ctx, p.axis, p.at, i, p.tint) });
+        if (p.axis === "y" && p.at === LOUNGE_SIGN.y && i === p.to - 1) {
+          items.push({
+            k: p.at + p.to + 0.2,
+            draw: () => {
+              const S = LOUNGE_SIGN;
+              const o = iso(S.x0, S.y + 0.02, S.z1);
+              ctx.save();
+              ctx.transform(1, 0.5, 0, 1, o.x, o.y);
+              drawLoungeSign(ctx, (S.x1 - S.x0) * 32, (S.z1 - S.z0) * 40);
+              ctx.restore();
+            },
+          });
+        }
         else if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
         else items.push({ k, draw: () => glassSegment(ctx, p.axis, p.at, i, p.tint) });
       }

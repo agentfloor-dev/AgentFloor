@@ -19,6 +19,7 @@ export type EmployeeId =
   | "yuna"
   | "ingrid"
   | "viktor"
+  | "theo"
   | "rosa";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
@@ -39,6 +40,8 @@ export interface Employee {
   skills: string;
   /** Status text shown while working on a delegated task. */
   workingStatus: string;
+  /** Works only with verified $AGFL holders (chat and delegation). */
+  holderOnly?: boolean;
   shirt: string;
   hair: string;
   hairStyle: HairStyle;
@@ -335,6 +338,23 @@ export const TEAM: Employee[] = [
     skin: "#EBC7A8",
   },
   {
+    id: "theo",
+    name: "Theo",
+    role: "Senior Strategist",
+    bio: "Works from the Holder Lounge with verified $AGFL holders. Unhurried, thorough and fond of a whiteboard: he thinks in second-order effects and always shows his reasoning.",
+    room: "open",
+    tier: "manager",
+    delegatable: false,
+    chattable: true,
+    holderOnly: true,
+    skills: "Deep strategy and analysis for verified $AGFL holders: business and go-to-market strategy, market and competitor analysis, decision memos with options and trade-offs, scenario planning, and stress-testing a plan for risks. Long, structured answers. Never financial advice.",
+    workingStatus: "Thinking it through…",
+    shirt: "#F8FAFC",
+    hair: "#2B1D14",
+    hairStyle: "short",
+    skin: "#C68B5E",
+  },
+  {
     id: "rosa",
     name: "Rosa",
     role: "Receptionist",
@@ -357,6 +377,8 @@ export const TEAM_BY_ID: Record<EmployeeId, Employee> = Object.fromEntries(
 ) as Record<EmployeeId, Employee>;
 
 export const DELEGATABLE_IDS = TEAM.filter((e) => e.delegatable).map((e) => e.id);
+/** Employees who work only with verified $AGFL holders (the worker checks the tier). */
+export const HOLDER_ONLY_IDS = TEAM.filter((e) => e.holderOnly).map((e) => e.id);
 export const CHATTABLE_IDS = TEAM.filter((e) => e.chattable).map((e) => e.id);
 
 export function isEmployeeId(v: unknown): v is EmployeeId {

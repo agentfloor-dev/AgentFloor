@@ -1,0 +1,160 @@
+import { useEffect } from "react";
+import { TIER_FACTOR, TIER_NAME } from "../../shared/holder";
+import { holderUi, useHolder } from "../holder/holder";
+
+const fmt = (s: string | number | null | undefined) => (s === null || s === undefined ? "–" : Number(s).toLocaleString("en-US"));
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+const PERKS: { what: string; holder: string; supporter: string }[] = [
+  { what: "Daily limits for tasks, images and websites", holder: `${TIER_FACTOR[1]}×`, supporter: `${TIER_FACTOR[2]}×` },
+  { what: "The Holder Lounge (walk in with your avatar)", holder: "✓", supporter: "✓" },
+  { what: "Formal wear and a gold name tag", holder: "✓", supporter: "✓" },
+  { what: "Theo, the holder-only senior strategist", holder: "✓", supporter: "✓" },
+  { what: "Vote on what comes next (one wallet, one vote)", holder: "✓", supporter: "✓" },
+];
+
+function Status() {
+  const { status, busy, error } = useHolder();
+  const busyText = busy === "connect" ? "Waiting for your wallet…" : busy === "sign" ? "Sign the message in your wallet…" : busy === "check" ? "Reading the chain…" : "";
+  if (!status) return <p className="muted">Loading…</p>;
+  if (!status.live) return <p className="muted">Holder verification opens once $AGFL is live.</p>;
+  if (!status.address) {
+    return (
+      <div className="hh-connect">
+        <ul className="hh-steps">
+          <li>
+            <b>Sign a message with your wallet.</b> It's free: no transaction, no approval, nothing leaves your wallet.
+          </li>
+          <li>
+            <b>We read your $AGFL balance</b> on Robinhood Chain. Tokens count once you've held them for {status.holdHours} hours.
+          </li>
+          <li>
+            <b>One wallet unlocks up to 3 browsers</b> (say, your phone and your laptop).
+          </li>
+        </ul>
+        <button type="button" className="btn primary" disabled={!!busy} onClick={() => void holderUi.connect()}>
+          {busyText || "Connect wallet"}
+        </button>
+        {!holderUi.hasWallet() && <p className="muted small">No wallet in this browser? Open agentfloor.works in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet and others), or install a wallet extension.</p>}
+        {error && <p className="hh-error">{error}</p>}
+      </div>
+    );
+  }
+  const held = Number(status.balance ?? 0), now = Number(status.balanceNow ?? 0);
+  const waiting = status.tier === 0 && now >= status.mins.holder;
+  return (
+    <div className="hh-status">
+      <div className="hh-row">
+        <span className={`hh-tier t${status.tier}`}>{status.tier ? TIER_NAME[status.tier] : "Not yet"}</span>
+        <span className="hh-addr" title={status.address}>
+          {short(status.address)}
+        </span>
+      </div>
+      <p className="hh-bal">
+        <b>{fmt(held)} AGFL</b> counts · {fmt(now)} AGFL in the wallet now
+      </p>
+      {waiting && (
+        <p className="hh-note">
+          Your tokens count once you've held them for {status.holdHours} hours. We re-check automatically, so just come back later.
+        </p>
+      )}
+      {status.tier === 0 && !waiting && <p className="hh-note">Hold at least {fmt(status.mins.holder)} AGFL for {status.holdHours} hours to unlock Holder perks.</p>}
+      {status.tier === 1 && <p className="hh-note">{fmt(status.mins.supporter)} AGFL or more makes you a Supporter (3× limits).</p>}
+      <div className="hh-actions">
+        <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => void holderUi.connect()}>
+          {busyText || "Verify again"}
+        </button>
+        <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => void holderUi.unlink()}>
+          Disconnect
+        </button>
+      </div>
+      {error && <p className="hh-error">{error}</p>}
+    </div>
+  );
+}
+
+function Vote() {
+  const { poll, status, busy } = useHolder();
+  if (!poll) return <p className="muted small">No vote is open right now. Holders will pick the next feature or new hire here.</p>;
+  const total = poll.counts.reduce((a, b) => a + b, 0);
+  const canVote = !!status && status.tier > 0 && !poll.closed;
+  return (
+    <div className="hh-poll">
+      <p className="hh-q">{poll.question}</p>
+      {poll.options.map((o, i) => {
+        const pct = total ? Math.round((poll.counts[i] / total) * 100) : 0;
+        return (
+          <button key={o} type="button" className={`hh-opt${poll.mine === i ? " mine" : ""}`} disabled={!canVote || !!busy} onClick={() => void holderUi.vote(poll.id, i)}>
+            <span className="fill" style={{ width: `${pct}%` }} />
+            <span className="lbl">{o}</span>
+            <span className="n">{poll.counts[i]}</span>
+          </button>
+        );
+      })}
+      <p className="muted small">
+        {poll.closed ? "This vote is closed." : canVote ? "One wallet, one vote. You can change it until the vote closes." : "Verify that you hold $AGFL to vote."}
+        {poll.closesAt && !poll.closed ? ` Closes ${new Date(poll.closesAt).toLocaleDateString()}.` : ""} {total} vote{total === 1 ? "" : "s"} so far.
+      </p>
+    </div>
+  );
+}
+
+export function HolderHub() {
+  const open = useHolder((s) => s.open);
+  const mins = useHolder((s) => s.status?.mins);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && holderUi.close();
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={(e) => e.target === e.currentTarget && holderUi.close()}>
+      <section className="card modal holder-modal" role="dialog" aria-modal="true" aria-label="$AGFL holder perks">
+        <header className="modal-head">
+          <div>
+            <h2>$AGFL holder perks</h2>
+            <p className="muted small">Utility inside the office only. AgentFloor stays free for everyone.</p>
+          </div>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={holderUi.close}>
+            ×
+          </button>
+        </header>
+        <div className="modal-body">
+          <Status />
+          <h3 className="section-title">What it unlocks</h3>
+          <table className="hh-perks">
+            <thead>
+              <tr>
+                <th />
+                <th>
+                  Holder
+                  <span>{mins ? `${(mins.holder / 1000).toLocaleString("en-US")}k+` : ""}</span>
+                </th>
+                <th>
+                  Supporter
+                  <span>{mins ? `${(mins.supporter / 1_000_000).toLocaleString("en-US")}M+` : ""}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {PERKS.map((p) => (
+                <tr key={p.what}>
+                  <td>{p.what}</td>
+                  <td>{p.holder}</td>
+                  <td>{p.supporter}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3 className="section-title">Holder vote</h3>
+          <Vote />
+          <p className="muted small hh-legal">
+            Holding $AGFL gives no ownership, returns, revenue share or other rights, and perks can change. Crypto is risky. See <a href="/token" target="_blank" rel="noopener">the token page</a>.
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}

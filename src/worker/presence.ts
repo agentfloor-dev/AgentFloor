@@ -3,9 +3,10 @@
 // Hibernatable WebSockets: an idle room costs nothing, and state lives on each socket.
 // Nothing is stored: no IPs are kept (only a salted hash, for the per-IP cap), ids are random.
 import { DurableObject } from "cloudflare:workers";
-import { sanitizeAvatar, type AvatarSpec } from "../shared/avatar";
+import { forTier, sanitizeAvatar, type AvatarSpec } from "../shared/avatar";
+import { readPass } from "./holder";
 import { PRESENCE, type ClientMsg, type Peer, type PFacing, type PPos, type ServerMsg } from "../shared/presence";
-import { GRID_H, GRID_W } from "../shared/grid";
+import { GRID_H, GRID_W, inLounge } from "../shared/grid";
 import type { Env } from "./env";
 
 interface Tag {
@@ -13,6 +14,7 @@ interface Tag {
   ip: string;
   spec: AvatarSpec | null;
   pos: PPos | null;
+  tier: number;
   /** rate limit window */
   win: number;
   count: number;
@@ -20,11 +22,13 @@ interface Tag {
 
 const FACINGS: PFacing[] = ["+x", "-x", "+y", "-y"];
 
-function cleanPos(p: unknown): PPos | null {
+/** A position, or null when it's off the floor (or inside the Holder Lounge without holder status). */
+function cleanPos(p: unknown, tier = 0): PPos | null {
   if (!p || typeof p !== "object") return null;
   const o = p as Record<string, unknown>;
   const x = Number(o.x), y = Number(o.y);
   if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > GRID_W || y > GRID_H) return null;
+  if (!tier && inLounge(Math.floor(x), Math.floor(y))) return null;
   const f = FACINGS.includes(o.f as PFacing) ? (o.f as PFacing) : "+y";
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, f, m: o.m === true };
 }
@@ -61,7 +65,7 @@ export class Presence extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const t = this.tag(ws);
-      if (t?.spec) out.push({ id: t.id, spec: t.spec, pos: t.pos });
+      if (t?.spec) out.push({ id: t.id, spec: forTier(t.spec, t.tier), pos: t.pos, tier: t.tier });
     }
     return out;
   }
@@ -79,7 +83,7 @@ export class Presence extends DurableObject<Env> {
       server.close(4001, all.length >= PRESENCE.maxRoom ? "room full" : "too many tabs");
       return new Response(null, { status: 101, webSocket: client });
     }
-    const tag: Tag = { id: randomId(), ip, spec: null, pos: null, win: 0, count: 0 };
+    const tag: Tag = { id: randomId(), ip, spec: null, pos: null, tier: 0, win: 0, count: 0 };
     server.serializeAttachment(tag);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -106,12 +110,13 @@ export class Presence extends DurableObject<Env> {
     }
     switch (m.t) {
       case "hello": {
+        t.tier = await readPass(this.env, m.pass);
         t.spec = sanitizeAvatar(m.spec);
-        t.pos = cleanPos(m.pos);
+        t.pos = cleanPos(m.pos, t.tier);
         ws.serializeAttachment(t);
         const n = this.ctx.getWebSockets().length;
         this.send(ws, { t: "init", you: t.id, peers: this.peers(ws), n });
-        if (t.spec) this.broadcast({ t: "join", peer: { id: t.id, spec: t.spec, pos: t.pos } }, ws);
+        if (t.spec) this.broadcast({ t: "join", peer: { id: t.id, spec: forTier(t.spec, t.tier), pos: t.pos, tier: t.tier } }, ws);
         this.broadcast({ t: "count", n }, ws);
         break;
       }
@@ -120,13 +125,19 @@ export class Presence extends DurableObject<Env> {
         const had = !!t.spec;
         t.spec = spec;
         ws.serializeAttachment(t);
-        if (spec && had) this.broadcast({ t: "spec", id: t.id, spec }, ws);
-        else if (spec) this.broadcast({ t: "join", peer: { id: t.id, spec, pos: t.pos } }, ws);
+        if (spec && had) this.broadcast({ t: "spec", id: t.id, spec: forTier(spec, t.tier), tier: t.tier }, ws);
+        else if (spec) this.broadcast({ t: "join", peer: { id: t.id, spec: forTier(spec, t.tier), pos: t.pos, tier: t.tier } }, ws);
         else if (had) this.broadcast({ t: "leave", id: t.id }, ws);
         break;
       }
+      case "pass": {
+        t.tier = await readPass(this.env, m.pass);
+        ws.serializeAttachment(t);
+        if (t.spec) this.broadcast({ t: "spec", id: t.id, spec: forTier(t.spec, t.tier), tier: t.tier }, ws);
+        break;
+      }
       case "pos": {
-        const pos = cleanPos(m.pos);
+        const pos = cleanPos(m.pos, t.tier);
         if (!pos) return;
         t.pos = pos;
         ws.serializeAttachment(t);
