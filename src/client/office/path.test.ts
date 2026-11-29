@@ -71,8 +71,8 @@ describe("office layout & pathfinding", () => {
       const from = STUDIO_IDS[i - 1], to = STUDIO_IDS[i];
       expect(findPath(HOME_SEATS[from], visitSpotFor(to)), `${from} → ${to}`).not.toBeNull();
     }
-    // one studio door, by the business wing's shared desk; the rest of the glass (and the lounge side) is closed
-    for (let y = 0; y < 16; y++) expect(canStep({ x: 29, y }, { x: 30, y }), `y=${y}`).toBe(y === 3);
+    // one studio door, just north of the Holder Lounge; the rest of the glass (and the lounge side) is closed
+    for (let y = 0; y < 16; y++) expect(canStep({ x: 29, y }, { x: 30, y }), `y=${y}`).toBe(y === 7);
   });
 
   it("the business wing leaves the Holder Lounge and App Studio doors clear", () => {
