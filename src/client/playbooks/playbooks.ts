@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { services } from "../services";
 import { actions, useStore, type Result } from "../store";
 
-type StepKind = "task" | "site" | "app" | "launch" | "slides";
+type StepKind = "task" | "site" | "app" | "launch" | "commerce" | "slides";
 interface Step {
   kind: StepKind;
   /** {idea} is replaced by what the visitor typed */
@@ -23,10 +23,11 @@ export const PLAYBOOKS: Playbook[] = [
   {
     id: "shop",
     name: "Open an online shop",
-    blurb: "Ravi builds the shop's website, then Launch Studio plans the launch.",
+    blurb: "Commerce Desk sets up the store, Ravi builds the shop's website, then Launch Studio plans the launch.",
     placeholder: "What do you sell? e.g. hand-made candles from Bali",
     steps: [
-      { kind: "site", label: "Website (Ravi)", prompt: "A one-page online shop website for {idea}: products, how to order, delivery, about us and contact." },
+      { kind: "commerce", label: "Store kit (Commerce Desk)", prompt: "Set up an online shop for {idea}: the store plan, listings, prices, customer replies, stock and reviews." },
+      { kind: "site", label: "Website (Ravi)", prompt: "A one-page online shop website for {idea}: products, how to order, delivery, about us and contact. Use the store kit above." },
       { kind: "launch", label: "Launch kit (Launch Studio)", prompt: "Launch the online shop for {idea}, using the website above." },
     ],
   },
@@ -97,6 +98,7 @@ export async function runPlaybook(pb: Playbook, idea: string) {
     else if (st.kind === "site") await docs.site(prompt, context);
     else if (st.kind === "app") await docs.app(prompt, context);
     else if (st.kind === "launch") await docs.launch(prompt, context);
+    else if (st.kind === "commerce") await docs.commerce(prompt, context);
     else await docs.deck(prompt, context);
     await waitIdle();
     const after = useStore.getState().results[0];

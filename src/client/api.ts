@@ -22,6 +22,7 @@ import type { AppRole, AppStartRes } from "../shared/app";
 import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/pages";
 import type { DebatePlan } from "../shared/debate";
 import type { LaunchRole, LaunchStartRes } from "../shared/launch";
+import type { CommerceRole, CommerceStartRes } from "../shared/commerce";
 import type { Account, Schedule, SyncItem } from "../shared/account";
 import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
@@ -233,6 +234,8 @@ export const api = {
 
   launchStart: (b: { visitorId: string; task: string }) => postHuman<LaunchStartRes>("/api/launch/start", b, "launch"),
   launchStep: (role: LaunchRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/launch/${role}`, b),
+  commerceStart: (b: { visitorId: string; task: string }) => postHuman<CommerceStartRes>("/api/commerce/start", b, "commerce"),
+  commerceStep: (role: CommerceRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/commerce/${role}`, b),
 
   publishPage: (b: PagePublishReq) => postHuman<PagePublishRes>("/api/pages", b, "publish"),
   updatePage: (slug: string, b: { token: string; html?: string; title?: string; summary?: string; gallery?: boolean }) =>

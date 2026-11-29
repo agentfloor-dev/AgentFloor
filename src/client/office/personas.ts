@@ -407,6 +407,36 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#F1F5F9", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontRight: "mug" } },
     habits: { coffee: 0.2, sofa: 0.05, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Building a dashboard", "Naming a tracking event", "Asking how we'll know it worked"], idle: [40, 85], visit: "Asking for numbers from" },
   },
+  owen: {
+    look: { jacket: "#065F46", pants: "#3F3F46", shoes: "#3B2416", beard: "#6B4423", beardStyle: "trim", build: "broad" },
+    desk: { top: "#ECFDF5", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontLeft: "phone", frontRight: "bigMug" } },
+    habits: { coffee: 0.25, sofa: 0.1, chat: 0.4, stretch: 0.1, desk: 0.15, quirks: ["Checking today's orders", "Asking 'would you buy it?'", "Moving a product to the front page"], idle: [22, 55], visit: "Checking the store plan with" },
+  },
+  margot: {
+    look: { earrings: "#F8FAFC", glasses: "round", pants: "#1F2937", shoes: "#DB2777", build: "slim" },
+    desk: { top: "#FDF2F8", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "photo", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.2, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.3, quirks: ["Cutting a title to 100 characters", "Rewriting a product bullet", "Reading a listing out loud"], idle: [30, 70], visit: "Reading a listing to" },
+  },
+  arjun: {
+    look: { glasses: "square", jacket: "#92400E", pants: "#1E293B", shoes: "#111827", build: "regular" },
+    desk: { top: "#FFFBEB", monitors: 2, keyboard: "normal", props: { backLeft: "calculator", frontLeft: "penCup", frontRight: "mug" } },
+    habits: { coffee: 0.2, sofa: 0.05, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Checking a margin twice", "Pricing a bundle", "Saying no to a 70% discount"], idle: [40, 85], visit: "Checking the numbers with" },
+  },
+  elif: {
+    look: { headwear: "headset", headwearColor: "#0F172A", earrings: "#FFB020", pants: "#334155", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#F0F9FF", monitors: 1, keyboard: "compact", props: { backLeft: "flowers", frontLeft: "phone", frontRight: "tea" } },
+    habits: { coffee: 0.25, sofa: 0.15, chat: 0.35, stretch: 0.1, desk: 0.15, quirks: ["Answering a buyer", "Turning a complaint around", "Updating the shop FAQ"], idle: [25, 60], visit: "Sharing a happy buyer with" },
+  },
+  sven: {
+    look: { hoodie: true, pants: "#27303F", shoes: "#7C4A2D", beard: "#E3C58F", beardStyle: "full", build: "regular" },
+    desk: { top: "#F1F5F9", monitors: 1, laptop: true, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "energy" } },
+    habits: { coffee: 0.2, sofa: 0.1, chat: 0.15, stretch: 0.15, desk: 0.4, quirks: ["Counting boxes", "Printing shipping labels", "Setting a reorder point"], idle: [35, 80], visit: "Checking stock with" },
+  },
+  beatriz: {
+    look: { scarf: "#7C3AED", earrings: "#FFB020", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#F5F3FF", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontLeft: "sketchbook", frontRight: "mug" } },
+    habits: { coffee: 0.2, sofa: 0.15, chat: 0.3, stretch: 0.05, desk: 0.3, quirks: ["Reading a one-star review twice", "Sorting reviews into themes", "Writing a reply to a review"], idle: [30, 70], visit: "Sharing what buyers said with" },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

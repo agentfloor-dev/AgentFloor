@@ -23,13 +23,14 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce";
 
 export function zoneAt(x: number, y: number): ZoneId {
   if (y >= FLOOR2_Y) {
     const ly = y - FLOOR2_Y;
     if (x >= TERRACE_X) return "terrace";
     if (x >= 15 && ly >= 9) return "meeting";
+    if (ly >= COMMERCE_Y) return "commerce";
     return "upper";
   }
   if (x <= 6 && y <= 5) return "meeting";
@@ -44,6 +45,8 @@ export function zoneAt(x: number, y: number): ZoneId {
 export const STUDIO_X = 30;
 /** Floor 2: the roof terrace starts at this x (the interior is west of it). */
 export const TERRACE_X = 24;
+/** Floor 2: Commerce Desk, behind the mint glass, from this row (floor-2 rows) to the front, west of the Launch room. */
+export const COMMERCE_Y = 11;
 /** Floor 2 windows (its own back walls, in floor-2 rows: y on that floor). */
 export const UP_NORTH_WINDOWS: [number, number][] = [
   [1.5, 3],
@@ -61,6 +64,8 @@ export const UP_WEST_WINDOWS: [number, number][] = [
 export const LIFT_DOOR = { y0: 10.05, y1: 10.95 } as const;
 /** The Launch Studio screen on floor 2's back wall (x tiles, z height). */
 export const LAUNCH_SCREEN = { x0: 11.2, x1: 15.4, z0: 0.95, z1: 2.1 };
+/** The Commerce Desk screen, hung on its glass wall facing the desk (x tiles, floor-2 row y, z height). */
+export const COMMERCE_SCREEN = { x0: 4.2, x1: 8.8, y: COMMERCE_Y, z0: 0.95, z1: 2.05 };
 
 /** Windows in the back walls: along y = 0 (x ranges) and along x = 0 (y ranges). */
 export const NORTH_WINDOWS: [number, number][] = [
@@ -109,6 +114,8 @@ export const PARTITIONS: Partition[] = [
   { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + 16, doors: [FLOOR2_Y + 6], tint: "#A5D8FF", material: "glass" },
   { axis: "y", at: FLOOR2_Y + 9, from: 15, to: 24, doors: [18], tint: "#FBCFE8", material: "glass" },
   { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#FBCFE8", material: "glass" },
+  // Floor 2: Commerce Desk's mint glass, one door by the lift and one by the Launch room
+  { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: 15, doors: [1, 12], tint: "#A7F3D0", material: "glass" },
 ];
 
 /**
@@ -189,6 +196,14 @@ const UP_LOCAL: Furniture[] = [
     { kind: "desk" as const, x, y: 8, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 7: "rafael", 9: "oscar" } as Record<number, EmployeeId>)[x] },
     { kind: "desk" as const, x, y: 9, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 7: "camille", 9: "jonas" } as Record<number, EmployeeId>)[x] },
   ]),
+  // Commerce Desk: one long shared desk, three people a side, face to face
+  ...[3, 4, 5, 6, 7, 8, 9].flatMap((x) => [
+    { kind: "desk" as const, x, y: 13, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 4: "owen", 6: "margot", 8: "arjun" } as Record<number, EmployeeId>)[x] },
+    { kind: "desk" as const, x, y: 14, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 4: "elif", 6: "sven", 8: "beatriz" } as Record<number, EmployeeId>)[x] },
+  ]),
+  { kind: "printer", x: 11, y: 15, w: 1, d: 1 }, // the shipping-label printer
+  { kind: "cabinet", x: 14, y: 15, w: 1, d: 1 },
+  { kind: "bigPlant", x: 14, y: 12, w: 1, d: 1 },
   // pantry and a lounge corner
   { kind: "coffeeBar", x: 19, y: 1, w: 2, d: 1 },
   { kind: "sofa", x: 15, y: 4, w: 3, d: 1 },
@@ -379,6 +394,12 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   oscar: up({ x: 9, y: 7, facing: "+y" }),
   camille: up({ x: 7, y: 10, facing: "-y" }),
   jonas: up({ x: 9, y: 10, facing: "-y" }),
+  owen: up({ x: 4, y: 12, facing: "+y" }),
+  margot: up({ x: 6, y: 12, facing: "+y" }),
+  arjun: up({ x: 8, y: 12, facing: "+y" }),
+  elif: up({ x: 4, y: 15, facing: "-y" }),
+  sven: up({ x: 6, y: 15, facing: "-y" }),
+  beatriz: up({ x: 8, y: 15, facing: "-y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
 };
 
@@ -438,6 +459,12 @@ export const MEETING_STANDS: Spot[] = [
   { x: 8, y: 4, facing: "-x" },
   { x: 8, y: 5, facing: "-x" },
   { x: 9, y: 5, facing: "-x" },
+  // with Commerce Desk (43 people) a few more stand a little further back
+  { x: 8, y: 1, facing: "-x" },
+  { x: 9, y: 1, facing: "-x" },
+  { x: 10, y: 4, facing: "-x" },
+  { x: 10, y: 5, facing: "-x" },
+  { x: 11, y: 5, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [
@@ -519,7 +546,7 @@ export const STRETCH_SPOTS: Tile[] = [
   { x: 36, y: 5 },
   { x: 29, y: FLOOR2_Y + 8 },
   { x: 35, y: FLOOR2_Y + 4 },
-  { x: 4, y: FLOOR2_Y + 12 },
+  { x: 11, y: FLOOR2_Y + 13 },
 ];
 
 // ---------------------------------------------------------------------------------------------

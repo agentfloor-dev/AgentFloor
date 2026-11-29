@@ -24,6 +24,13 @@ export function runComposer(task: string): boolean {
     useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
     return true;
   }
+  if (att?.kind === "sheet" && s.outputKind === "commerce") {
+    // Commerce Desk reads the products or reviews: the figures are worked out by code first
+    const sheet = att.sheets[s.docSheet] ?? att.sheets[0];
+    void docs.commerce(text.length >= 3 ? text : `A store kit for the products in ${att.name}`, undefined, { name: att.name, rows: sheet.rows });
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
   if (att) {
     const wantsTranslate = s.docAction === "translate" || (s.docAction === "auto" && (TRANSLATE_RE.test(text) || att.kind === "slides"));
     if (wantsTranslate) {
@@ -70,6 +77,7 @@ export function runComposer(task: string): boolean {
   else if (out === "app") void docs.app(text);
   else if (out === "debate") void docs.debate(text);
   else if (out === "launch") void docs.launch(text);
+  else if (out === "commerce") void docs.commerce(text);
   else void tasks.run(text);
   return true;
 }

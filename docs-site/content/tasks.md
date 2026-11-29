@@ -49,7 +49,7 @@ Under **Recipes** you'll also find bigger jobs that pass work from one division 
 
 | Recipe | Steps |
 |---|---|
-| Open an online shop | a shop website from Ravi, then a launch kit from Launch Studio |
+| Open an online shop | a store kit from Commerce Desk, a shop website from Ravi, then a launch kit from Launch Studio |
 | Build and launch an app | an app from App Studio, then a launch kit |
 | A month of content | a content strategy from the team, then a launch kit with a 30-day calendar |
 | Pitch to investors | a business plan, then a 10-slide pitch deck from Leo and Kenji |

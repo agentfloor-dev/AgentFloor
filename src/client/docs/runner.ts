@@ -1,13 +1,14 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { COMMERCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { COMMERCE_SECTIONS, productFacts } from "../../shared/commerce";
 import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
-import { actions, titleOf, useStore, type LaunchSection, type Result } from "../store";
-import { documentText, type Attachment } from "./attach";
+import { actions, titleOf, useStore, type CommerceSection, type LaunchSection, type Result } from "../store";
+import { documentText, type Attachment, type Cell } from "./attach";
 import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
 import { applyTranslations, batches, extractUnits, fileKind, translatedName } from "./translate";
 import { buildWorkbook } from "./workbook";
@@ -702,6 +703,19 @@ ${credit}`,
   // Launch Studio (floor 2): Jason takes the lift up to brief Marcus, the kit moves desk to desk
   // (plan → brand → SEO → social → ads → email → PR → metrics), Marcus brings it down to Jason.
 
+  /** The view follows someone to another floor (unless you switch floors yourself meanwhile). */
+  private follow(id: EmployeeId, f: 1 | 2) {
+    const from = this.scene.getFloor();
+    const tick = window.setInterval(() => {
+      if (this.scene.getFloor() !== from && this.scene.getFloor() !== f) return window.clearInterval(tick);
+      if (this.scene.floorFor(id) === f) {
+        this.scene.setFloor(f);
+        window.clearInterval(tick);
+      }
+    }, 250);
+    window.setTimeout(() => window.clearInterval(tick), 40_000);
+  }
+
   async launch(task: string, context?: string) {
     const token = await this.begin(task, "launch", `Launch kit: ${task}`, undefined, (visitorId, t) => api.launchStart({ visitorId, task: t }));
     if (!token) return;
@@ -713,19 +727,7 @@ ${credit}`,
       const short = task.split("\n")[0].slice(0, 60);
       this.scene.setLaunch({ project: short, step: 0, who: null, label: "", bugs: 0, security: 0, verdict: null });
       actions.log("Jason took the lift to floor 2 to brief Launch Studio.", JASON);
-      // the view follows Jason up (unless you switch floors yourself meanwhile)
-      const follow = (id: EmployeeId, f: 1 | 2) => {
-        const from = this.scene.getFloor();
-        const tick = window.setInterval(() => {
-          if (this.scene.getFloor() !== from && this.scene.getFloor() !== f) return window.clearInterval(tick);
-          if (this.scene.floorFor(id) === f) {
-            this.scene.setFloor(f);
-            window.clearInterval(tick);
-          }
-        }, 250);
-        window.setTimeout(() => window.clearInterval(tick), 40_000);
-      };
-      follow(JASON, 2);
+      this.follow(JASON, 2);
       await this.brief("marcus", "launch this with Launch Studio");
       for (let i = 0; i < LAUNCH_SECTIONS.length; i++) {
         const sec = LAUNCH_SECTIONS[i];
@@ -762,7 +764,7 @@ ${credit}`,
       this.scene.setWorking("jonas", false);
       await this.handOff("jonas", "marcus", "Metrics are in");
       this.scene.setStatus("marcus", "Taking the kit down to Jason", "walk");
-      if (this.scene.getFloor() === 2) follow("marcus", 1);
+      if (this.scene.getFloor() === 2) this.follow("marcus", 1);
       await this.report("marcus");
       this.scene.setLaunch({ step: LAUNCH_IDS.length + 1, who: null, label: "" });
       const md = `# Launch kit: ${short}\n\n*Made by Launch Studio on floor 2: Marcus (plan), Sienna (brand), Hugo (SEO), Freya (social), Rafael (ads), Oscar (email), Camille (PR) and Jonas (metrics). AI-generated: check names, dates and any claims before you publish.*\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
@@ -771,6 +773,81 @@ ${credit}`,
     } catch (err) {
       this.fail(err);
       this.scene.setLaunch(null);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Commerce Desk (floor 2): Jason takes the lift up to brief Owen, the kit moves round the long desk
+  // (plan → listings → prices → replies → stock → reviews), Owen brings it down to Jason. A product
+  // or review spreadsheet is turned into figures by code first (margins, stock cover, ratings).
+
+  async commerce(task: string, context?: string, sheet?: { name: string; rows: Cell[][] }) {
+    const facts = sheet ? productFacts(sheet.rows, sheet.name) : null;
+    if (sheet && !facts?.markdown) {
+      actions.toast("Commerce Desk couldn't find products or reviews in that sheet. Name the columns, e.g. Product, Price, Cost, Stock, Sold, Rating, Review.");
+      return;
+    }
+    const token = await this.begin(task, "commerce", `Store kit: ${task}`, undefined, (visitorId, t) => api.commerceStart({ visitorId, task: t }));
+    if (!token) return;
+    const ctx = withProfile(context, 9000);
+    const sections: CommerceSection[] = [];
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    try {
+      const short = task.split("\n")[0].slice(0, 60);
+      this.scene.setCommerce({ project: short, step: 0, who: null, label: "", bugs: facts?.products ?? 0, security: 0, verdict: null });
+      actions.log("Jason took the lift to floor 2 to brief Commerce Desk.", JASON);
+      if (facts) actions.log(`The figures in ${sheet!.name} were worked out by code first: ${[facts.products ? `${facts.products} products` : "", facts.reviews ? `${facts.reviews} reviews` : ""].filter(Boolean).join(" and ")}.`, JASON);
+      this.follow(JASON, 2);
+      await this.brief("owen", "help this shop sell with Commerce Desk");
+      for (let i = 0; i < COMMERCE_SECTIONS.length; i++) {
+        const sec = COMMERCE_SECTIONS[i];
+        if (i > 0) await this.handOff(COMMERCE_SECTIONS[i - 1].who, sec.who, `${COMMERCE_SECTIONS[i - 1].title}: done`);
+        this.scene.setCommerce({ step: COMMERCE_IDS.indexOf(sec.who) + 1, who: sec.who, label: sec.status[0] });
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        let k = 0;
+        this.work(sec.who, sec.status[0]);
+        window.clearInterval(timer);
+        timer = window.setInterval(() => {
+          k = Math.min(sec.status.length - 1, k + 1);
+          this.work(sec.who, sec.status[k]);
+          this.scene.setCommerce({ label: sec.status[k] });
+        }, 6000);
+        const brief = sections.map((x) => x.markdown).join("\n\n").slice(-45_000);
+        const call = () => api.commerceStep(sec.role, { token, task, context: ctx, facts: facts?.markdown || undefined, brief });
+        let res;
+        try {
+          res = await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+          res = await call();
+        } finally {
+          window.clearInterval(timer);
+        }
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: res.markdown });
+        const h3 = (md: string) => (md.match(/^###\s+/gm) ?? []).length;
+        if (sec.role === "listing" && !facts?.products) this.scene.setCommerce({ bugs: h3(res.markdown) });
+        if (sec.role === "support") this.scene.setCommerce({ security: Math.max(h3(res.markdown), 7) });
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+      }
+      this.scene.setWorking("beatriz", false);
+      await this.handOff("beatriz", "owen", "Reviews are in");
+      this.scene.setStatus("owen", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 2) this.follow("owen", 1);
+      await this.report("owen");
+      this.scene.setCommerce({ step: COMMERCE_IDS.length + 1, who: null, label: "" });
+      const md = `# Store kit: ${short}\n\n*Made by Commerce Desk on floor 2: Owen (plan), Margot (listings), Arjun (prices), Elif (replies), Sven (stock) and Beatriz (reviews).${facts ? ` Figures from ${sheet!.name} were calculated by code.` : ""} AI-generated: check prices, policies and any claims before you publish.*\n\n${sections.map((x) => x.markdown).join("\n\n")}${facts ? `\n\n## Appendix: figures from ${sheet!.name}\n\n${facts.markdown.replace(/^Figures calculated by code[^\n]*\n\n/, "")}` : ""}`;
+      this.finish({ title: `Store kit: ${short}`, markdown: md, task, mode, extra: { kind: "commerce", shop: short, sections, facts: facts?.markdown || undefined } }, [...COMMERCE_IDS]);
+      window.setTimeout(() => this.scene.setCommerce(null), 60_000);
+    } catch (err) {
+      this.fail(err);
+      this.scene.setCommerce(null);
     } finally {
       window.clearInterval(timer);
       this.end();

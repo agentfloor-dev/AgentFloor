@@ -153,6 +153,30 @@ const PERSONAL: Partial<Record<EmployeeId, Exchange[]>> = {
     { open: "How will we know it worked?", reply: "You always ask that.", laugh: true },
     { open: "I drew the dashboard before we launched.", reply: "Of course you did." },
   ],
+  owen: [
+    { open: "Would you buy it? Honestly?", reply: "You ask that about everything.", laugh: true },
+    { open: "Three products that sell beat thirty that don't.", reply: "Hero products, got it." },
+  ],
+  margot: [
+    { open: "The first five words of a title do all the work.", reply: "And the other ninety-five?" , laugh: true },
+    { open: "Nobody reads a wall of text on a phone.", reply: "Bullets it is." },
+  ],
+  arjun: [
+    { open: "A discount that loses money is just a donation.", reply: "Put that on the wall.", laugh: true },
+    { open: "Free shipping over a threshold. Always.", reply: "And the threshold is?" },
+  ],
+  elif: [
+    { open: "That angry buyer just left five stars.", reply: "How do you do that?", laugh: true },
+    { open: "Say sorry first, explain second.", reply: "Works for people too." },
+  ],
+  sven: [
+    { open: "We sell out of the blue one every Friday.", reply: "So order more blue ones?", laugh: true },
+    { open: "Reorder point, not panic point.", reply: "Your motto?" },
+  ],
+  beatriz: [
+    { open: "Twelve reviews say the box is too small.", reply: "That's a pattern." },
+    { open: "One-star reviews are free advice.", reply: "Very expensive free advice.", laugh: true },
+  ],
   ingrid: [
     { open: "Actually, that fun fact is only half true.", reply: "Of course you checked.", laugh: true },
     { open: "I found the original source from 1998.", reply: "Ingrid, that's dedication." },

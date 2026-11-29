@@ -36,6 +36,7 @@ import {
   STANDS_AT_HOME,
   STRETCH_SPOTS,
   STUDIO_SCREEN,
+  COMMERCE_SCREEN,
   UP_MEETING_SEATS,
   DOORS,
   type Door,
@@ -53,7 +54,7 @@ import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { DayStats } from "./statsboard";
-import { drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
+import { COMMERCE_BOARD, drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
 import { FLOOR2_Y, floorOf, LIFT, LIFT_UP, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
 import { drawFloor1Facade, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
@@ -108,6 +109,12 @@ const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
   oscar: ["✉️", "📬", "✅"],
   camille: ["📰", "🖊️", "🎤"],
   jonas: ["📊", "📈", "∑"],
+  owen: ["🛒", "🎯", "📦"],
+  margot: ["🏷️", "✍️", "🔎"],
+  arjun: ["💲", "∑", "🧮"],
+  elif: ["💬", "🤝", "✅"],
+  sven: ["📦", "🚚", "🏷️"],
+  beatriz: ["⭐", "💬", "📊"],
 };
 
 function inPolygon(p: Pt, poly: Pt[]): boolean {
@@ -202,6 +209,10 @@ export class OfficeScene {
   private stats: DayStats | null = null;
   private studio: StudioState = STUDIO_IDLE;
   private launch: StudioState = STUDIO_IDLE;
+  private commerce: StudioState = STUDIO_IDLE;
+  /** the Commerce Desk screen, drawn once per change and then copied in tile slices */
+  private commerceCanvas: HTMLCanvasElement | null = null;
+  private commerceDrawn: { s: StudioState; blink: number } | null = null;
   /** Which floor the 2D view shows. */
   private floor: FloorId = 1;
   private floorListeners = new Set<(f: FloorId) => void>();
@@ -411,6 +422,30 @@ export class OfficeScene {
   /** The Launch Studio screen on floor 2. */
   setLaunch(patch: Partial<StudioState> | null) {
     this.launch = patch ? { ...this.launch, ...patch } : STUDIO_IDLE;
+  }
+  /** The Commerce Desk screen on floor 2. */
+  setCommerce(patch: Partial<StudioState> | null) {
+    this.commerce = patch ? { ...this.commerce, ...patch } : STUDIO_IDLE;
+  }
+  /** The Commerce Desk screen as a picture (2x for sharpness), redrawn only when it changes. */
+  private commerceScreen() {
+    const S = COMMERCE_SCREEN;
+    const w = (S.x1 - S.x0) * 32, h = (S.z1 - S.z0) * 40;
+    const s = this.commerce;
+    const blink = s.step >= 1 && s.step <= COMMERCE_BOARD.ids.length ? Math.floor(this.t * 2) % 2 : -1;
+    if (!this.commerceCanvas) {
+      this.commerceCanvas = document.createElement("canvas");
+      this.commerceCanvas.width = Math.round(w * 2);
+      this.commerceCanvas.height = Math.round(h * 2);
+    }
+    if (this.commerceDrawn?.s !== s || this.commerceDrawn.blink !== blink) {
+      const g = this.commerceCanvas.getContext("2d")!;
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      g.clearRect(0, 0, w, h);
+      drawStudioScreen(g, w, h, s, this.t, COMMERCE_BOARD);
+      this.commerceDrawn = { s, blink };
+    }
+    return { img: this.commerceCanvas, w, h };
   }
 
   /** The App Studio screen: who is working on the app, bugs, security findings, the verdict. */
@@ -1384,6 +1419,7 @@ export class OfficeScene {
       stats: this.stats,
       studio: this.studio,
       launch: this.launch,
+      commerce: this.commerce,
       floor: this.floor,
       lift: this.liftOpen as readonly [number, number],
       doors: this.doors as ReadonlyMap<string, number>,
@@ -1553,6 +1589,28 @@ export class OfficeScene {
         }
         else if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
         else items.push({ k, draw: () => glassSegment(ctx, p.axis, p.at, i, p.tint) });
+        // the Commerce Desk screen hangs on its glass, one tile-wide slice per segment (so the people
+        // on either side of the glass overlap it the right way)
+        const CS = COMMERCE_SCREEN;
+        if (p.axis === "y" && p.at === FLOOR2_Y + CS.y && i + 1 > CS.x0 && i < CS.x1) {
+          items.push({
+            k: k + 0.02,
+            draw: () => {
+              const { img, w, h } = this.commerceScreen();
+              const o = iso(CS.x0, p.at + 0.03, CS.z1);
+              const a = (Math.max(i, CS.x0) - CS.x0) * 32, b = (Math.min(i + 1, CS.x1) - CS.x0) * 32;
+              ctx.save();
+              ctx.transform(1, 0.5, 0, 1, o.x, o.y);
+              ctx.beginPath();
+              ctx.rect(a, -1, b - a, h + 4);
+              ctx.clip();
+              ctx.fillStyle = "rgba(15,23,42,0.16)";
+              ctx.fillRect(1.5, 1.5, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              ctx.restore();
+            },
+          });
+        }
       }
     }
     for (const c of this.chars.values()) {

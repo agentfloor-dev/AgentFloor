@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { COMMERCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
 import { FLOOR2_Y, floorOf, LIFT, LIFT_UP } from "../../shared/grid";
 import {
   BOSS_VISITOR_SPOTS,
@@ -99,6 +99,19 @@ describe("office layout & pathfinding", () => {
       // desk to desk on floor 2 never goes through the lift
       expect(p.every((t) => t.y >= FLOOR2_Y)).toBe(true);
     }
+    // Commerce Desk: Jason rides up to brief Owen, the kit goes round the long desk, Owen comes down
+    const toOwen = findPath(HOME_SEATS.jason, visitSpotFor("owen"))!;
+    expect(toOwen).not.toBeNull();
+    expect(toOwen.filter((t, i) => i > 0 && isRide(toOwen[i - 1], t))).toHaveLength(1);
+    expect(findPath(HOME_SEATS.owen, visitSpotFor("jason"))).not.toBeNull();
+    for (let i = 1; i < COMMERCE_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[COMMERCE_IDS[i - 1]], visitSpotFor(COMMERCE_IDS[i]))!;
+      expect(p, `${COMMERCE_IDS[i - 1]} → ${COMMERCE_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR2_Y)).toBe(true);
+    }
+    // Launch Studio and Commerce Desk visit each other without the lift
+    const across = findPath(HOME_SEATS.marcus, visitSpotFor("owen"))!;
+    expect(across.every((t) => t.y >= FLOOR2_Y)).toBe(true);
     // floor 1 trips never use the lift
     const local = findPath(HOME_SEATS.hana, HOME_SEATS.omar)!;
     expect(local.every((t) => t.y < FLOOR2_Y)).toBe(true);

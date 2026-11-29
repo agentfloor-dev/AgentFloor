@@ -85,7 +85,9 @@ export function drawUpperStatic(ctx: CanvasRenderingContext2D, theme: OfficeThem
   flatRect(ctx, 14.8, 3.9, 3.4, 3.2, "#E9C58F");
   flatRect(ctx, 26.7, 2.7, 5.6, 3.6, "#2F6F62");
   flatRect(ctx, 26.9, 2.9, 5.2, 3.2, "#EAD9BC");
-  flatRect(ctx, 0.15, 9.2, 2.2, 2.6, "rgba(47,91,234,0.18)");
+  flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(47,91,234,0.18)");
+  // Commerce Desk's rug under the long desk
+  flatRect(ctx, 2.55, 11.75, 7.9, 3.9, "rgba(5,150,105,0.12)");
 
   backWallY(ctx, 0, TERRACE_X, UP_NORTH_WINDOWS);
   backWallX(ctx, 0, GRID_H, UP_WEST_WINDOWS);

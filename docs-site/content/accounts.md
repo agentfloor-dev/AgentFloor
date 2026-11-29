@@ -35,6 +35,7 @@ Press **+ Schedule work** in the account panel and start from a preset or write 
 |---|---|---|
 | Weekly report | Lucia | Sums up what the team did for you in the last 7 days and suggests what to give them next |
 | Industry news | Hana | Searches the web and picks the five news items that matter for your industry |
+| Store check | Owen | Three things to do in your shop this week (listings, prices, customer service) and a short checklist |
 | Post ideas | Freya | Three ready-to-post social media ideas, with the copy |
 
 - Up to **5 schedules** per account. **Pause**, **Resume** or **Delete** them any time.

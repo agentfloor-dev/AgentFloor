@@ -13,7 +13,7 @@ To do a task, the team sends what it needs to the AI providers:
 - your task text, or a short voice clip when you speak a task;
 - an image you attach for the team to look at;
 - the text you ask the team to read out loud;
-- the material you choose to share with them, such as extracted document text, spreadsheet summaries, meeting audio or the files in a folder you ask them to check.
+- the material you choose to share with them, such as extracted document text, spreadsheet summaries, the product figures and review quotes you give Commerce Desk, meeting audio or the files in a folder you ask them to check.
 
 The providers are OpenRouter (Claude models, and free models in light mode), Deepgram (meetings, voice messages and read-alouds), Tavily (web search), Cloudflare Workers AI (images) and Alchemy (reading Robinhood Chain, including a wallet address you verify).
 

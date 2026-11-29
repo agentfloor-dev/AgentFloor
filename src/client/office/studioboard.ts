@@ -1,7 +1,7 @@
 // The App Studio screen on the east wing's back wall: which of the ten is working on the app right
 // now, the bugs and security findings so far, and the tech lead's verdict. One drawing routine,
 // used on the 2D wall and as the 3D wall texture.
-import { LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { COMMERCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 
 export interface StudioState {
   /** The app being built, or null while the studio waits for one. */
@@ -21,6 +21,8 @@ export interface BoardStyle {
   accent: string;
   ids: EmployeeId[];
   idle: string;
+  /** shown while nothing is in the works */
+  waiting: string;
   delivered: string;
   counters: [string, (s: StudioState) => number][];
   verdict: boolean;
@@ -30,6 +32,7 @@ export const STUDIO_BOARD: BoardStyle = {
   accent: "#7DD3C0",
   ids: STUDIO_IDS,
   idle: "Pick Output: App in the composer",
+  waiting: "Waiting for your app idea",
   delivered: "Prototype, code and spec are ready",
   counters: [["BUGS", (s) => s.bugs], ["SECURITY", (s) => s.security]],
   verdict: true,
@@ -39,8 +42,19 @@ export const LAUNCH_BOARD: BoardStyle = {
   accent: "#FBCFE8",
   ids: LAUNCH_IDS,
   idle: "Pick Output: Launch kit in the composer",
+  waiting: "Waiting for something to launch",
   delivered: "The launch kit is ready",
   counters: [["POSTS", (s) => s.bugs], ["EMAILS", (s) => s.security]],
+  verdict: false,
+};
+export const COMMERCE_BOARD: BoardStyle = {
+  title: "COMMERCE DESK",
+  accent: "#A7F3D0",
+  ids: COMMERCE_IDS,
+  idle: "Pick Output: Store kit in the composer",
+  waiting: "Waiting for a shop to help",
+  delivered: "The store kit is ready",
+  counters: [["PRODUCTS", (s) => s.bugs], ["REPLIES", (s) => s.security]],
   verdict: false,
 };
 
@@ -93,7 +107,7 @@ export function drawStudioScreen(ctx: CanvasRenderingContext2D, w: number, h: nu
   ctx.textAlign = "left";
   ctx.font = `600 ${2.7 * u}px Inter, sans-serif`;
   ctx.fillStyle = "#E2E8F0";
-  ctx.fillText(fit(ctx, s.project ?? (b === STUDIO_BOARD ? "Waiting for your app idea" : "Waiting for something to launch"), w - 2 * pad), pad, 9.2 * u);
+  ctx.fillText(fit(ctx, s.project ?? b.waiting, w - 2 * pad), pad, 9.2 * u);
 
   // the ten, in the order the work moves through them
   const gap = 0.8 * u;

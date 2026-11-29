@@ -71,6 +71,19 @@ Eight people who turn what you're launching into a launch kit. See [Launch Studi
 | **Camille** | PR Writer | Press releases, media pitches and story angles. |
 | **Jonas** | Analytics Lead | Metrics, tracking plans and weekly reviews. |
 
+## Commerce Desk (floor 2)
+
+Six people who help you sell online. See [Commerce Desk](/commerce-desk). They sit at the long desk behind the mint glass on floor 2.
+
+| | Role | Good for |
+|---|---|---|
+| **Owen** | Commerce Lead | Store plans: who buys, hero products, where to sell and the first 30 days. |
+| **Margot** | Product Listing Writer | Product titles, descriptions, bullets and the words buyers search for. |
+| **Arjun** | Pricing & Promo Analyst | Prices, margins, bundles and promotions that stay profitable. |
+| **Elif** | Customer Support Lead | Replies to buyers, complaints, returns policies and the shop FAQ. |
+| **Sven** | Inventory & Ops Planner | Stock plans, reorder points and packing and shipping checklists. |
+| **Beatriz** | Reviews & Insights Analyst | Review themes, what to fix first and replies to reviews. |
+
 ## Office
 
 | | Role | Good for |

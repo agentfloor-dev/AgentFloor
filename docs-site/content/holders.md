@@ -17,7 +17,7 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 | | Holder | Supporter |
 |---|---|---|
 | Balance | 100,000 $AGFL or more | 1,000,000 $AGFL or more |
-| Daily limits for tasks, images, websites and apps | 2× | 3× |
+| Daily limits for tasks, images, websites, apps, launch kits and store kits | 2× | 3× |
 | The Holder Lounge | ✓ | ✓ |
 | Formal wear and a gold name tag | ✓ | ✓ |
 | Theo, senior strategist | ✓ | ✓ |
@@ -29,7 +29,7 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 
 ## What the perks are
 
-- **Bigger daily limits.** Your daily allowance for team tasks, images, websites and App Studio builds doubles (Holder) or triples (Supporter). See [Free limits](/limits).
+- **Bigger daily limits.** Your daily allowance for team tasks, images, websites, App Studio builds, launch kits and store kits doubles (Holder) or triples (Supporter). See [Free limits](/limits).
 - **The Holder Lounge.** The lounge in the business wing sits behind gold glass. Only verified holders' avatars can walk in, in 2D and in 3D walk mode. See [2D, 3D and visitors](/office-views).
 - **Formal wear and a gold name tag.** In **Your avatar** you can choose a navy suit, a tuxedo or velvet. Other visitors see your name tag in gold.
 - **Theo, senior strategist.** Theo works from the Holder Lounge with verified holders only. Chat with him, or give Jason a task that needs real thinking (strategy, decisions, competitors, scenarios, risks) and Jason brings Theo onto the team. Theo writes structured decision memos. He never gives financial advice.

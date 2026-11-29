@@ -258,6 +258,7 @@ const SCREEN: Partial<Record<string, ScreenKind>> = {
   lucia: "text", lukas: "chart", amara: "text", diego: "text", yuna: "canvas", ingrid: "text", viktor: "code",
   clara: "text", henrik: "chart", aiko: "canvas", mateo: "code", felix: "code", priya: "chart", zoe: "code", kofi: "code", bruno: "code", ada: "code",
   marcus: "chart", sienna: "canvas", hugo: "text", freya: "canvas", rafael: "chart", oscar: "text", camille: "text", jonas: "chart",
+  owen: "chart", margot: "text", arjun: "chart", elif: "text", sven: "chart", beatriz: "text",
 };
 const CODE_COLORS = ["#C792EA", "#82AAFF", "#C3E88D", "#FFCB6B", "#F78C6C", "#89DDFF"];
 

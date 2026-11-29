@@ -28,6 +28,7 @@ const when = (s: Schedule) => {
 const PRESETS: { label: string; kind: "task" | "weekly"; title: string; who: EmployeeId; prompt: string; cadence: Cadence; day: number; hour: number; web: boolean }[] = [
   { label: "Weekly report from Lucia", kind: "weekly", title: "Weekly report", who: "lucia", prompt: "", cadence: "weekly", day: 1, hour: 8, web: false },
   { label: "Industry news from Hana", kind: "task", title: "Industry news", who: "hana", prompt: "Summarize the most important news this week for my industry: [your industry]. Five items, why each matters, and one thing I should do about it.", cadence: "weekly", day: 1, hour: 8, web: true },
+  { label: "Store check from Owen", kind: "task", title: "Weekly store check", who: "owen", prompt: "A weekly check for my online shop: [what you sell, where you sell it]. Three things to do this week (one for listings, one for prices or promos, one for customer service), each with why and how, and a five-point checklist.", cadence: "weekly", day: 1, hour: 9, web: false },
   { label: "Post ideas from Freya", kind: "task", title: "Post ideas", who: "freya", prompt: "Give me three ready-to-post social media ideas for today, with the copy for each.", cadence: "weekdays", day: 1, hour: 9, web: false },
 ];
 

@@ -333,7 +333,7 @@ function MiniFloor({ scene }: { scene: OfficeScene }) {
       <canvas ref={ref} aria-hidden="true" />
       <span className="mf-label">
         <span className="live-dot" aria-hidden="true" /> Floor {other}
-        {other === 2 ? " · Launch Studio" : " · the team"}
+        {other === 2 ? " · Launch Studio, Commerce Desk" : " · the team"}
       </span>
     </button>
   );
@@ -358,7 +358,7 @@ function FloorSwitch({ scene, onChange }: { scene: OfficeScene; onChange: (f: 1 
     <div className="floor-switch" role="group" aria-label="Floor">
       <span className="fs-label" aria-hidden="true">FLOOR</span>
       {([1, 2] as const).map((f) => (
-        <button key={f} type="button" aria-pressed={floor === f} title={f === 2 ? "Floor 2: Launch Studio and the roof terrace" : "Floor 1: the team, App Studio and the Holder Lounge"} onClick={() => scene.setFloor(f)}>
+        <button key={f} type="button" aria-pressed={floor === f} title={f === 2 ? "Floor 2: Launch Studio, Commerce Desk and the roof terrace" : "Floor 1: the team, App Studio and the Holder Lounge"} onClick={() => scene.setFloor(f)}>
           {f}
           {floor !== f && busy[f] > 0 && <span className="fs-dot" aria-label={`${busy[f]} working on floor ${f}`} />}
         </button>
@@ -455,6 +455,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🚀 Get a launch kit from Launch Studio
         </button>
       )}
+      {TEAM_BY_ID[id].commerce && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "commerce", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Describe what you sell (or attach a product or review spreadsheet) and Commerce Desk will write the store kit.");
+          }}
+        >
+          🛒 Get a store kit from Commerce Desk
+        </button>
+      )}
       {TEAM_BY_ID[id].studio && (
         <button
           type="button"
@@ -505,7 +519,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -536,6 +550,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("site")}</b> websites from Ravi</li>
         <li><b>{left("app")}</b> app from App Studio</li>
         <li><b>{left("launch")}</b> launch kit from Launch Studio</li>
+        <li><b>{left("commerce")}</b> store kit from Commerce Desk</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

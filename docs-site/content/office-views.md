@@ -66,7 +66,7 @@ When the number of $AGFL holders passes a milestone (50, 100, 250, 500, 1,000 an
 
 ## Two floors
 
-The office has two floors. **Floor 1** is the team, App Studio and the Holder Lounge. **Floor 2** is Launch Studio, a small meeting room, a lounge corner and a roof terrace.
+The office has two floors. **Floor 1** is the team, App Studio and the Holder Lounge. **Floor 2** is Launch Studio, Commerce Desk, a small meeting room, a lounge corner and a roof terrace.
 
 - Switch floors with the **Floor 1 / 2** buttons next to 2D/3D. A green dot shows when someone is working on the other floor.
 - **In 2D**, a small live view of the other floor sits in the top-right corner. Click it to go there.

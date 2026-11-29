@@ -61,7 +61,7 @@ export const CADENCES = ["daily", "weekdays", "weekly"] as const;
 export type Cadence = (typeof CADENCES)[number];
 
 /** Who can work on a schedule: people whose work fits one well-written report. */
-export const SCHEDULE_PEOPLE: EmployeeId[] = ["hana", "leo", "chloe", "freya", "lukas", "diego", "viktor", "marcus", "lucia"];
+export const SCHEDULE_PEOPLE: EmployeeId[] = ["hana", "leo", "chloe", "freya", "lukas", "diego", "viktor", "marcus", "owen", "lucia"];
 
 export interface Schedule {
   id: string;

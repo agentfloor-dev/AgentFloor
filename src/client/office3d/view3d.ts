@@ -65,6 +65,8 @@ export class View3D {
   private statsSeen: unknown = undefined;
   private launchSeen: unknown = undefined;
   private launchBlink = -1;
+  private commerceSeen: unknown = undefined;
+  private commerceBlink = -1;
   private statsBlink = -1;
   private studioSeen: unknown = undefined;
   private studioBlink = -1;
@@ -318,6 +320,12 @@ export class View3D {
       this.launchSeen = st.launch;
       this.launchBlink = lBlink;
       this.office.drawLaunch(st.launch, st.t);
+    }
+    const cBlink = st.commerce.step >= 1 && st.commerce.step <= 6 ? Math.floor(st.t * 2) : -1;
+    if (st.commerce !== this.commerceSeen || cBlink !== this.commerceBlink) {
+      this.commerceSeen = st.commerce;
+      this.commerceBlink = cBlink;
+      this.office.drawCommerce(st.commerce, st.t);
     }
     this.office.setLift(st.lift);
     // floor 2 stands on floor 1 when you walk, and floats above it in the overview

@@ -50,11 +50,14 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   const siteLeft = quota ? Math.max(0, (quota.limits.site ?? 1) - (quota.used.site ?? 0)) : null;
   const appMode = outputKind === "app" && !attachment;
   const appLeft = quota ? Math.max(0, (quota.limits.app ?? 1) - (quota.used.app ?? 0)) : null;
+  // Commerce Desk also takes a product or review spreadsheet
+  const commerceMode = outputKind === "commerce" && (!attachment || attachment.kind === "sheet");
+  const comLeft = quota ? Math.max(0, (quota.limits.commerce ?? 1) - (quota.used.commerce ?? 0)) : null;
   const canRun =
     !!runner &&
     !running &&
     !meetingOpen &&
-    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : left !== 0) &&
+    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : left !== 0) &&
     (task.trim().length >= 3 || !!attachment);
   const run = (text = task) => {
     if (!runner || running || meetingOpen) return;
@@ -63,7 +66,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -71,7 +74,9 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
         maxLength={LIMITS.taskChars}
         value={task}
         placeholder={
-          attachment
+          commerceMode && attachment
+            ? "Tell Commerce Desk about the shop (optional): where you sell, who buys, what's not working"
+            : attachment
             ? "What should the team do with this file? (optional)"
             : imageMode
               ? "Describe the image… e.g. “A cozy bakery storefront at sunrise, watercolor style”"
@@ -81,6 +86,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
                   : outputKind === "launch"
                     ? "What are you launching? e.g. “A weekend croissant box from our bakery in Bandung, pre-order online, pick up Saturday”"
+                  : outputKind === "commerce"
+                    ? "What do you sell? e.g. “Handmade soy candles in six scents, sold on Instagram and one marketplace, shipped from home”"
                   : outputKind === "debate"
                     ? "What should the team discuss? e.g. “Should our café open a second shop or start delivery first?”"
               : "Assign a task to Jason… e.g. “Write a launch plan for my bakery”"
@@ -112,8 +119,18 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="site">Website (Ravi)</option>
                 <option value="app">App (App Studio)</option>
                 <option value="launch">Launch kit (Launch Studio)</option>
+                <option value="commerce">Store kit (Commerce Desk)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
+              </select>
+            </label>
+          )}
+          {attachment?.kind === "sheet" && (
+            <label className="output-select">
+              <span className="sr-only">What to do with the spreadsheet</span>
+              <select value={outputKind === "commerce" ? "commerce" : "auto"} onChange={(e) => useStore.setState({ outputKind: e.target.value === "commerce" ? "commerce" : "auto" })} title="What should the team do with the spreadsheet?">
+                <option value="auto">Sofia analyses it</option>
+                <option value="commerce">Store kit from these products (Commerce Desk)</option>
               </select>
             </label>
           )}
@@ -152,7 +169,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
           </button>
         )}
       </div>
@@ -169,6 +186,14 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
             : appLeft > 0
               ? `${appLeft} of ${quota!.limits.app ?? 1} App Studio build${(quota!.limits.app ?? 1) > 1 ? "s" : ""} left today. Ten engineers, a few minutes: you get a clickable prototype, the full code and a spec.`
               : "Today's App Studio build is used. The studio opens again tomorrow!"}
+        </p>
+      ) : commerceMode && comLeft !== null ? (
+        <p className="muted small">
+          {quota?.owner
+            ? "👑 Owner mode: unlimited store kits."
+            : comLeft > 0
+              ? `${comLeft} store kit${comLeft > 1 ? "s" : ""} left today. Six people write the plan, listings, prices, replies, stock and reviews. Attach a product or review spreadsheet and the figures are worked out by code.`
+              : "Today's store kit is used. Commerce Desk opens again tomorrow!"}
         </p>
       ) : left !== null && (
         <p className="muted small">

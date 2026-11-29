@@ -38,10 +38,16 @@ export type EmployeeId =
   | "oscar"
   | "camille"
   | "jonas"
+  | "owen"
+  | "margot"
+  | "arjun"
+  | "elif"
+  | "sven"
+  | "beatriz"
   | "rosa";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -64,6 +70,8 @@ export interface Employee {
   studio?: boolean;
   /** Member of Launch Studio, on floor 2. */
   launch?: boolean;
+  /** Member of Commerce Desk, on floor 2. */
+  commerce?: boolean;
   shirt: string;
   hair: string;
   hairStyle: HairStyle;
@@ -686,6 +694,110 @@ export const TEAM: Employee[] = [
     hairStyle: "short",
     skin: "#F3D3BA",
   },
+
+  // ---- Commerce Desk: floor 2, helps visitors sell online ------------------------------------------
+  {
+    id: "owen",
+    name: "Owen",
+    role: "Commerce Lead",
+    bio: "Runs Commerce Desk on floor 2. Ran a market stall before he ran spreadsheets, and still asks 'would you buy it?' before anything goes live.",
+    room: "commerce",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    commerce: true,
+    skills: "Selling online: store strategy, who buys and why, which marketplaces or channels to sell on, product range and hero products, the first 30 days of a shop and what to fix first. Leads Commerce Desk; full store kits come from the Store kit output.",
+    workingStatus: "Planning the store…",
+    shirt: "#059669",
+    hair: "#6B4423",
+    hairStyle: "short",
+    skin: "#E8B996",
+  },
+  {
+    id: "margot",
+    name: "Margot",
+    role: "Product Listing Writer",
+    bio: "Writes product pages people finish reading. Knows the first five words of a title matter more than the next fifty.",
+    room: "commerce",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    commerce: true,
+    skills: "Product listings: titles for marketplaces (Shopee, Tokopedia, Amazon, Etsy, Shopify), descriptions, key benefit bullets, specs tables, the words buyers search for, and photo shot lists.",
+    workingStatus: "Writing the listings…",
+    shirt: "#DB2777",
+    hair: "#B5651D",
+    hairStyle: "bob",
+    skin: "#F4D6C0",
+  },
+  {
+    id: "arjun",
+    name: "Arjun",
+    role: "Pricing & Promo Analyst",
+    bio: "Calm with numbers and stubborn about margins. Will happily run a promo, as long as it still makes money.",
+    room: "commerce",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    commerce: true,
+    skills: "Pricing and promotions: cost-plus and competitor-based prices, margins, bundles, free-shipping thresholds, vouchers and flash sales that stay profitable, and the formulas behind every number.",
+    workingStatus: "Checking the margins…",
+    shirt: "#D97706",
+    hair: "#141414",
+    hairStyle: "short",
+    skin: "#A86B47",
+  },
+  {
+    id: "elif",
+    name: "Elif",
+    role: "Customer Support Lead",
+    bio: "Patient, warm and quick. Turns an angry message into a thank-you note more often than seems fair.",
+    room: "commerce",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    commerce: true,
+    skills: "Customer support for shops: ready-to-send chat replies, complaint handling, returns and refund policies, late-delivery messages, the shop FAQ and the tone to use with buyers.",
+    workingStatus: "Writing the replies…",
+    shirt: "#0EA5E9",
+    hair: "#2B1D14",
+    hairStyle: "long",
+    skin: "#E9C2A0",
+  },
+  {
+    id: "sven",
+    name: "Sven",
+    role: "Inventory & Ops Planner",
+    bio: "Quiet, tidy and always one restock ahead. Has a label maker and is not afraid to use it.",
+    room: "commerce",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    commerce: true,
+    skills: "Inventory and operations: stock plans, reorder points and safety stock, restock calendars, packing and shipping checklists, supplier lists and what to do when something sells out.",
+    workingStatus: "Counting the stock…",
+    shirt: "#475569",
+    hair: "#E3C58F",
+    hairStyle: "short",
+    skin: "#F3D9C4",
+  },
+  {
+    id: "beatriz",
+    name: "Beatriz",
+    role: "Reviews & Insights Analyst",
+    bio: "Reads every review, the one-star ones twice. Finds the pattern behind the complaints and the words behind the five stars.",
+    room: "commerce",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    commerce: true,
+    skills: "Reviews and buyer insight: summarising reviews into themes, what to fix first, honest ways to ask for reviews, replies to bad reviews, and what buyers' words say about the next product.",
+    workingStatus: "Reading the reviews…",
+    shirt: "#7C3AED",
+    hair: "#3B2416",
+    hairStyle: "curly",
+    skin: "#C99470",
+  },
   {
     id: "rosa",
     name: "Rosa",
@@ -716,6 +828,8 @@ export const CHATTABLE_IDS = TEAM.filter((e) => e.chattable).map((e) => e.id);
 export const STUDIO_IDS: EmployeeId[] = ["clara", "henrik", "aiko", "mateo", "felix", "priya", "zoe", "kofi", "bruno", "ada"];
 /** Launch Studio (floor 2), in the order the launch kit moves through it. */
 export const LAUNCH_IDS: EmployeeId[] = ["marcus", "sienna", "hugo", "freya", "rafael", "oscar", "camille", "jonas"];
+/** Commerce Desk (floor 2), in the order the store kit moves through it. */
+export const COMMERCE_IDS: EmployeeId[] = ["owen", "margot", "arjun", "elif", "sven", "beatriz"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

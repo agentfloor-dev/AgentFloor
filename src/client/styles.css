@@ -1629,6 +1629,14 @@ select {
   min-height: 34px;
   color: var(--blue-dark);
   font-weight: 600;
+  /* long option names never push under the send button */
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.output-select {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
 }
 .composer-tools {
   flex-wrap: wrap;

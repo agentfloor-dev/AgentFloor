@@ -14,7 +14,7 @@ export const HOLDER_HOLD_HOURS = 24;
 /** Without a fresh check, perks last this long after the last one. */
 export const HOLDER_VALID_HOURS = HOLDER_RECHECK_HOURS + 24;
 /** What the tier multiplier applies to. */
-export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site", "app", "launch"] as const;
+export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site", "app", "launch", "commerce"] as const;
 
 export const holderNonceSchema = z.object({ visitorId: visitorIdSchema });
 export const holderVerifySchema = z.object({
