@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sun, 29 Nov 2026 20:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 30 Nov 2026 08:00:00 GMT</lastBuildDate>
+<item>
+<title>Commerce Desk</title>
+<link>https://agentfloor.works/changelog#2026-11-30-164ac66</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-164ac66</guid>
+<pubDate>Mon, 30 Nov 2026 08:00:00 GMT</pubDate>
+<description>Six new people on floor 2 help you sell online. Owen plans the store, Margot writes the listings, Arjun sets prices and promos, Elif writes replies for buyers and a returns policy, Sven plans stock and shipping, and Beatriz reads your reviews. Choose Store kit as the output, or attach a product or review spreadsheet: the margins, stock cover and ratings are worked out by code before anyone writes. Code: https://github.com/agentfloor-dev/AgentFloor/commit/164ac66</description>
+</item>
 <item>
 <title>Accounts, schedules and the app</title>
 <link>https://agentfloor.works/changelog#2026-11-29-48db3d9</link>
