@@ -76,4 +76,14 @@ describe("office layout & pathfinding", () => {
     expect(canStep({ x: 29, y: 7 }, { x: 30, y: 7 })).toBe(true);
     for (let y = 9; y < 16; y++) expect(canStep({ x: 29, y }, { x: 30, y }), `y=${y}`).toBe(false);
   });
+
+  it("the business wing leaves the Holder Lounge and App Studio doors clear", () => {
+    // in front of each door, and a straight aisle along the studio's glass
+    for (const t of [{ x: 27, y: 8 }, { x: 27, y: 7 }, { x: 29, y: 3 }, { x: 29, y: 7 }, { x: 28, y: 7 }]) expect(isWalkable(t.x, t.y), `${t.x},${t.y}`).toBe(true);
+    for (let y = 1; y <= 8; y++) expect(isWalkable(29, y), `aisle y=${y}`).toBe(true);
+    expect(findPath({ x: 29, y: 3 }, { x: 29, y: 7 })?.length).toBe(4);
+    const seats = Object.values(HOME_SEATS).map((s) => tileKey(s.x, s.y));
+    for (const t of ["27,8", "29,3", "29,7", "28,7"]) expect(seats).not.toContain(t);
+  });
 });
+

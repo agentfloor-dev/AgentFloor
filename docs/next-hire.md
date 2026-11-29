@@ -2,7 +2,7 @@
 
 The holder vote "Who should join the office next?" closes on 5 December 2026 at 15:27 UTC. The winner joins the office as employee 21. All three candidates are ready below, so whichever wins can ship the same day.
 
-Every candidate sits at the free middle seat of the business wing's shared desk: desk (27, 5), seat (27, 4), facing +y, between Amara and Diego. Joining a new employee touches:
+Every candidate sits at the free middle seat of the business wing's shared desk: desk (26, 3), seat (26, 4), facing -y, between Yuna and Ingrid (the desk moved to the north wall on 29 November 2026). Joining a new employee touches:
 
 - `src/shared/team.ts`: the id, the team entry
 - `src/client/office/personas.ts`: look, desk style, habits
