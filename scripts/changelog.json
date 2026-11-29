@@ -1,0 +1,23 @@
+[
+  { "date": "2026-11-29", "commit": "00a8d2e", "title": "A better office on phones", "text": "The office sits closer on small screens, the toolbar keeps three buttons and a More menu, and one tap hides the panel for a bigger view of the floor." },
+  { "date": "2026-11-29", "commit": "c59772d", "title": "Holder verification with a wallet picker", "text": "Verify that you hold $AGFL from MetaMask, Coinbase Wallet, Rabby, a phone wallet by QR code and more. It takes one free signature: no transaction, no approval." },
+  { "date": "2026-11-29", "commit": "e4950c4", "title": "Shared offices", "text": "Open a private office and invite colleagues with a link. Everyone in the room sees the team work live, and results can be shared with the room." },
+  { "date": "2026-11-29", "commit": "9ad5e3c", "title": "Business profile and branded exports", "text": "Save your business profile once and the team uses it in every task. Results download as PDF and Word files with your logo and name." },
+  { "date": "2026-11-29", "commit": "b72d8e1", "title": "Next hire: three candidates", "text": "A video editor, a recruiter and a data engineer are ready to join as employee 21. Verified holders choose in a vote." },
+  { "date": "2026-11-28", "commit": "1d1b780", "title": "Revisions, images, content kits, projects and voices", "text": "Ask for changes to a result, get images from Pablo, build content kits, keep work in projects, have results read aloud and set up your own office." },
+  { "date": "2026-11-28", "commit": "3dfcff4", "title": "Holder perks", "text": "Verified holders get bigger daily limits, the Holder Lounge, formal wear and a gold name tag, Theo the senior strategist, and a vote on what comes next." },
+  { "date": "2026-11-28", "commit": "f1c782e", "title": "Holder verification", "text": "Sign one free message to prove that a wallet holds $AGFL. Tokens count once they have been held for 24 hours." },
+  { "date": "2026-11-28", "commit": "0cad5bf", "title": "The 3D office", "text": "A second, 3D view of the same office, with every feature of the 2D floor and a walk mode." },
+  { "date": "2026-11-28", "commit": "07b4596", "title": "See other visitors", "text": "Other people on the floor appear as avatars, live." },
+  { "date": "2026-11-28", "commit": "8a4f7da", "title": "Your avatar", "text": "Step into the office as yourself and walk the floor with the team." },
+  { "date": "2026-11-28", "commit": "9930781", "title": "Talk to Jason", "text": "Say your request out loud instead of typing it." },
+  { "date": "2026-11-28", "commit": "bb7b9c0", "title": "Preview cards for shared links", "text": "A shared result shows a real preview card when you post the link." },
+  { "date": "2026-11-28", "commit": "9e8fdf2", "title": "Lobby stats screen", "text": "A screen in the lobby shows what visitors did on the floor today." },
+  { "date": "2026-11-28", "commit": "f4a93f1", "title": "Holder guests", "text": "The top three $AGFL wallets visit the office as guests, with office titles and formal wear." },
+  { "date": "2026-11-28", "commit": "662c7fa", "title": "$AGFL is live", "text": "The AgentFloor token is live on Robinhood Chain. Official contract: 0xbffd399c3b2a575b3dbbb89b4f77c257bd5254cc." },
+  { "date": "2026-11-28", "commit": "bdb69a4", "title": "Mobile layout", "text": "A compact top bar with a menu, a swipeable toolbar and a panel that scrolls." },
+  { "date": "2026-11-27", "commit": "fb981a9", "title": "Viktor, the chain analyst", "text": "Paste a Robinhood Chain transaction, wallet or token and Viktor explains it in plain words, with a red-flag check for token contracts." },
+  { "date": "2026-11-27", "commit": "09bb4c0", "title": "The official $AGFL page", "text": "One page that publishes the only official contract address, with a read-only ledger." },
+  { "date": "2026-11-26", "commit": "c4fec86", "title": "Docs", "text": "docs.agentfloor.works explains every feature, the limits and the token." },
+  { "date": "2026-11-26", "commit": "9aa59d0", "title": "AgentFloor opens", "text": "An isometric office of AI employees. Give Jason a task and watch the team meet, work at their desks and hand you a finished result." }
+]

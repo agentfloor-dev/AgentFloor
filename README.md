@@ -1,8 +1,10 @@
 # AgentFloor
 
+[![AgentFloor on HEY Research Lab](https://heyresearch.xyz/api/badge/agentfloor)](https://heyresearch.xyz/project/agentfloor)
+
 **Your AI team, working on one floor.** AgentFloor is an isometric virtual office with 20 AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
 
-[Live: agentfloor.works](https://agentfloor.works) · [Docs](https://docs.agentfloor.works) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
+[Live: agentfloor.works](https://agentfloor.works) · [Docs](https://docs.agentfloor.works) · [Changelog](https://agentfloor.works/changelog) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
 
 ![The AgentFloor office with the team at work](docs/screenshots/office.png)
 

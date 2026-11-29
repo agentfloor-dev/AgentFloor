@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>AgentFloor changelog</title>
+<link>https://agentfloor.works/changelog</link>
+<atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
+<description>What we shipped in AgentFloor, an isometric office of 20 AI employees.</description>
+<language>en</language>
+<lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>A better office on phones</title>
+<link>https://agentfloor.works/changelog#2026-11-29-00a8d2e</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-00a8d2e</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+<description>The office sits closer on small screens, the toolbar keeps three buttons and a More menu, and one tap hides the panel for a bigger view of the floor. Code: https://github.com/agentfloor-dev/AgentFloor/commit/00a8d2e</description>
+</item>
+<item>
+<title>Holder verification with a wallet picker</title>
+<link>https://agentfloor.works/changelog#2026-11-29-c59772d</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-c59772d</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+<description>Verify that you hold $AGFL from MetaMask, Coinbase Wallet, Rabby, a phone wallet by QR code and more. It takes one free signature: no transaction, no approval. Code: https://github.com/agentfloor-dev/AgentFloor/commit/c59772d</description>
+</item>
+<item>
+<title>Shared offices</title>
+<link>https://agentfloor.works/changelog#2026-11-29-e4950c4</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-e4950c4</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+<description>Open a private office and invite colleagues with a link. Everyone in the room sees the team work live, and results can be shared with the room. Code: https://github.com/agentfloor-dev/AgentFloor/commit/e4950c4</description>
+</item>
+<item>
+<title>Business profile and branded exports</title>
+<link>https://agentfloor.works/changelog#2026-11-29-9ad5e3c</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-9ad5e3c</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+<description>Save your business profile once and the team uses it in every task. Results download as PDF and Word files with your logo and name. Code: https://github.com/agentfloor-dev/AgentFloor/commit/9ad5e3c</description>
+</item>
+<item>
+<title>Next hire: three candidates</title>
+<link>https://agentfloor.works/changelog#2026-11-29-b72d8e1</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-b72d8e1</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+<description>A video editor, a recruiter and a data engineer are ready to join as employee 21. Verified holders choose in a vote. Code: https://github.com/agentfloor-dev/AgentFloor/commit/b72d8e1</description>
+</item>
+<item>
+<title>Revisions, images, content kits, projects and voices</title>
+<link>https://agentfloor.works/changelog#2026-11-28-1d1b780</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-1d1b780</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>Ask for changes to a result, get images from Pablo, build content kits, keep work in projects, have results read aloud and set up your own office. Code: https://github.com/agentfloor-dev/AgentFloor/commit/1d1b780</description>
+</item>
+<item>
+<title>Holder perks</title>
+<link>https://agentfloor.works/changelog#2026-11-28-3dfcff4</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-3dfcff4</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>Verified holders get bigger daily limits, the Holder Lounge, formal wear and a gold name tag, Theo the senior strategist, and a vote on what comes next. Code: https://github.com/agentfloor-dev/AgentFloor/commit/3dfcff4</description>
+</item>
+<item>
+<title>Holder verification</title>
+<link>https://agentfloor.works/changelog#2026-11-28-f1c782e</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-f1c782e</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>Sign one free message to prove that a wallet holds $AGFL. Tokens count once they have been held for 24 hours. Code: https://github.com/agentfloor-dev/AgentFloor/commit/f1c782e</description>
+</item>
+<item>
+<title>The 3D office</title>
+<link>https://agentfloor.works/changelog#2026-11-28-0cad5bf</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-0cad5bf</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>A second, 3D view of the same office, with every feature of the 2D floor and a walk mode. Code: https://github.com/agentfloor-dev/AgentFloor/commit/0cad5bf</description>
+</item>
+<item>
+<title>See other visitors</title>
+<link>https://agentfloor.works/changelog#2026-11-28-07b4596</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-07b4596</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>Other people on the floor appear as avatars, live. Code: https://github.com/agentfloor-dev/AgentFloor/commit/07b4596</description>
+</item>
+<item>
+<title>Your avatar</title>
+<link>https://agentfloor.works/changelog#2026-11-28-8a4f7da</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-8a4f7da</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>Step into the office as yourself and walk the floor with the team. Code: https://github.com/agentfloor-dev/AgentFloor/commit/8a4f7da</description>
+</item>
+<item>
+<title>Talk to Jason</title>
+<link>https://agentfloor.works/changelog#2026-11-28-9930781</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-9930781</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>Say your request out loud instead of typing it. Code: https://github.com/agentfloor-dev/AgentFloor/commit/9930781</description>
+</item>
+<item>
+<title>Preview cards for shared links</title>
+<link>https://agentfloor.works/changelog#2026-11-28-bb7b9c0</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-bb7b9c0</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>A shared result shows a real preview card when you post the link. Code: https://github.com/agentfloor-dev/AgentFloor/commit/bb7b9c0</description>
+</item>
+<item>
+<title>Lobby stats screen</title>
+<link>https://agentfloor.works/changelog#2026-11-28-9e8fdf2</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-9e8fdf2</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>A screen in the lobby shows what visitors did on the floor today. Code: https://github.com/agentfloor-dev/AgentFloor/commit/9e8fdf2</description>
+</item>
+<item>
+<title>Holder guests</title>
+<link>https://agentfloor.works/changelog#2026-11-28-f4a93f1</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-f4a93f1</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>The top three $AGFL wallets visit the office as guests, with office titles and formal wear. Code: https://github.com/agentfloor-dev/AgentFloor/commit/f4a93f1</description>
+</item>
+<item>
+<title>$AGFL is live</title>
+<link>https://agentfloor.works/changelog#2026-11-28-662c7fa</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-662c7fa</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>The AgentFloor token is live on Robinhood Chain. Official contract: 0xbffd399c3b2a575b3dbbb89b4f77c257bd5254cc. Code: https://github.com/agentfloor-dev/AgentFloor/commit/662c7fa</description>
+</item>
+<item>
+<title>Mobile layout</title>
+<link>https://agentfloor.works/changelog#2026-11-28-bdb69a4</link>
+<guid isPermaLink="false">agentfloor-2026-11-28-bdb69a4</guid>
+<pubDate>Sat, 28 Nov 2026 12:00:00 GMT</pubDate>
+<description>A compact top bar with a menu, a swipeable toolbar and a panel that scrolls. Code: https://github.com/agentfloor-dev/AgentFloor/commit/bdb69a4</description>
+</item>
+<item>
+<title>Viktor, the chain analyst</title>
+<link>https://agentfloor.works/changelog#2026-11-27-fb981a9</link>
+<guid isPermaLink="false">agentfloor-2026-11-27-fb981a9</guid>
+<pubDate>Fri, 27 Nov 2026 12:00:00 GMT</pubDate>
+<description>Paste a Robinhood Chain transaction, wallet or token and Viktor explains it in plain words, with a red-flag check for token contracts. Code: https://github.com/agentfloor-dev/AgentFloor/commit/fb981a9</description>
+</item>
+<item>
+<title>The official $AGFL page</title>
+<link>https://agentfloor.works/changelog#2026-11-27-09bb4c0</link>
+<guid isPermaLink="false">agentfloor-2026-11-27-09bb4c0</guid>
+<pubDate>Fri, 27 Nov 2026 12:00:00 GMT</pubDate>
+<description>One page that publishes the only official contract address, with a read-only ledger. Code: https://github.com/agentfloor-dev/AgentFloor/commit/09bb4c0</description>
+</item>
+<item>
+<title>Docs</title>
+<link>https://agentfloor.works/changelog#2026-11-26-c4fec86</link>
+<guid isPermaLink="false">agentfloor-2026-11-26-c4fec86</guid>
+<pubDate>Thu, 26 Nov 2026 12:00:00 GMT</pubDate>
+<description>docs.agentfloor.works explains every feature, the limits and the token. Code: https://github.com/agentfloor-dev/AgentFloor/commit/c4fec86</description>
+</item>
+<item>
+<title>AgentFloor opens</title>
+<link>https://agentfloor.works/changelog#2026-11-26-9aa59d0</link>
+<guid isPermaLink="false">agentfloor-2026-11-26-9aa59d0</guid>
+<pubDate>Thu, 26 Nov 2026 12:00:00 GMT</pubDate>
+<description>An isometric office of AI employees. Give Jason a task and watch the team meet, work at their desks and hand you a finished result. Code: https://github.com/agentfloor-dev/AgentFloor/commit/9aa59d0</description>
+</item>
+</channel>
+</rss>
