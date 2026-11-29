@@ -277,6 +277,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
         </div>
       )}
       {scene && <FloorSwitch scene={scene} onChange={(f) => v3?.setFloor(f)} />}
+      {scene && view === "2d" && <MiniFloor scene={scene} />}
       <div className="view-toggle" role="group" aria-label="Office view">
         <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>2D</button>
         <button type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D</button>
@@ -287,6 +288,30 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       {chatWith && scene && <ChatPanel id={chatWith} scene={scene} />}
       {guest && <GuestCard guest={guest} onClose={() => setGuest(null)} />}
     </div>
+  );
+}
+
+/** The other floor, live, in a corner of the 2D view. Click it to go there. */
+function MiniFloor({ scene }: { scene: OfficeScene }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [floor, setFloor] = useState(scene.getFloor());
+  useEffect(() => {
+    scene.setMini(ref.current);
+    const off = scene.onFloor(setFloor);
+    return () => {
+      off();
+      scene.setMini(null);
+    };
+  }, [scene]);
+  const other = floor === 1 ? 2 : 1;
+  return (
+    <button type="button" className="mini-floor" onClick={() => scene.setFloor(other)} title={`Go to floor ${other}`} aria-label={`Live view of floor ${other}. Go there.`}>
+      <canvas ref={ref} aria-hidden="true" />
+      <span className="mf-label">
+        <span className="live-dot" aria-hidden="true" /> Floor {other}
+        {other === 2 ? " · Launch Studio" : " · the team"}
+      </span>
+    </button>
   );
 }
 

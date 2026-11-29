@@ -10,6 +10,9 @@ import type { Char, Hotspot, OfficeScene } from "../office/scene";
 import { titleFor, type Guest } from "../office/guests";
 import type { Walker } from "../office/visitors";
 import { UP_Y, buildOffice3D, type Office3D } from "./world3d";
+
+/** In the overview, floor 2 floats this much higher, so both floors show at once. */
+const EXPLODE = 6;
 import { buildFigure, poseFigure, type Figure, type Pose } from "./people3d";
 
 export type CamMode = "overview" | "walk";
@@ -127,7 +130,7 @@ export class View3D {
     s.add(sun, sun.target);
 
     this.office = buildOffice3D(s, { shadows: !low, low });
-    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor, ...this.office.doorPanels, this.office.up]);
+    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor, ...this.office.doorPanels, this.office.up, this.office.shaft]);
     freeze(this.office.root, keep);
     freeze(this.office.up, new Set([...this.office.upKeep, ...this.office.doorPanels, ...this.office.ceiling]));
     for (const w of Object.values(this.office.walls)) freeze(w, new Set([this.office.banner, ...this.office.doorPanels]));
@@ -182,11 +185,14 @@ export class View3D {
   }
   /** Which floor the 3D view shows (floor 2 is built on top of floor 1). */
   private floor: 1 | 2 = 1;
+  /** How high floor 2 stands right now (higher in the overview, where both floors show). */
+  private upHeight() {
+    return UP_Y + (this.mode === "walk" ? 0 : EXPLODE);
+  }
   setFloor(f: 1 | 2) {
     if (f === this.floor) return;
-    const dy = (f === 2 ? 1 : -1) * UP_Y;
+    const dy = (f === 2 ? 1 : -1) * this.upHeight();
     this.floor = f;
-    this.office.up.visible = f === 2;
     if (this.mode === "overview") {
       this.camera.position.y += dy;
       this.controls.target.y += dy;
@@ -199,13 +205,13 @@ export class View3D {
   }
   /** Where a tile-space position stands in 3D (floor-2 rows go up one storey). */
   private at(x: number, y: number) {
-    return floorOf(y) === 2 ? { x, y: UP_Y, z: y - FLOOR2_Y } : { x, y: 0, z: y };
+    return floorOf(y) === 2 ? { x, y: this.upHeight(), z: y - FLOOR2_Y } : { x, y: 0, z: y };
   }
   resetView() {
-    // the whole floor, east wing included, seen from the south-east
-    const h = this.floor === 2 ? UP_Y : 0;
-    this.camera.position.set(GRID_W / 2 + 13, 27 + h, 35);
-    this.controls.target.set(GRID_W / 2, h, 6.5);
+    // both floors, seen from the south-east and a little lower, so floor 1 shows under floor 2
+    const h = this.floor === 2 ? this.upHeight() : 0;
+    this.camera.position.set(GRID_W / 2 + 15, 22 + h, 34);
+    this.controls.target.set(GRID_W / 2 + 1, h - 0.5, 7);
     this.controls.update();
   }
   /** where a person's head is on screen (used by tests and the drop hint) */
@@ -314,6 +320,13 @@ export class View3D {
       this.office.drawLaunch(st.launch, st.t);
     }
     this.office.setLift(st.lift);
+    // floor 2 stands on floor 1 when you walk, and floats above it in the overview
+    const up = this.office.up;
+    up.visible = this.mode !== "walk" || this.floor === 2;
+    up.position.y += (this.upHeight() - up.position.y) * Math.min(1, dt * 6);
+    const gap = up.position.y - UP_Y;
+    this.office.shaft.visible = gap > 0.05;
+    this.office.shaft.scale.y = Math.max(0.001, gap);
     // the ping-pong ball, on the same clock as the 2D table
     const ph = (st.t * 0.55) % 2, u = ph < 1 ? ph : 2 - ph;
     this.office.ball.position.set(7.15 + u * 1.7, 0.82 + Math.abs(Math.sin(u * Math.PI * 2)) * 0.28, 13.5);
@@ -337,8 +350,7 @@ export class View3D {
       this.controls.update();
       const cp = this.camera.position;
       const w = this.office.walls;
-      if (this.floor === 2) for (const g of Object.values(w)) g.visible = true; // floor 1 is the building's ground storey
-      else { w.north.visible = cp.z > 0; w.west.visible = cp.x > 0; w.south.visible = cp.z < GRID_H; w.east.visible = cp.x < GRID_W; }
+      w.north.visible = cp.z > 0; w.west.visible = cp.x > 0; w.south.visible = cp.z < GRID_H; w.east.visible = cp.x < GRID_W;
       for (const c of this.office.ceiling) c.visible = false;
     } else {
       const bx = this.walk.x, bz = this.walk.z;
@@ -364,8 +376,9 @@ export class View3D {
     const f = p.fig;
     const a = this.at(c.x + c.sitOffset.x, c.y + c.sitOffset.y);
     f.root.position.set(a.x, a.y, a.z);
-    f.root.visible = !c.ride && floorOf(c.y) === this.floor;
-    if (!f.root.visible) {
+    // everyone shows (both floors are in the picture); names and statuses only on the floor you picked
+    f.root.visible = !c.ride && (this.mode !== "walk" || floorOf(c.y) === this.floor);
+    if (!f.root.visible || floorOf(c.y) !== this.floor) {
       this.setBubble(p, "", "bubble");
       return;
     }
@@ -391,12 +404,12 @@ export class View3D {
     const key = `guest:${g.address}`;
     const p = this.person(key, g.e, true);
     p.fig.root.position.set(g.x, 0, g.y);
-    p.fig.root.visible = this.floor === 1;
+    p.fig.root.visible = this.mode !== "walk" || this.floor === 1;
     this.turn(p, ROT[g.facing], dt);
     poseFigure(p.fig, g.path.length ? "walk" : "stand", t + g.rank * 1.7, g.walkPhase, { mug: g.rank === 1 });
     const [bg, fg] = TAG[g.rank - 1] ?? TAG[2];
     const html = `<span class="guest-pill" style="background:${bg};color:${fg}">${esc(titleFor(g.rank))}</span>${selected === g.address ? `<span class="txt">${esc(g.address.slice(0, 6))}…${esc(g.address.slice(-4))}</span>` : ""}`;
-    this.setBubble(p, html, "bubble guest-bubble");
+    this.setBubble(p, this.floor === 1 ? html : "", "bubble guest-bubble");
   }
 
   private syncVisitor(w: Readonly<Walker>, t: number, dt: number) {
@@ -411,13 +424,13 @@ export class View3D {
       this.scene3.add(p.fig.root);
     }
     // your own figure is hidden while the walk camera is you, and everyone is shown on their own floor
-    p.fig.root.visible = !(w.me && w.driven) && floorOf(w.y) === this.floor;
+    p.fig.root.visible = !(w.me && w.driven) && (this.mode !== "walk" || floorOf(w.y) === this.floor);
     const wa = this.at(w.x, w.y);
     p.fig.root.position.set(wa.x, wa.y, wa.z);
     this.turn(p, ROT[w.facing], dt);
     poseFigure(p.fig, w.moving || w.path.length ? "walk" : "stand", t, w.walkPhase, {});
     const html = p.fig.root.visible ? `<span class="guest-pill" style="${w.me ? "background:#2F5BEA;color:#fff" : "background:#fff;color:#0F172A"}">${esc(w.me ? "You" : w.spec.name || "Visitor")}</span>` : "";
-    this.setBubble(p, html, "bubble guest-bubble");
+    this.setBubble(p, floorOf(w.y) === this.floor ? html : "", "bubble guest-bubble");
   }
 
   private turn(p: Person, target: number, dt: number) {

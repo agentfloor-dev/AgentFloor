@@ -83,6 +83,8 @@ export interface Office3D {
   up: THREE.Group;
   upKeep: THREE.Object3D[];
   setLift: (open: readonly [number, number]) => void;
+  /** the glass lift shaft between the floors (stretched to the gap in the overview) */
+  shaft: THREE.Object3D;
   drawLaunch: (s: StudioState, t: number) => void;
   /** The sliding door panels (kept out of the static merge) and how to move them. */
   doorPanels: THREE.Object3D[];
@@ -469,6 +471,17 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
       g.add(n);
     });
   }
+  // the lift shaft: a glass column on the west wall, shown in the gap between the floors
+  const shaft = new THREE.Group();
+  {
+    const sg = mat("#BFE3FF", { op: 0.35, r: 0.05, ds: true }), sf = mat("#64748B", { m: 0.6, r: 0.35 });
+    const zc = (LIFT_DOOR.y0 + LIFT_DOOR.y1) / 2;
+    box(0.9, 1, 1.3, sg, -0.45, 0.5, zc, shaft, { cast: false });
+    for (const [dx, dz] of [[-0.9, -0.65], [0, -0.65], [-0.9, 0.65], [0, 0.65]]) box(0.07, 1, 0.07, sf, dx, 0.5, zc + dz, shaft);
+    shaft.position.y = UP_Y;
+    shaft.scale.y = 0.001;
+    root.add(shaft);
+  }
   const setLift = (open: readonly [number, number]) => {
     liftDoors.forEach((doors, fi) => {
       for (const d of doors) d.position.z = d.userData.base + d.userData.dir * open[fi] * ((LIFT_DOOR.y1 - LIFT_DOOR.y0) / 2) * 0.95;
@@ -622,5 +635,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, setLift, drawLaunch, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, setLift, shaft, drawLaunch, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

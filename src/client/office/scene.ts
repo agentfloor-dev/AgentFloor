@@ -175,6 +175,9 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class OfficeScene {
   private ctx: CanvasRenderingContext2D;
+  /** A small live view of the other floor (2D), drawn a few times a second. */
+  private mini: HTMLCanvasElement | null = null;
+  private miniTick = 0;
   private chars = new Map<EmployeeId, Char>();
   private reservations = new Map<string, EmployeeId>();
   private scale = 1;
@@ -329,6 +332,40 @@ export class OfficeScene {
   /** Today's numbers for the lobby screen. */
   setStats(stats: DayStats | null) {
     this.stats = stats;
+  }
+
+  /** Draw the other floor into this canvas too (null to stop). */
+  setMini(c: HTMLCanvasElement | null) {
+    this.mini = c;
+    if (c) this.renderMini();
+  }
+
+  /** The other floor, fitted into the mini canvas: the same drawing as the main view, swapped in for one frame. */
+  private renderMini() {
+    const m = this.mini;
+    if (!m || !m.isConnected) return;
+    const w = m.clientWidth, h = m.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (m.width !== Math.round(w * dpr)) m.width = Math.round(w * dpr);
+    if (m.height !== Math.round(h * dpr)) m.height = Math.round(h * dpr);
+    const other: FloorId = this.floor === 1 ? 2 : 1;
+    const minX = iso(-1, GRID_H + 1).x, maxX = iso(GRID_W + 1, -1).x;
+    const minY = iso(0, 0, 2.3 + (other === 2 ? UP_H : 0)).y - 10, maxY = iso(GRID_W, GRID_H + 1).y;
+    const scale = Math.min(w / (maxX - minX), h / (maxY - minY));
+    const saved = { ctx: this.ctx, canvas: this.canvas, ox: this.ox, oy: this.oy, scale: this.scale, dpr: this.dpr, floor: this.floor };
+    this.ctx = m.getContext("2d")!;
+    this.canvas = m;
+    this.floor = other;
+    this.scale = scale;
+    this.dpr = dpr;
+    this.ox = w / 2 - ((minX + maxX) / 2) * scale;
+    this.oy = h / 2 - ((minY + maxY) / 2) * scale;
+    try {
+      this.render();
+    } finally {
+      Object.assign(this, saved);
+    }
   }
 
   /** Which floor the 2D view shows. */
@@ -1316,6 +1353,7 @@ export class OfficeScene {
     this.update(dt);
     if (this.drawEnabled) {
       this.render();
+      if (this.mini && ++this.miniTick % 4 === 0) this.renderMini();
       this.updateBubbles();
     }
     this.raf = requestAnimationFrame(this.frame);
