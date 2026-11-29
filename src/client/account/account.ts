@@ -360,4 +360,4 @@ export function startAccount() {
   resume();
 }
 
-if (import.meta.env.DEV) Object.assign(window, { __account: { signedIn } }); // for local tests
+if (import.meta.env.DEV) Object.assign(window, { __account: { signedIn, useAccount, accountUi } }); // for local tests and films
