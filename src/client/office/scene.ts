@@ -36,6 +36,7 @@ import {
   STANDS_AT_HOME,
   STRETCH_SPOTS,
   STUDIO_SCREEN,
+  UP_MEETING_SEATS,
   DOORS,
   type Door,
   NORTH_WINDOWS,
@@ -53,6 +54,9 @@ import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { DayStats } from "./statsboard";
 import { drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
+import { FLOOR2_Y, floorOf, LIFT, LIFT_UP, type FloorId } from "../../shared/grid";
+import { isRide } from "./path";
+import { drawFloor1Block, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -96,6 +100,14 @@ const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
   kofi: ["🔒", "🛡️", "🔑"],
   bruno: ["🚀", "⚙️", "✅"],
   ada: ["👀", "✔️", "📋"],
+  marcus: ["🚀", "🎯", "📈"],
+  sienna: ["✨", "🎨", "💬"],
+  hugo: ["🔎", "📈", "🔑"],
+  freya: ["📅", "📱", "💬"],
+  rafael: ["📣", "🎯", "💸"],
+  oscar: ["✉️", "📬", "✅"],
+  camille: ["📰", "🖊️", "🎤"],
+  jonas: ["📊", "📈", "∑"],
 };
 
 function inPolygon(p: Pt, poly: Pt[]): boolean {
@@ -151,9 +163,13 @@ export interface Char {
   talkUntil: number;
   mug: boolean;
   playing: boolean;
+  /** inside the lift, on the way to another floor */
+  ride: { until: number; to: { x: number; y: number } } | null;
 }
 
 const WALK_SPEED = 2.6; // tiles per second
+/** Seconds inside the lift between the floors. */
+const RIDE_S = 1.7;
 const now = () => performance.now() / 1000;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -182,6 +198,12 @@ export class OfficeScene {
   private art: HTMLImageElement | null = null;
   private stats: DayStats | null = null;
   private studio: StudioState = STUDIO_IDLE;
+  private launch: StudioState = STUDIO_IDLE;
+  /** Which floor the 2D view shows. */
+  private floor: FloorId = 1;
+  private floorListeners = new Set<(f: FloorId) => void>();
+  /** how far each lift door is open (floor 1, floor 2) */
+  private liftOpen: [number, number] = [0, 0];
   /** how far each sliding door is open, 0 (closed) to 1 */
   private doors = new Map<string, number>();
   private milestone: number | null = null;
@@ -205,7 +227,7 @@ export class OfficeScene {
   private nextBreakTick = 0;
   private pingPongOn = false;
   private timers: { at: number; fn: () => void }[] = [];
-  private floaters: { x: number; y: number; text: string; born: number }[] = [];
+  private floaters: { x: number; y: number; text: string; born: number; floor: FloorId }[] = [];
   private nextFloat = new Map<EmployeeId, number>();
 
   private selectListeners: ((id: EmployeeId | null) => void)[] = [];
@@ -251,6 +273,7 @@ export class OfficeScene {
         nextIdleAt: now() + rand(8, 40),
         arrive: null,
         walkDeadline: 0,
+        ride: null,
         reserved: null,
         jumpUntil: 0,
         bubble,
@@ -308,6 +331,51 @@ export class OfficeScene {
     this.stats = stats;
   }
 
+  /** Which floor the 2D view shows. */
+  getFloor(): FloorId {
+    return this.floor;
+  }
+  setFloor(f: FloorId) {
+    if (f === this.floor) return;
+    this.floor = f;
+    this.hovered = null;
+    if (this.selected && floorOf(this.chars.get(this.selected)?.y ?? 0) !== f) {
+      this.selected = null;
+      for (const l of this.selectListeners) l(null);
+    }
+    if (!this.userMovedCamera) this.fitCamera();
+    for (const l of this.floorListeners) l(f);
+  }
+  onFloor(fn: (f: FloorId) => void) {
+    this.floorListeners.add(fn);
+    return () => this.floorListeners.delete(fn);
+  }
+  /** Who is working, walking or riding on each floor (the floor switcher shows it). */
+  floorActivity(): Record<FloorId, number> {
+    const out: Record<FloorId, number> = { 1: 0, 2: 0 };
+    for (const c of this.chars.values()) if (c.busy) out[floorOf(c.ride ? c.ride.to.y : c.y)]++;
+    return out;
+  }
+  /** Which floor someone is on (or riding to). */
+  floorFor(id: EmployeeId): FloorId {
+    const c = this.chars.get(id)!;
+    return floorOf(c.ride ? c.ride.to.y : c.y);
+  }
+
+  /** World offset of floor 2 in the 2D view: its rows are drawn on top of floor 1, one storey up. */
+  private shift(y: number) {
+    return floorOf(y) === 2 ? { x: FLOOR2_Y * 32, y: -FLOOR2_Y * 16 - UP_H * 40 } : { x: 0, y: 0 };
+  }
+  /** Is this position on the floor being shown? */
+  private shown(y: number) {
+    return floorOf(y) === this.floor;
+  }
+
+  /** The Launch Studio screen on floor 2. */
+  setLaunch(patch: Partial<StudioState> | null) {
+    this.launch = patch ? { ...this.launch, ...patch } : STUDIO_IDLE;
+  }
+
   /** The App Studio screen: who is working on the app, bugs, security findings, the verdict. */
   setStudio(patch: Partial<StudioState> | null) {
     this.studio = patch ? { ...this.studio, ...patch } : STUDIO_IDLE;
@@ -326,8 +394,8 @@ export class OfficeScene {
   fileSaved() {
     for (const f of FURNITURE) {
       if (f.kind !== "cabinet" || (this.level >= 8 && f.x === TROPHY_TILE.x && f.y === TROPHY_TILE.y)) continue;
-      const p = iso(f.x + 0.5, f.y + 0.5, 1.6);
-      this.floaters.push({ x: p.x, y: p.y, text: "📁 Saved", born: now() });
+      const p = iso(f.x + 0.5, f.y + 0.5, 1.6), d = this.shift(f.y);
+      this.floaters.push({ x: p.x + d.x, y: p.y + d.y, text: "📁 Saved", born: now(), floor: floorOf(f.y) });
     }
   }
 
@@ -574,7 +642,7 @@ export class OfficeScene {
       c.x = spot.x + 0.5;
       c.y = spot.y + 0.5;
     }
-    c.walkDeadline = now() + 25;
+    c.walkDeadline = now() + Math.max(25, (c.path.length / WALK_SPEED) * 1.6 + 8);
     return new Promise<boolean>((resolve) => {
       c.arrive = { resolve, spot, sit, home };
     });
@@ -639,7 +707,8 @@ export class OfficeScene {
     // the office plus a strip of the street, park and skyline around it
     const minX = iso(-1, GRID_H + 2.5).x;
     const maxX = iso(GRID_W + 3, -1).x;
-    const minY = iso(0, 0, 2.3).y - 90;
+    // floor 2 sits one storey higher in the picture
+    const minY = iso(0, 0, 2.3 + (this.floor === 2 ? UP_H : 0)).y - 90;
     const maxY = iso(GRID_W, GRID_H + 3).y;
     const s = Math.min(r.width / (maxX - minX), r.height / (maxY - minY));
     if (r.width < 640) {
@@ -647,6 +716,7 @@ export class OfficeScene {
       // (drag to look around, or zoom out)
       this.scale = Math.max(0.42, Math.min(0.9, r.width / 720));
       const focus = iso(9.5, 9.5);
+      if (this.floor === 2) focus.y -= UP_H * 40;
       this.ox = r.width / 2 - focus.x * this.scale;
       this.oy = r.height * 0.55 - focus.y * this.scale;
       return;
@@ -752,7 +822,8 @@ export class OfficeScene {
           }
           // an empty spot on the floor: your avatar walks there
           if (!hit && !this.selected && this.visitors.me()) {
-            const w = { x: (p.x - this.ox) / this.scale, y: (p.y - this.oy) / this.scale };
+            const up = this.floor === 2 ? this.shift(FLOOR2_Y) : { x: 0, y: 0 };
+            const w = { x: (p.x - this.ox) / this.scale - up.x, y: (p.y - this.oy) / this.scale - up.y };
             const a = w.x / (TW / 2), b = w.y / (TH / 2);
             this.visitors.goTo({ x: Math.floor((a + b) / 2), y: Math.floor((b - a) / 2) });
           }
@@ -770,10 +841,12 @@ export class OfficeScene {
 
   private charScreen(c: Char) {
     const p = iso(c.x + c.sitOffset.x, c.y + c.sitOffset.y);
-    return { x: p.x * this.scale + this.ox, y: p.y * this.scale + this.oy };
+    const d = this.shift(c.y);
+    return { x: (p.x + d.x) * this.scale + this.ox, y: (p.y + d.y) * this.scale + this.oy };
   }
 
   private hotspotAt(px: number, py: number): Hotspot | null {
+    if (this.floor !== 1) return null;
     const w = { x: (px - this.ox) / this.scale, y: (py - this.oy) / this.scale };
     if (inPolygon(w, boardQuad())) return "board";
     if (this.level >= 8 && inPolygon(w, trophyQuad())) return "trophies";
@@ -787,14 +860,16 @@ export class OfficeScene {
 
   private visitorAt(px: number, py: number) {
     return this.visitors.hit((x, y) => {
-      const w = iso(x, y);
-      const sx = w.x * this.scale + this.ox, sy = w.y * this.scale + this.oy;
+      if (!this.shown(y)) return false;
+      const w = iso(x, y), d = this.shift(y);
+      const sx = (w.x + d.x) * this.scale + this.ox, sy = (w.y + d.y) * this.scale + this.oy;
       return Math.hypot(px - sx, py - (sy - 31 * this.scale)) < 18 * this.scale || (Math.abs(px - sx) < 10 * this.scale && py < sy && py > sy - 64 * this.scale);
     });
   }
 
   private guestAt(px: number, py: number): HolderGuest | null {
     return this.guests.hit((x, y) => {
+      if (this.floor !== 1) return false;
       const w = iso(x, y);
       const sx = w.x * this.scale + this.ox, sy = w.y * this.scale + this.oy;
       return Math.hypot(px - sx, py - (sy - 31 * this.scale)) < 20 * this.scale || (Math.abs(px - sx) < 11 * this.scale && py < sy && py > sy - 64 * this.scale);
@@ -804,6 +879,7 @@ export class OfficeScene {
   private hitTest(px: number, py: number): EmployeeId | null {
     let best: { id: EmployeeId; depth: number } | null = null;
     for (const c of this.chars.values()) {
+      if (c.ride || !this.shown(c.y)) continue;
       const s = this.charScreen(c);
       const cy = s.y - (c.sitting ? 37 : 31) * this.scale;
       const r = 20 * this.scale;
@@ -827,6 +903,7 @@ export class OfficeScene {
     const a = c.arrive;
     if (!a) return;
     c.path = [];
+    c.ride = null;
     c.x = a.spot.x + 0.5;
     c.y = a.spot.y + 0.5;
     c.facing = a.spot.facing;
@@ -852,6 +929,10 @@ export class OfficeScene {
   }
 
   private updateDoors(dt: number) {
+    for (const f of [1, 2] as const) {
+      const cur = this.liftOpen[f - 1], target = this.nearLift(f) ? 1 : 0;
+      this.liftOpen[f - 1] = target > cur ? Math.min(1, cur + dt * 3) : Math.max(0, cur - dt * 1.5);
+    }
     for (const d of DOORS) {
       const cur = this.doors.get(d.key) ?? 0;
       const target = this.nearDoor(d) ? 1 : 0;
@@ -860,6 +941,23 @@ export class OfficeScene {
       const next = target > cur ? Math.min(1, cur + dt * 3.2) : Math.max(0, cur - dt * 1.6);
       this.doors.set(d.key, next);
     }
+  }
+
+  /** Someone is at the lift on this floor, or riding to or from it. */
+  private nearLift(f: FloorId): boolean {
+    const L = f === 1 ? LIFT : LIFT_UP;
+    const close = (x: number, y: number) => Math.abs(x - (L.x + 0.5)) < 1.3 && Math.abs(y - (L.y + 0.5)) < 1.1;
+    for (const c of this.chars.values()) {
+      if (c.ride && (floorOf(c.ride.to.y) === f ? c.ride.until - now() < 0.6 : c.ride.until - now() > RIDE_S - 0.5)) return true;
+      if (!c.ride && close(c.x, c.y)) return true;
+    }
+    for (const w of this.visitors.all()) if (close(w.x, w.y)) return true;
+    return false;
+  }
+
+  /** The lift doors on a floor, 0 (closed) to 1 (open). */
+  liftDoor(f: FloorId): number {
+    return this.liftOpen[f - 1];
   }
 
   /** 0 (closed) to 1 (open) */
@@ -885,7 +983,8 @@ export class OfficeScene {
       const icons = WORK_ICONS[c.e.id];
       if (!icons || !due) continue; // skip the very first tick so icons don't all start together
       const p = iso(c.x + c.sitOffset.x, c.y + c.sitOffset.y);
-      this.floaters.push({ x: p.x + rand(-8, 8), y: p.y - headTopOffset(true) + 4, text: icons[Math.floor(Math.random() * icons.length)], born: tnow });
+      const d = this.shift(c.y);
+      this.floaters.push({ x: p.x + d.x + rand(-8, 8), y: p.y + d.y - headTopOffset(true) + 4, text: icons[Math.floor(Math.random() * icons.length)], born: tnow, floor: floorOf(c.y) });
     }
     if (this.floaters.length) this.floaters = this.floaters.filter((f) => tnow - f.born < 1.8);
     this.guests.update(dt, tnow);
@@ -904,7 +1003,19 @@ export class OfficeScene {
     for (const c of this.chars.values()) {
       if (c.statusUntil && tnow > c.statusUntil) this.clearStatus(c.e.id);
 
-      if (c.path.length) {
+      if (c.ride) {
+        // in the lift: step out on the other floor when the ride is over
+        if (tnow >= c.ride.until) {
+          c.x = c.ride.to.x + 0.5;
+          c.y = c.ride.to.y + 0.5;
+          c.facing = "+x";
+          c.ride = null;
+          if (c.path.length) c.path.shift();
+        }
+      } else if (c.path.length && isRide({ x: Math.floor(c.x), y: Math.floor(c.y) }, c.path[0])) {
+        c.ride = { until: tnow + RIDE_S, to: c.path[0] };
+        c.facing = "-x";
+      } else if (c.path.length) {
         const next = c.path[0];
         const tx = next.x + 0.5;
         const ty = next.y + 0.5;
@@ -932,6 +1043,12 @@ export class OfficeScene {
         void this.runIdle(c);
       }
     }
+  }
+
+  /** A free spot on this person's own floor (idle time stays on the floor they work on). */
+  private freeSpotNear(spots: Spot[], c: Char): number {
+    const f = floorOf(HOME_SEATS[c.e.id].y);
+    return spots.findIndex((s) => floorOf(s.y) === f && !this.reservations.has(tileKey(s.x, s.y)));
   }
 
   private freeSpot(spots: Spot[]): number {
@@ -970,14 +1087,14 @@ export class OfficeScene {
     const action = this.pickIdle(id);
     try {
       if (action === "coffee") {
-        const spot = this.freeSpot(COFFEE_SPOTS);
+        const spot = this.freeSpotNear(COFFEE_SPOTS, c);
         if (spot < 0) return;
         this.setStatus(id, id === "grace" || id === "elena" ? "Making tea" : "Grabbing coffee", "walk");
         if (!(await this.walkTo(id, { kind: "coffee", spot })) || !alive()) return;
         this.setStatus(id, id === "leo" ? "Another coffee…" : id === "grace" || id === "elena" ? "Brewing tea" : "Making coffee", "idle");
         await this.wait(3500);
       } else if (action === "sofa") {
-        const spot = this.freeSpot(LOUNGE_SPOTS);
+        const spot = this.freeSpotNear(LOUNGE_SPOTS, c);
         if (spot < 0) return;
         this.setStatus(id, "Taking a break", "walk");
         if (!(await this.walkTo(id, { kind: "lounge", spot })) || !alive()) return;
@@ -985,7 +1102,7 @@ export class OfficeScene {
         await this.wait(rand(6000, 10000));
       } else if (action === "chat") {
         const partners = [...this.chars.values()].filter(
-          (p) => p !== c && p.e.id !== "rosa" && !p.busy && !p.held && !p.idleToken && p.atHome && !p.path.length,
+          (p) => p !== c && p.e.id !== "rosa" && !p.busy && !p.held && !p.idleToken && p.atHome && !p.path.length && floorOf(p.y) === floorOf(c.y),
         );
         if (!partners.length) return;
         const p = partners[Math.floor(Math.random() * partners.length)];
@@ -1003,7 +1120,8 @@ export class OfficeScene {
           p.nextIdleAt = now() + this.idleDelay(p.e.id);
         }
       } else if (action === "stretch") {
-        const s = STRETCH_SPOTS[Math.floor(Math.random() * STRETCH_SPOTS.length)];
+        const mine = STRETCH_SPOTS.filter((t) => floorOf(t.y) === floorOf(c.y));
+        const s = mine[Math.floor(Math.random() * mine.length)] ?? STRETCH_SPOTS[0];
         this.setStatus(id, "Stretching", "walk");
         if (!(await this.walkTo(id, { kind: "tile", x: s.x, y: s.y, facing: "+y" })) || !alive()) return;
         this.setStatus(id, "Stretching", "idle");
@@ -1223,6 +1341,9 @@ export class OfficeScene {
       trophies: this.trophies,
       stats: this.stats,
       studio: this.studio,
+      launch: this.launch,
+      floor: this.floor,
+      lift: this.liftOpen as readonly [number, number],
       doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
@@ -1269,6 +1390,19 @@ export class OfficeScene {
     drawGround(ctx, this.t);
     for (const it of this.backItems) it.draw(ctx, this.t);
 
+    if (this.floor === 2) {
+      // floor 1 seen from outside, and floor 2 on top of it
+      drawFloor1Block(ctx, this.t);
+      ctx.save();
+      ctx.translate(0, -UP_H * 40);
+      drawUpperStatic(ctx, this.look.theme, this.t, this.liftOpen[1], this.launch);
+      ctx.restore();
+    } else this.renderGround1(ctx);
+    this.renderItems(ctx);
+  }
+
+  /** Floor 1's slab, floors, back walls and everything on them. */
+  private renderGround1(ctx: CanvasRenderingContext2D) {
     // floor slab
     box(ctx, 0, 0, -0.35, GRID_W, GRID_H, 0.35, { top: "#E9D9BF", left: "#C9B08A", right: "#B39A75" });
     for (let y = 0; y < GRID_H; y++) {
@@ -1290,6 +1424,7 @@ export class OfficeScene {
     // back walls
     backWallY(ctx, 0, GRID_W, NORTH_WINDOWS);
     backWallX(ctx, 0, GRID_H, WEST_WINDOWS);
+    drawLiftDoor(ctx, this.liftOpen[0], 1);
     // meeting screen, whiteboard, art
     wallPanelY(ctx, 2, 5, 0.85, 1.85, "#1E293B", "#0F172A");
     if (this.look.name || this.look.logo) {
@@ -1322,9 +1457,14 @@ export class OfficeScene {
       ctx.restore();
     }
 
-    // depth-sorted drawables
+  }
+
+  /** Furniture, people, glass and decorations of the floor being shown, depth-sorted. */
+  private renderItems(ctx: CanvasRenderingContext2D) {
     const items: { k: number; draw: () => void }[] = [];
+    const on = (y: number) => this.shown(y);
     for (const f of FURNITURE) {
+      if (!on(f.y)) continue;
       if (this.level >= 8 && f.kind === "cabinet" && f.x === TROPHY_TILE.x && f.y === TROPHY_TILE.y) continue; // became the trophy shelf
       const owner = f.owner ? this.chars.get(f.owner) : undefined;
       let glow = 0.3;
@@ -1336,13 +1476,16 @@ export class OfficeScene {
         .filter(([id]) => !STANDS_AT_HOME[id as EmployeeId])
         .map(([, s]) => s),
       ...MEETING_SEATS,
+      ...UP_MEETING_SEATS,
     ];
     for (const s of chairSpots) {
+      if (!on(s.y)) continue;
       const base = s.x + s.y + 1;
       items.push({ k: base - 0.05, draw: () => chairSeat(ctx, s.x, s.y) });
       items.push({ k: base + chairBackDepth(s.facing), draw: () => chairBack(ctx, s.x, s.y, s.facing) });
     }
     for (const p of PARTITIONS) {
+      if (!on(p.axis === "x" ? p.from : p.at)) continue;
       for (let i = p.from; i < p.to; i++) {
         const k = p.at + i + 0.5;
         if (p.doors.includes(i)) items.push({ k, draw: () => glassDoor(ctx, p.axis, p.at, i, p.tint, this.doorOpen(`${p.axis}${p.at}:${i}`)) });
@@ -1364,15 +1507,26 @@ export class OfficeScene {
       }
     }
     for (const c of this.chars.values()) {
+      if (c.ride || !on(c.y)) continue;
       // someone sitting ON furniture (the sofa) is drawn after it, not behind it
       const onFurniture = c.sitting && (c.sitOffset.x !== 0 || c.sitOffset.y !== 0);
       items.push({ k: c.x + c.y + 0.01 + (onFurniture ? 1.2 : 0), draw: () => this.drawChar(c) });
     }
-    items.push(...this.guests.items(ctx, this.t, now(), this.guestSelected));
-    items.push(...this.visitors.items(ctx, this.t, now()));
-    items.push(...decorItems(ctx, this.level, this.t, this.trophies));
+    if (this.floor === 1) items.push(...this.guests.items(ctx, this.t, now(), this.guestSelected));
+    items.push(...this.visitors.items(ctx, this.t, now(), on));
+    if (this.floor === 1) items.push(...decorItems(ctx, this.level, this.t, this.trophies));
     items.sort((a, b) => a.k - b.k);
-    for (const it of items) it.draw();
+    if (this.floor === 2) {
+      const d = this.shift(FLOOR2_Y);
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      for (const it of items) it.draw();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(0, -UP_H * 40);
+      railings(ctx);
+      ctx.restore();
+    } else for (const it of items) it.draw();
 
     // street, park and passers-by in front of the building
     const front = frontDrawables(this.t).sort((a, b) => a.k - b.k);
@@ -1385,6 +1539,7 @@ export class OfficeScene {
       ctx.textBaseline = "middle";
       ctx.font = "700 9px Inter, 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
       for (const f of this.floaters) {
+        if (f.floor !== this.floor) continue;
         const age = (tn - f.born) / 1.8;
         ctx.globalAlpha = age < 0.15 ? age / 0.15 : Math.max(0, 1 - (age - 0.15) / 0.85);
         const y = f.y - age * 22;
@@ -1491,6 +1646,11 @@ export class OfficeScene {
     const onBreak: Char[] = [];
     const tnow = now();
     for (const c of this.chars.values()) {
+      // in the lift, or on the other floor: no bubble
+      if (c.ride || !this.shown(c.y)) {
+        if (c.bubble.style.display !== "none") c.bubble.style.display = "none";
+        continue;
+      }
       const speaking = c.say !== "" && c.sayUntil > tnow;
       if (c.bubble.classList.contains("speech") !== speaking) {
         c.bubble.classList.toggle("speech", speaking);

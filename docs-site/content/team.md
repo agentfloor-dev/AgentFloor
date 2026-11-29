@@ -56,6 +56,21 @@ Ten engineers who build an app from one idea, in this order. See [App Studio](/a
 | **Bruno** | DevOps Engineer | CI pipelines, Docker, environment settings and deployment guides. |
 | **Ada** | Tech Lead | Code reviews and deciding what is ready to ship. |
 
+## Launch Studio (floor 2)
+
+Eight people who turn what you're launching into a launch kit. See [Launch Studio](/launch-studio). Take the lift or press **2** in the floor switcher to visit them.
+
+| | Role | Good for |
+|---|---|---|
+| **Marcus** | Growth Lead | Launch and go-to-market plans: goals, audiences, channels, budget and timeline. |
+| **Sienna** | Brand Strategist | Positioning, naming, taglines, voice and messaging. |
+| **Hugo** | SEO Specialist | Keywords, page titles, site structure and content that ranks. |
+| **Freya** | Social Media Manager | Content calendars and posts for Instagram, TikTok, X and LinkedIn. |
+| **Rafael** | Ads Specialist | Ad copy, audiences, budget splits and A/B tests. |
+| **Oscar** | Email & CRM Specialist | Welcome and launch emails, newsletters and subject lines. |
+| **Camille** | PR Writer | Press releases, media pitches and story angles. |
+| **Jonas** | Analytics Lead | Metrics, tracking plans and weekly reviews. |
+
 ## Office
 
 | | Role | Good for |

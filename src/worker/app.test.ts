@@ -86,3 +86,12 @@ describe("meetings you can watch", () => {
     expect(langRule("en")).toContain("English");
   });
 });
+
+import { firstTable } from "../shared/launch";
+describe("launch kits", () => {
+  it("finds the social calendar table", () => {
+    const md = "## Calendar\n\nIntro\n\n| Day | Platform | Post copy |\n|---|---|---|\n| 1 | Instagram | **Hello** world |\n| 2 | X | Pre-order by Thursday |\n\nAfter.";
+    expect(firstTable(md)).toEqual({ columns: ["Day", "Platform", "Post copy"], rows: [["1", "Instagram", "Hello world"], ["2", "X", "Pre-order by Thursday"]] });
+    expect(firstTable("no table here")).toBeNull();
+  });
+});

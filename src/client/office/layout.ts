@@ -5,7 +5,8 @@
 // Grid units are tiles.
 import type { EmployeeId } from "../../shared/team";
 
-import { GRID_H, GRID_W, HOLDER_LOUNGE } from "../../shared/grid";
+import { FLOOR2_Y, GRID_H, GRID_W, HOLDER_LOUNGE, inBuilding } from "../../shared/grid";
+export { FLOOR2_Y };
 export { GRID_H, GRID_W };
 
 /** Facing directions in grid space. "+y"/"+x" face the viewer, "-x"/"-y" face away. */
@@ -22,9 +23,15 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace";
 
 export function zoneAt(x: number, y: number): ZoneId {
+  if (y >= FLOOR2_Y) {
+    const ly = y - FLOOR2_Y;
+    if (x >= TERRACE_X) return "terrace";
+    if (x >= 15 && ly >= 9) return "meeting";
+    return "upper";
+  }
   if (x <= 6 && y <= 5) return "meeting";
   if (x >= STUDIO_X) return "studio";
   if (x >= 24) return "wing";
@@ -35,6 +42,25 @@ export function zoneAt(x: number, y: number): ZoneId {
 
 /** App Studio, the east wing, starts at this x. */
 export const STUDIO_X = 30;
+/** Floor 2: the roof terrace starts at this x (the interior is west of it). */
+export const TERRACE_X = 24;
+/** Floor 2 windows (its own back walls, in floor-2 rows: y on that floor). */
+export const UP_NORTH_WINDOWS: [number, number][] = [
+  [1.5, 3],
+  [4.5, 6],
+  [8.5, 10],
+  [16.5, 18],
+  [20.5, 22],
+];
+export const UP_WEST_WINDOWS: [number, number][] = [
+  [2.5, 4],
+  [6, 7.5],
+  [13, 14.5],
+];
+/** The lift doors on the west wall, both floors (y range on the wall). */
+export const LIFT_DOOR = { y0: 10.05, y1: 10.95 } as const;
+/** The Launch Studio screen on floor 2's back wall (x tiles, z height). */
+export const LAUNCH_SCREEN = { x0: 11.2, x1: 15.4, z0: 0.95, z1: 2.1 };
 
 /** Windows in the back walls: along y = 0 (x ranges) and along x = 0 (y ranges). */
 export const NORTH_WINDOWS: [number, number][] = [
@@ -79,6 +105,10 @@ export const PARTITIONS: Partition[] = [
   { axis: "y", at: 9, from: 24, to: 30, doors: [27], tint: "#E9B949", material: "glass" }, // the Holder Lounge front: gold glass, one door
   // App Studio: glass towards the business wing, one door just north of the Holder Lounge (the lounge side stays closed)
   { axis: "x", at: STUDIO_X, from: 0, to: 16, doors: [7], tint: "#7DD3C0", material: "glass" },
+  // Floor 2: glass out to the roof terrace (one door), and the Launch room
+  { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + 16, doors: [FLOOR2_Y + 6], tint: "#A5D8FF", material: "glass" },
+  { axis: "y", at: FLOOR2_Y + 9, from: 15, to: 24, doors: [18], tint: "#FBCFE8", material: "glass" },
+  { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#FBCFE8", material: "glass" },
 ];
 
 /**
@@ -148,6 +178,63 @@ export interface Furniture {
   /** People can stand or sit on its tile (bean bags). */
   walkable?: boolean;
 }
+
+
+/** Floor 2 furniture, written in floor-2 rows and moved into its own rows below. */
+const UP_LOCAL: Furniture[] = [
+  // Launch Studio: two shared desks, four people each, face to face
+  ...[6, 7, 8, 9, 10].flatMap((x) => [
+    { kind: "desk" as const, x, y: 3, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 7: "marcus", 9: "sienna" } as Record<number, EmployeeId>)[x] },
+    { kind: "desk" as const, x, y: 4, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 7: "hugo", 9: "freya" } as Record<number, EmployeeId>)[x] },
+    { kind: "desk" as const, x, y: 8, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 7: "rafael", 9: "oscar" } as Record<number, EmployeeId>)[x] },
+    { kind: "desk" as const, x, y: 9, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 7: "camille", 9: "jonas" } as Record<number, EmployeeId>)[x] },
+  ]),
+  // pantry and a lounge corner
+  { kind: "coffeeBar", x: 19, y: 1, w: 2, d: 1 },
+  { kind: "sofa", x: 15, y: 4, w: 3, d: 1 },
+  { kind: "coffeeTable", x: 15, y: 6, w: 3, d: 1 },
+  { kind: "cabinet", x: 23, y: 0, w: 1, d: 1 },
+  // the Launch room
+  { kind: "meetingTable", x: 18, y: 11, w: 3, d: 2 },
+  { kind: "plant", x: 22, y: 15, w: 1, d: 1 },
+  // plants around the floor
+  { kind: "bigPlant", x: 0, y: 0, w: 1, d: 1 },
+  { kind: "plant", x: 11, y: 0, w: 1, d: 1 },
+  { kind: "bigPlant", x: 0, y: 15, w: 1, d: 1 },
+  { kind: "plant", x: 0, y: 8, w: 1, d: 1 },
+  { kind: "plant", x: 12, y: 15, w: 1, d: 1 },
+  { kind: "plant", x: 13, y: 6, w: 1, d: 1 },
+  // the roof terrace
+  { kind: "bigPlant", x: 25, y: 0, w: 1, d: 1 },
+  { kind: "bigPlant", x: 37, y: 0, w: 1, d: 1 },
+  { kind: "sofa", x: 28, y: 3, w: 3, d: 1 },
+  { kind: "coffeeTable", x: 28, y: 5, w: 3, d: 1 },
+  { kind: "beanbag", x: 27, y: 5, w: 1, d: 1, walkable: true },
+  { kind: "beanbag", x: 31, y: 5, w: 1, d: 1, walkable: true },
+  { kind: "plant", x: 34, y: 2, w: 1, d: 1 },
+  { kind: "plant", x: 37, y: 7, w: 1, d: 1 },
+  { kind: "sofa", x: 31, y: 10, w: 3, d: 1 },
+  { kind: "coffeeTable", x: 31, y: 12, w: 3, d: 1 },
+  { kind: "beanbag", x: 30, y: 12, w: 1, d: 1, walkable: true },
+  { kind: "beanbag", x: 34, y: 12, w: 1, d: 1, walkable: true },
+  { kind: "bigPlant", x: 25, y: 15, w: 1, d: 1 },
+  { kind: "bigPlant", x: 37, y: 15, w: 1, d: 1 },
+  { kind: "plant", x: 27, y: 10, w: 1, d: 1 },
+];
+const UPSTAIRS: Furniture[] = UP_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR2_Y }));
+/** A spot on floor 2, given in floor-2 rows. */
+const up = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR2_Y });
+/** Chairs around the Launch room table (drawn like the meeting room's). */
+export const UP_MEETING_SEATS: Spot[] = ([
+  { x: 18, y: 10, facing: "+y" },
+  { x: 19, y: 10, facing: "+y" },
+  { x: 20, y: 10, facing: "+y" },
+  { x: 18, y: 13, facing: "-y" },
+  { x: 19, y: 13, facing: "-y" },
+  { x: 20, y: 13, facing: "-y" },
+  { x: 17, y: 11, facing: "+x" },
+  { x: 21, y: 12, facing: "-x" },
+] as Spot[]).map(up);
 
 export const FURNITURE: Furniture[] = [
   // Open space — row 1 faces the back wall, row 2 faces the viewer.
@@ -250,6 +337,7 @@ export const FURNITURE: Furniture[] = [
   { kind: "plant", x: 37, y: 11, w: 1, d: 1 },
   { kind: "bigPlant", x: 37, y: 15, w: 1, d: 1 },
   { kind: "plant", x: 30, y: 11, w: 1, d: 1 },
+  ...UPSTAIRS,
 ];
 
 /** Where each employee sits when at their desk. */
@@ -283,6 +371,14 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   kofi: { x: 35, y: 9, facing: "-y" },
   bruno: { x: 30, y: 13, facing: "+x" },
   ada: { x: 34, y: 12, facing: "+y" },
+  marcus: up({ x: 7, y: 2, facing: "+y" }),
+  sienna: up({ x: 9, y: 2, facing: "+y" }),
+  hugo: up({ x: 7, y: 5, facing: "-y" }),
+  freya: up({ x: 9, y: 5, facing: "-y" }),
+  rafael: up({ x: 7, y: 7, facing: "+y" }),
+  oscar: up({ x: 9, y: 7, facing: "+y" }),
+  camille: up({ x: 7, y: 10, facing: "-y" }),
+  jonas: up({ x: 9, y: 10, facing: "-y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
 };
 
@@ -334,6 +430,14 @@ export const MEETING_STANDS: Spot[] = [
   { x: 3, y: 5, facing: "-y" },
   { x: 4, y: 5, facing: "-y" },
   { x: 5, y: 5, facing: "-y" },
+  // when everyone comes, the rest listen in from just outside the glass
+  { x: 7, y: 1, facing: "-x" },
+  { x: 7, y: 2, facing: "-x" },
+  { x: 7, y: 4, facing: "-x" },
+  { x: 7, y: 5, facing: "-x" },
+  { x: 8, y: 4, facing: "-x" },
+  { x: 8, y: 5, facing: "-x" },
+  { x: 9, y: 5, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [
@@ -346,6 +450,18 @@ export const LOUNGE_SPOTS: Spot[] = [
   { x: 28, y: 12, facing: "+y", sitOffset: { x: 0, y: -0.72 } },
   { x: 25, y: 13, facing: "+x" },
   { x: 29, y: 13, facing: "-x" },
+  // floor 2: the lounge corner and the terrace sofas
+  up({ x: 15, y: 5, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 16, y: 5, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 17, y: 5, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 28, y: 4, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 29, y: 4, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 30, y: 4, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 27, y: 5, facing: "+x" }),
+  up({ x: 31, y: 5, facing: "-x" }),
+  up({ x: 31, y: 11, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 32, y: 11, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up({ x: 33, y: 11, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
 ];
 
 export const COFFEE_SPOTS: Spot[] = [
@@ -354,6 +470,9 @@ export const COFFEE_SPOTS: Spot[] = [
   // App Studio's coffee corner
   { x: 35, y: 14, facing: "+y" },
   { x: 36, y: 14, facing: "+y" },
+  // floor 2 pantry
+  up({ x: 19, y: 2, facing: "-y" }),
+  up({ x: 20, y: 2, facing: "-y" }),
 ];
 
 /** Extra places to hang out when the whole team takes a break (sofa and coffee bar fill first). */
@@ -380,6 +499,12 @@ export const BREAK_SPOTS: Spot[] = [
   { x: 37, y: 13, facing: "-x" },
   { x: 31, y: 5, facing: "+x" },
   { x: 37, y: 8, facing: "-x" },
+  // floor 2: the terrace rail and the Launch room
+  up({ x: 26, y: 8, facing: "+x" }),
+  up({ x: 33, y: 7, facing: "-y" }),
+  up({ x: 36, y: 10, facing: "-x" }),
+  up({ x: 29, y: 14, facing: "-y" }),
+  up({ x: 12, y: 12, facing: "-y" }),
 ];
 
 export const STRETCH_SPOTS: Tile[] = [
@@ -392,6 +517,9 @@ export const STRETCH_SPOTS: Tile[] = [
   { x: 28, y: 10 },
   { x: 32, y: 10 },
   { x: 36, y: 5 },
+  { x: 29, y: FLOOR2_Y + 8 },
+  { x: 35, y: FLOOR2_Y + 4 },
+  { x: 4, y: FLOOR2_Y + 12 },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -435,7 +563,7 @@ export function setDecorBlocked(tiles: Tile[]) {
 }
 
 export function isWalkable(x: number, y: number): boolean {
-  return x >= 0 && y >= 0 && x < GRID_W && y < GRID_H && !BLOCKED_TILES.has(key(x, y)) && !DECOR_BLOCKED.has(key(x, y));
+  return inBuilding(x, y) && !BLOCKED_TILES.has(key(x, y)) && !DECOR_BLOCKED.has(key(x, y));
 }
 
 export function canStep(a: Tile, b: Tile): boolean {

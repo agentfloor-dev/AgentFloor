@@ -1,7 +1,9 @@
 // The AgentFloor office in 3D, built from the same layout data as the 2D office.
 // 1 tile = 1 metre. Tile (x, y) → world (X = x, Z = y), Y is up.
 import * as THREE from "three";
-import { DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
+import { DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, LAUNCH_SCREEN, LIFT_DOOR, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, TERRACE_X, UP_MEETING_SEATS, UP_NORTH_WINDOWS, UP_WEST_WINDOWS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
+import { FLOOR2_Y, floorOf } from "../../shared/grid";
+import { LAUNCH_BOARD } from "../office/studioboard";
 
 /** The first or last desk of a joined row (it gets the legs). */
 const joinedEnd = (f: Furniture) => [-1, 1].some((d) => !FURNITURE.some((o) => o.joined && o.y === f.y && o.x === f.x + d));
@@ -18,6 +20,8 @@ export interface Quality { shadows: boolean; low: boolean }
 export type Hotspot3D = "board" | "trophies" | "files";
 
 const H_WALL = 3.0, H_PART = 2.6, DESK_H = 0.74;
+/** Floor 2 stands this high, on top of floor 1. */
+export const UP_Y = H_WALL;
 const C = (hex: string) => new THREE.Color(hex);
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 function mat(color: string, o: { r?: number; m?: number; e?: string; ei?: number; op?: number; ds?: boolean } = {}) {
@@ -75,6 +79,11 @@ export interface Office3D {
   /** Redraw the lobby stats screen. */
   drawStats: (stats: DayStats | null, t: number) => void;
   drawStudio: (s: StudioState, t: number) => void;
+  /** Floor 2 (built on top of floor 1, in floor-2 rows); shown when the view is on floor 2. */
+  up: THREE.Group;
+  upKeep: THREE.Object3D[];
+  setLift: (open: readonly [number, number]) => void;
+  drawLaunch: (s: StudioState, t: number) => void;
   /** The sliding door panels (kept out of the static merge) and how to move them. */
   doorPanels: THREE.Object3D[];
   setDoors: (open: ReadonlyMap<string, number>) => void;
@@ -89,8 +98,17 @@ export interface Office3D {
 export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   SHADOWS = q.shadows;
   const W = GRID_W, D = GRID_H;
-  const root = new THREE.Group();
+  let root = new THREE.Group();
+  const base = root;
   scene.add(root);
+  // floor 2: its rows (y >= FLOOR2_Y) are moved back over floor 1 and up one storey
+  const up = new THREE.Group();
+  up.position.set(0, UP_Y, -FLOOR2_Y);
+  up.visible = false;
+  root.add(up);
+  const upKeep: THREE.Object3D[] = [];
+  /** the group a thing in these rows belongs to */
+  const groupFor = (y: number) => (floorOf(y) === 2 ? up : base);
   const levels = Array.from({ length: 11 }, () => { const g = new THREE.Group(); root.add(g); return g; });
   const hotspots: THREE.Object3D[] = [];
 
@@ -190,7 +208,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   };
   for (const d of DOORS) {
     if (d.outer) slidingDoor(d, walls.south, H_WALL - 0.3, D + 0.02);
-    else slidingDoor(d, root, H_PART - 0.15, d.at);
+    else slidingDoor(d, groupFor(d.cy), H_PART - 0.15, d.at);
   }
   const setDoors = (open: ReadonlyMap<string, number>) => {
     for (const { d, panels, base, travel } of doorParts) {
@@ -213,6 +231,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
 
   // ---- partitions ----------------------------------------------------------------------------------
   for (const p of PARTITIONS) {
+    root = groupFor(p.axis === "x" ? p.from : p.at);
     const glassM = new THREE.MeshStandardMaterial({ color: C(p.tint), transparent: true, opacity: 0.2, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
     const frameM = mat("#3A4458", { r: 0.5, m: 0.4 }), wallM = mat("#F1ECE3", { r: 0.95 });
     for (let i = p.from; i < p.to; i++) {
@@ -229,9 +248,11 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     }
   }
 
+  root = base;
+
   // ---- furniture -------------------------------------------------------------------------------------
   const wood = mat("#C9A57A", { r: 0.6 }), darkWood = mat("#6B4A33", { r: 0.5 }), leg = mat("#9AA3B2", { m: 0.6, r: 0.35 }), white = mat("#F7F7F5", { r: 0.5 });
-  const SCREEN_OF: Partial<Record<EmployeeId, string>> = { theo: "chart", omar: "code", ravi: "code", viktor: "code", sofia: "chart", lukas: "chart", kenji: "canvas", pablo: "canvas", henrik: "chart", aiko: "canvas", mateo: "code", felix: "code", priya: "chart", zoe: "code", kofi: "code", bruno: "code", ada: "code" };
+  const SCREEN_OF: Partial<Record<EmployeeId, string>> = { theo: "chart", omar: "code", ravi: "code", viktor: "code", sofia: "chart", lukas: "chart", kenji: "canvas", pablo: "canvas", henrik: "chart", aiko: "canvas", mateo: "code", felix: "code", priya: "chart", zoe: "code", kofi: "code", bruno: "code", ada: "code", marcus: "chart", sienna: "canvas", hugo: "text", freya: "canvas", rafael: "chart", oscar: "text", camille: "text", jonas: "chart" };
   const screenTex = (kind: string) => canvasTex(256, 160, (g, w, h) => {
     g.fillStyle = ({ code: "#0F172A", chart: "#064E3B", canvas: "#4C1D95" } as Record<string, string>)[kind] ?? "#1E3A8A";
     g.fillRect(0, 0, w, h);
@@ -275,6 +296,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   };
   let cabinetAtTrophy: THREE.Object3D | null = null;
   for (const f of FURNITURE) {
+    root = groupFor(f.y);
     const cx = f.x + f.w / 2, cz = f.y + f.d / 2;
     const style = f.owner ? PERSONAS[f.owner]?.desk : undefined;
     switch (f.kind) {
@@ -337,8 +359,16 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
       case "beanbag": ball(0.38, mat(f.x < 27 ? "#14B8A6" : "#F59E0B", { r: 0.95 }), cx, 0.22, cz, root, 1, 0.6, 1); break;
     }
   }
+  root = base;
   const facingRot: Record<string, number> = { "+y": Math.PI, "-y": 0, "+x": -Math.PI / 2, "-x": Math.PI / 2 };
-  for (const [id, s] of Object.entries(HOME_SEATS)) if (id !== "jason" && id !== "rosa") chair(s.x + 0.5, s.y + 0.5, facingRot[s.facing] + Math.PI);
+  for (const [id, s] of Object.entries(HOME_SEATS)) {
+    if (id === "jason" || id === "rosa") continue;
+    root = groupFor(s.y);
+    chair(s.x + 0.5, s.y + 0.5, facingRot[s.facing] + Math.PI);
+  }
+  root = up;
+  for (const s of UP_MEETING_SEATS) chair(s.x + 0.5, s.y + 0.5, facingRot[s.facing] + Math.PI, "#475569");
+  root = base;
   chair(21.5, 13.4, 0, "#1F2937");
   chair(1.5, 12.4, Math.PI);
   for (const s of MEETING_SEATS.slice(0, 10)) chair(s.x + 0.5, s.y + 0.5, facingRot[s.facing] + Math.PI, "#475569");
@@ -373,6 +403,96 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   tv.position.set(3.5, 1.7, 0.03);
   root.add(tv);
   box(2.0, 1.15, 0.04, mat("#111827"), 3.5, 1.7, 0.0, root);
+
+  // ---- floor 2: slab, floors, walls, terrace railing, lift and the Launch Studio screen --------------
+  {
+    const Y = FLOOR2_Y;
+    box(W + 0.4, 0.24, D + 0.4, mat("#D8CDBB", { r: 0.9 }), W / 2, -0.12, Y + D / 2, up);
+    const up_pos: number[] = [], up_col: number[] = [], up_idx: number[] = [];
+    for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
+      const c = C(ZONE[zoneAt(x, y + Y)][(x + y) % 2]);
+      const i = up_pos.length / 3;
+      up_pos.push(x, 0.005, y + Y, x + 1, 0.005, y + Y, x + 1, 0.005, y + Y + 1, x, 0.005, y + Y + 1);
+      for (let k = 0; k < 4; k++) up_col.push(c.r, c.g, c.b);
+      up_idx.push(i, i + 2, i + 1, i, i + 3, i + 2);
+    }
+    const ug = new THREE.BufferGeometry();
+    ug.setAttribute("position", new THREE.Float32BufferAttribute(up_pos, 3));
+    ug.setAttribute("color", new THREE.Float32BufferAttribute(up_col, 3));
+    ug.setIndex(up_idx);
+    ug.computeVertexNormals();
+    const uf = new THREE.Mesh(ug, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+    uf.receiveShadow = q.shadows;
+    up.add(uf);
+    upKeep.push(uf);
+    // rugs
+    box(3.8, 0.012, 3.6, mat("#C2693A", { r: 1 }), 16.5, 0.012, Y + 5.5, up, { cast: false });
+    box(5.6, 0.012, 3.6, mat("#2F6F62", { r: 1 }), 29.5, 0.012, Y + 4.5, up, { cast: false });
+    // walls: north (the interior only; the terrace has a railing) and west, with the lift's wall
+    windowWall(up as unknown as THREE.Group, "x", Y - 0.1, -0.2, TERRACE_X, UP_NORTH_WINDOWS);
+    windowWall(up as unknown as THREE.Group, "z", -0.1, Y, Y + D, UP_WEST_WINDOWS.map(([a, b]) => [a + Y, b + Y] as [number, number]));
+    // the interior's front is glass, like floor 1's
+    store(up as unknown as THREE.Group, "x", Y + D + 0.1, -0.2, TERRACE_X, []);
+    // the terrace railing
+    const rail = mat("#475569", { m: 0.5, r: 0.4 }), railGlass = mat("#BFE3FF", { op: 0.25, r: 0.05, ds: true });
+    const railX = (x0: number, x1: number, z: number) => { box(x1 - x0, 0.06, 0.06, rail, (x0 + x1) / 2, 1.05, z, up); box(x1 - x0, 0.9, 0.02, railGlass, (x0 + x1) / 2, 0.55, z, up, { cast: false }); for (let x = x0; x <= x1 + 0.01; x += 1) box(0.06, 1.05, 0.06, rail, x, 0.52, z, up); };
+    const railZ = (z0: number, z1: number, x: number) => { box(0.06, 0.06, z1 - z0, rail, x, 1.05, (z0 + z1) / 2, up); box(0.02, 0.9, z1 - z0, railGlass, x, 0.55, (z0 + z1) / 2, up, { cast: false }); for (let z = z0; z <= z1 + 0.01; z += 1) box(0.06, 1.05, 0.06, rail, x, 0.52, z, up); };
+    railX(TERRACE_X, W, Y - 0.05);
+    railX(TERRACE_X, W, Y + D + 0.05);
+    railZ(Y, Y + D, W + 0.05);
+    // the ceiling (walk mode)
+    const uc = new THREE.Mesh(new THREE.PlaneGeometry(TERRACE_X + 0.2, D + 0.2), mat("#FBF8F2", { ds: true, r: 1 }));
+    uc.rotation.x = Math.PI / 2;
+    uc.position.set(TERRACE_X / 2, H_WALL, Y + D / 2);
+    up.add(uc);
+    ceiling.push(uc);
+  }
+  // the lift on both floors: a steel frame and two doors on the west wall, a floor number above
+  const liftDoors: [THREE.Mesh[], THREE.Mesh[]] = [[], []];
+  {
+    const steel = mat("#CBD5E1", { m: 0.7, r: 0.3 }), frameM = mat("#94A3B8", { m: 0.6, r: 0.35 }), car = mat("#FDE9B8", { r: 0.8, e: "#FDE9B8", ei: 0.25 });
+    const z0 = LIFT_DOOR.y0, z1 = LIFT_DOOR.y1, zh = 2.15, mid = (z0 + z1) / 2, half = (z1 - z0) / 2;
+    ([[base, 0], [up, FLOOR2_Y]] as const).forEach(([g, off], fi) => {
+      box(0.06, zh + 0.2, z1 - z0 + 0.3, frameM, 0.03, (zh + 0.2) / 2, off + mid, g);
+      box(0.02, zh, z1 - z0, car, 0.06, zh / 2, off + mid, g, { cast: false });
+      for (const k of [-1, 1]) {
+        const d = box(0.04, zh, half, steel, 0.09, zh / 2, off + mid + (k * half) / 2, g);
+        d.userData.base = off + mid + (k * half) / 2;
+        d.userData.dir = k;
+        liftDoors[fi].push(d);
+        if (fi === 1) upKeep.push(d);
+      }
+      const num = canvasTex(64, 64, (c) => { c.fillStyle = "#0F172A"; c.fillRect(0, 0, 64, 64); c.fillStyle = "#FFB020"; c.font = "700 44px Inter, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(fi + 1), 32, 34); });
+      const n = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), new THREE.MeshBasicMaterial({ map: num }));
+      n.position.set(0.07, zh + 0.38, off + mid);
+      n.rotation.y = Math.PI / 2;
+      g.add(n);
+    });
+  }
+  const setLift = (open: readonly [number, number]) => {
+    liftDoors.forEach((doors, fi) => {
+      for (const d of doors) d.position.z = d.userData.base + d.userData.dir * open[fi] * ((LIFT_DOOR.y1 - LIFT_DOOR.y0) / 2) * 0.95;
+    });
+  };
+  // the Launch Studio screen on floor 2's back wall
+  const LS = LAUNCH_SCREEN;
+  const launchCanvas = document.createElement("canvas");
+  launchCanvas.width = 960;
+  launchCanvas.height = Math.round((960 * (LS.z1 - LS.z0) * 40) / ((LS.x1 - LS.x0) * 32));
+  const launchTex = new THREE.CanvasTexture(launchCanvas);
+  launchTex.colorSpace = THREE.SRGBColorSpace;
+  const launchH = (LS.z1 - LS.z0) * 1.2;
+  const launchM = new THREE.Mesh(new THREE.PlaneGeometry(LS.x1 - LS.x0, launchH), new THREE.MeshBasicMaterial({ map: launchTex, toneMapped: false }));
+  launchM.position.set((LS.x0 + LS.x1) / 2, LS.z0 * 1.2 + launchH / 2, FLOOR2_Y + 0.04);
+  up.add(launchM);
+  upKeep.push(launchM);
+  const drawLaunch = (st: StudioState, t: number) => {
+    const c = launchCanvas.getContext("2d")!;
+    c.clearRect(0, 0, launchCanvas.width, launchCanvas.height);
+    drawStudioScreen(c, launchCanvas.width, launchCanvas.height, st, t, LAUNCH_BOARD);
+    launchTex.needsUpdate = true;
+  };
+  drawLaunch(STUDIO_IDLE, 0);
 
   // ---- level decorations (same thresholds as the 2D office) -------------------------------------
   plant(levels[2], 0.5, 7.5, true);
@@ -502,5 +622,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, setLift, drawLaunch, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

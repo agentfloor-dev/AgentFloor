@@ -2503,3 +2503,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .gallery-view { display: grid; gap: 10px; }
 .my-pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .my-pages li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line, #E3E8F2); border-radius: 12px; }
+
+/* Floor switcher (floor 2) */
+.floor-switch { position: absolute; left: 150px; bottom: 14px; z-index: 9; display: flex; gap: 2px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); }
+.floor-switch button { position: relative; border: 0; background: transparent; font: 800 14px var(--body, inherit); color: var(--muted); width: 34px; height: 34px; border-radius: 999px; cursor: pointer; }
+.floor-switch button[aria-pressed="true"] { background: #FFB020; color: #0F172A; }
+.floor-switch .fs-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 2px #fff; }
+.floor-switch .fs-label { font: 700 11px var(--body, inherit); color: var(--muted); padding: 0 4px 0 9px; letter-spacing: .04em; }
+@media (max-width: 860px) { .floor-switch { left: 132px; bottom: 30px; } .floor-switch .fs-label { display: none; } }
+.launch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

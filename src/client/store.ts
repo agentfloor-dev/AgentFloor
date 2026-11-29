@@ -40,7 +40,16 @@ export type ResultExtra =
       published?: PublishedPage;
       /** built as a remix of this gallery page */
       remixOf?: string;
-    };
+    }
+  | { kind: "launch"; product: string; sections: LaunchSection[] };
+
+/** A launch kit from Launch Studio: one section per specialist. */
+export interface LaunchSection {
+  role: import("../shared/launch").LaunchRole;
+  who: EmployeeId;
+  title: string;
+  markdown: string;
+}
 
 /** A result that is online at pages.agentfloor.works. */
 export interface PublishedPage {
@@ -54,7 +63,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;

@@ -15,6 +15,7 @@ const BODY_CAPS: [string, number][] = [
   ["/api/site", 0.4 * MB],
   ["/api/app", 0.5 * MB],
   ["/api/pages", 1 * MB],
+  ["/api/launch", 0.2 * MB],
   ["/api/", 0.25 * MB],
 ];
 

@@ -47,6 +47,11 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const [camMode, setCamMode] = useState<CamMode>("overview");
   const [loading3d, setLoading3d] = useState(false);
 
+  // picking someone from the other floor (e.g. in the Team tab) takes the view to their floor
+  useEffect(() => {
+    if (scene && selected && selected !== "rosa" && scene.floorFor(selected) !== scene.getFloor()) scene.setFloor(scene.floorFor(selected));
+  }, [scene, selected]);
+
   useEffect(() => {
     const s = new OfficeScene(canvasRef.current!, overlayRef.current!);
     s.onStatus((id, text, tone) => actions.setStatus(id, text, tone));
@@ -271,6 +276,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
           <span className="dot" aria-hidden="true" /> {here} here now
         </div>
       )}
+      {scene && <FloorSwitch scene={scene} onChange={(f) => v3?.setFloor(f)} />}
       <div className="view-toggle" role="group" aria-label="Office view">
         <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>2D</button>
         <button type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D</button>
@@ -280,6 +286,34 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       {selected === "rosa" && <RosaCard onClose={close} />}
       {chatWith && scene && <ChatPanel id={chatWith} scene={scene} />}
       {guest && <GuestCard guest={guest} onClose={() => setGuest(null)} />}
+    </div>
+  );
+}
+
+/** Floor 1 / Floor 2. A dot shows when someone is working on the other floor. */
+function FloorSwitch({ scene, onChange }: { scene: OfficeScene; onChange: (f: 1 | 2) => void }) {
+  const [floor, setFloor] = useState(scene.getFloor());
+  const [busy, setBusy] = useState<Record<1 | 2, number>>({ 1: 0, 2: 0 });
+  useEffect(() => {
+    const off = scene.onFloor((f) => {
+      setFloor(f);
+      onChange(f);
+    });
+    const t = window.setInterval(() => setBusy(scene.floorActivity()), 700);
+    return () => {
+      off();
+      window.clearInterval(t);
+    };
+  }, [scene, onChange]);
+  return (
+    <div className="floor-switch" role="group" aria-label="Floor">
+      <span className="fs-label" aria-hidden="true">FLOOR</span>
+      {([1, 2] as const).map((f) => (
+        <button key={f} type="button" aria-pressed={floor === f} title={f === 2 ? "Floor 2: Launch Studio and the roof terrace" : "Floor 1: the team, App Studio and the Holder Lounge"} onClick={() => scene.setFloor(f)}>
+          {f}
+          {floor !== f && busy[f] > 0 && <span className="fs-dot" aria-label={`${busy[f]} working on floor ${f}`} />}
+        </button>
+      ))}
     </div>
   );
 }
@@ -358,6 +392,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🌐 Ask Ravi for a website
         </button>
       )}
+      {TEAM_BY_ID[id].launch && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "launch", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Describe what you're launching and Launch Studio will write the kit.");
+          }}
+        >
+          🚀 Get a launch kit from Launch Studio
+        </button>
+      )}
       {TEAM_BY_ID[id].studio && (
         <button
           type="button"
@@ -408,7 +456,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -438,6 +486,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("image")}</b> images from Pablo</li>
         <li><b>{left("site")}</b> websites from Ravi</li>
         <li><b>{left("app")}</b> app from App Studio</li>
+        <li><b>{left("launch")}</b> launch kit from Launch Studio</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

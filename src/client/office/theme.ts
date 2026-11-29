@@ -12,9 +12,9 @@ export const THEMES: { id: OfficeTheme; name: string; swatch: string }[] = [
 
 /** floor tile colours per zone, [even, odd] */
 export const FLOORS: Record<OfficeTheme, Record<ZoneId, [string, string]>> = {
-  classic: { open: ["#EEDFC7", "#E9D8BE"], meeting: ["#DCE4F3", "#D5DEEF"], boss: ["#E7E1F3", "#E1DAEF"], glass: ["#E2EEF0", "#DAE9EC"], wing: ["#EEE6D6", "#E8DECB"], studio: ["#E6EAEE", "#DFE4E9"] },
-  wood: { open: ["#CFA57A", "#C79C70"], meeting: ["#C4CFE3", "#BCC8DD"], boss: ["#CDB79C", "#C5AE92"], glass: ["#C9DAD8", "#C1D3D1"], wing: ["#D3AE86", "#CBA57C"], studio: ["#C3C7CB", "#BBC0C5"] },
-  night: { open: ["#3B4357", "#363E51"], meeting: ["#33405E", "#2F3B58"], boss: ["#3E3757", "#393251"], glass: ["#2F4A52", "#2B444B"], wing: ["#40424F", "#3A3C48"], studio: ["#353B46", "#313641"] },
+  classic: { open: ["#EEDFC7", "#E9D8BE"], meeting: ["#DCE4F3", "#D5DEEF"], boss: ["#E7E1F3", "#E1DAEF"], glass: ["#E2EEF0", "#DAE9EC"], wing: ["#EEE6D6", "#E8DECB"], studio: ["#E6EAEE", "#DFE4E9"], upper: ["#F1E9DC", "#ECE2D2"], terrace: ["#C9A27A", "#BF9870"] },
+  wood: { open: ["#CFA57A", "#C79C70"], meeting: ["#C4CFE3", "#BCC8DD"], boss: ["#CDB79C", "#C5AE92"], glass: ["#C9DAD8", "#C1D3D1"], wing: ["#D3AE86", "#CBA57C"], studio: ["#C3C7CB", "#BBC0C5"], upper: ["#D9B48C", "#D1AB82"], terrace: ["#A9825C", "#9F7953"] },
+  night: { open: ["#3B4357", "#363E51"], meeting: ["#33405E", "#2F3B58"], boss: ["#3E3757", "#393251"], glass: ["#2F4A52", "#2B444B"], wing: ["#40424F", "#3A3C48"], studio: ["#353B46", "#313641"], upper: ["#3D4558", "#383F52"], terrace: ["#4A4036", "#443A31"] },
 };
 
 export interface OfficeLook {

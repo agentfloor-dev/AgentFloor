@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { STUDIO_IDS, TEAM } from "../../shared/team";
+import { LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { FLOOR2_Y, floorOf, LIFT, LIFT_UP } from "../../shared/grid";
 import {
   BOSS_VISITOR_SPOTS,
   BREAK_SPOTS,
@@ -14,7 +15,7 @@ import {
   MEETING_SEATS,
   visitSpotFor,
 } from "./layout";
-import { findPath } from "./path";
+import { findPath, isRide } from "./path";
 
 describe("office layout & pathfinding", () => {
   it("every home seat and special spot is walkable", () => {
@@ -82,6 +83,25 @@ describe("office layout & pathfinding", () => {
     expect(findPath({ x: 29, y: 3 }, { x: 29, y: 7 })?.length).toBe(4);
     const seats = Object.values(HOME_SEATS).map((s) => tileKey(s.x, s.y));
     for (const t of ["27,8", "29,3", "29,7", "28,7"]) expect(seats).not.toContain(t);
+  });
+
+  it("the lift joins the floors: Jason rides up to brief Launch Studio and back", () => {
+    expect(isWalkable(LIFT.x, LIFT.y) && isWalkable(LIFT_UP.x, LIFT_UP.y)).toBe(true);
+    const there = findPath(HOME_SEATS.jason, visitSpotFor("marcus"))!;
+    expect(there).not.toBeNull();
+    const rides = there.filter((t, i) => i > 0 && isRide(there[i - 1], t));
+    expect(rides).toHaveLength(1);
+    expect(floorOf(there[there.length - 1].y)).toBe(2);
+    expect(findPath(HOME_SEATS.marcus, visitSpotFor("jason"))).not.toBeNull();
+    for (let i = 1; i < LAUNCH_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[LAUNCH_IDS[i - 1]], visitSpotFor(LAUNCH_IDS[i]))!;
+      expect(p, `${LAUNCH_IDS[i - 1]} → ${LAUNCH_IDS[i]}`).not.toBeNull();
+      // desk to desk on floor 2 never goes through the lift
+      expect(p.every((t) => t.y >= FLOOR2_Y)).toBe(true);
+    }
+    // floor 1 trips never use the lift
+    const local = findPath(HOME_SEATS.hana, HOME_SEATS.omar)!;
+    expect(local.every((t) => t.y < FLOOR2_Y)).toBe(true);
   });
 });
 

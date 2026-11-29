@@ -15,7 +15,7 @@ const NAV = [
   { section: "Getting started", pages: [["index", "Welcome"], ["quick-start", "Quick start"], ["team", "Meet the team"], ["limits", "Free limits"]] },
   {
     section: "Working with the team",
-    pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["app-studio", "App Studio"], ["gallery", "Publish and the gallery"], ["meetings", "Meetings"], ["onchain", "Onchain with Viktor"]],
+    pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["app-studio", "App Studio"], ["launch-studio", "Launch Studio"], ["gallery", "Publish and the gallery"], ["meetings", "Meetings"], ["onchain", "Onchain with Viktor"]],
   },
   { section: "The office", pages: [["office-views", "2D, 3D and visitors"], ["holders", "Holder perks"], ["progress", "Task board, levels and badges"], ["sharing", "Sharing results"]] },
   { section: "Help", pages: [["privacy", "Privacy and safety"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["developers", "For developers"]] },

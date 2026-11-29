@@ -11,6 +11,7 @@ import { imagesLeft, labeledPng } from "../images/pablo";
 import { setWallArt, useProgress } from "../progress/progress";
 import { levelFor } from "../progress/xp";
 import { AppExtras } from "./AppExtras";
+import { LaunchExtras } from "./LaunchExtras";
 import { SiteExtras } from "./SiteExtras";
 
 const PALETTE = ["#2F5BEA", "#FFB020", "#14B8A6", "#EC4899", "#8B5CF6", "#F97316", "#22C55E", "#64748B"];
@@ -68,6 +69,8 @@ export function DocExtras({ r }: { r: Result }) {
       return <SiteExtras r={r} site={ex} />;
     case "app":
       return <AppExtras r={r} app={ex} />;
+    case "launch":
+      return <LaunchExtras r={r} kit={ex} />;
     case "files":
       return (
         <div className="doc-extras">

@@ -107,6 +107,7 @@ const VOICE: Record<string, string> = {
   kenji: "arcas", pablo: "orpheus", ravi: "arcas", omar: "orion", chloe: "luna", diego: "odysseus", amara: "athena",
   yuna: "luna", elena: "iris", grace: "hera", viktor: "zeus", theo: "orpheus", rosa: "thalia",
   clara: "iris", henrik: "orion", aiko: "luna", mateo: "apollo", felix: "arcas", priya: "helena", zoe: "thalia", kofi: "odysseus", bruno: "zeus", ada: "hera",
+  marcus: "orpheus", sienna: "athena", hugo: "arcas", freya: "luna", rafael: "odysseus", oscar: "orion", camille: "iris", jonas: "apollo",
 };
 const GLOBAL_TTS_PER_DAY = 600;
 

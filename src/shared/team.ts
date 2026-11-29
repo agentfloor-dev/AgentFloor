@@ -30,10 +30,18 @@ export type EmployeeId =
   | "kofi"
   | "bruno"
   | "ada"
+  | "marcus"
+  | "sienna"
+  | "hugo"
+  | "freya"
+  | "rafael"
+  | "oscar"
+  | "camille"
+  | "jonas"
   | "rosa";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -54,6 +62,8 @@ export interface Employee {
   holderOnly?: boolean;
   /** Member of App Studio, the app-building division in the east wing. */
   studio?: boolean;
+  /** Member of Launch Studio, on floor 2. */
+  launch?: boolean;
   shirt: string;
   hair: string;
   hairStyle: HairStyle;
@@ -538,6 +548,144 @@ export const TEAM: Employee[] = [
     hairStyle: "bun",
     skin: "#E2B28E",
   },
+
+  // ---- Launch Studio: floor 2, takes what the team builds to market --------------------------------
+  {
+    id: "marcus",
+    name: "Marcus",
+    role: "Growth Lead",
+    bio: "Leads Launch Studio from floor 2. Energetic, numbers-minded and allergic to launches without a goal. Writes the plan on the glass wall before anyone opens a laptop.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "Go-to-market and launch strategy: goals, audience, positioning in the market, channels, budget split, timeline and the first 90 days. Leads Launch Studio; full launch kits come from the Launch output.",
+    workingStatus: "Planning the launch…",
+    shirt: "#2F5BEA",
+    hair: "#3A2A1E",
+    hairStyle: "short",
+    skin: "#C99470",
+  },
+  {
+    id: "sienna",
+    name: "Sienna",
+    role: "Brand Strategist",
+    bio: "Thinks in words and feelings. Can name a product in ten minutes and spend an hour on one tagline, and she'll tell you which one is right.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "Brand strategy: positioning statements, naming, taglines, voice and tone, messaging pillars, brand guidelines and colour direction.",
+    workingStatus: "Shaping the brand…",
+    shirt: "#DB2777",
+    hair: "#C27A3E",
+    hairStyle: "long",
+    skin: "#F2D0B5",
+  },
+  {
+    id: "hugo",
+    name: "Hugo",
+    role: "SEO Specialist",
+    bio: "Quietly obsessed with search. Reads search results the way others read novels and knows what people type before they type it.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "SEO: keyword research, search intent, page titles and meta descriptions, site structure, content ideas that rank, and local search.",
+    workingStatus: "Researching keywords…",
+    shirt: "#0D9488",
+    hair: "#1C1C1C",
+    hairStyle: "short",
+    skin: "#EBC2A0",
+  },
+  {
+    id: "freya",
+    name: "Freya",
+    role: "Social Media Manager",
+    bio: "Always one post ahead. Knows the best hour to post on every platform and keeps a calendar so colourful it needs a legend.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "Social media: content calendars, post copy for Instagram, TikTok, X and LinkedIn, hooks, hashtags, posting rhythm and engagement ideas.",
+    workingStatus: "Filling the calendar…",
+    shirt: "#F97316",
+    hair: "#E3B26B",
+    hairStyle: "ponytail",
+    skin: "#F6D7C1",
+  },
+  {
+    id: "rafael",
+    name: "Rafael",
+    role: "Ads Specialist",
+    bio: "Calm, curious and ruthless with budgets. Tests three versions of everything and keeps the one the numbers like.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "Paid ads: ad copy and headlines for Meta, Google and TikTok, audience targeting, budget splits, A/B test plans and landing page notes.",
+    workingStatus: "Writing the ads…",
+    shirt: "#7C3AED",
+    hair: "#2B1D14",
+    hairStyle: "curly",
+    skin: "#B07650",
+  },
+  {
+    id: "oscar",
+    name: "Oscar",
+    role: "Email & CRM Specialist",
+    bio: "Patient and precise. Writes emails people actually open and has opinions about subject lines that he will share at length.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "Email marketing and CRM: welcome and launch sequences, subject lines, newsletters, segmentation and follow-ups.",
+    workingStatus: "Writing the emails…",
+    shirt: "#0EA5E9",
+    hair: "#5A3A22",
+    hairStyle: "short",
+    skin: "#F0C8A6",
+  },
+  {
+    id: "camille",
+    name: "Camille",
+    role: "PR Writer",
+    bio: "A former journalist with a sharp pen and a soft spot for a good quote. Knows exactly what an editor wants in the first line.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "Public relations: press releases, media pitches, story angles, founder quotes, press kits and lists of outlets to approach.",
+    workingStatus: "Writing the press release…",
+    shirt: "#B45309",
+    hair: "#141414",
+    hairStyle: "bob",
+    skin: "#E8BC98",
+  },
+  {
+    id: "jonas",
+    name: "Jonas",
+    role: "Analytics Lead",
+    bio: "Calm, curious and a little sceptical. Asks 'how will we know it worked?' in every meeting and draws the dashboard before launch.",
+    room: "launch",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    launch: true,
+    skills: "Analytics: success metrics and KPIs, funnels, tracking plans, UTM conventions, simple dashboards and what to review each week.",
+    workingStatus: "Setting up the metrics…",
+    shirt: "#334155",
+    hair: "#D2B48C",
+    hairStyle: "short",
+    skin: "#F3D3BA",
+  },
   {
     id: "rosa",
     name: "Rosa",
@@ -566,6 +714,8 @@ export const HOLDER_ONLY_IDS = TEAM.filter((e) => e.holderOnly).map((e) => e.id)
 export const CHATTABLE_IDS = TEAM.filter((e) => e.chattable).map((e) => e.id);
 /** App Studio, in the order the work moves through it. */
 export const STUDIO_IDS: EmployeeId[] = ["clara", "henrik", "aiko", "mateo", "felix", "priya", "zoe", "kofi", "bruno", "ada"];
+/** Launch Studio (floor 2), in the order the launch kit moves through it. */
+export const LAUNCH_IDS: EmployeeId[] = ["marcus", "sienna", "hugo", "freya", "rafael", "oscar", "camille", "jonas"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

@@ -21,6 +21,7 @@ import type { SitePlan, SiteStartRes } from "../shared/site";
 import type { AppRole, AppStartRes } from "../shared/app";
 import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/pages";
 import type { DebatePlan } from "../shared/debate";
+import type { LaunchRole, LaunchStartRes } from "../shared/launch";
 import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
 import { humanToken } from "./turnstile";
@@ -192,6 +193,9 @@ export const api = {
   debateTurn: (b: { token: string; topic: string; speaker: EmployeeId; stance: string; transcript: string; phase: "open" | "reply" | "close"; lang: string }) =>
     post<{ line: string; mode: TextRes["mode"] }>("/api/debate/turn", b),
   debateMinutes: (b: { token: string; topic: string; transcript: string; lang: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/debate/minutes", b),
+
+  launchStart: (b: { visitorId: string; task: string }) => postHuman<LaunchStartRes>("/api/launch/start", b, "launch"),
+  launchStep: (role: LaunchRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/launch/${role}`, b),
 
   publishPage: (b: PagePublishReq) => postHuman<PagePublishRes>("/api/pages", b, "publish"),
   updatePage: (slug: string, b: { token: string; html?: string; title?: string; summary?: string; gallery?: boolean }) =>

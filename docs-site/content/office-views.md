@@ -61,3 +61,13 @@ The screen behind reception shows what visitors did today: visitors, tasks, site
 ## Holder milestone parties
 
 When the number of $AGFL holders passes a milestone (50, 100, 250, 500, 1,000 and so on), a banner goes up on the back wall for a week. The first time you visit after a new milestone, the team celebrates: confetti, cheers, and a thank-you from Jason.
+
+## Two floors
+
+The office has two floors. **Floor 1** is the team, App Studio and the Holder Lounge. **Floor 2** is Launch Studio, a small meeting room, a lounge corner and a roof terrace.
+
+- Switch floors with the **2 / 1** buttons above 2D/3D. A green dot shows when someone is working on the other floor.
+- People take the **lift** by the lounge on the west wall. When a job moves between floors, the view follows.
+- In 3D, floor 2 is built on top of floor 1. In walk mode, switching floors steps you out of the lift on the other floor.
+- With an avatar, click a spot on floor 2 and you'll ride up there.
+

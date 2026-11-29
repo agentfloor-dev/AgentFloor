@@ -367,6 +367,46 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
       visit: "Reviewing the work with",
     },
   },
+  marcus: {
+    look: { jacket: "#1D4ED8", pants: "#1F2937", shoes: "#3B2416", build: "broad" },
+    desk: { top: "#EEF2FF", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontRight: "bigMug" } },
+    habits: { coffee: 0.25, sofa: 0.1, chat: 0.4, stretch: 0.1, desk: 0.15, quirks: ["Updating the launch plan", "Checking a target", "Moving a sticky note to 'done'"], idle: [22, 55], visit: "Checking the plan with" },
+  },
+  sienna: {
+    look: { earrings: "#FFB020", jacket: "#9D174D", pants: "#F5E6DA", shoes: "#BE185D", build: "slim" },
+    desk: { top: "#FDF2F8", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "swatches", frontLeft: "sketchbook", frontRight: "tea" } },
+    habits: { coffee: 0.2, sofa: 0.2, chat: 0.3, stretch: 0.1, desk: 0.2, quirks: ["Trying one more tagline", "Picking the brand colour", "Reading a name out loud"], idle: [25, 60], visit: "Testing a tagline on" },
+  },
+  hugo: {
+    look: { glasses: "square", pants: "#334155", shoes: "#111827", build: "slim" },
+    desk: { top: "#ECFDF5", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontRight: "mug" } },
+    habits: { coffee: 0.2, sofa: 0.05, chat: 0.15, stretch: 0.1, desk: 0.5, quirks: ["Checking search volume", "Rewriting a page title", "Reading the top ten results"], idle: [40, 90], visit: "Sharing a keyword with" },
+  },
+  freya: {
+    look: { earrings: "#F8FAFC", pants: "#1E293B", shoes: "#F97316", build: "slim" },
+    desk: { top: "#FFF7ED", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "flowers", frontLeft: "phone", frontRight: "energy" } },
+    habits: { coffee: 0.25, sofa: 0.2, chat: 0.35, stretch: 0.05, desk: 0.15, quirks: ["Scheduling a post", "Colour-coding the calendar", "Checking the best time to post"], idle: [20, 50], visit: "Showing a post to" },
+  },
+  rafael: {
+    look: { beard: "#2B1D14", beardStyle: "trim", pants: "#27303F", shoes: "#7C4A2D", build: "regular" },
+    desk: { top: "#F5F3FF", monitors: 2, keyboard: "rgb", props: { backLeft: "calculator", frontRight: "energy" } },
+    habits: { coffee: 0.2, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.4, quirks: ["Splitting the ad budget", "Testing headline B", "Narrowing an audience"], idle: [35, 80], visit: "Comparing ad versions with" },
+  },
+  oscar: {
+    look: { glasses: "round", tie: "#0369A1", pants: "#334155", shoes: "#3B2416", build: "regular" },
+    desk: { top: "#F0F9FF", monitors: 1, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.2, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.4, quirks: ["Polishing a subject line", "Timing the welcome email", "Cleaning up a mailing list"], idle: [35, 80], visit: "Checking an email with" },
+  },
+  camille: {
+    look: { scarf: "#B45309", jacket: "#1F2937", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#FFFBEB", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.05, desk: 0.2, quirks: ["Sharpening a headline", "Writing a founder quote", "Calling an editor back"], idle: [25, 60], visit: "Pitching a story angle to" },
+  },
+  jonas: {
+    look: { glasses: "square", hoodie: true, pants: "#1E293B", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#F1F5F9", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontRight: "mug" } },
+    habits: { coffee: 0.2, sofa: 0.05, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Building a dashboard", "Naming a tracking event", "Asking how we'll know it worked"], idle: [40, 85], visit: "Asking for numbers from" },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

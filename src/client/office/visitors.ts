@@ -6,6 +6,7 @@ import type { Look } from "./personas";
 import { drawCharacter, iso, type Pt } from "./draw";
 import { canStep, isWalkable, type Facing, type Tile } from "./layout";
 import { findPath } from "./path";
+import { floorOf } from "../../shared/grid";
 
 export { AV_COLORS, AV_GLASSES, AV_HAIRS, AV_OUTFITS, AV_SKINS, AV_STYLES, HOLDER_OUTFITS, cleanName, randomAvatar, sanitizeAvatar, type AvatarSpec } from "../../shared/avatar";
 import { forTier, type AvatarSpec } from "../../shared/avatar";
@@ -80,6 +81,8 @@ const ROT_FACING = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(
 export class Visitors {
   private meW: Walker | null = null;
   private myTier = 0;
+  /** your avatar is in the lift */
+  private riding: { until: number; to: { x: number; y: number } } | null = null;
   /** you tried to walk into the Holder Lounge without holder status */
   onLocked: (() => void) | null = null;
 
@@ -205,7 +208,18 @@ export class Visitors {
 
   update(dt: number) {
     const w = this.meW;
-    if (w && !w.driven && w.path.length) {
+    if (w && this.riding) {
+      // in the lift: step out on the other floor
+      if (performance.now() / 1000 >= this.riding.until) {
+        w.x = this.riding.to.x + 0.5;
+        w.y = this.riding.to.y + 0.5;
+        w.facing = "+x";
+        this.riding = null;
+        w.path.shift();
+      }
+    } else if (w && !w.driven && w.path.length && floorOf(Math.floor(w.y)) !== floorOf(w.path[0].y)) {
+      this.riding = { until: performance.now() / 1000 + 1.5, to: w.path[0] };
+    } else if (w && !w.driven && w.path.length) {
       const next = w.path[0];
       const tx = next.x + 0.5, ty = next.y + 0.5;
       const dx = tx - w.x, dy = ty - w.y;
@@ -250,8 +264,8 @@ export class Visitors {
   }
 
   /** depth-sorted draw items, merged with the furniture, the staff and the guests */
-  items(ctx: CanvasRenderingContext2D, t: number, now: number) {
-    return this.all().map((w) => ({
+  items(ctx: CanvasRenderingContext2D, t: number, now: number, shown: (y: number) => boolean = () => true) {
+    return this.all().filter((w) => shown(w.y) && !(w.me && this.riding)).map((w) => ({
       k: w.x + w.y + 0.02,
       draw: () => {
         const p = iso(w.x, w.y);

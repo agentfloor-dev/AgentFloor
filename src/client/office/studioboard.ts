@@ -1,7 +1,7 @@
 // The App Studio screen on the east wing's back wall: which of the ten is working on the app right
 // now, the bugs and security findings so far, and the tech lead's verdict. One drawing routine,
 // used on the 2D wall and as the 3D wall texture.
-import { STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 
 export interface StudioState {
   /** The app being built, or null while the studio waits for one. */
@@ -15,6 +15,35 @@ export interface StudioState {
   verdict: "approved" | "revise" | null;
 }
 
+/** What a division's screen shows: its name, its people in order, and two counters. */
+export interface BoardStyle {
+  title: string;
+  accent: string;
+  ids: EmployeeId[];
+  idle: string;
+  delivered: string;
+  counters: [string, (s: StudioState) => number][];
+  verdict: boolean;
+}
+export const STUDIO_BOARD: BoardStyle = {
+  title: "APP STUDIO",
+  accent: "#7DD3C0",
+  ids: STUDIO_IDS,
+  idle: "Pick Output: App in the composer",
+  delivered: "Prototype, code and spec are ready",
+  counters: [["BUGS", (s) => s.bugs], ["SECURITY", (s) => s.security]],
+  verdict: true,
+};
+export const LAUNCH_BOARD: BoardStyle = {
+  title: "LAUNCH STUDIO",
+  accent: "#FBCFE8",
+  ids: LAUNCH_IDS,
+  idle: "Pick Output: Launch kit in the composer",
+  delivered: "The launch kit is ready",
+  counters: [["POSTS", (s) => s.bugs], ["EMAILS", (s) => s.security]],
+  verdict: false,
+};
+
 export const STUDIO_IDLE: StudioState = { project: null, step: 0, who: null, label: "", bugs: 0, security: 0, verdict: null };
 
 const fit = (ctx: CanvasRenderingContext2D, text: string, max: number) => {
@@ -25,7 +54,8 @@ const fit = (ctx: CanvasRenderingContext2D, text: string, max: number) => {
 };
 
 /** Draw the screen into a w × h box at the origin. `t` drives the blinking dot. */
-export function drawStudioScreen(ctx: CanvasRenderingContext2D, w: number, h: number, s: StudioState, t: number) {
+export function drawStudioScreen(ctx: CanvasRenderingContext2D, w: number, h: number, s: StudioState, t: number, b: BoardStyle = STUDIO_BOARD) {
+  const n = b.ids.length;
   const u = h / 30; // design grid: 30 units tall
   ctx.save();
   ctx.fillStyle = "#0B1220";
@@ -44,9 +74,9 @@ export function drawStudioScreen(ctx: CanvasRenderingContext2D, w: number, h: nu
   const pad = 2.4 * u;
   ctx.textBaseline = "middle";
   ctx.font = `700 ${3.4 * u}px "Space Grotesk", Inter, sans-serif`;
-  ctx.fillStyle = "#7DD3C0";
-  ctx.fillText("APP STUDIO", pad, 4.6 * u);
-  const live = s.project && s.step >= 1 && s.step <= 10;
+  ctx.fillStyle = b.accent;
+  ctx.fillText(b.title, pad, 4.6 * u);
+  const live = s.project && s.step >= 1 && s.step <= n;
   ctx.font = `600 ${2.5 * u}px Inter, sans-serif`;
   ctx.textAlign = "right";
   if (live) {
@@ -58,21 +88,20 @@ export function drawStudioScreen(ctx: CanvasRenderingContext2D, w: number, h: nu
     ctx.fillText("BUILDING", w - pad - 2.4 * u, 4.6 * u);
   } else {
     ctx.fillStyle = "#94A3B8";
-    ctx.fillText(s.step > 10 ? "DELIVERED" : "READY", w - pad, 4.6 * u);
+    ctx.fillText(s.step > n ? "DELIVERED" : "READY", w - pad, 4.6 * u);
   }
   ctx.textAlign = "left";
   ctx.font = `600 ${2.7 * u}px Inter, sans-serif`;
   ctx.fillStyle = "#E2E8F0";
-  ctx.fillText(fit(ctx, s.project ?? "Waiting for your app idea", w - 2 * pad), pad, 9.2 * u);
+  ctx.fillText(fit(ctx, s.project ?? (b === STUDIO_BOARD ? "Waiting for your app idea" : "Waiting for something to launch"), w - 2 * pad), pad, 9.2 * u);
 
   // the ten, in the order the work moves through them
-  const n = STUDIO_IDS.length;
   const gap = 0.8 * u;
   const cw = (w - 2 * pad - gap * (n - 1)) / n;
   const cy = 12.4 * u, ch = 7.6 * u;
-  STUDIO_IDS.forEach((id, i) => {
+  b.ids.forEach((id, i) => {
     const x = pad + i * (cw + gap);
-    const done = s.step > i + 1 || s.step > 10;
+    const done = s.step > i + 1 || s.step > n;
     const now = s.step === i + 1;
     ctx.fillStyle = now ? "#FFB020" : done ? "#1F4D45" : "#1A2A3D";
     ctx.beginPath();
@@ -90,7 +119,7 @@ export function drawStudioScreen(ctx: CanvasRenderingContext2D, w: number, h: nu
   // status line and counters
   ctx.font = `600 ${2.3 * u}px Inter, sans-serif`;
   ctx.fillStyle = "#CBD5E1";
-  const status = live && s.who ? `${s.step}/10 · ${TEAM_BY_ID[s.who].name}: ${s.label}` : s.step > 10 ? "Prototype, code and spec are ready" : "Pick Output: App in the composer";
+  const status = live && s.who ? `${s.step}/${n} · ${TEAM_BY_ID[s.who].name}: ${s.label}` : s.step > n ? b.delivered : b.idle;
   ctx.fillText(fit(ctx, status, w * 0.56), pad, 23.6 * u);
   const chip = (x: number, label: string, value: string, color: string) => {
     ctx.font = `600 ${1.6 * u}px Inter, sans-serif`;
@@ -100,9 +129,11 @@ export function drawStudioScreen(ctx: CanvasRenderingContext2D, w: number, h: nu
     ctx.fillStyle = color;
     ctx.fillText(value, x, 25.4 * u);
   };
-  chip(w * 0.62, "BUGS", String(s.bugs), s.bugs ? "#FCA5A5" : "#E2E8F0");
-  chip(w * 0.74, "SECURITY", String(s.security), s.security ? "#FDBA74" : "#E2E8F0");
-  if (s.verdict) {
+  b.counters.forEach(([label, get], i) => {
+    const v = get(s);
+    chip(w * (0.62 + i * 0.12), label, String(v), v ? (i ? "#FDBA74" : "#FCA5A5") : "#E2E8F0");
+  });
+  if (b.verdict && s.verdict) {
     const label = s.verdict === "approved" ? "APPROVED" : "REVISION";
     ctx.font = `800 ${2.2 * u}px Inter, sans-serif`;
     const tw = ctx.measureText(label).width + 2 * u;

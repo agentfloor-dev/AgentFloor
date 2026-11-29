@@ -48,6 +48,8 @@ export interface Env {
   QUOTA_SITES?: string;
   QUOTA_APPS?: string;
   QUOTA_PUBLISH?: string;
+  QUOTA_LAUNCH?: string;
+  LAUNCH_GLOBAL_PER_DAY?: string;
   PUBLISH_GLOBAL_PER_DAY?: string;
   /** Where published pages are served (a different origin from the app). Dev: http://pages.localhost:<port>. */
   PAGES_ORIGIN?: string;

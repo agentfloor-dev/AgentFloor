@@ -121,6 +121,38 @@ const PERSONAL: Partial<Record<EmployeeId, Exchange[]>> = {
     { open: "Clever code is a bug that hasn't happened yet.", reply: "Writing that one down." },
     { open: "Simple, tested, easy to change.", reply: "Your three favourite words.", laugh: true },
   ],
+  marcus: [
+    { open: "What's the goal for this launch? A number, please.", reply: "You ask that every Monday.", laugh: true },
+    { open: "Ship it, then shout about it.", reply: "In that order, ideally." },
+  ],
+  sienna: [
+    { open: "I have forty taglines. One is right.", reply: "Which one?" },
+    { open: "That colour feels a bit too loud.", reply: "Colours can be loud?", laugh: true },
+  ],
+  hugo: [
+    { open: "Nobody searches for that. Trust me, I checked.", reply: "Of course you did." },
+    { open: "Page titles are the most underrated words online.", reply: "Put that on a mug.", laugh: true },
+  ],
+  freya: [
+    { open: "Tuesday at seven is the golden hour.", reply: "For coffee?" , laugh: true },
+    { open: "The calendar is full until next month!", reply: "And colour-coded, I assume." },
+  ],
+  rafael: [
+    { open: "Headline B is winning by twelve percent.", reply: "Poor headline A.", laugh: true },
+    { open: "Small budget, sharp audience.", reply: "Your motto?" },
+  ],
+  oscar: [
+    { open: "A subject line is a tiny promise.", reply: "That's almost poetic." },
+    { open: "Never send an email at 3 a.m.", reply: "Says the man reading his inbox right now.", laugh: true },
+  ],
+  camille: [
+    { open: "The first line has to earn the second.", reply: "Old newsroom rule?" },
+    { open: "I need a quote, and I need it now.", reply: "Here's one: 'I need coffee.'", laugh: true },
+  ],
+  jonas: [
+    { open: "How will we know it worked?", reply: "You always ask that.", laugh: true },
+    { open: "I drew the dashboard before we launched.", reply: "Of course you did." },
+  ],
   ingrid: [
     { open: "Actually, that fun fact is only half true.", reply: "Of course you checked.", laugh: true },
     { open: "I found the original source from 1998.", reply: "Ingrid, that's dedication." },

@@ -62,7 +62,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -78,6 +78,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 ? "Describe the website… e.g. “A one-page site for my coffee shop in Bandung with menu, hours and contact”"
                 : appMode
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
+                  : outputKind === "launch"
+                    ? "What are you launching? e.g. “A weekend croissant box from our bakery in Bandung, pre-order online, pick up Saturday”"
                   : outputKind === "debate"
                     ? "What should the team discuss? e.g. “Should our café open a second shop or start delivery first?”"
               : "Assign a task to Jason… e.g. “Write a launch plan for my bakery”"
@@ -108,6 +110,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="image">Image (Pablo)</option>
                 <option value="site">Website (Ravi)</option>
                 <option value="app">App (App Studio)</option>
+                <option value="launch">Launch kit (Launch Studio)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
               </select>
@@ -148,7 +151,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
           </button>
         )}
       </div>

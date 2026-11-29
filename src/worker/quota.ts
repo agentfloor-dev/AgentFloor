@@ -3,8 +3,8 @@ import { num, type Env } from "./env";
 import { isOwnerRequest } from "./owner";
 import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from "../shared/holder";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -38,6 +38,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     app: num(env.QUOTA_APPS, 1),
     // pages put online (and their updates); each one gets a safety check
     publish: num(env.QUOTA_PUBLISH, 5),
+    // launch kits from Launch Studio (eight sections each)
+    launch: num(env.QUOTA_LAUNCH, 1),
   };
 }
 
@@ -97,7 +99,7 @@ async function usageFor(db: D1Database, key: string, day: string): Promise<Recor
     .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
     .bind(key, day)
     .all<{ kind: QuotaKind; count: number }>();
-  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0 };
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0, launch: 0 };
   for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
   return used;
 }
@@ -147,8 +149,8 @@ export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo
   return {
     day,
     resetsAt: nextUtcMidnight(),
-    used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site, app: u.app },
-    limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site, app: l.app },
+    used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site, app: u.app, launch: u.launch },
+    limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site, app: l.app, launch: l.launch },
     mode,
     ...(isOwnerRequest() ? { owner: true } : {}),
   };

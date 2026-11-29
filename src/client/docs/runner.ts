@@ -1,11 +1,12 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
-import { actions, titleOf, useStore, type Result } from "../store";
+import { actions, titleOf, useStore, type LaunchSection, type Result } from "../store";
 import { documentText, type Attachment } from "./attach";
 import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
 import { applyTranslations, batches, extractUnits, fileKind, translatedName } from "./translate";
@@ -693,6 +694,85 @@ ${credit}`,
       this.fail(err);
     } finally {
       if (ids.length) void this.scene.returnToDesks(ids);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Launch Studio (floor 2): Jason takes the lift up to brief Marcus, the kit moves desk to desk
+  // (plan → brand → SEO → social → ads → email → PR → metrics), Marcus brings it down to Jason.
+
+  async launch(task: string, context?: string) {
+    const token = await this.begin(task, "launch", `Launch kit: ${task}`, undefined, (visitorId, t) => api.launchStart({ visitorId, task: t }));
+    if (!token) return;
+    const ctx = withProfile(context, 9000);
+    const sections: LaunchSection[] = [];
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    try {
+      const short = task.split("\n")[0].slice(0, 60);
+      this.scene.setLaunch({ project: short, step: 0, who: null, label: "", bugs: 0, security: 0, verdict: null });
+      actions.log("Jason took the lift to floor 2 to brief Launch Studio.", JASON);
+      // the view follows Jason up (unless you switch floors yourself meanwhile)
+      const follow = (id: EmployeeId, f: 1 | 2) => {
+        const from = this.scene.getFloor();
+        const tick = window.setInterval(() => {
+          if (this.scene.getFloor() !== from && this.scene.getFloor() !== f) return window.clearInterval(tick);
+          if (this.scene.floorFor(id) === f) {
+            this.scene.setFloor(f);
+            window.clearInterval(tick);
+          }
+        }, 250);
+        window.setTimeout(() => window.clearInterval(tick), 40_000);
+      };
+      follow(JASON, 2);
+      await this.brief("marcus", "launch this with Launch Studio");
+      for (let i = 0; i < LAUNCH_SECTIONS.length; i++) {
+        const sec = LAUNCH_SECTIONS[i];
+        if (i > 0) await this.handOff(LAUNCH_SECTIONS[i - 1].who, sec.who, `${LAUNCH_SECTIONS[i - 1].title}: done`);
+        this.scene.setLaunch({ step: LAUNCH_IDS.indexOf(sec.who) + 1, who: sec.who, label: sec.status[0] });
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        let k = 0;
+        this.work(sec.who, sec.status[0]);
+        window.clearInterval(timer);
+        timer = window.setInterval(() => {
+          k = Math.min(sec.status.length - 1, k + 1);
+          this.work(sec.who, sec.status[k]);
+          this.scene.setLaunch({ label: sec.status[k] });
+        }, 6000);
+        const brief = sections.map((x) => x.markdown).join("\n\n").slice(-55_000);
+        const call = () => api.launchStep(sec.role, { token, task, context: ctx, brief });
+        let res;
+        try {
+          res = await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+          res = await call();
+        } finally {
+          window.clearInterval(timer);
+        }
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: res.markdown });
+        if (sec.role === "social") this.scene.setLaunch({ bugs: firstTable(res.markdown)?.rows.length ?? 0 });
+        if (sec.role === "email") this.scene.setLaunch({ security: 3 });
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+      }
+      this.scene.setWorking("jonas", false);
+      await this.handOff("jonas", "marcus", "Metrics are in");
+      this.scene.setStatus("marcus", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 2) follow("marcus", 1);
+      await this.report("marcus");
+      this.scene.setLaunch({ step: LAUNCH_IDS.length + 1, who: null, label: "" });
+      const md = `# Launch kit: ${short}\n\n*Made by Launch Studio on floor 2: Marcus (plan), Sienna (brand), Hugo (SEO), Freya (social), Rafael (ads), Oscar (email), Camille (PR) and Jonas (metrics). AI-generated: check names, dates and any claims before you publish.*\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
+      this.finish({ title: `Launch kit: ${short}`, markdown: md, task, mode, extra: { kind: "launch", product: short, sections } }, [...LAUNCH_IDS]);
+      window.setTimeout(() => this.scene.setLaunch(null), 60_000);
+    } catch (err) {
+      this.fail(err);
+      this.scene.setLaunch(null);
+    } finally {
+      window.clearInterval(timer);
       this.end();
     }
   }

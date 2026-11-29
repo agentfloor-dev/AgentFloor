@@ -48,6 +48,7 @@
     "QUOTA_SITES": "3",
     "QUOTA_APPS": "1",
     "QUOTA_PUBLISH": "5",
+    "QUOTA_LAUNCH": "1",
     "PAGES_ORIGIN": "https://pages.agentfloor.works",
     "APP_GLOBAL_PER_DAY": "15",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGT1JD1OqesNVbqO",

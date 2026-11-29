@@ -1,5 +1,13 @@
 // 4-directional A* on the office grid, respecting furniture and glass partitions.
 import { canStep, type Tile, tileKey } from "./layout";
+import { floorOf, LIFT, LIFT_UP } from "../../shared/grid";
+
+/** A ride in the lift, as path steps (the lift stands between the two floors). */
+export const LIFT_COST = 4;
+const isLift = (t: Tile) => t.x === LIFT.x && (t.y === LIFT.y || t.y === LIFT_UP.y);
+const otherLift = (t: Tile): Tile => (t.y === LIFT.y ? { ...LIFT_UP } : { ...LIFT });
+/** Is going from a to b a lift ride (between floors)? */
+export const isRide = (a: Tile, b: Tile) => floorOf(a.y) !== floorOf(b.y);
 
 const DIRS: Tile[] = [
   { x: 1, y: 0 },
@@ -13,7 +21,9 @@ export function findPath(start: Tile, goal: Tile, step = canStep): Tile[] | null
   const open: { t: Tile; f: number }[] = [{ t: start, f: 0 }];
   const came = new Map<string, Tile>();
   const g = new Map<string, number>([[tileKey(start.x, start.y), 0]]);
-  const h = (t: Tile) => Math.abs(t.x - goal.x) + Math.abs(t.y - goal.y);
+  const md = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  // on another floor, the way there goes through the lift
+  const h = (t: Tile) => (floorOf(t.y) === floorOf(goal.y) ? md(t, goal) : md(t, floorOf(t.y) === 1 ? LIFT : LIFT_UP) + LIFT_COST + md(floorOf(goal.y) === 1 ? LIFT : LIFT_UP, goal));
   let guard = 0;
 
   while (open.length && guard++ < 5000) {
@@ -32,12 +42,13 @@ export function findPath(start: Tile, goal: Tile, step = canStep): Tile[] | null
       return path;
     }
     const gc = g.get(tileKey(cur.x, cur.y))!;
-    for (const d of DIRS) {
-      const nb = { x: cur.x + d.x, y: cur.y + d.y };
+    const next = DIRS.map((d) => ({ t: { x: cur.x + d.x, y: cur.y + d.y }, cost: 1 }));
+    if (isLift(cur)) next.push({ t: otherLift(cur), cost: LIFT_COST });
+    for (const { t: nb, cost } of next) {
       // The goal may be a seat inside furniture-adjacent space; allow stepping onto it if reachable.
-      if (!step(cur, nb)) continue;
+      if (cost === 1 ? !step(cur, nb) : !step(nb, nb)) continue;
       const nk = tileKey(nb.x, nb.y);
-      const ng = gc + 1;
+      const ng = gc + cost;
       if (ng < (g.get(nk) ?? Infinity)) {
         g.set(nk, ng);
         came.set(nk, cur);

@@ -69,6 +69,7 @@ export function runComposer(task: string): boolean {
   else if (out === "site") void docs.site(text);
   else if (out === "app") void docs.app(text);
   else if (out === "debate") void docs.debate(text);
+  else if (out === "launch") void docs.launch(text);
   else void tasks.run(text);
   return true;
 }

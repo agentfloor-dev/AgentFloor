@@ -5,6 +5,7 @@ import { downloadBlob } from "../meeting/docx";
 import { services } from "../services";
 import { useStore, type Result, type ResultExtra } from "../store";
 import { PublishBox } from "./PublishBox";
+import { LaunchItButton } from "./LaunchItButton";
 
 type Site = Extract<ResultExtra, { kind: "site" }>;
 export type Device = "desktop" | "tablet" | "mobile";
@@ -97,6 +98,7 @@ export function SiteExtras({ r, site }: { r: Result; site: Site }) {
         <button type="button" className="btn small" onClick={downloadHtml}>Download .html</button>
       </div>
       <PublishBox r={r} defaultSummary={site.plan.summary} />
+      <LaunchItButton r={r} what={`${site.plan.title}: ${site.plan.summary}`} context={`<product>\n${JSON.stringify({ title: site.plan.title, summary: site.plan.summary, sections: site.plan.sections.map((x) => ({ heading: x.heading, body: x.body.slice(0, 300) })) }).slice(0, 6000)}\n</product>`} />
       <form className="follow-up" onSubmit={ask}>
         <label htmlFor="site-change" className="sr-only">Ask Ravi for a change</label>
         <input
