@@ -8,6 +8,13 @@
 <language>en</language>
 <lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
 <item>
+<title>Sliding doors</title>
+<link>https://agentfloor.works/changelog#2026-11-29-acb4a99</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-acb4a99</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+<description>Every room now has glass doors that slide open when someone walks up and close behind them, in 2D and 3D. The Holder Lounge's gold door opens for verified holders only. Code: https://github.com/agentfloor-dev/AgentFloor/commit/acb4a99</description>
+</item>
+<item>
 <title>App Studio</title>
 <link>https://agentfloor.works/changelog#2026-11-29-537d545</link>
 <guid isPermaLink="false">agentfloor-2026-11-29-537d545</guid>

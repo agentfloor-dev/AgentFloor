@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-11-29",
+    "commit": "acb4a99",
+    "title": "Sliding doors",
+    "text": "Every room now has glass doors that slide open when someone walks up and close behind them, in 2D and 3D. The Holder Lounge's gold door opens for verified holders only."
+  },
+  {
+    "date": "2026-11-29",
     "commit": "537d545",
     "title": "App Studio",
     "text": "A new division of ten in the east wing builds an app from one idea: Clara writes the spec, Henrik the architecture, Aiko the screens, Mateo the prototype, Felix the backend, Priya the database, Zoe the tests, Kofi the security review, Bruno the deploy files, and Ada reviews it all. You get a clickable prototype, the full project as a zip and a spec document."
