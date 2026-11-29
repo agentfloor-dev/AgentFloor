@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { cleanPath, FILE_RULES, filesBlock, filterFiles, mergeFiles } from "../shared/app";
+import { parseFiles } from "./app";
+
+describe("App Studio files", () => {
+  it("accepts only safe relative paths", () => {
+    expect(cleanPath("backend/src/app.ts")).toBe("backend/src/app.ts");
+    expect(cleanPath("./backend//src/db.ts")).toBe("backend/src/db.ts");
+    for (const bad of ["../etc/passwd", "/abs/file", "C:/x.ts", "backend/../../x", "a b.ts", "", "backend/src/"]) expect(cleanPath(bad), bad).toBeNull();
+  });
+
+  it("each role writes only where it may", () => {
+    const files = [
+      { path: "backend/src/app.ts", content: "a" },
+      { path: "frontend/index.html", content: "<html>" },
+      { path: "database/schema.sql", content: "x" },
+      { path: "README.md", content: "r" },
+      { path: "backend/test/api.test.ts", content: "t" },
+    ];
+    expect(filterFiles(files, FILE_RULES.backend).map((f) => f.path)).toEqual(["backend/src/app.ts", "backend/test/api.test.ts"]);
+    expect(filterFiles(files, FILE_RULES.database).map((f) => f.path)).toEqual(["database/schema.sql"]);
+    expect(filterFiles(files, FILE_RULES.devops).map((f) => f.path)).toEqual(["README.md"]);
+    expect(filterFiles(files, FILE_RULES.qa).map((f) => f.path)).toEqual(["backend/test/api.test.ts"]);
+    // a bare prefix is not a file
+    expect(filterFiles([{ path: "backend/", content: "x" }], FILE_RULES.backend)).toEqual([]);
+  });
+
+  it("fixes replace files by path and keep the rest", () => {
+    const merged = mergeFiles([{ path: "backend/a.ts", content: "old" }, { path: "backend/b.ts", content: "b" }], [{ path: "backend/a.ts", content: "new" }, { path: "backend/c.ts", content: "c" }]);
+    expect(merged).toEqual([
+      { path: "backend/a.ts", content: "new" },
+      { path: "backend/b.ts", content: "b" },
+      { path: "backend/c.ts", content: "c" },
+    ]);
+  });
+
+  it("parses files written in the FILE protocol, with or without code fences", () => {
+    const text = `Here you go.
+=== FILE: backend/src/app.ts ===
+export const a = 1;
+=== END FILE ===
+=== FILE: backend/package.json ===
+\`\`\`json
+{ "name": "x" }
+\`\`\`
+=== END FILE ===
+NOTES:
+Uses SQLite.`;
+    const out = parseFiles(text);
+    expect(out.files).toEqual([
+      { path: "backend/src/app.ts", content: "export const a = 1;\n" },
+      { path: "backend/package.json", content: '{ "name": "x" }\n' },
+    ]);
+    expect(out.notes).toBe("Uses SQLite.");
+  });
+
+  it("cuts the hand-over when it would be too long", () => {
+    const block = filesBlock([{ path: "a.ts", content: "x".repeat(50) }, { path: "b.ts", content: "y".repeat(50) }], 80);
+    expect(block).toContain("--- a.ts ---");
+    expect(block).toContain("b.ts --- (left out");
+  });
+});
+

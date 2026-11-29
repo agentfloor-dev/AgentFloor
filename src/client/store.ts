@@ -11,6 +11,7 @@ import type { Table } from "./docs/sheet";
 import type { WorkbookIssue } from "./docs/workbook";
 import type { GeneratedImage, ImageQuality, ImageSize } from "../shared/images";
 import type { SitePlan } from "../shared/site";
+import type { AppArch, AppDesign, AppFile, AppQa, AppReview, AppSecurity, AppSpec } from "../shared/app";
 
 export type ResultExtra =
   | { kind: "analysis"; file: string; table: Table; profile: SheetProfile; plan: AnalysisPlan; results: QueryResult[]; token: string }
@@ -19,10 +20,27 @@ export type ResultExtra =
   | { kind: "files"; files: { blob: Blob; filename: string; label: string }[] }
   | { kind: "doc"; name: string; text: string }
   | { kind: "images"; images: GeneratedImage[] }
-  | { kind: "site"; html: string; hero?: GeneratedImage; plan: SitePlan; token: string; revisions: number; fixes: string[] };
+  | { kind: "site"; html: string; hero?: GeneratedImage; plan: SitePlan; token: string; revisions: number; fixes: string[] }
+  | {
+      kind: "app";
+      spec: AppSpec;
+      arch: AppArch;
+      design: AppDesign;
+      /** the clickable prototype (frontend/index.html) */
+      html: string;
+      /** everything else in the project: backend, database, tests, DevOps files */
+      files: AppFile[];
+      qa: AppQa;
+      security: AppSecurity;
+      review: AppReview;
+      /** Ada's first verdict (before the fix round, if there was one) */
+      firstVerdict: AppReview["verdict"];
+      token: string;
+      revisions: number;
+    };
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "project";
+export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;

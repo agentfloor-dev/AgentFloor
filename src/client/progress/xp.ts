@@ -2,7 +2,7 @@
 // Pure functions only (no DOM, no storage) so they can be unit-tested.
 import type { EmployeeId } from "../../shared/team";
 
-export type XpEvent = "task" | "minutes" | "doc" | "data" | "image" | "translation" | "site" | "employee" | "visit";
+export type XpEvent = "task" | "minutes" | "doc" | "data" | "image" | "translation" | "site" | "app" | "employee" | "visit";
 
 export const XP: Record<XpEvent, number> = {
   task: 40,
@@ -12,6 +12,7 @@ export const XP: Record<XpEvent, number> = {
   image: 25,
   translation: 25,
   site: 40,
+  app: 60,
   employee: 15,
   visit: 10,
 };
@@ -51,7 +52,7 @@ export interface Progress {
   streak: number;
   bestStreak: number;
   lastVisit: string | null;
-  counts: { tasks: number; minutes: number; docs: number; data: number; images: number; translations: number; sites: number };
+  counts: { tasks: number; minutes: number; docs: number; data: number; images: number; translations: number; sites: number; apps: number };
   languages: string[];
   employees: EmployeeId[];
   /** Badge id → when it was earned (ms). */
@@ -67,7 +68,7 @@ export function emptyProgress(): Progress {
     streak: 0,
     bestStreak: 0,
     lastVisit: null,
-    counts: { tasks: 0, minutes: 0, docs: 0, data: 0, images: 0, translations: 0, sites: 0 },
+    counts: { tasks: 0, minutes: 0, docs: 0, data: 0, images: 0, translations: 0, sites: 0, apps: 0 },
     languages: [],
     employees: [],
     badges: {},
@@ -96,6 +97,7 @@ export function normalizeProgress(raw: unknown): Progress {
       images: n(r.counts?.images),
       translations: n(r.counts?.translations),
       sites: n(r.counts?.sites),
+      apps: n(r.counts?.apps),
     },
     languages: Array.isArray(r.languages) ? r.languages.filter((x): x is string => typeof x === "string").slice(0, 50) : [],
     employees: Array.isArray(r.employees) ? (r.employees.filter((x) => typeof x === "string") as EmployeeId[]) : [],
@@ -126,11 +128,12 @@ export interface BadgeDef {
 }
 
 export const BADGES: BadgeDef[] = [
-  { id: "first-task", name: "First task", emoji: "🎯", desc: "Finish your first job with the team.", progress: (p) => [Math.min(1, p.counts.tasks + p.counts.docs + p.counts.data + p.counts.sites), 1] },
+  { id: "first-task", name: "First task", emoji: "🎯", desc: "Finish your first job with the team.", progress: (p) => [Math.min(1, p.counts.tasks + p.counts.docs + p.counts.data + p.counts.sites + p.counts.apps), 1] },
   { id: "meeting-master", name: "Meeting master", emoji: "📝", desc: "Get 5 sets of meeting minutes written.", progress: (p) => [Math.min(5, p.counts.minutes), 5] },
   { id: "polyglot", name: "Polyglot", emoji: "🌍", desc: "Translate into 3 different languages.", progress: (p) => [Math.min(3, p.languages.length), 3] },
   { id: "data-wizard", name: "Data wizard", emoji: "📊", desc: "Run 3 spreadsheet analyses or workbooks with Sofia.", progress: (p) => [Math.min(3, p.counts.data), 3] },
   { id: "web-builder", name: "Web builder", emoji: "🌐", desc: "Get your first website built by Ravi.", progress: (p) => [Math.min(1, p.counts.sites), 1] },
+  { id: "app-maker", name: "App maker", emoji: "🧩", desc: "Get your first app built by App Studio.", progress: (p) => [Math.min(1, p.counts.apps), 1] },
   { id: "art-director", name: "Art director", emoji: "🎨", desc: "Get 3 images painted by Pablo.", progress: (p) => [Math.min(3, p.counts.images), 3] },
   { id: "full-team", name: "Full team", emoji: "🤝", desc: "Work with every employee at least once.", progress: (p, n) => [Math.min(n, p.employees.length), n] },
   { id: "streak-7", name: "7-day streak", emoji: "🔥", desc: "Visit the office 7 days in a row.", progress: (p) => [Math.min(7, Math.max(p.streak, p.bestStreak)), 7] },
@@ -186,6 +189,7 @@ export function applyEvent(prev: Progress, ev: XpEvent, opts: AwardOpts, today: 
     if (ev === "image") p.counts.images++;
     if (ev === "translation") p.counts.translations++;
     if (ev === "site") p.counts.sites++;
+    if (ev === "app") p.counts.apps++;
   }
   for (const id of opts.employees ?? []) {
     if (p.employees.includes(id)) continue;

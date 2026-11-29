@@ -109,7 +109,10 @@ export function previewHtml(html: string, heroDataUrl?: string): string {
   const csp =
     "default-src 'none'; img-src data: blob:; media-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'unsafe-inline'; form-action 'none'";
   let out = heroDataUrl ? html.split(HERO_SRC).join(heroDataUrl) : html;
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">`;
+  // the sandbox has no storage of its own: give pages an in-memory localStorage/sessionStorage
+  const shim =
+    "<script>(function(){function mem(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n].getItem('_')}catch(e){Object.defineProperty(window,n,{value:mem(),configurable:true})}})})();</script>";
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">${shim}`;
   out = /<head(\s[^>]*)?>/i.test(out) ? out.replace(/<head(\s[^>]*)?>/i, (h) => `${h}\n${meta}`) : `${meta}\n${out}`;
   return out;
 }

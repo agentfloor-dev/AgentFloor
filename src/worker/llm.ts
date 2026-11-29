@@ -78,6 +78,8 @@ async function request(
   req: LlmRequest,
   maxTokens: number,
   withReasoning: boolean,
+  timeoutMs = 120_000,
+  think = true,
 ): Promise<{ content: string; toolCalls: ToolCall[]; cost: number }> {
   const body: Record<string, unknown> = {
     model,
@@ -89,7 +91,9 @@ async function request(
     body.tools = req.tools;
     body.tool_choice = "auto";
   }
-  if (withReasoning && env.REASONING_EFFORT) body.reasoning = { effort: env.REASONING_EFFORT };
+  if (withReasoning && think && env.REASONING_EFFORT) body.reasoning = { effort: env.REASONING_EFFORT };
+  // long code output: turn thinking off explicitly (models may think on their own and spend the whole budget)
+  if (withReasoning && !think) body.reasoning = { enabled: false };
 
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -100,7 +104,7 @@ async function request(
       "X-Title": "AgentFloor",
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const data = (await res.json().catch(() => ({}))) as OpenRouterResponse;
   if (!res.ok || data.error) {
@@ -144,6 +148,10 @@ export async function callLLM(
     mode: AiMode;
     maxTokens: number;
     build: (mode: "normal" | "fallback") => LlmRequest;
+    /** Longer for steps that write a lot of code (default 120 s). */
+    timeoutMs?: number;
+    /** false: no reasoning tokens (long code output needs the whole token budget). */
+    reasoning?: boolean;
   },
 ): Promise<LlmResult> {
   if (opts.mode === "demo") throw new DemoModeError("demo mode");
@@ -152,7 +160,7 @@ export async function callLLM(
     const model = opts.tier === "manager" ? env.MODEL_MANAGER : env.MODEL_STAFF;
     try {
       const started = Date.now();
-      const r = await request(env, model, opts.build("normal"), opts.maxTokens, true);
+      const r = await request(env, model, opts.build("normal"), opts.maxTokens, true, opts.timeoutMs, opts.reasoning !== false);
       await addSpend(env.DB, r.cost);
       // usage log for Workers Logs: model, cost and latency only, never content
       console.log(JSON.stringify({ evt: "llm", model, tier: opts.tier, cost: Number(r.cost.toFixed(5)), ms: Date.now() - started }));
@@ -169,7 +177,7 @@ export async function callLLM(
     .filter(Boolean);
   for (const model of freeModels) {
     try {
-      const r = await request(env, model, opts.build("fallback"), opts.maxTokens, false);
+      const r = await request(env, model, opts.build("fallback"), opts.maxTokens, false, opts.timeoutMs);
       if (!r.content && r.toolCalls.length === 0) throw new Error("empty response");
       return { content: r.content, toolCalls: r.toolCalls, mode: "fallback" };
     } catch (err) {

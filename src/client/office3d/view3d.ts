@@ -60,6 +60,8 @@ export class View3D {
   private people = new Map<string, Person>();
   private statsSeen: unknown = undefined;
   private statsBlink = -1;
+  private studioSeen: unknown = undefined;
+  private studioBlink = -1;
   private milestoneSeen: number | null = null;
   private themeSeen = "";
   private tvSeen = "";
@@ -109,15 +111,15 @@ export class View3D {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 400);
     s.add(new THREE.HemisphereLight("#EAF3FF", "#CDBB9A", low ? 2.2 : 1.6));
     const sun = new THREE.DirectionalLight("#FFF1D8", low ? 2.4 : 3.2);
-    sun.position.set(-18, 34, 42);
-    sun.target.position.set(15, 0, 8);
+    sun.position.set(GRID_W / 2 - 33, 34, 42);
+    sun.target.position.set(GRID_W / 2, 0, 8);
     if (!low) {
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
-      Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 120 });
+      Object.assign(sun.shadow.camera, { left: -GRID_W * 0.75, right: GRID_W * 0.75, top: 26, bottom: -26, near: 1, far: 140 });
       sun.shadow.bias = -0.0004;
       sun.shadow.normalBias = 0.03;
-      for (let x = 4; x < 30; x += 8) for (let z = 4; z < 16; z += 8) { const l = new THREE.PointLight("#FFF4E0", 5, 10, 2); l.position.set(x, 2.8, z); s.add(l); }
+      for (let x = 4; x < GRID_W; x += 8) for (let z = 4; z < GRID_H; z += 8) { const l = new THREE.PointLight("#FFF4E0", 5, 10, 2); l.position.set(x, 2.8, z); s.add(l); }
     }
     s.add(sun, sun.target);
 
@@ -175,8 +177,9 @@ export class View3D {
     for (const l of this.modeListeners) l(m);
   }
   resetView() {
-    this.camera.position.set(25, 16.5, 24);
-    this.controls.target.set(14.5, 0, 7.5);
+    // the whole floor, east wing included, seen from the south-east
+    this.camera.position.set(GRID_W / 2 + 13, 27, 35);
+    this.controls.target.set(GRID_W / 2, 0, 6.5);
     this.controls.update();
   }
   /** where a person's head is on screen (used by tests and the drop hint) */
@@ -267,6 +270,13 @@ export class View3D {
       this.statsSeen = st.stats;
       this.statsBlink = blink;
       this.office.drawStats(st.stats, st.t);
+    }
+    // the App Studio screen: redrawn when its state changes, and for the blinking dot while building
+    const sBlink = st.studio.step >= 1 && st.studio.step <= 10 ? Math.floor(st.t * 2) : -1;
+    if (st.studio !== this.studioSeen || sBlink !== this.studioBlink) {
+      this.studioSeen = st.studio;
+      this.studioBlink = sBlink;
+      this.office.drawStudio(st.studio, st.t);
     }
     // the ping-pong ball, on the same clock as the 2D table
     const ph = (st.t * 0.55) % 2, u = ph < 1 ? ph : 2 - ph;

@@ -39,6 +39,23 @@ Every employee is an AI with their own skills, personality, desk and habits. You
 | **Viktor** | Chain Analyst | Reads Robinhood Chain live: explains transactions, shows what's in a wallet and red-flag checks token contracts. Read-only facts, never financial advice. |
 | **Omar** | Developer | Code, technical explanations, formulas, automation, code reviews and fixes. |
 
+## App Studio (east wing)
+
+Ten engineers who build an app from one idea, in this order. See [App Studio](/app-studio). Jason can also bring any of them into a normal task.
+
+| | Role | Good for |
+|---|---|---|
+| **Clara** | Product Manager | Product specs: features, user stories, priorities and the first version's scope. |
+| **Henrik** | Software Architect | System design, tech stack choices, data models and API contracts. |
+| **Aiko** | Product Designer | User flows and screen-by-screen app design. |
+| **Mateo** | Frontend Developer | App screens, interactions and mobile-first interfaces. |
+| **Felix** | Backend Developer | REST APIs and Node.js servers, validation and error handling. |
+| **Priya** | Database Engineer | Schemas, indexes, SQL queries, migrations and demo data. |
+| **Zoe** | QA Engineer | Test plans, finding bugs and edge cases, automated tests. |
+| **Kofi** | Security Engineer | Security reviews of code and designs, with concrete fixes. |
+| **Bruno** | DevOps Engineer | CI pipelines, Docker, environment settings and deployment guides. |
+| **Ada** | Tech Lead | Code reviews and deciding what is ready to ship. |
+
 ## Office
 
 | | Role | Good for |

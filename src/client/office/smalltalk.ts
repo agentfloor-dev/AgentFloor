@@ -81,6 +81,46 @@ const PERSONAL: Partial<Record<EmployeeId, Exchange[]>> = {
     { open: "This hallway would make a great tracking shot.", reply: "Only you see the world in frames." },
     { open: "Hook in two seconds, or they scroll away.", reply: "Like this conversation?", laugh: true },
   ],
+  clara: [
+    { open: "Quick question: who is this feature for?", reply: "You ask that every single day.", laugh: true },
+    { open: "Let's cut it from version one.", reply: "You say that about everything!" },
+  ],
+  henrik: [
+    { open: "I drew the whole system on one napkin.", reply: "Frame it. Seriously." },
+    { open: "Every folder has a reason to exist.", reply: "Even 'misc'?", laugh: true },
+  ],
+  aiko: [
+    { open: "That button is two pixels too small.", reply: "Nobody else would notice." },
+    { open: "Empty states deserve love too.", reply: "Only you would say that.", laugh: true },
+  ],
+  mateo: [
+    { open: "The animation finally feels smooth!", reply: "Sixty frames of joy.", laugh: true },
+    { open: "Tested it on my phone in the elevator.", reply: "Dedication." },
+  ],
+  felix: [
+    { open: "The API is done. Tests too.", reply: "Before lunch? Show-off.", laugh: true },
+    { open: "It works on my machine.", reply: "That's what the mug says." },
+  ],
+  priya: [
+    { open: "I found a duplicate row. In the wild.", reply: "Did you name it?", laugh: true },
+    { open: "An index a day keeps the slow queries away.", reply: "Put that on a poster." },
+  ],
+  zoe: [
+    { open: "I typed a whole emoji story into the login field.", reply: "And?", laugh: true },
+    { open: "Found three bugs before coffee.", reply: "Please never test my code." },
+  ],
+  kofi: [
+    { open: "You left your screen unlocked.", reply: "I was gone for ten seconds!" },
+    { open: "Never put secrets in the code.", reply: "Not even a tiny one?", laugh: true },
+  ],
+  bruno: [
+    { open: "The pipeline is green. All green.", reply: "Best colour there is." },
+    { open: "I automated making coffee.", reply: "Finally, a real use case.", laugh: true },
+  ],
+  ada: [
+    { open: "Clever code is a bug that hasn't happened yet.", reply: "Writing that one down." },
+    { open: "Simple, tested, easy to change.", reply: "Your three favourite words.", laugh: true },
+  ],
   ingrid: [
     { open: "Actually, that fun fact is only half true.", reply: "Of course you checked.", laugh: true },
     { open: "I found the original source from 1998.", reply: "Ingrid, that's dedication." },

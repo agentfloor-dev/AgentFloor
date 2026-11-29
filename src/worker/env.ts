@@ -46,6 +46,9 @@ export interface Env {
   QUOTA_IMAGES: string;
   QUOTA_SHARES?: string;
   QUOTA_SITES?: string;
+  QUOTA_APPS?: string;
+  /** App Studio builds for the whole office per day (each one costs a little). */
+  APP_GLOBAL_PER_DAY?: string;
   PRESENCE: DurableObjectNamespace<import("./presence").Presence>;
   QUOTA_VOICE?: string;
   /** whole $AGFL tokens for the Holder and Supporter tiers */

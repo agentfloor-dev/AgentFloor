@@ -358,6 +358,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🌐 Ask Ravi for a website
         </button>
       )}
+      {TEAM_BY_ID[id].studio && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "app", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Describe your app idea in the task box and App Studio will build it.");
+          }}
+        >
+          🧩 Build an app with App Studio
+        </button>
+      )}
       {id === "pablo" && (
         <button
           type="button"
@@ -394,7 +408,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, quota.limits[k] - quota.used[k]) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -423,6 +437,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("meeting")}</b> meeting recordings</li>
         <li><b>{left("image")}</b> images from Pablo</li>
         <li><b>{left("site")}</b> websites from Ravi</li>
+        <li><b>{left("app")}</b> app from App Studio</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

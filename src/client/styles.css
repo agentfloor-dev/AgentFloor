@@ -2472,3 +2472,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   .tour-card { top: calc(64px + env(safe-area-inset-top, 0px)); bottom: auto; }
 }
 @media (min-width: 861px) { .sheet-size { display: none; } }
+
+/* App Studio results */
+.app-verdict { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.app-verdict .stamp { font: 800 11px/1 Inter, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 9px; border-radius: 7px; border: 2px solid; }
+.app-verdict .stamp.approved { color: #15803D; border-color: #4ADE80; background: #F0FDF4; }
+.app-verdict .stamp.revise { color: #B91C1C; border-color: #F87171; background: #FEF2F2; }
+.app-tree { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.app-tree li { font-size: 13px; }
+.app-tree .linkish { background: none; border: 0; padding: 2px 0; color: var(--blue, #2F5BEA); font: 500 13px ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; text-align: left; }
+.app-tree .linkish.on { font-weight: 700; }
+.app-tree .site-code { margin: 6px 0 10px; max-height: 320px; }

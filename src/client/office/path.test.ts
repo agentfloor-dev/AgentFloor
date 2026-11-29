@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { TEAM } from "../../shared/team";
+import { STUDIO_IDS, TEAM } from "../../shared/team";
 import {
   BOSS_VISITOR_SPOTS,
+  BREAK_SPOTS,
+  MEETING_STANDS,
+  STRETCH_SPOTS,
+  tileKey,
   canStep,
   COFFEE_SPOTS,
   HOME_SEATS,
@@ -14,7 +18,7 @@ import { findPath } from "./path";
 
 describe("office layout & pathfinding", () => {
   it("every home seat and special spot is walkable", () => {
-    for (const s of [...Object.values(HOME_SEATS), ...MEETING_SEATS, ...LOUNGE_SPOTS, ...COFFEE_SPOTS, ...BOSS_VISITOR_SPOTS]) {
+    for (const s of [...Object.values(HOME_SEATS), ...MEETING_SEATS, ...MEETING_STANDS, ...LOUNGE_SPOTS, ...COFFEE_SPOTS, ...BOSS_VISITOR_SPOTS, ...BREAK_SPOTS, ...STRETCH_SPOTS]) {
       expect(isWalkable(s.x, s.y), `${s.x},${s.y}`).toBe(true);
     }
   });
@@ -52,5 +56,24 @@ describe("office layout & pathfinding", () => {
     }
     expect(prev.x).toBe(HOME_SEATS.omar.x);
     expect(prev.y).toBe(HOME_SEATS.omar.y);
+  });
+
+  it("no two people share a seat, and a full-team meeting fits", () => {
+    const seats = Object.values(HOME_SEATS).map((s) => tileKey(s.x, s.y));
+    expect(new Set(seats).size).toBe(seats.length);
+    const spots = [...MEETING_SEATS, ...MEETING_STANDS].map((s) => tileKey(s.x, s.y));
+    expect(new Set(spots).size).toBe(spots.length);
+    expect(spots.length).toBeGreaterThanOrEqual(TEAM.length - 1); // Rosa stays at the front desk
+  });
+
+  it("App Studio hands work desk to desk, and its glass keeps the Holder Lounge closed", () => {
+    for (let i = 1; i < STUDIO_IDS.length; i++) {
+      const from = STUDIO_IDS[i - 1], to = STUDIO_IDS[i];
+      expect(findPath(HOME_SEATS[from], visitSpotFor(to)), `${from} → ${to}`).not.toBeNull();
+    }
+    // the studio's doors open onto the business wing, never into the lounge
+    expect(canStep({ x: 29, y: 3 }, { x: 30, y: 3 })).toBe(true);
+    expect(canStep({ x: 29, y: 7 }, { x: 30, y: 7 })).toBe(true);
+    for (let y = 9; y < 16; y++) expect(canStep({ x: 29, y }, { x: 30, y }), `y=${y}`).toBe(false);
   });
 });

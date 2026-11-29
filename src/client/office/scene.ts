@@ -35,6 +35,9 @@ import {
   PARTITIONS,
   STANDS_AT_HOME,
   STRETCH_SPOTS,
+  STUDIO_SCREEN,
+  NORTH_WINDOWS,
+  WEST_WINDOWS,
   type Facing,
   type Spot,
   type Tile,
@@ -47,6 +50,7 @@ import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { DayStats } from "./statsboard";
+import { drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -80,6 +84,16 @@ const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
   ingrid: ["🔎", "✅", "❓"],
   viktor: ["⛓️", "🔗", "0x"],
   theo: ["♟️", "🧭", "📈"],
+  clara: ["🗒️", "🎯", "✅"],
+  henrik: ["🧩", "📐", "🗂️"],
+  aiko: ["🎨", "📱", "✨"],
+  mateo: ["📱", "</>", "⚡"],
+  felix: ["{ }", "🔌", "</>"],
+  priya: ["🗄️", "🔑", "∑"],
+  zoe: ["🐞", "🔍", "✅"],
+  kofi: ["🔒", "🛡️", "🔑"],
+  bruno: ["🚀", "⚙️", "✅"],
+  ada: ["👀", "✔️", "📋"],
 };
 
 function inPolygon(p: Pt, poly: Pt[]): boolean {
@@ -165,6 +179,7 @@ export class OfficeScene {
   private trophies = 0;
   private art: HTMLImageElement | null = null;
   private stats: DayStats | null = null;
+  private studio: StudioState = STUDIO_IDLE;
   private milestone: number | null = null;
   private look: { theme: OfficeTheme; name: string; logo: HTMLImageElement | null; logoSrc: string | null } = { theme: "classic", name: "", logo: null, logoSrc: null };
 
@@ -287,6 +302,11 @@ export class OfficeScene {
   /** Today's numbers for the lobby screen. */
   setStats(stats: DayStats | null) {
     this.stats = stats;
+  }
+
+  /** The App Studio screen: who is working on the app, bugs, security findings, the verdict. */
+  setStudio(patch: Partial<StudioState> | null) {
+    this.studio = patch ? { ...this.studio, ...patch } : STUDIO_IDLE;
   }
 
   setBoard(cards: Card[]) {
@@ -1162,6 +1182,7 @@ export class OfficeScene {
       level: this.level,
       trophies: this.trophies,
       stats: this.stats,
+      studio: this.studio,
       milestone: this.milestone,
       look: this.look,
       visitors: this.visitors.all(),
@@ -1226,19 +1247,8 @@ export class OfficeScene {
     flatRect(ctx, 0.1, 15.1, 1.8, 0.8, "#94A3B8"); // entrance mat
 
     // back walls
-    backWallY(ctx, 0, GRID_W, [
-      [8.5, 10],
-      [11, 12.5],
-      [13.5, 15],
-      [19.6, 21],
-      [21.6, 23],
-      [24.6, 26.1],
-      [27.4, 28.9],
-    ]);
-    backWallX(ctx, 0, GRID_H, [
-      [6.5, 8],
-      [11.5, 13],
-    ]);
+    backWallY(ctx, 0, GRID_W, NORTH_WINDOWS);
+    backWallX(ctx, 0, GRID_H, WEST_WINDOWS);
     // meeting screen, whiteboard, art
     wallPanelY(ctx, 2, 5, 0.85, 1.85, "#1E293B", "#0F172A");
     if (this.look.name || this.look.logo) {
@@ -1260,6 +1270,16 @@ export class OfficeScene {
     }
     drawDecorWalls(ctx, this.level, this.t, this.art);
     drawStatsWall(ctx, this.stats, this.t);
+    {
+      const S = STUDIO_SCREEN;
+      const o = iso(S.x0, 0.02, S.z1);
+      ctx.save();
+      ctx.transform(1, 0.5, 0, 1, o.x, o.y);
+      ctx.fillStyle = "rgba(15,23,42,0.16)";
+      ctx.fillRect(1.5, 1.5, (S.x1 - S.x0) * 32, (S.z1 - S.z0) * 40);
+      drawStudioScreen(ctx, (S.x1 - S.x0) * 32, (S.z1 - S.z0) * 40, this.studio, this.t);
+      ctx.restore();
+    }
 
     // depth-sorted drawables
     const items: { k: number; draw: () => void }[] = [];

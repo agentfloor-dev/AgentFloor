@@ -4,9 +4,16 @@
 <title>AgentFloor changelog</title>
 <link>https://agentfloor.works/changelog</link>
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
-<description>What we shipped in AgentFloor, an isometric office of 20 AI employees.</description>
+<description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
 <lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>App Studio</title>
+<link>https://agentfloor.works/changelog#2026-11-29-app-studio</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-app-studio</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+<description>A new division of ten in the east wing builds an app from one idea: Clara writes the spec, Henrik the architecture, Aiko the screens, Mateo the prototype, Felix the backend, Priya the database, Zoe the tests, Kofi the security review, Bruno the deploy files, and Ada reviews it all. You get a clickable prototype, the full project as a zip and a spec document.</description>
+</item>
 <item>
 <title>A better office on phones</title>
 <link>https://agentfloor.works/changelog#2026-11-29-00a8d2e</link>

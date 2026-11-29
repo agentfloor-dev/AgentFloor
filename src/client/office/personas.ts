@@ -267,6 +267,106 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
       visit: "Walking a plan through with",
     },
   },
+  clara: {
+    look: { jacket: "#9F1239", earrings: "#FBBF24", pants: "#1F2937", shoes: "#7C2D12", build: "slim" },
+    desk: { top: "#FFF1F2", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "flowers", frontLeft: "notebook", frontRight: "bigMug" } },
+    habits: {
+      coffee: 0.25, sofa: 0.1, chat: 0.35, stretch: 0.1, desk: 0.2,
+      quirks: ["Reordering sticky notes", "Asking 'who is this for?'", "Cutting a feature from v1"],
+      idle: [25, 60],
+      visit: "Checking the scope with",
+    },
+  },
+  henrik: {
+    look: { glasses: "square", beard: "#B48F52", beardStyle: "trim", pants: "#334155", shoes: "#3B2416", build: "regular" },
+    desk: { top: "#E5E7EB", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontRight: "mug" } },
+    habits: {
+      coffee: 0.2, sofa: 0.05, chat: 0.2, stretch: 0.1, desk: 0.45,
+      quirks: ["Drawing boxes and arrows", "Renaming a folder on purpose", "Weighing two databases"],
+      idle: [40, 90],
+      visit: "Walking the architecture through with",
+    },
+  },
+  aiko: {
+    look: { earrings: "#F8FAFC", pants: "#312E81", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#F5F3FF", monitors: 1, tablet: true, keyboard: "compact", props: { backLeft: "cactus", frontLeft: "swatches", frontRight: "sketchbook" } },
+    habits: {
+      coffee: 0.2, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.3,
+      quirks: ["Making a tap target bigger", "Sketching a user flow", "Picking the right grey"],
+      idle: [28, 70],
+      visit: "Showing a screen to",
+    },
+  },
+  mateo: {
+    look: { hoodie: true, pants: "#1E3A5F", shoes: "#F97316", build: "slim" },
+    desk: { top: "#ECFDF5", monitors: 2, keyboard: "rgb", props: { backLeft: "phone", frontRight: "energy" } },
+    habits: {
+      coffee: 0.25, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.2,
+      quirks: ["Testing on a real phone", "Tweaking an animation", "Drum roll for a passing build"],
+      idle: [22, 55],
+      visit: "Demoing a screen to",
+    },
+  },
+  felix: {
+    look: { glasses: "round", jacket: "#1E40AF", pants: "#27303F", shoes: "#111827", build: "regular" },
+    desk: { top: "#3B4252", monitors: 2, keyboard: "normal", props: { backLeft: "duck", frontRight: "mug" } },
+    habits: {
+      coffee: 0.2, sofa: 0.05, chat: 0.1, stretch: 0.1, desk: 0.55,
+      quirks: ["Writing a test first", "Reading the API docs", "It works on his machine"],
+      idle: [40, 90],
+      visit: "Agreeing on an endpoint with",
+    },
+  },
+  priya: {
+    look: { earrings: "#FFB020", jacket: "#115E59", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#F0FDFA", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "chart", frontRight: "tea" } },
+    habits: {
+      coffee: 0.2, sofa: 0.1, chat: 0.15, stretch: 0.1, desk: 0.45,
+      quirks: ["Adding an index", "Spotting a duplicate row", "Labelling a cable"],
+      idle: [35, 80],
+      visit: "Checking a query with",
+    },
+  },
+  zoe: {
+    look: { glasses: "round", pants: "#3F3F46", shoes: "#EC4899", build: "slim" },
+    desk: { top: "#FFF7ED", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "figurine", frontLeft: "notebook", frontRight: "energy" } },
+    habits: {
+      coffee: 0.2, sofa: 0.15, chat: 0.25, stretch: 0.15, desk: 0.25,
+      quirks: ["Typing emoji into a form", "Clicking a button twice", "Found one!"],
+      idle: [25, 65],
+      visit: "Reporting a bug to",
+    },
+  },
+  kofi: {
+    look: { headwear: "headphones", headwearColor: "#334155", beard: "#0E0E0E", beardStyle: "trim", jacket: "#0F172A", pants: "#111827", shoes: "#111827", build: "broad" },
+    desk: { top: "#1F2937", monitors: 2, keyboard: "rgb", props: { backLeft: "books", frontRight: "tea" } },
+    habits: {
+      coffee: 0.15, sofa: 0.05, chat: 0.1, stretch: 0.15, desk: 0.55,
+      quirks: ["Locking his screen", "Reading a security advisory", "Rotating a password"],
+      idle: [45, 95],
+      visit: "Flagging a weak spot to",
+    },
+  },
+  bruno: {
+    look: { beard: "#2A2A2A", beardStyle: "full", hoodie: true, pants: "#334155", shoes: "#EAB308", build: "broad" },
+    desk: { top: "#2B3140", monitors: 2, keyboard: "rgb", props: { backLeft: "plant", frontLeft: "clock", frontRight: "bigMug" } },
+    habits: {
+      coffee: 0.3, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.3,
+      quirks: ["Watching the build go green", "Automating a chore", "Checking the backups"],
+      idle: [30, 75],
+      visit: "Asking about a deploy from",
+    },
+  },
+  ada: {
+    look: { jacket: "#1E3A8A", glasses: "square", earrings: "#F8FAFC", pants: "#1E293B", shoes: "#3B2416", build: "regular" },
+    desk: { top: "#E0E7FF", monitors: 2, keyboard: "normal", props: { backLeft: "books", backRight: "clock", frontRight: "tea" } },
+    habits: {
+      coffee: 0.2, sofa: 0.05, chat: 0.35, stretch: 0.1, desk: 0.3,
+      quirks: ["Reviewing a pull request", "Simplifying someone's clever code", "Signing off a release"],
+      idle: [30, 70],
+      visit: "Reviewing the work with",
+    },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

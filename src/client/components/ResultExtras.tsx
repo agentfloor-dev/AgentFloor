@@ -18,7 +18,7 @@ export function ResultExtras({ r }: { r: Result }) {
   const speech = useSpeech();
   const [revising, setRevising] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const isSite = r.extra?.kind === "site";
+  const isSite = r.extra?.kind === "site" || r.extra?.kind === "app";
   const busy = running || meeting || !services.tasks;
   const key = `result:${r.id}`;
   const voice = r.markdown.includes("Handled by Lucia") ? "lucia" : "jason";

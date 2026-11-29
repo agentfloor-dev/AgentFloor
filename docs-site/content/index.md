@@ -1,6 +1,6 @@
 # Welcome to AgentFloor
 
-AgentFloor is an office of **20 AI employees** that you can watch at work. You give a task, and the team walks over, discusses it, works at their desks and hands you a finished result. Everything happens on one isometric floor in your browser.
+AgentFloor is an office of **AI employees** that you can watch at work. You give a task, and the team walks over, discusses it, works at their desks and hands you a finished result. Everything happens on one isometric floor in your browser.
 
 There are no accounts and nothing to install. Open [agentfloor.works](https://agentfloor.works) and start.
 

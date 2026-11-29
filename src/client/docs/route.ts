@@ -67,6 +67,7 @@ export function runComposer(task: string): boolean {
   else if (out === "sheet") void docs.workbook(text);
   else if (out === "slides") void docs.deck(text);
   else if (out === "site") void docs.site(text);
+  else if (out === "app") void docs.app(text);
   else void tasks.run(text);
   return true;
 }

@@ -1,7 +1,7 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
@@ -16,6 +16,8 @@ import { board } from "../board/board";
 import { award } from "../progress/progress";
 import type { XpEvent } from "../progress/xp";
 import { cleanSiteHtml, SITE_LIMITS } from "../../shared/site";
+import { APP_LIMITS, mergeFiles, type AppArch, type AppDesign, type AppFile, type AppQa, type AppReview, type AppRole, type AppSecurity, type AppSpec } from "../../shared/app";
+import { briefs, keepsDemoStore, needsFix, specMarkdown, type AppBuild, type Draft } from "../studio/studio";
 import type { QuotaInfo } from "../../shared/api";
 import { FOLDER_LEAD, type FolderMode } from "../../shared/folder";
 import { collect } from "../files/collect";
@@ -76,7 +78,7 @@ export class DocRunner {
       if (err instanceof ApiFailure) {
         actions.setQuota(err.quota);
         actions.toast(err.message);
-        if (err.code === "quota") this.scene.setStatus("rosa", xp === "site" ? "That's today's free website!" : "That's today's free tasks!", "wait", 6000);
+        if (err.code === "quota") this.scene.setStatus("rosa", xp === "site" ? "That's today's free website!" : xp === "app" ? "That's today's App Studio build!" : "That's today's free tasks!", "wait", 6000);
       }
       return null;
     }
@@ -410,6 +412,233 @@ ${credit}`,
     } finally {
       window.clearInterval(timer);
       this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // App Studio: ten engineers build an app. Jason briefs Clara, the work moves desk to desk
+  // (spec → architecture → design → frontend → backend → database → QA → security → DevOps →
+  // Ada's review, and one fix round when she asks for it). Uses the daily App Studio quota.
+
+  async app(task: string, context?: string) {
+    const token = await this.begin(task, "app", `App: ${task}`, undefined, (visitorId, t) => api.appStart({ visitorId, task: t }));
+    if (!token) return;
+    const d: Draft = {};
+    const ctx = withProfile(context, 8000);
+    let step = 0;
+    let timer = 0;
+    /** the result's AI mode: the weakest of all steps (demo > fallback > normal) */
+    let mode: Result["mode"] = "normal";
+    const studio = (who: EmployeeId, label: string) => {
+      step = STUDIO_IDS.indexOf(who) + 1;
+      this.scene.setStudio({ step, who, label });
+      if (this.job) board.update(this.job.card, { who, col: "doing" });
+    };
+    /** a step whose reply couldn't be read is tried once more (it uses one more step of the session) */
+    const retryOnce = async <T,>(who: EmployeeId, call: () => Promise<T>): Promise<T> => {
+      try {
+        return await call();
+      } catch (err) {
+        if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+        actions.log(`${name(who)} is giving it another go.`, who);
+        this.scene.setStatus(who, "Trying that again…", "work");
+        return call();
+      }
+    };
+    /** one step: status line on the screen, rotating desk statuses while the model works */
+    const run = async <T,>(who: EmployeeId, role: AppRole, labels: string[], brief = "", extra: { area?: "frontend" | "backend" } = {}) => {
+      studio(who, labels[0]);
+      this.work(who, labels[0]);
+      let i = 0;
+      window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        i = Math.min(labels.length - 1, i + 1);
+        this.work(who, labels[i]);
+        this.scene.setStudio({ label: labels[i] });
+      }, 7000);
+      try {
+        const r = await retryOnce(who, () => api.appStep<T>(role, { token, task, context: ctx, brief, ...extra }));
+        actions.noteMode(r.mode);
+        if (r.mode === "demo" || (r.mode === "fallback" && mode === "normal")) mode = r.mode;
+        return r;
+      } finally {
+        window.clearInterval(timer);
+      }
+    };
+    try {
+      this.scene.setStudio({ project: task.length > 60 ? `${task.slice(0, 59)}…` : task, step: 0, who: null, label: "", bugs: 0, security: 0, verdict: null });
+      await this.brief("clara", "build an app with App Studio");
+
+      // 1 · Clara: the product spec
+      const spec = (await run<{ data: AppSpec }>("clara", "spec", ["Writing user stories…", "Prioritising features…", "Cutting scope for v1…"])).data;
+      if (spec.refused) {
+        this.scene.setWorking("clara", false);
+        this.scene.setStatus("clara", "We can't build that one", "wait", 5000);
+        const why = spec.reason || "App Studio can't build that kind of app.";
+        actions.log(`Clara: ${why}`, "clara");
+        actions.toast(why);
+        return;
+      }
+      d.spec = spec;
+      this.scene.setStudio({ project: spec.title });
+      actions.log(`Clara wrote the spec for “${spec.title}”: ${spec.features.length} features.`, "clara");
+
+      // 2 · Henrik: architecture and the API contract
+      await this.handOff("clara", "henrik", "Here's the spec");
+      d.arch = (await run<{ data: AppArch }>("henrik", "architecture", ["Drawing the architecture…", "Designing the data model…", "Writing the API contract…"], briefs.architecture(d))).data;
+      actions.log(`Henrik designed the architecture: ${d.arch.entities.length} entities, ${d.arch.api.length} API endpoints.`, "henrik");
+
+      // 3 · Aiko: the screens
+      await this.handOff("henrik", "aiko", "Here's the API contract");
+      d.design = (await run<{ data: AppDesign }>("aiko", "design", ["Sketching the user flow…", "Designing the screens…", "Picking colours and type…"], briefs.design(d))).data;
+      actions.log(`Aiko designed ${d.design.screens.length} screens.`, "aiko");
+
+      // 4 · Mateo: the clickable prototype
+      await this.handOff("aiko", "mateo", "Here are the screens");
+      const fe = await run<{ html: string }>("mateo", "frontend", ["Building the screens…", "Wiring up navigation…", "Adding the demo data…", "Making it work on phones…", "Polishing…"], briefs.frontend(d));
+      d.html = cleanSiteHtml(fe.html).html;
+      actions.log("Mateo built the clickable prototype.", "mateo");
+
+      // 5 · Felix: the backend, on the same contract
+      await this.handOff("mateo", "felix", "Same API contract, your turn");
+      const be = await run<{ files: AppFile[]; notes: string }>("felix", "backend", ["Writing the API…", "Adding validation…", "Handling errors…", "Connecting the database…"], briefs.backend(d));
+      d.backend = be.files;
+      actions.log(`Felix wrote the backend: ${be.files.length} files.`, "felix");
+
+      // 6 · Priya: schema and demo data that match Felix's queries
+      await this.handOff("felix", "priya", "These are my queries");
+      const db = await run<{ files: AppFile[] }>("priya", "database", ["Designing the tables…", "Adding indexes…", "Writing demo data…"], briefs.database(d));
+      d.database = db.files;
+      actions.log("Priya wrote the database schema and demo data.", "priya");
+
+      // 7 · Zoe: bugs and tests
+      await this.handOff("priya", "zoe", "Ready for testing");
+      const qa = (await run<{ data: AppQa }>("zoe", "qa", ["Clicking every button…", "Hunting for bugs…", "Writing tests…"], briefs.qa(d))).data;
+      d.qa = qa;
+      d.tests = qa.files;
+      this.scene.setStudio({ bugs: qa.bugs.length });
+      actions.log(qa.bugs.length ? `Zoe found ${qa.bugs.length} bug${qa.bugs.length > 1 ? "s" : ""} and wrote tests.` : "Zoe found no bugs and wrote tests.", "zoe");
+
+      // 8 · Kofi: security review
+      await this.handOff("zoe", "kofi", qa.bugs.length ? `Found ${qa.bugs.length} bugs` : "No bugs from me");
+      d.security = (await run<{ data: AppSecurity }>("kofi", "security", ["Checking for weak spots…", "Reviewing input handling…", "Looking for secrets…"], briefs.security(d))).data;
+      this.scene.setStudio({ security: d.security.findings.length });
+      actions.log(d.security.findings.length ? `Kofi flagged ${d.security.findings.length} security point${d.security.findings.length > 1 ? "s" : ""}.` : "Kofi found no security problems.", "kofi");
+
+      // 9 · Bruno: run, test and deploy
+      await this.handOff("kofi", "bruno", "Security notes are in");
+      const ops = await run<{ files: AppFile[] }>("bruno", "devops", ["Setting up the pipeline…", "Writing the Dockerfile…", "Writing the README…"], briefs.devops(d));
+      d.devops = ops.files;
+      actions.log("Bruno set up the build, CI and deploy files.", "bruno");
+
+      // 10 · Ada: the review, and one fix round when she asks for it
+      await this.handOff("bruno", "ada", "Everything's ready for review");
+      let review = (await run<{ data: AppReview }>("ada", "review", ["Reviewing the code…", "Reading the QA report…", "Checking the security notes…", "Deciding…"], briefs.review(d))).data;
+      d.review = review;
+      const firstVerdict = review.verdict;
+      this.scene.setStudio({ verdict: review.verdict });
+      if (review.verdict === "revise") {
+        actions.log("Ada asked for one more pass before release.", "ada");
+        const areas = (["frontend", "backend"] as const).filter((a) => needsFix(d, a));
+        const fixer = (a: "frontend" | "backend"): EmployeeId => (a === "frontend" ? "mateo" : "felix");
+        for (const a of areas) {
+          this.scene.setStatus("ada", `Notes for ${name(fixer(a))}`, "walk");
+          await this.scene.walkTo("ada", { kind: "visit", id: fixer(a) });
+          this.scene.setStatus("ada", "Here's what to change", "work");
+          actions.log(`Ada gave ${name(fixer(a))} a list of changes.`, "ada");
+          await sleep(1000);
+        }
+        this.scene.setStatus("ada", "Back to desk", "walk");
+        void this.scene.goHome("ada");
+        this.scene.setStudio({ step: 10, who: "ada", label: "Fix round: Mateo and Felix…" });
+        const fixes = await Promise.all(
+          areas.map(async (a) => {
+            const who = fixer(a);
+            this.work(who, a === "frontend" ? "Fixing the prototype…" : "Fixing the backend…");
+            const r = await retryOnce(who, () => api.appStep<{ html?: string; files?: AppFile[] }>("fix", { token, task, context: ctx, brief: briefs.fix(d, a), area: a }));
+            this.scene.setWorking(who, false);
+            this.scene.setStatus(who, "Fixed!", "work", 3000);
+            return { a, r };
+          }),
+        );
+        for (const { a, r } of fixes) {
+          if (a === "frontend" && r.html) {
+            // a fix that loses the offline demo store would break the prototype: keep the version that works
+            if (keepsDemoStore(r.html) || !keepsDemoStore(d.html ?? "")) d.html = cleanSiteHtml(r.html).html;
+            else actions.log("Mateo's fix dropped the demo data, so the studio kept the working prototype.", "mateo");
+          }
+          if (a === "backend" && r.files?.length) d.backend = mergeFiles(d.backend ?? [], r.files);
+        }
+        actions.log(`${areas.map((a) => name(fixer(a))).join(" and ")} handled Ada's list.`, "ada");
+        review = (await run<{ data: AppReview }>("ada", "rereview", ["Checking the fixes…", "Signing off…"], briefs.rereview(d, review))).data;
+        d.review = review;
+        this.scene.setStudio({ verdict: review.verdict });
+      }
+      actions.log(review.verdict === "approved" ? "Ada approved the release." : "Ada listed what is still open.", "ada");
+      await this.report("ada");
+
+      const build: Omit<AppBuild, "kind" | "token" | "revisions"> = {
+        spec,
+        arch: d.arch,
+        design: d.design,
+        html: d.html,
+        files: mergeFiles([...(d.backend ?? []), ...(d.database ?? []), ...(d.tests ?? [])], d.devops ?? []),
+        qa,
+        security: d.security,
+        review,
+        firstVerdict,
+      };
+      this.scene.setStudio({ step: 11, who: null, label: "" });
+      this.finish(
+        {
+          title: spec.title,
+          markdown: specMarkdown(build),
+          task,
+          mode,
+          extra: { kind: "app", ...build, token, revisions: 0 },
+        },
+        [...STUDIO_IDS],
+      );
+      window.setTimeout(() => this.scene.setStudio(null), 60_000);
+    } catch (err) {
+      this.fail(err);
+      this.scene.setStudio(null);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  /** Ask Mateo to change an app's prototype (same session, max APP_LIMITS.revisions). */
+  async reviseApp(resultId: string, change: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "app") return;
+    const ex = r.extra;
+    if (ex.revisions >= APP_LIMITS.revisions && !useStore.getState().quota?.owner) return actions.toast(`That's all ${APP_LIMITS.revisions} changes for this app. Download the project to keep building.`);
+    const s = useStore.getState();
+    if (s.running || s.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    this.claim("mateo");
+    if (!this.scene.isAtHome("mateo")) await this.scene.goHome("mateo");
+    this.work("mateo", "Updating the prototype…");
+    actions.log(`You asked Mateo: “${change.length > 80 ? `${change.slice(0, 79)}…` : change}”`, "mateo");
+    try {
+      const res = await api.appStep<{ html: string }>("revise", { token: ex.token, task: r.task, brief: briefs.revise(ex.html), change });
+      if (!keepsDemoStore(res.html) && keepsDemoStore(ex.html)) throw new ApiFailure("upstream", "Mateo's change broke the demo data, so the prototype was kept as it was. Try describing the change differently.");
+      actions.updateExtra(resultId, { ...ex, html: cleanSiteHtml(res.html).html, revisions: ex.revisions + 1 });
+      this.scene.setWorking("mateo", false);
+      this.scene.setStatus("mateo", "Updated! Take a look", "work", 4000);
+      this.scene.cheer(["mateo"]);
+      actions.log("Mateo updated the prototype.", "mateo");
+    } catch (err) {
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This App Studio session has ended. Download the project to keep building.");
+      else this.fail(err);
+      this.scene.setStatus("mateo", "Couldn't update it", "wait", 4000);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("mateo", false);
+      this.scene.setBusy("mateo", false);
+      this.involved.delete("mateo");
     }
   }
 

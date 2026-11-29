@@ -6,7 +6,7 @@ import { services } from "../services";
 import { useStore, type Result, type ResultExtra } from "../store";
 
 type Site = Extract<ResultExtra, { kind: "site" }>;
-type Device = "desktop" | "tablet" | "mobile";
+export type Device = "desktop" | "tablet" | "mobile";
 const WIDTH: Record<Device, number> = { desktop: 1280, tablet: 768, mobile: 390 };
 
 function dataUrlBytes(url: string): Uint8Array {
@@ -22,6 +22,11 @@ function dataUrlBytes(url: string): Uint8Array {
  */
 function Preview({ site, device, height }: { site: Site; device: Device; height: number }) {
   const srcDoc = useMemo(() => previewHtml(site.html, site.hero?.dataUrl), [site.html, site.hero]);
+  return <SandboxPreview srcDoc={srcDoc} device={device} height={height} title="Website preview" />;
+}
+
+/** A generated page in a locked-down iframe, scaled to fit the panel at the chosen device width. */
+export function SandboxPreview({ srcDoc, device, height, title }: { srcDoc: string; device: Device; height: number; title: string }) {
   const [box, setBox] = useState(0);
   const w = WIDTH[device];
   const scale = box ? Math.min(1, box / w) : 1;
@@ -30,7 +35,7 @@ function Preview({ site, device, height }: { site: Site; device: Device; height:
         if (el && el.clientWidth !== box) setBox(el.clientWidth);
       }} style={{ height }}>
       <div className="site-frame" style={{ width: w, height: height / scale, transform: `scale(${scale})` }}>
-        <iframe title="Website preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} />
+        <iframe title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={srcDoc} />
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ import type { ShareCreateReq, ShareCreateRes } from "../shared/share";
 import type { HolderStatus, Poll } from "../shared/holder";
 import type { PlanRes, VisionRes } from "../shared/extras";
 import type { SitePlan, SiteStartRes } from "../shared/site";
+import type { AppRole, AppStartRes } from "../shared/app";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
 import { humanToken } from "./turnstile";
 
@@ -181,6 +182,11 @@ export const api = {
   siteRevise: (b: { token: string; html: string; change: string; hasImage: boolean }) => post<{ html: string; mode: TextRes["mode"] }>("/api/site/revise", b),
 
   folderCheck: (b: FolderCheckReq, signal?: AbortSignal) => post<FolderCheckRes>("/api/folder/check", b, signal),
+
+  appStart: (b: { visitorId: string; task: string }) => postHuman<AppStartRes>("/api/app/start", b, "app"),
+  /** One App Studio step. The reply's shape depends on the role (see src/worker/app.ts). */
+  appStep: <T>(role: AppRole, b: { token: string; task: string; context?: string; brief?: string; area?: "frontend" | "backend"; change?: string }) =>
+    post<T & { mode: TextRes["mode"] }>(`/api/app/${role}`, b),
 
   createShare: (b: ShareCreateReq) => postHuman<ShareCreateRes>("/api/share", b, "share"),
   deleteShare: (id: string, token: string) => post<{ ok: boolean }>(`/api/share/${id}/delete`, { token }),

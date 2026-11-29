@@ -1,10 +1,15 @@
 // The AgentFloor office in 3D, built from the same layout data as the 2D office.
 // 1 tile = 1 metre. Tile (x, y) → world (X = x, Z = y), Y is up.
 import * as THREE from "three";
-import { FURNITURE, GRID_H, GRID_W, HOME_SEATS, MEETING_SEATS, PARTITIONS, zoneAt } from "../office/layout";
+import { FURNITURE, GRID_H, GRID_W, HOME_SEATS, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, WEST_WINDOWS, zoneAt, type Furniture } from "../office/layout";
+
+/** The first or last desk of a joined row (it gets the legs). */
+const joinedEnd = (f: Furniture) => [-1, 1].some((d) => !FURNITURE.some((o) => o.joined && o.y === f.y && o.x === f.x + d));
 import { PERSONAS } from "../office/personas";
 import type { EmployeeId } from "../../shared/team";
 import { drawStatsScreen, type DayStats } from "../office/statsboard";
+import { drawStudioScreen, STUDIO_IDLE, type StudioState } from "../office/studioboard";
+import { STUDIO_SCREEN } from "../office/layout";
 import { BANNER, BANNER_BOX, drawPartyBanner } from "../office/party";
 import { drawLoungeSign } from "../office/loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "../office/theme";
@@ -69,6 +74,7 @@ export interface Office3D {
   cabinetAtTrophy: THREE.Object3D | null;
   /** Redraw the lobby stats screen. */
   drawStats: (stats: DayStats | null, t: number) => void;
+  drawStudio: (s: StudioState, t: number) => void;
   /** The holder milestone banner on the back wall (kept out of the static merge). */
   banner: THREE.Mesh;
   drawBanner: (n: number | null) => void;
@@ -136,8 +142,8 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     for (const [a, b] of windows) { if (a > cur) seg(cur, a, true); seg(a, b, false); cur = b; }
     if (cur < to) seg(cur, to, true);
   };
-  windowWall(walls.north, "x", -0.1, -0.2, W + 0.2, [[8.5, 10], [11, 12.5], [13.5, 15], [19.6, 21], [21.6, 23], [24.6, 26.1], [27.4, 28.9]]);
-  windowWall(walls.west, "z", -0.1, 0, D, [[6.5, 8], [11.5, 13]]);
+  windowWall(walls.north, "x", -0.1, -0.2, W + 0.2, NORTH_WINDOWS);
+  windowWall(walls.west, "z", -0.1, 0, D, WEST_WINDOWS);
   const store = (side: THREE.Group, axis: "x" | "z", at: number, from: number, to: number, gaps: [number, number][]) => {
     for (let a = from; a < to - 0.01; a += 1) {
       const b = Math.min(to, a + 1);
@@ -176,7 +182,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
 
   // ---- furniture -------------------------------------------------------------------------------------
   const wood = mat("#C9A57A", { r: 0.6 }), darkWood = mat("#6B4A33", { r: 0.5 }), leg = mat("#9AA3B2", { m: 0.6, r: 0.35 }), white = mat("#F7F7F5", { r: 0.5 });
-  const SCREEN_OF: Partial<Record<EmployeeId, string>> = { theo: "chart", omar: "code", ravi: "code", viktor: "code", sofia: "chart", lukas: "chart", kenji: "canvas", pablo: "canvas" };
+  const SCREEN_OF: Partial<Record<EmployeeId, string>> = { theo: "chart", omar: "code", ravi: "code", viktor: "code", sofia: "chart", lukas: "chart", kenji: "canvas", pablo: "canvas", henrik: "chart", aiko: "canvas", mateo: "code", felix: "code", priya: "chart", zoe: "code", kofi: "code", bruno: "code", ada: "code" };
   const screenTex = (kind: string) => canvasTex(256, 160, (g, w, h) => {
     g.fillStyle = ({ code: "#0F172A", chart: "#064E3B", canvas: "#4C1D95" } as Record<string, string>)[kind] ?? "#1E3A8A";
     g.fillRect(0, 0, w, h);
@@ -225,7 +231,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     switch (f.kind) {
       case "desk": {
         box(f.w - (f.joined ? 0 : 0.04), 0.05, f.d - 0.04, style?.top ? mat(style.top, { r: 0.55 }) : f.joined ? wood : white, cx, DESK_H, cz, root);
-        if (!f.joined || f.x === 25 || f.x === 29) for (const [lx, lz] of [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]]) box(0.05, DESK_H, 0.05, leg, cx + lx * f.w, DESK_H / 2, cz + lz * f.d, root);
+        if (!f.joined || joinedEnd(f)) for (const [lx, lz] of [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]]) box(0.05, DESK_H, 0.05, leg, cx + lx * f.w, DESK_H / 2, cz + lz * f.d, root);
         const far = ({ "+y": [0, -0.28, 0], "-y": [0, 0.28, Math.PI], "-x": [0.28, 0, -Math.PI / 2], "+x": [-0.28, 0, Math.PI / 2] } as Record<string, number[]>)[f.seatSide ?? "+y"];
         const kind = (f.owner && SCREEN_OF[f.owner]) || "text";
         if (f.owner) {
@@ -377,6 +383,25 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   };
   drawStats(null, 0);
 
+  // the App Studio screen on the east wing's back wall (same drawing as the 2D wall)
+  const studioCanvas = document.createElement("canvas");
+  const SS = STUDIO_SCREEN;
+  studioCanvas.width = 960; studioCanvas.height = Math.round((960 * (SS.z1 - SS.z0) * 40) / ((SS.x1 - SS.x0) * 32));
+  const studioTex = new THREE.CanvasTexture(studioCanvas);
+  studioTex.colorSpace = THREE.SRGBColorSpace;
+  studioTex.anisotropy = 4;
+  const studioH = (SS.z1 - SS.z0) * 1.2;
+  const studioM = new THREE.Mesh(new THREE.PlaneGeometry(SS.x1 - SS.x0, studioH), new THREE.MeshBasicMaterial({ map: studioTex, toneMapped: false }));
+  studioM.position.set((SS.x0 + SS.x1) / 2, SS.z0 * 1.2 + studioH / 2, 0.04);
+  walls.north.add(studioM);
+  const drawStudio = (st: StudioState, t: number) => {
+    const c = studioCanvas.getContext("2d")!;
+    c.clearRect(0, 0, studioCanvas.width, studioCanvas.height);
+    drawStudioScreen(c, studioCanvas.width, studioCanvas.height, st, t);
+    studioTex.needsUpdate = true;
+  };
+  drawStudio(STUDIO_IDLE, 0);
+
   // the Holder Lounge sign over the gold glass door (both faces, so it reads from inside and out)
   const signTex = canvasTex(560, 80, (c, w, h) => drawLoungeSign(c, w, h));
   const signM = new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false });
@@ -428,5 +453,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, banner, drawBanner, floor, paintFloor, drawTv };
 }

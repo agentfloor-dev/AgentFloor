@@ -10,7 +10,7 @@ const entries = JSON.parse(readFileSync(new URL("scripts/changelog.json", root),
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const human = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const commitUrl = (c) => `${REPO}/commit/${c}`;
-const slug = (e) => `${e.date}-${e.commit}`;
+const slug = (e) => `${e.date}-${e.commit || e.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
 // group by day, newest first (the JSON is already newest first)
 const days = [];
@@ -29,7 +29,7 @@ ${days
   .map(
     (d) => `<h2 id="${d.date}"><time datetime="${d.date}">${human(d.date)}</time></h2>
 <ul>
-${d.items.map((e) => `<li id="${slug(e)}"><b>${esc(e.title)}.</b> ${esc(e.text)} <a href="${commitUrl(e.commit)}">Code</a></li>`).join("\n")}
+${d.items.map((e) => `<li id="${slug(e)}"><b>${esc(e.title)}.</b> ${esc(e.text)}${e.commit ? ` <a href="${commitUrl(e.commit)}">Code</a>` : ""}</li>`).join("\n")}
 </ul>`,
   )
   .join("\n")}
@@ -43,7 +43,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <title>AgentFloor changelog</title>
 <link>${SITE}/changelog</link>
 <atom:link href="${SITE}/changelog.xml" rel="self" type="application/rss+xml"/>
-<description>What we shipped in AgentFloor, an isometric office of 20 AI employees.</description>
+<description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
 <lastBuildDate>${rssDate(entries[0].date)}</lastBuildDate>
 ${entries
@@ -53,7 +53,7 @@ ${entries
 <link>${SITE}/changelog#${slug(e)}</link>
 <guid isPermaLink="false">agentfloor-${slug(e)}</guid>
 <pubDate>${rssDate(e.date)}</pubDate>
-<description>${esc(`${e.text} Code: ${commitUrl(e.commit)}`)}</description>
+<description>${esc(e.commit ? `${e.text} Code: ${commitUrl(e.commit)}` : e.text)}</description>
 </item>`,
   )
   .join("\n")}

@@ -5,7 +5,7 @@ import { visitorIdSchema } from "./api";
 /** 0: not verified (or below the minimum) · 1: Holder · 2: Supporter */
 export type HolderTier = 0 | 1 | 2;
 export const TIER_NAME: Record<HolderTier, string> = { 0: "Visitor", 1: "Holder", 2: "Supporter" };
-/** Daily limit multiplier for tasks, images and websites. */
+/** Daily limit multiplier for tasks, images, websites and apps. */
 export const TIER_FACTOR: Record<HolderTier, number> = { 0: 1, 1: 2, 2: 3 };
 /** Hours a verification counts before it has to be re-checked against the chain. */
 export const HOLDER_RECHECK_HOURS = 6;
@@ -14,7 +14,7 @@ export const HOLDER_HOLD_HOURS = 24;
 /** Without a fresh check, perks last this long after the last one. */
 export const HOLDER_VALID_HOURS = HOLDER_RECHECK_HOURS + 24;
 /** What the tier multiplier applies to. */
-export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site"] as const;
+export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site", "app"] as const;
 
 export const holderNonceSchema = z.object({ visitorId: visitorIdSchema });
 export const holderVerifySchema = z.object({

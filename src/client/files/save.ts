@@ -34,6 +34,17 @@ export async function saveResult(r: Result, overwrite = false): Promise<string> 
       if (ex.hero) await write(join(dir, "assets"), HERO_SRC.split("/").pop()!, dataUrlBlob(ex.hero.dataUrl), { overwrite: true });
       return dir;
     }
+    case "app": {
+      // the whole project, at its paths, so it opens like a repository in Files
+      const { projectFiles } = await import("../studio/studio");
+      const dir = await ensureDir(`/Results/Apps/${clip(ex.spec.title || r.title)}`);
+      for (const f of projectFiles(ex, r.markdown)) {
+        const at = f.path.lastIndexOf("/");
+        const sub = at > 0 ? await ensureDir(join(dir, f.path.slice(0, at))) : dir;
+        await write(sub, f.path.slice(at + 1), f.content, { overwrite: true });
+      }
+      return dir;
+    }
     case "images": {
       let last = "";
       for (const [i, img] of ex.images.entries()) {

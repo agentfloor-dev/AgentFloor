@@ -4,7 +4,7 @@
 import { drawStatsScreen, STATS_SCREEN, type DayStats } from "./statsboard";
 import { TEAM, TEAM_BY_ID } from "../../shared/team";
 import { box, drawFurniture, flatRect, iso, poly, shade, type BoxColors, type Pt } from "./draw";
-import type { Tile } from "./layout";
+import { NORTH_WINDOWS, WEST_WINDOWS, type Tile } from "./layout";
 
 const tone = (c: string): BoxColors => ({ top: c, left: shade(c, -0.1), right: shade(c, -0.2) });
 const DARK: BoxColors = { top: "#3A4458", left: "#2B3343", right: "#232A38" };
@@ -186,19 +186,8 @@ function neonSign(ctx: CanvasRenderingContext2D, t: number) {
   });
 }
 
-const Y_WINDOWS: [number, number][] = [
-  [8.5, 10],
-  [11, 12.5],
-  [13.5, 15],
-  [19.6, 21],
-  [21.6, 23],
-  [24.6, 26.1],
-  [27.4, 28.9],
-];
-const X_WINDOWS: [number, number][] = [
-  [6.5, 8],
-  [11.5, 13],
-];
+const Y_WINDOWS = NORTH_WINDOWS;
+const X_WINDOWS = WEST_WINDOWS;
 const FLOWER = ["#F472B6", "#FBBF24", "#F87171", "#A78BFA", "#FFFFFF"];
 
 function planters(ctx: CanvasRenderingContext2D) {

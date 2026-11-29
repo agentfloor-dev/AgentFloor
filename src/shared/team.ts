@@ -20,10 +20,20 @@ export type EmployeeId =
   | "ingrid"
   | "viktor"
   | "theo"
+  | "clara"
+  | "henrik"
+  | "aiko"
+  | "mateo"
+  | "felix"
+  | "priya"
+  | "zoe"
+  | "kofi"
+  | "bruno"
+  | "ada"
   | "rosa";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -42,6 +52,8 @@ export interface Employee {
   workingStatus: string;
   /** Works only with verified $AGFL holders (chat and delegation). */
   holderOnly?: boolean;
+  /** Member of App Studio, the app-building division in the east wing. */
+  studio?: boolean;
   shirt: string;
   hair: string;
   hairStyle: HairStyle;
@@ -354,6 +366,178 @@ export const TEAM: Employee[] = [
     hairStyle: "short",
     skin: "#C68B5E",
   },
+
+  // ---- App Studio: the app-building division in the east wing ----------------------------------
+  {
+    id: "clara",
+    name: "Clara",
+    role: "Product Manager",
+    bio: "Leads App Studio's planning. Turns a fuzzy idea into a sharp feature list, asks 'who is this for?' at least once a day and keeps a wall of sticky notes in perfect rows.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Product requirements: turns an idea into features, user stories and priorities (must, should, could), defines the first version and what is out of scope. In App Studio she writes the product spec; full apps are built with the App output.",
+    workingStatus: "Writing user stories…",
+    shirt: "#F43F5E",
+    hair: "#8A3B1E",
+    hairStyle: "bob",
+    skin: "#F5D3B8",
+  },
+  {
+    id: "henrik",
+    name: "Henrik",
+    role: "Software Architect",
+    bio: "Calm, methodical and fond of diagrams. Draws the boxes and arrows before anyone writes a line of code, and names every folder on purpose.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Software architecture: system design, tech stack choices, folder and module structure, data models and API contracts, trade-offs between options.",
+    workingStatus: "Drawing the architecture…",
+    shirt: "#475569",
+    hair: "#C9A86A",
+    hairStyle: "short",
+    skin: "#F2D2BC",
+  },
+  {
+    id: "aiko",
+    name: "Aiko",
+    role: "Product Designer",
+    bio: "Thinks in user flows. Sketches every screen in three sizes, fights for bigger tap targets and keeps a tiny cactus next to her tablet.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "UX and UI design for apps: user flows, screen-by-screen layouts, navigation, design systems (colors, type, spacing), accessibility and empty, loading and error states.",
+    workingStatus: "Designing the screens…",
+    shirt: "#A855F7",
+    hair: "#151515",
+    hairStyle: "long",
+    skin: "#F3D6BD",
+  },
+  {
+    id: "mateo",
+    name: "Mateo",
+    role: "Frontend Developer",
+    bio: "Fast, cheerful and a little obsessed with smooth animations. Tests every screen on a real phone and celebrates a passing build with a drum roll on the desk.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Frontend and mobile development: app screens in HTML, CSS and JavaScript, React and React Native concepts, state, forms, calling APIs, responsive and mobile-first interfaces.",
+    workingStatus: "Building the screens…",
+    shirt: "#22C55E",
+    hair: "#3B2416",
+    hairStyle: "curly",
+    skin: "#D6A27C",
+  },
+  {
+    id: "felix",
+    name: "Felix",
+    role: "Backend Developer",
+    bio: "Quiet and thorough. Writes the API before lunch, the tests after, and keeps a mug that says 'it works on my machine'.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Backend development: REST APIs, TypeScript and Node.js servers, authentication concepts, validation, error handling, integrations and background jobs.",
+    workingStatus: "Writing the API…",
+    shirt: "#2563EB",
+    hair: "#6B4226",
+    hairStyle: "short",
+    skin: "#EFC9A9",
+  },
+  {
+    id: "priya",
+    name: "Priya",
+    role: "Database Engineer",
+    bio: "Neat to the bone: normalises tables for fun and spots a duplicate row from across the room. Labels every cable on her desk.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Databases: schema design, tables and relations, indexes, SQL queries, migrations, seed data and keeping data free of duplicates.",
+    workingStatus: "Designing the tables…",
+    shirt: "#0D9488",
+    hair: "#1A1110",
+    hairStyle: "ponytail",
+    skin: "#B98260",
+  },
+  {
+    id: "zoe",
+    name: "Zoe",
+    role: "QA Engineer",
+    bio: "Professionally curious. Clicks every button twice, types emoji into every form and is happiest when she finds the bug nobody else did.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Quality assurance: test plans, test cases, finding bugs and edge cases, writing automated tests, checking that features match the spec.",
+    workingStatus: "Hunting for bugs…",
+    shirt: "#F97316",
+    hair: "#E0B56B",
+    hairStyle: "ponytail",
+    skin: "#F6D7C1",
+  },
+  {
+    id: "kofi",
+    name: "Kofi",
+    role: "Security Engineer",
+    bio: "Calm, polite and quietly paranoid. Locks his screen every time he stands up and reads release notes for fun.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Application security: reviews code and designs for vulnerabilities (injection, broken access control, secrets in code, weak validation), privacy, safe defaults and fixes.",
+    workingStatus: "Checking for weak spots…",
+    shirt: "#111827",
+    hair: "#0E0E0E",
+    hairStyle: "bald",
+    skin: "#7A4B2E",
+  },
+  {
+    id: "bruno",
+    name: "Bruno",
+    role: "DevOps Engineer",
+    bio: "Loves a green pipeline. Automates anything he has to do twice, hums while the build runs and keeps the server rack tidier than his desk.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "DevOps: builds, CI pipelines (GitHub Actions), Docker, environment settings, deployment guides for common hosts, monitoring and backups.",
+    workingStatus: "Setting up the pipeline…",
+    shirt: "#EAB308",
+    hair: "#2A2A2A",
+    hairStyle: "spiky",
+    skin: "#C99470",
+  },
+  {
+    id: "ada",
+    name: "Ada",
+    role: "Tech Lead",
+    bio: "Leads App Studio. Kind, direct and impossible to impress with clever code: she wants code that is simple, tested and easy to change. Signs off every release herself.",
+    room: "studio",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    studio: true,
+    skills: "Technical leadership: code review, engineering standards, reviewing a plan or codebase end to end, deciding what is ready to ship and what needs another pass.",
+    workingStatus: "Reviewing the work…",
+    shirt: "#1E3A8A",
+    hair: "#4A2A1A",
+    hairStyle: "bun",
+    skin: "#E2B28E",
+  },
   {
     id: "rosa",
     name: "Rosa",
@@ -380,6 +564,8 @@ export const DELEGATABLE_IDS = TEAM.filter((e) => e.delegatable).map((e) => e.id
 /** Employees who work only with verified $AGFL holders (the worker checks the tier). */
 export const HOLDER_ONLY_IDS = TEAM.filter((e) => e.holderOnly).map((e) => e.id);
 export const CHATTABLE_IDS = TEAM.filter((e) => e.chattable).map((e) => e.id);
+/** App Studio, in the order the work moves through it. */
+export const STUDIO_IDS: EmployeeId[] = ["clara", "henrik", "aiko", "mateo", "felix", "priya", "zoe", "kofi", "bruno", "ada"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

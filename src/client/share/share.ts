@@ -119,6 +119,7 @@ export async function buildShare(r: Result, includeTranscript: boolean) {
     md += "\n\n*Files (spreadsheets, slides, documents) aren't included in shared pages.*";
   }
   if (ex?.kind === "site") md += "\n\n*The website itself isn't hosted on shared pages. Download it from AgentFloor and put it online anywhere.*";
+  if (ex?.kind === "app") md += "\n\n*The app's prototype and code aren't included in shared pages. Download the project from AgentFloor.*";
   md = md.slice(0, 140_000);
 
   // shrink images until everything fits

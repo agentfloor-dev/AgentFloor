@@ -40,8 +40,14 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   const imgLeft = quota ? Math.max(0, quota.limits.image - quota.used.image) : null;
   const siteMode = outputKind === "site" && !attachment;
   const siteLeft = quota ? Math.max(0, (quota.limits.site ?? 1) - (quota.used.site ?? 0)) : null;
+  const appMode = outputKind === "app" && !attachment;
+  const appLeft = quota ? Math.max(0, (quota.limits.app ?? 1) - (quota.used.app ?? 0)) : null;
   const canRun =
-    !!runner && !running && !meetingOpen && (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : left !== 0) && (task.trim().length >= 3 || !!attachment);
+    !!runner &&
+    !running &&
+    !meetingOpen &&
+    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : left !== 0) &&
+    (task.trim().length >= 3 || !!attachment);
   const run = (text = task) => {
     if (!runner || running || meetingOpen) return;
     if (runComposer(text)) setTask("");
@@ -49,7 +55,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -63,6 +69,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
               ? "Describe the image… e.g. “A cozy bakery storefront at sunrise, watercolor style”"
               : siteMode
                 ? "Describe the website… e.g. “A one-page site for my coffee shop in Bandung with menu, hours and contact”"
+                : appMode
+                  ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
               : "Assign a task to Jason… e.g. “Write a launch plan for my bakery”"
         }
         onChange={(e) => setTask(e.target.value)}
@@ -90,6 +98,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="slides">Slides (.pptx)</option>
                 <option value="image">Image (Pablo)</option>
                 <option value="site">Website (Ravi)</option>
+                <option value="app">App (App Studio)</option>
                 <option value="project">Project (step by step)</option>
               </select>
             </label>
@@ -129,7 +138,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : "Give to Jason"}
           </button>
         )}
       </div>
@@ -138,6 +147,14 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           {imgLeft > 0
             ? `${imgLeft} of ${quota!.limits.image} free images left today. Pablo doesn't draw real people or real brand logos.`
             : "Out of images today. Pablo will be back with fresh paint tomorrow!"}
+        </p>
+      ) : appMode && appLeft !== null ? (
+        <p className="muted small">
+          {quota?.owner
+            ? "👑 Owner mode: unlimited apps. A build takes the ten of them a few minutes."
+            : appLeft > 0
+              ? `${appLeft} of ${quota!.limits.app ?? 1} App Studio build${(quota!.limits.app ?? 1) > 1 ? "s" : ""} left today. Ten engineers, a few minutes: you get a clickable prototype, the full code and a spec.`
+              : "Today's App Studio build is used. The studio opens again tomorrow!"}
         </p>
       ) : left !== null && (
         <p className="muted small">
