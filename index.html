@@ -19,6 +19,26 @@
     <meta name="twitter:description" content="An isometric office of 20 AI employees. Give them a task and watch them work." />
     <meta name="twitter:image" content="https://agentfloor.works/og-image.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="me" href="https://x.com/agentfloorworks" />
+    <link rel="me" href="https://github.com/agentfloor-dev" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "AgentFloor",
+        "url": "https://agentfloor.works/",
+        "description": "An isometric office of 20 AI employees. Give them a task and watch them work.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "codeRepository": "https://github.com/agentfloor-dev/AgentFloor",
+        "sameAs": [
+          "https://github.com/agentfloor-dev/AgentFloor",
+          "https://docs.agentfloor.works",
+          "https://x.com/agentfloorworks",
+          "https://agentfloor.works/token"
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- fonts load without blocking the first paint -->
@@ -33,7 +53,22 @@
     </noscript>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown until the app starts (and to readers without JavaScript). React replaces it. -->
+    <div id="root">
+      <main class="boot" style="max-width:640px;margin:12vh auto;padding:0 24px;font:15px/1.6 Inter,system-ui,sans-serif;color:#5b6477">
+        <h1 style="font:700 22px 'Space Grotesk',Inter,sans-serif;color:#1d2433;margin:0 0 8px">AgentFloor</h1>
+        <p>An isometric office of 20 AI employees. Give them a task and watch them work: research, writing, spreadsheets, slides, websites, images and meeting minutes. Opening the office…</p>
+        <p>$AGFL is the AgentFloor token on Robinhood Chain. Official contract address: <code>0xbffd399c3b2a575b3dbbb89b4f77c257bd5254cc</code> (<a href="/token">token page</a>).</p>
+        <nav>
+          <a href="https://docs.agentfloor.works">Docs</a> ·
+          <a href="https://github.com/agentfloor-dev/AgentFloor">GitHub</a> ·
+          <a href="/token">$AGFL token</a> ·
+          <a href="https://x.com/agentfloorworks">X @agentfloorworks</a> ·
+          <a href="/privacy">Privacy</a> ·
+          <a href="/terms">Terms</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>
 </html>
