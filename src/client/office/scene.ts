@@ -9,7 +9,7 @@ import {
   chairBack,
   chairBackDepth,
   chairSeat,
-  doorPosts,
+  glassDoor,
   drawCharacter,
   drawFurniture,
   flatRect,
@@ -36,6 +36,8 @@ import {
   STANDS_AT_HOME,
   STRETCH_SPOTS,
   STUDIO_SCREEN,
+  DOORS,
+  type Door,
   NORTH_WINDOWS,
   WEST_WINDOWS,
   type Facing,
@@ -180,6 +182,8 @@ export class OfficeScene {
   private art: HTMLImageElement | null = null;
   private stats: DayStats | null = null;
   private studio: StudioState = STUDIO_IDLE;
+  /** how far each sliding door is open, 0 (closed) to 1 */
+  private doors = new Map<string, number>();
   private milestone: number | null = null;
   private look: { theme: OfficeTheme; name: string; logo: HTMLImageElement | null; logoSrc: string | null } = { theme: "classic", name: "", logo: null, logoSrc: null };
 
@@ -828,8 +832,38 @@ export class OfficeScene {
     a.resolve(true);
   }
 
+  /** Is someone close enough to open this door (and allowed through it)? */
+  private nearDoor(d: Door): boolean {
+    const close = (x: number, y: number) => {
+      const n = d.axis === "x" ? x - d.cx : y - d.cy;
+      const t = d.axis === "x" ? y - d.cy : x - d.cx;
+      return Math.abs(n) < 1.25 && Math.abs(t) < d.span / 2 + 0.4;
+    };
+    for (const c of this.chars.values()) if (close(c.x, c.y)) return true;
+    for (const g of this.guests.all()) if (close(g.x, g.y)) return true;
+    for (const w of this.visitors.all()) if ((!d.holderOnly || w.tier > 0) && close(w.x, w.y)) return true;
+    return false;
+  }
+
+  private updateDoors(dt: number) {
+    for (const d of DOORS) {
+      const cur = this.doors.get(d.key) ?? 0;
+      const target = this.nearDoor(d) ? 1 : 0;
+      if (cur === target) continue;
+      // quick to open, a little slower to close
+      const next = target > cur ? Math.min(1, cur + dt * 3.2) : Math.max(0, cur - dt * 1.6);
+      this.doors.set(d.key, next);
+    }
+  }
+
+  /** 0 (closed) to 1 (open) */
+  doorOpen(key: string): number {
+    return this.doors.get(key) ?? 0;
+  }
+
   private update(dt: number) {
     const tnow = now();
+    this.updateDoors(dt);
     if (this.timers.length) {
       const due = this.timers.filter((x) => x.at <= tnow);
       if (due.length) {
@@ -1183,6 +1217,7 @@ export class OfficeScene {
       trophies: this.trophies,
       stats: this.stats,
       studio: this.studio,
+      doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
       visitors: this.visitors.all(),
@@ -1304,7 +1339,7 @@ export class OfficeScene {
     for (const p of PARTITIONS) {
       for (let i = p.from; i < p.to; i++) {
         const k = p.at + i + 0.5;
-        if (p.doors.includes(i)) items.push({ k, draw: () => doorPosts(ctx, p.axis, p.at, i, p.tint) });
+        if (p.doors.includes(i)) items.push({ k, draw: () => glassDoor(ctx, p.axis, p.at, i, p.tint, this.doorOpen(`${p.axis}${p.at}:${i}`)) });
         if (p.axis === "y" && p.at === LOUNGE_SIGN.y && i === p.to - 1) {
           items.push({
             k: p.at + p.to + 0.2,

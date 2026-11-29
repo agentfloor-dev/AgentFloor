@@ -5,7 +5,7 @@
 // Grid units are tiles.
 import type { EmployeeId } from "../../shared/team";
 
-import { GRID_H, GRID_W } from "../../shared/grid";
+import { GRID_H, GRID_W, HOLDER_LOUNGE } from "../../shared/grid";
 export { GRID_H, GRID_W };
 
 /** Facing directions in grid space. "+y"/"+x" face the viewer, "-x"/"-y" face away. */
@@ -79,6 +79,45 @@ export const PARTITIONS: Partition[] = [
   { axis: "y", at: 9, from: 24, to: 30, doors: [27], tint: "#E9B949", material: "glass" }, // the Holder Lounge front: gold glass, one door
   // App Studio: glass towards the business wing, two doors north of the Holder Lounge (the lounge side stays closed)
   { axis: "x", at: STUDIO_X, from: 0, to: 16, doors: [3, 7], tint: "#7DD3C0", material: "glass" },
+];
+
+/**
+ * Sliding glass doors: one in every partition opening, plus the wide main entrance in the front
+ * wall (3D only: the 2D view cuts the front walls away). `span` is the width in tiles; the door's
+ * line runs along y (axis "x", at x = at) or along x (axis "y", at y = at), from `i` to `i + span`.
+ */
+export interface Door {
+  key: string;
+  axis: "x" | "y";
+  at: number;
+  i: number;
+  span: number;
+  /** centre of the opening, in tile coordinates */
+  cx: number;
+  cy: number;
+  tint: string;
+  /** the Holder Lounge: opens for the team, VIP guests and verified holders' avatars only */
+  holderOnly: boolean;
+  /** in an outer wall (the main entrance) */
+  outer: boolean;
+}
+
+export const DOORS: Door[] = [
+  ...PARTITIONS.flatMap((p) =>
+    p.doors.map((i) => ({
+      key: `${p.axis}${p.at}:${i}`,
+      axis: p.axis,
+      at: p.at,
+      i,
+      span: 1,
+      cx: p.axis === "x" ? p.at : i + 0.5,
+      cy: p.axis === "x" ? i + 0.5 : p.at,
+      tint: p.tint,
+      holderOnly: p.axis === "y" && p.at === HOLDER_LOUNGE.y0 && i >= HOLDER_LOUNGE.x0 && i < HOLDER_LOUNGE.x1,
+      outer: false,
+    })),
+  ),
+  { key: "entrance", axis: "y", at: GRID_H, i: 4, span: 3, cx: 5.5, cy: GRID_H, tint: "#BFD9FF", holderOnly: false, outer: true },
 ];
 
 export type FurnitureKind =

@@ -1,7 +1,7 @@
 // The AgentFloor office in 3D, built from the same layout data as the 2D office.
 // 1 tile = 1 metre. Tile (x, y) → world (X = x, Z = y), Y is up.
 import * as THREE from "three";
-import { FURNITURE, GRID_H, GRID_W, HOME_SEATS, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, WEST_WINDOWS, zoneAt, type Furniture } from "../office/layout";
+import { DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
 
 /** The first or last desk of a joined row (it gets the legs). */
 const joinedEnd = (f: Furniture) => [-1, 1].some((d) => !FURNITURE.some((o) => o.joined && o.y === f.y && o.x === f.x + d));
@@ -75,6 +75,9 @@ export interface Office3D {
   /** Redraw the lobby stats screen. */
   drawStats: (stats: DayStats | null, t: number) => void;
   drawStudio: (s: StudioState, t: number) => void;
+  /** The sliding door panels (kept out of the static merge) and how to move them. */
+  doorPanels: THREE.Object3D[];
+  setDoors: (open: ReadonlyMap<string, number>) => void;
   /** The holder milestone banner on the back wall (kept out of the static merge). */
   banner: THREE.Mesh;
   drawBanner: (n: number | null) => void;
@@ -158,6 +161,47 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   store(walls.east, "z", W + 0.1, 0, D, []);
   box(1.4, 0.008, 1.2, mat("#334155"), 5.5, 0.006, D - 0.4, root, { cast: false });
 
+  // ---- sliding glass doors (they part when someone comes near; see setDoors) -------------------------
+  const doorParts: { d: Door; panels: THREE.Group[]; base: number[]; travel: number }[] = [];
+  const doorPanels: THREE.Object3D[] = [];
+  const panelFrame = mat("#2B3343", { r: 0.5, m: 0.4 }), handleM = mat("#CBD5E1", { r: 0.3, m: 0.8 });
+  const slidingDoor = (d: Door, parent: THREE.Object3D, height: number, line: number) => {
+    const glassM = new THREE.MeshStandardMaterial({ color: C(d.tint), transparent: true, opacity: 0.3, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
+    const w = d.span / 2 - 0.03;
+    const panels: THREE.Group[] = [], base: number[] = [];
+    for (const k of [0, 1]) {
+      const g = new THREE.Group();
+      const along = (len: number, hh: number, th: number, m: THREE.Material, u: number, y: number, cast = true) =>
+        d.axis === "x" ? box(th, hh, len, m, 0, y, u, g, { cast }) : box(len, hh, th, m, u, y, 0, g, { cast });
+      along(w, height - 0.06, 0.03, glassM, 0, height / 2, false);
+      along(w, 0.05, 0.05, panelFrame, 0, height - 0.025);
+      along(w, 0.05, 0.05, panelFrame, 0, 0.025);
+      along(0.04, height, 0.05, panelFrame, -w / 2, height / 2);
+      along(0.04, height, 0.05, panelFrame, w / 2, height / 2);
+      along(0.03, 0.4, 0.09, handleM, k === 0 ? w / 2 - 0.08 : -w / 2 + 0.08, 1.05);
+      const c = d.i + (k === 0 ? d.span / 4 : (3 * d.span) / 4);
+      if (d.axis === "x") g.position.set(line, 0, c); else g.position.set(c, 0, line);
+      parent.add(g);
+      panels.push(g);
+      base.push(c);
+      doorPanels.push(g);
+    }
+    doorParts.push({ d, panels, base, travel: d.span * 0.42 });
+  };
+  for (const d of DOORS) {
+    if (d.outer) slidingDoor(d, walls.south, H_WALL - 0.3, D + 0.02);
+    else slidingDoor(d, root, H_PART - 0.15, d.at);
+  }
+  const setDoors = (open: ReadonlyMap<string, number>) => {
+    for (const { d, panels, base, travel } of doorParts) {
+      const o = (open.get(d.key) ?? 0) * travel;
+      panels.forEach((g, k) => {
+        const u = base[k] + (k === 0 ? -o : o);
+        if (d.axis === "x") g.position.z = u; else g.position.x = u;
+      });
+    }
+  };
+
   // ---- ceiling (shown in walk mode only) --------------------------------------------------------
   const ceiling: THREE.Object3D[] = [];
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.4, D + 0.4), mat("#FBF8F2", { ds: true, r: 1 }));
@@ -173,7 +217,12 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     const frameM = mat("#3A4458", { r: 0.5, m: 0.4 }), wallM = mat("#F1ECE3", { r: 0.95 });
     for (let i = p.from; i < p.to; i++) {
       const a = i + 0.5;
-      if (p.doors.includes(i)) { if (p.axis === "x") box(0.1, 0.15, 1, frameM, p.at, H_PART - 0.075, a, root); else box(1, 0.15, 0.1, frameM, a, H_PART - 0.075, p.at, root); continue; }
+      if (p.doors.includes(i)) {
+        // lintel and both posts; the sliding panels are added below
+        if (p.axis === "x") { box(0.1, 0.15, 1, frameM, p.at, H_PART - 0.075, a, root); box(0.1, H_PART, 0.06, frameM, p.at, H_PART / 2, i, root); box(0.1, H_PART, 0.06, frameM, p.at, H_PART / 2, i + 1, root); }
+        else { box(1, 0.15, 0.1, frameM, a, H_PART - 0.075, p.at, root); box(0.06, H_PART, 0.1, frameM, i, H_PART / 2, p.at, root); box(0.06, H_PART, 0.1, frameM, i + 1, H_PART / 2, p.at, root); }
+        continue;
+      }
       if (p.material === "wall") { if (p.axis === "x") box(0.14, H_PART, 1, wallM, p.at, H_PART / 2, a, root); else box(1, H_PART, 0.14, wallM, a, H_PART / 2, p.at, root); continue; }
       if (p.axis === "x") { box(0.03, H_PART - 0.1, 1, glassM, p.at, H_PART / 2, a, root, { cast: false }); box(0.08, H_PART, 0.05, frameM, p.at, H_PART / 2, i, root); box(0.08, 0.06, 1, frameM, p.at, H_PART, a, root); }
       else { box(1, H_PART - 0.1, 0.03, glassM, a, H_PART / 2, p.at, root, { cast: false }); box(0.05, H_PART, 0.08, frameM, i, H_PART / 2, p.at, root); box(1, 0.06, 0.08, frameM, a, H_PART, p.at, root); }
@@ -453,5 +502,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

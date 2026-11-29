@@ -175,6 +175,59 @@ export function doorPosts(ctx: CanvasRenderingContext2D, axis: "x" | "y", at: nu
   }
 }
 
+/**
+ * A sliding glass door in a partition opening: two framed panels that part when someone comes near
+ * (`open` 0–1), a lintel on top and a handle on each panel.
+ */
+export function glassDoor(ctx: CanvasRenderingContext2D, axis: "x" | "y", at: number, i: number, tint: string, open: number) {
+  const h = PARTITION_H - 0.05;
+  const t = 0.05;
+  const slide = open * 0.42;
+  const edge = shade(tint, -0.32);
+  const P = (u: number, z: number) => (axis === "x" ? iso(at, u, z) : iso(u, at, z));
+  for (const [a, b, handle] of [
+    [i + 0.02 - slide, i + 0.5 - slide, i + 0.44 - slide],
+    [i + 0.5 + slide, i + 0.98 + slide, i + 0.56 + slide],
+  ] as const) {
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    const bx = axis === "x" ? { x: at - t / 2, y: a, w: t, d: b - a } : { x: a, y: at - t / 2, w: b - a, d: t };
+    box(ctx, bx.x, bx.y, 0, bx.w, bx.d, h, { top: tint, left: tint, right: tint });
+    ctx.restore();
+    // frame
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    const c = [P(a, 0), P(b, 0), P(b, h), P(a, h)];
+    ctx.moveTo(c[0].x, c[0].y);
+    for (const q of c.slice(1)) ctx.lineTo(q.x, q.y);
+    ctx.closePath();
+    ctx.stroke();
+    // frosted band, like the glass walls
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    poly(ctx, [P(a, 0.55), P(b, 0.55), P(b, 0.75), P(a, 0.75)], "#FFFFFF");
+    ctx.restore();
+    // handle
+    const h0 = P(handle, 0.42), h1 = P(handle, 0.78);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(h0.x, h0.y);
+    ctx.lineTo(h1.x, h1.y);
+    ctx.stroke();
+  }
+  // posts and lintel
+  doorPosts(ctx, axis, at, i, tint);
+  const l0 = P(i, PARTITION_H), l1 = P(i + 1, PARTITION_H);
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(l0.x, l0.y);
+  ctx.lineTo(l1.x, l1.y);
+  ctx.stroke();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Furniture
 

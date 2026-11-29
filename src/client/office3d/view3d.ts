@@ -124,9 +124,9 @@ export class View3D {
     s.add(sun, sun.target);
 
     this.office = buildOffice3D(s, { shadows: !low, low });
-    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor]);
+    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor, ...this.office.doorPanels]);
     freeze(this.office.root, keep);
-    for (const w of Object.values(this.office.walls)) freeze(w, new Set([this.office.banner]));
+    for (const w of Object.values(this.office.walls)) freeze(w, new Set([this.office.banner, ...this.office.doorPanels]));
     for (const lv of this.office.levels) freeze(lv, new Set(this.office.hotspots));
 
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.4, 32), new THREE.MeshBasicMaterial({ color: "#2F5BEA", transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
@@ -271,6 +271,8 @@ export class View3D {
       this.statsBlink = blink;
       this.office.drawStats(st.stats, st.t);
     }
+    // the sliding doors follow the 2D simulation
+    this.office.setDoors(st.doors);
     // the App Studio screen: redrawn when its state changes, and for the blinking dot while building
     const sBlink = st.studio.step >= 1 && st.studio.step <= 10 ? Math.floor(st.t * 2) : -1;
     if (st.studio !== this.studioSeen || sBlink !== this.studioBlink) {
