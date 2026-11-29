@@ -9,10 +9,10 @@
 <lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
 <item>
 <title>App Studio</title>
-<link>https://agentfloor.works/changelog#2026-11-29-app-studio</link>
-<guid isPermaLink="false">agentfloor-2026-11-29-app-studio</guid>
+<link>https://agentfloor.works/changelog#2026-11-29-537d545</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-537d545</guid>
 <pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
-<description>A new division of ten in the east wing builds an app from one idea: Clara writes the spec, Henrik the architecture, Aiko the screens, Mateo the prototype, Felix the backend, Priya the database, Zoe the tests, Kofi the security review, Bruno the deploy files, and Ada reviews it all. You get a clickable prototype, the full project as a zip and a spec document.</description>
+<description>A new division of ten in the east wing builds an app from one idea: Clara writes the spec, Henrik the architecture, Aiko the screens, Mateo the prototype, Felix the backend, Priya the database, Zoe the tests, Kofi the security review, Bruno the deploy files, and Ada reviews it all. You get a clickable prototype, the full project as a zip and a spec document. Code: https://github.com/agentfloor-dev/AgentFloor/commit/537d545</description>
 </item>
 <item>
 <title>A better office on phones</title>
