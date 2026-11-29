@@ -338,6 +338,7 @@ function resume() {
     .then((r) => {
       useAccount.setState({ account: r.account });
       startSync();
+      window.setTimeout(() => void importFromFiles(r.account.id).then(() => pull().catch(() => {})), 10_000);
     })
     .catch((err) => {
       if (err instanceof ApiFailure && err.code === "token") setAccountToken(null);
