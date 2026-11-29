@@ -85,6 +85,7 @@ export function App() {
   const lastMode = useStore((s) => s.lastMode);
   const toast = useStore((s) => s.toast);
   const sheetOpen = useStore((s) => s.sheetOpen);
+  const sheetMin = useStore((s) => s.sheetMin);
   const visitorId = useStore((s) => s.visitorId);
 
   // $AGFL holder tier for this browser (perks, kept fresh)
@@ -207,17 +208,26 @@ export function App() {
         </div>
       )}
 
-      <main className="main">
+      <main className={`main ${sheetMin && !sheetOpen ? "sheet-min" : ""}`}>
         <OfficeView onScene={onScene} />
-        <aside className={`side ${sheetOpen ? "open" : ""}`} aria-label="Tasks and results">
-          <button
-            type="button"
-            className="sheet-handle"
-            aria-label={sheetOpen ? "Collapse panel" : "Expand panel"}
-            onClick={() => useStore.setState({ sheetOpen: !sheetOpen })}
-          >
-            <span />
-          </button>
+        <aside className={`side ${sheetOpen ? "open" : sheetMin ? "min" : ""}`} aria-label="Tasks and results">
+          <div className="sheet-row">
+            <button
+              type="button"
+              className="sheet-handle"
+              aria-label={sheetOpen ? "Collapse panel" : "Expand panel"}
+              onClick={() => useStore.setState(sheetOpen ? { sheetOpen: false } : sheetMin ? { sheetMin: false } : { sheetOpen: true })}
+            >
+              <span />
+            </button>
+            <button
+              type="button"
+              className="sheet-size"
+              onClick={() => useStore.setState(sheetMin && !sheetOpen ? { sheetMin: false } : { sheetMin: true, sheetOpen: false })}
+            >
+              {sheetMin && !sheetOpen ? "Show panel" : "Bigger office"}
+            </button>
+          </div>
           <Composer runner={runner} />
           <Tabs />
           <div className="tab-body">

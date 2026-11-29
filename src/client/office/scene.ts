@@ -612,6 +612,15 @@ export class OfficeScene {
     const minY = iso(0, 0, 2.3).y - 90;
     const maxY = iso(GRID_W, GRID_H + 3).y;
     const s = Math.min(r.width / (maxX - minX), r.height / (maxY - minY));
+    if (r.width < 640) {
+      // a phone: the whole floor would be tiny, so start closer, on the lobby and the open space
+      // (drag to look around, or zoom out)
+      this.scale = Math.max(0.42, Math.min(0.9, r.width / 720));
+      const focus = iso(9.5, 9.5);
+      this.ox = r.width / 2 - focus.x * this.scale;
+      this.oy = r.height * 0.55 - focus.y * this.scale;
+      return;
+    }
     this.scale = Math.max(0.3, Math.min(2.2, s));
     this.ox = r.width / 2 - ((minX + maxX) / 2) * this.scale;
     this.oy = r.height / 2 - ((minY + maxY) / 2) * this.scale;
@@ -1475,7 +1484,10 @@ export class OfficeScene {
     // Stack overlapping bubbles upward; characters nearer the viewer keep their spot.
     visible.sort((a, b) => b.y - a.y);
     const placed: { l: number; r: number; t: number; b: number }[] = [];
+    const viewW = this.canvas.getBoundingClientRect().width;
     for (const v of visible) {
+      // keep a bubble inside the view when its person is near an edge
+      if (v.x > -v.w / 2 && v.x < viewW + v.w / 2) v.x = Math.min(Math.max(v.x, v.w / 2 + 6), viewW - v.w / 2 - 6);
       let bottom = v.y;
       const l = v.x - v.w / 2;
       const r = v.x + v.w / 2;

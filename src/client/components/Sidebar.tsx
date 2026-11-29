@@ -66,6 +66,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
               : "Assign a task to Jason… e.g. “Write a launch plan for my bakery”"
         }
         onChange={(e) => setTask(e.target.value)}
+        onFocus={() => useStore.getState().sheetMin && useStore.setState({ sheetMin: false })}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();

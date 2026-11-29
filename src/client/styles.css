@@ -2452,3 +2452,23 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .room-share { display: flex; align-items: center; gap: 5px; color: var(--muted); }
 @media (max-width: 860px) { .room-banner { top: 50px; } }
 .hh-connect-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+
+/* ---- Phone pass: toolbar "More", a smaller panel, the tour out of the way ------------------- */
+.tb-more, .tb-more-menu { display: none; }
+@media (max-width: 860px) {
+  .office-toolbar { left: auto; right: 8px; overflow: visible; -webkit-mask-image: none; mask-image: none; padding: 2px 0 6px; justify-content: flex-end; }
+  .office-toolbar .tb-extra { display: none; }
+  .office-toolbar .tb-more { display: inline-flex; }
+  .tb-more-menu { display: flex; flex-direction: column; position: absolute; top: 44px; right: 0; z-index: 30; min-width: 200px; padding: 6px; gap: 2px; }
+  .tb-more-menu button { display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 15px; padding: 11px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+  .tb-more-menu button:active { background: var(--bg-soft, #f1f5f9); }
+  /* the panel can step down to a slim bar, giving the office most of the screen */
+  .side.min { height: 132px; max-height: 132px; overflow: hidden; }
+  .main.sheet-min .office { height: calc(100dvh - 54px - 132px + 18px); }
+  .sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 0; }
+  .sheet-row .sheet-handle { flex: 1; }
+  .sheet-size { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; font: 600 12px var(--body, inherit); padding: 4px 10px; cursor: pointer; }
+  /* the tour card sits at the top on a phone, so the task box stays visible */
+  .tour-card { top: calc(64px + env(safe-area-inset-top, 0px)); bottom: auto; }
+}
+@media (min-width: 861px) { .sheet-size { display: none; } }

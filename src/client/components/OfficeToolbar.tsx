@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type React from "react";
 import { TEAM, type EmployeeId } from "../../shared/team";
 import { sendTo } from "../commands";
 import type { OfficeScene } from "../office/scene";
@@ -20,6 +21,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
   const hasAvatar = useAvatar((s) => !!s.spec);
   const statuses = useStore((s) => s.statuses); // re-render when someone becomes busy/free
   const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
   const [picked, setPicked] = useState<Set<EmployeeId>>(new Set());
   void statuses;
 
@@ -40,48 +42,49 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     setPicked(new Set());
   };
 
+  const invite = async () => {
+    const link = roomUi.create();
+    try {
+      await navigator.clipboard.writeText(link);
+      actions.toast("Invite link copied. Whoever opens it joins your office.");
+    } catch {
+      actions.toast(`Invite link: ${link}`);
+    }
+  };
+  // on a phone the first three stay in the row; the rest live under "More"
+  const items: { key: string; label: React.ReactNode; onClick: () => void; cls?: string; title?: string; phone: "row" | "more"; expanded?: boolean }[] = [
+    { key: "rec", label: <><span className="rec-icon" aria-hidden="true" /> Record meeting</>, onClick: () => services.meeting?.open(), cls: "rec", phone: "more" },
+    { key: "meet", label: "Call a meeting", onClick: () => setOpen((v) => !v), phone: "more", expanded: open },
+    { key: "board", label: "Task board", onClick: () => useBoard.setState({ open: true }), phone: "more" },
+    { key: "files", label: "Files", onClick: () => filesUi.open(), phone: "more" },
+    { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), phone: "row" },
+    { key: "projects", label: "Projects", onClick: () => projectsUi.open(), phone: "more" },
+    { key: "invite", label: "Invite", onClick: () => void invite(), title: "Get a link that brings a colleague into this office with you", phone: "row" },
+    { key: "office", label: "🎨 Office", onClick: () => officeUi.open(), title: "Name your office, add your logo, pick the floor", phone: "more" },
+    { key: "holders", label: "Holders", onClick: () => holderUi.open(), cls: "holder-btn", phone: "row" },
+  ];
+
   return (
     <div className="office-toolbar">
-      <button type="button" className="btn small tool rec" onClick={() => services.meeting?.open()}>
-        <span className="rec-icon" aria-hidden="true" /> Record meeting
+      {items.map((it) => (
+        <button key={it.key} type="button" className={`btn small tool ${it.cls ?? ""} ${it.phone === "more" ? "tb-extra" : ""}`} title={it.title} aria-expanded={it.expanded} onClick={it.onClick}>
+          {it.label}
+        </button>
+      ))}
+      <button type="button" className="btn small tool tb-more" aria-expanded={more} aria-haspopup="menu" onClick={() => setMore((v) => !v)}>
+        More
       </button>
-      <button type="button" className="btn small tool" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        Call a meeting
-      </button>
-      <button type="button" className="btn small tool" onClick={() => useBoard.setState({ open: true })}>
-        Task board
-      </button>
-      <button type="button" className="btn small tool" onClick={() => filesUi.open()}>
-        Files
-      </button>
-      <button type="button" className="btn small tool" onClick={() => avatarUi.open()}>
-        {hasAvatar ? "Your avatar" : "Step in"}
-      </button>
-      <button type="button" className="btn small tool" onClick={() => projectsUi.open()}>
-        Projects
-      </button>
-      <button
-        type="button"
-        className="btn small tool"
-        title="Get a link that brings a colleague into this office with you"
-        onClick={async () => {
-          const link = roomUi.create();
-          try {
-            await navigator.clipboard.writeText(link);
-            actions.toast("Invite link copied. Whoever opens it joins your office.");
-          } catch {
-            actions.toast(`Invite link: ${link}`);
-          }
-        }}
-      >
-        Invite
-      </button>
-      <button type="button" className="btn small tool" onClick={() => officeUi.open()} title="Name your office, add your logo, pick the floor">
-        🎨 Office
-      </button>
-      <button type="button" className="btn small tool holder-btn" onClick={() => holderUi.open()}>
-        Holders
-      </button>
+      {more && (
+        <div className="card tb-more-menu" role="menu" onClick={() => setMore(false)}>
+          {items
+            .filter((it) => it.phone === "more")
+            .map((it) => (
+              <button key={it.key} type="button" role="menuitem" className={it.cls} onClick={it.onClick}>
+                {it.label}
+              </button>
+            ))}
+        </div>
+      )}
       {held.length > 0 && (
         <button type="button" className="btn small tool" onClick={() => sendTo(scene, held, "home")}>
           Back to desks ({held.length})
