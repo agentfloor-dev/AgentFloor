@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 29 Nov 2026 20:00:00 GMT</lastBuildDate>
+<item>
+<title>Accounts, schedules and the app</title>
+<link>https://agentfloor.works/changelog#2026-11-29-48db3d9</link>
+<guid isPermaLink="false">agentfloor-2026-11-29-48db3d9</guid>
+<pubDate>Sun, 29 Nov 2026 20:00:00 GMT</pubDate>
+<description>Sign in with a wallet signature or an email link, and your results, projects and published pages follow you to any device. Signed in, give the team work on a schedule: Hana's industry news, Freya's post ideas or Lucia's weekly report, ready with a ping even when the office was closed. Also new: install AgentFloor as an app, ready-made recipes that pass work from one division to the next, Send to Google Drive or Notion, a shared queue in shared offices, and a livelier floor 2 with a terrace that grows with your level. Code: https://github.com/agentfloor-dev/AgentFloor/commit/48db3d9</description>
+</item>
 <item>
 <title>Floor 2 and Launch Studio</title>
 <link>https://agentfloor.works/changelog#2026-11-29-1da67fc</link>
