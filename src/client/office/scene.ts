@@ -1131,11 +1131,15 @@ export class OfficeScene {
         this.setStatus(id, id === "leo" ? "Another coffee…" : id === "grace" || id === "elena" ? "Brewing tea" : "Making coffee", "idle");
         await this.wait(3500);
       } else if (action === "sofa") {
-        const spot = this.freeSpotNear(LOUNGE_SPOTS, c);
+        // now and then, someone from floor 1 takes the lift up for a break on the terrace
+        const upstairs = floorOf(HOME_SEATS[id].y) === 1 && Math.random() < 0.18;
+        const pool = upstairs ? LOUNGE_SPOTS.map((s, i) => ({ s, i })).filter(({ s }) => floorOf(s.y) === 2 && s.x >= 24) : null;
+        const pick = pool?.find(({ s }) => !this.reservations.has(tileKey(s.x, s.y)));
+        const spot = pick ? pick.i : this.freeSpotNear(LOUNGE_SPOTS, c);
         if (spot < 0) return;
-        this.setStatus(id, "Taking a break", "walk");
+        this.setStatus(id, pick ? "Up to the terrace for a break" : "Taking a break", "walk");
         if (!(await this.walkTo(id, { kind: "lounge", spot })) || !alive()) return;
-        this.setStatus(id, id === "pablo" ? "Daydreaming" : id === "kenji" ? "Looking for inspiration" : "Relaxing on the sofa", "idle");
+        this.setStatus(id, pick ? "Enjoying the terrace" : id === "pablo" ? "Daydreaming" : id === "kenji" ? "Looking for inspiration" : "Relaxing on the sofa", "idle");
         await this.wait(rand(6000, 10000));
       } else if (action === "chat") {
         const partners = [...this.chars.values()].filter(
@@ -1440,7 +1444,7 @@ export class OfficeScene {
       drawFloor1Facade(ctx);
       ctx.save();
       ctx.translate(0, -UP_H * 40);
-      drawUpperStatic(ctx, this.look.theme, this.t, this.liftOpen[1], this.launch);
+      drawUpperStatic(ctx, this.look.theme, this.t, this.liftOpen[1], this.launch, this.level);
       ctx.restore();
     } else this.renderGround1(ctx);
     this.renderItems(ctx);
@@ -1569,7 +1573,7 @@ export class OfficeScene {
       ctx.restore();
       ctx.save();
       ctx.translate(0, -UP_H * 40);
-      railings(ctx);
+      railings(ctx, this.level, this.t);
       ctx.restore();
     } else for (const it of items) it.draw();
 

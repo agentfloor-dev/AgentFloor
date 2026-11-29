@@ -39,6 +39,8 @@ Press **Invite** in the toolbar to copy a link to your office. Whoever opens it 
 - when one of you gives the team a task, everyone sees the team at work;
 - results you make there go to everyone's result list, marked "Shared by…". Untick **Share my results** to keep yours to yourself.
 
+Press **Queue** in the room banner to see the **shared queue**: what everyone's team is working on right now and what they finished in the last two hours. Only the task titles are shown, live, and nothing is stored.
+
 Anyone with the link can join, so share it only with people you trust. Press **Leave** to go back to the public floor.
 
 ## Other visitors
@@ -68,8 +70,9 @@ The office has two floors. **Floor 1** is the team, App Studio and the Holder Lo
 
 - Switch floors with the **Floor 1 / 2** buttons next to 2D/3D. A green dot shows when someone is working on the other floor.
 - **In 2D**, a small live view of the other floor sits in the top-right corner. Click it to go there.
-- **In 3D**, both floors show at once: floor 2 floats above floor 1, with the glass lift shaft in between. The floor you pick shows names and statuses, and is the one you can click.
+- **In 3D**, both floors show at once: floor 2 sits on top of floor 1, and you see floor 1 through its windows. The floor you pick shows names and statuses, and is the one you can click.
 - People take the **lift** by the lounge on the west wall. When a job moves between floors, the view follows.
 - In walk mode, floor 2 stands right on top of floor 1, and switching floors steps you out of the lift on the other floor.
 - With an avatar, click a spot on floor 2 and you'll ride up there.
+- Floor 2 takes your floor theme too, and the team from floor 1 sometimes rides up for a break on the terrace.
 

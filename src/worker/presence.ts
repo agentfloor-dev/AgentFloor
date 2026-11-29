@@ -18,6 +18,8 @@ interface Tag {
   /** private room (invite link): results and team status are shared */
   priv: boolean;
   lastResult: number;
+  /** last shared queue (private rooms), to keep it to a few updates a second */
+  lastQueue?: number;
   /** rate limit window */
   win: number;
   count: number;
@@ -164,6 +166,26 @@ export class Presence extends DurableObject<Env> {
         t.lastResult = now;
         ws.serializeAttachment(t);
         this.broadcast({ t: "result", id: t.id, from: t.spec?.name || "A teammate", result: { title, markdown } }, ws);
+        break;
+      }
+      case "queue": {
+        // private rooms only: what each person's team is working on, shown to everyone
+        const now = Date.now();
+        if (!t.priv || now - (t.lastQueue ?? 0) < 700) return ws.serializeAttachment(t);
+        t.lastQueue = now;
+        ws.serializeAttachment(t);
+        const raw = Array.isArray(m.items) ? (m.items as unknown[]).slice(0, 12) : [];
+        const items = raw
+          .map((x) => x as { id?: unknown; title?: unknown; state?: unknown; who?: unknown; at?: unknown })
+          .filter((x) => typeof x.id === "string" && /^[A-Za-z0-9-]{4,40}$/.test(x.id) && typeof x.title === "string")
+          .map((x) => ({
+            id: x.id as string,
+            title: (x.title as string).slice(0, 90),
+            state: x.state === "done" ? ("done" as const) : ("doing" as const),
+            ...(typeof x.who === "string" && /^[a-z]{2,12}$/.test(x.who) ? { who: x.who } : {}),
+            at: typeof x.at === "number" && Number.isFinite(x.at) ? x.at : now,
+          }));
+        this.broadcast({ t: "queue", id: t.id, from: t.spec?.name || "A teammate", items }, ws);
         break;
       }
       case "status": {

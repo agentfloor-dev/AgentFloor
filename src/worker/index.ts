@@ -50,6 +50,8 @@ import { appRoutes } from "./app";
 import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
 import { debateRoutes } from "./debate";
 import { launchRoutes } from "./launch";
+import { accountRoutes, kickScheduler, runDue } from "./account";
+import { notionRoutes } from "./notion";
 import { folderRoutes } from "./folder";
 import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
 import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
@@ -78,6 +80,7 @@ app.use("/api/*", async (c, next) => {
 });
 app.use("/api/*", async (c, next) => {
   await ensureSchema(c.env.DB);
+  kickScheduler(c);
   const owner = await checkOwner(c.env, c.req.header("X-Owner-Token"));
   await runAs(owner, () => next());
 });
@@ -88,7 +91,7 @@ app.onError((err, c) => {
 });
 
 app.get("/api/config", (c) =>
-  c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null, owner: isOwnerRequest(), privyAppId: c.env.PRIVY_APP_ID?.trim() || null }),
+  c.json({ turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null, owner: isOwnerRequest(), privyAppId: c.env.PRIVY_APP_ID?.trim() || null, googleClientId: c.env.GOOGLE_CLIENT_ID?.trim() || null }),
 );
 
 app.get("/api/quota", async (c) => {
@@ -443,6 +446,8 @@ app.route("/api/pages", pagesApi);
 app.route("/api/gallery", galleryApi);
 app.route("/api/debate", debateRoutes);
 app.route("/api/launch", launchRoutes);
+app.route("/api/account", accountRoutes);
+app.route("/api/notion", notionRoutes);
 app.route("/api/folder", folderRoutes);
 pollAdmin(adminApi);
 app.route("/api/admin", adminApi);
@@ -452,6 +457,7 @@ app.route("/p", pageSite);
 app.all("/api/*", (c) => c.json<ApiError>({ error: "Not found.", code: "invalid" }, 404));
 
 export { Presence } from "./presence";
+export { Scheduler } from "./account";
 
 export default {
   fetch: app.fetch,
@@ -461,6 +467,7 @@ export default {
       cleanupExpired(env)
         .then((n) => console.log(`[cron] removed ${n} expired shares`))
         .then(() => cleanupOld(env))
+        .then(() => runDue(env))
         .then(() => console.log("[cron] old quota rows and sessions cleaned"))
         .catch((err) => console.error("[cron] cleanup failed:", err)),
     );

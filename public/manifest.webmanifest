@@ -1,0 +1,16 @@
+{
+  "name": "AgentFloor",
+  "short_name": "AgentFloor",
+  "description": "An isometric office of AI employees. Give them a task and watch them work.",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F7FF",
+  "theme_color": "#2F5BEA",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

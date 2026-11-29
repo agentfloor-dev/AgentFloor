@@ -2,7 +2,7 @@
 // floor, sends where yours is (only while it moves, a few times a second), and counts who's here.
 import { create } from "zustand";
 import type { AvatarSpec } from "../shared/avatar";
-import { ROOM_ID, type ClientMsg, type PPos, type ServerMsg, type SharedResult, type TeamStatus } from "../shared/presence";
+import { ROOM_ID, type ClientMsg, type PPos, type QueueItem, type ServerMsg, type SharedResult, type TeamStatus } from "../shared/presence";
 import { isEmployeeId } from "../shared/team";
 import type { OfficeScene, Tone } from "./office/scene";
 import { actions } from "./store";
@@ -19,6 +19,8 @@ const roomFromUrl = () => {
   }
 };
 export const useRoom = create<{ id: string | null; share: boolean }>(() => ({ id: roomFromUrl(), share: true }));
+/** what everyone else's team is working on, in a private room (by peer) */
+export const useRoomQueue = create<{ peers: Record<string, { from: string; items: QueueItem[] }> }>(() => ({ peers: {} }));
 const setRoomUrl = (id: string | null) => {
   const u = new URL(location.href);
   if (id) u.searchParams.set("room", id);
@@ -54,6 +56,7 @@ export interface PresenceLink {
   /** private room only: share a result, or what the team is doing */
   shareResult: (r: SharedResult) => void;
   sendStatus: (s: TeamStatus) => void;
+  sendQueue: (items: QueueItem[]) => void;
   /** true while applying a status that came from someone else (so it isn't sent back) */
   applying: () => boolean;
   stop: () => void;
@@ -102,6 +105,15 @@ export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | nu
         break;
       case "leave":
         scene.visitors.removeOther(m.id);
+        useRoomQueue.setState((s) => {
+          const peers = { ...s.peers };
+          delete peers[m.id];
+          return { peers };
+        });
+        break;
+      case "queue":
+        if (!room) break;
+        useRoomQueue.setState((s) => ({ peers: { ...s.peers, [m.id]: { from: m.from, items: m.items } } }));
         break;
       case "count":
         usePresence.setState({ n: m.n });
@@ -186,6 +198,7 @@ export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | nu
     setPass: (pass) => send({ t: "pass", pass }),
     shareResult: (result) => room && send({ t: "result", result: { title: result.title.slice(0, 160), markdown: result.markdown.slice(0, 60_000) } }),
     sendStatus: (status) => room && send({ t: "status", status }),
+    sendQueue: (items) => room && send({ t: "queue", items }),
     applying: () => applyingRemote,
     wave: () => send({ t: "wave" }),
     stop: () => {

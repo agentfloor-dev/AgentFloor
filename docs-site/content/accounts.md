@@ -1,0 +1,45 @@
+# Accounts and schedules
+
+You don't need an account to use AgentFloor. Sign in when you want your work on more than one device, or when you want the team to do work on a schedule.
+
+## Sign in
+
+Press **Sign in** in the top bar.
+
+- **With a wallet:** one free signature. It's not a transaction, and nothing leaves your wallet. The same wallet signs you in on any device.
+- **With email:** you get a link by email. It works once, for 20 minutes, on any device.
+
+You stay signed in on that device for 60 days. Press **Sign out** to end it there.
+
+## What syncs
+
+Once you're signed in, these follow you to every device you sign in on:
+
+- your last 60 results;
+- your projects;
+- the pages you published.
+
+Spreadsheets, attached files and analysis charts stay on the device that made them. Everything else in your browser (Files, the task board, recipes, your avatar) stays where it is.
+
+Sync runs on its own a few seconds after a change, every few minutes, and when you come back to the tab. **Sync now** runs it straight away.
+
+## Work on a schedule
+
+Signed in, you can give the team work that repeats: every day, on weekdays or once a week, at the hour you choose. It runs on time even when the office is closed, and the result is waiting the next time you open it (with a notification, if you've turned them on).
+
+Press **+ Schedule work** in the account panel and start from a preset or write your own:
+
+| Preset | Who | What |
+|---|---|---|
+| Weekly report | Lucia | Sums up what the team did for you in the last 7 days and suggests what to give them next |
+| Industry news | Hana | Searches the web and picks the five news items that matter for your industry |
+| Post ideas | Freya | Three ready-to-post social media ideas, with the copy |
+
+- Up to **5 schedules** per account. **Pause**, **Resume** or **Delete** them any time.
+- **Run now** runs one straight away, at most once an hour.
+- Scheduled work runs when the team is on its full models. If the day's shared budget is used up, that run is skipped and the next one goes ahead as normal.
+- The people who take scheduled work: Hana, Leo, Chloe, Freya, Lukas, Diego, Viktor, Marcus and Lucia.
+
+## Delete your account
+
+Press **Delete account** at the bottom of the panel. Your account, its synced work and its schedules are deleted from our servers straight away. What's in your browser stays.

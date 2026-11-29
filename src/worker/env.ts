@@ -49,6 +49,11 @@ export interface Env {
   QUOTA_APPS?: string;
   QUOTA_PUBLISH?: string;
   QUOTA_LAUNCH?: string;
+  /** Email sign-in links (Resend). Without it, sign-in is by wallet only. */
+  RESEND_API_KEY?: string;
+  RESEND_FROM?: string;
+  SCHEDULE_GLOBAL_PER_DAY?: string;
+  SCHEDULER?: DurableObjectNamespace;
   LAUNCH_GLOBAL_PER_DAY?: string;
   PUBLISH_GLOBAL_PER_DAY?: string;
   /** Where published pages are served (a different origin from the app). Dev: http://pages.localhost:<port>. */
@@ -65,6 +70,8 @@ export interface Env {
   QUOTA_PLANS?: string;
   /** public Privy app id: the wallet picker for holder verification */
   PRIVY_APP_ID?: string;
+  /** Google OAuth client id (web) for Send to Google Drive; public, no secret needed. */
+  GOOGLE_CLIENT_ID?: string;
   QUOTA_TTS?: string;
   IP_QUOTA_MULTIPLIER: string;
   TASK_MAX_STEPS: string;

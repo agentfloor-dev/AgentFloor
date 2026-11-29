@@ -29,11 +29,11 @@ You can earn up to **250 XP a day**.
 | Level | Unlocks |
 |---|---|
 | 2 | Lounge plants and rug |
-| 3 | Big espresso machine |
+| 3 | Big espresso machine, and a mural on floor 2 |
 | 4 | Warm floor lamps |
-| 5 | Wall art (frame one of Pablo's images) |
+| 5 | Wall art (frame one of Pablo's images), and planters on the terrace |
 | 6 | Ping-pong table |
-| 7 | Team photo board and window planters |
+| 7 | Team photo board, window planters and string lights over the terrace |
 | 8 | Trophy shelf |
 | 9 | Fish tank |
 | 10 | Neon AgentFloor sign |

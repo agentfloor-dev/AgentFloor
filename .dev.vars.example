@@ -15,3 +15,9 @@ CLOUDFLARE_ACCOUNT_ID=         # your Cloudflare account id (optional, with the 
 # TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 # ADMIN_TOKEN= / OWNER_TOKEN=  # moderation API and owner link (see README)
 ALCHEMY_API_KEY=
+
+# Optional: sign in by email (a Resend key, with your domain verified in Resend)
+# RESEND_API_KEY=
+# RESEND_FROM=AgentFloor <signin@your-domain>
+# Optional: Send to Google Drive (an OAuth web client ID from Google Cloud, with the Drive API on)
+# GOOGLE_CLIENT_ID=

@@ -22,6 +22,16 @@ export interface TeamStatus {
   tone: string;
 }
 
+/** one job in someone's office, for the shared queue of a private room */
+export interface QueueItem {
+  id: string;
+  title: string;
+  state: "doing" | "done";
+  /** who on the team is on it (an employee id) */
+  who?: string;
+  at: number;
+}
+
 export type ClientMsg =
   | { t: "hello"; spec: AvatarSpec | null; pos: PPos | null; pass?: string | null }
   | { t: "spec"; spec: AvatarSpec | null }
@@ -29,7 +39,8 @@ export type ClientMsg =
   | { t: "pos"; pos: PPos }
   | { t: "wave" }
   | { t: "result"; result: SharedResult }
-  | { t: "status"; status: TeamStatus };
+  | { t: "status"; status: TeamStatus }
+  | { t: "queue"; items: QueueItem[] };
 
 export interface Peer {
   id: string;
@@ -49,7 +60,8 @@ export type ServerMsg =
   | { t: "leave"; id: string }
   | { t: "count"; n: number }
   | { t: "result"; id: string; from: string; result: SharedResult }
-  | { t: "status"; status: TeamStatus };
+  | { t: "status"; status: TeamStatus }
+  | { t: "queue"; id: string; from: string; items: QueueItem[] };
 
 export const PRESENCE = {
   /** people in the room at once (with or without an avatar) */

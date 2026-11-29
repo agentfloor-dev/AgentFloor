@@ -2,6 +2,7 @@ import { useState } from "react";
 import { services } from "../services";
 import { speak, useSpeech } from "../speech";
 import { actions, useStore, type Result } from "../store";
+import { SendTo } from "./SendTo";
 
 const CONTEXT_MAX = 10_500;
 
@@ -56,6 +57,7 @@ export function ResultExtras({ r }: { r: Result }) {
         <button type="button" className={`btn small ${speech.playing === key ? "primary" : ""}`} onClick={() => void speak(key, `${r.title}. ${r.markdown}`, voice, 700)} title="Hear the start of this result">
           {speech.loading === key ? "Loading…" : speech.playing === key ? "■ Stop" : "🔊 Read aloud"}
         </button>
+        <SendTo r={r} />
       </div>
       {revising && (
         <div className="revise-box">

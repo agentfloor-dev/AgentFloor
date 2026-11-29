@@ -18,6 +18,7 @@ import { runComposer } from "../docs/route";
 import { services } from "../services";
 import { IMAGE_SIZES, type ImageQuality, type ImageSize } from "../../shared/images";
 import { useShares } from "../share/share";
+import { PLAYBOOKS, runPlaybook, usePlaybook } from "../playbooks/playbooks";
 import { filesUi } from "../files/ui";
 import { displayPath } from "../files/fs";
 
@@ -191,6 +192,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn small ghost" onClick={() => setNaming(null)}>Cancel</button>
         </form>
       )}
+      {showRecipes && <Playbooks onRun={() => setShowRecipes(false)} />}
       {showRecipes && (
         <ul className="recipe-list">
           {recipes.map((r) => (
@@ -227,6 +229,49 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** Ready-made recipes: one idea, several divisions in order. */
+function Playbooks({ onRun }: { onRun: () => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [idea, setIdea] = useState("");
+  const running = useStore((s) => s.running);
+  const pb = usePlaybook((s) => s.running);
+  return (
+    <div className="playbooks">
+      <p className="playbooks-h">Ready-made recipes</p>
+      {pb && <p className="notice small">Working through a recipe: step {pb.step} of {pb.of}.</p>}
+      <div className="playbook-grid">
+        {PLAYBOOKS.map((p) => (
+          <div key={p.id} className={`playbook ${open === p.id ? "on" : ""}`}>
+            <button type="button" className="playbook-head" onClick={() => setOpen(open === p.id ? null : p.id)} aria-expanded={open === p.id}>
+              <b>{p.name}</b>
+              <span>{p.blurb}</span>
+              <span className="muted small">{p.steps.map((st) => st.label).join(" → ")}</span>
+            </button>
+            {open === p.id && (
+              <form
+                className="playbook-go"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (idea.trim().length < 3) return;
+                  onRun();
+                  void runPlaybook(p, idea.trim());
+                  setIdea("");
+                }}
+              >
+                <input value={idea} maxLength={400} placeholder={p.placeholder} onChange={(e) => setIdea(e.target.value)} autoFocus aria-label="Your idea" />
+                <button type="submit" className="btn small primary" disabled={running || !!pb || idea.trim().length < 3}>
+                  Start
+                </button>
+              </form>
+            )}
+          </div>
+        ))}
+      </div>
+      <p className="muted small">Each step uses its own daily allowance. Your saved recipes are below.</p>
+    </div>
   );
 }
 

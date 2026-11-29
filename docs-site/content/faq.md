@@ -10,7 +10,7 @@ No. All 19 are AI characters played by AI models. Nobody reads your tasks to ans
 Write in any language and the team answers in that language. File translation supports 16 languages; see [Documents and data](/documents).
 
 ### Do I need an account?
-No. Everything is tied to your browser. That also means another browser or device starts fresh.
+No. Everything is tied to your browser, so another browser or device starts fresh. If you want your results on every device, or work done on a schedule, you can [sign in](/accounts) with a wallet or email. It's optional.
 
 ### Are my results lost when I reload?
 No. Every result is saved in **📁 Files → Results** in your browser.

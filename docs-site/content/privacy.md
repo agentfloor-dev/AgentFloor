@@ -1,6 +1,6 @@
 # Privacy and safety
 
-There are no accounts, ads or tracking cookies.
+There are no ads or tracking cookies, and you don't need an account.
 
 ## Stays in your browser
 
@@ -30,10 +30,24 @@ Please don't put passwords, payment details or other sensitive personal data int
 
 Meeting audio, voice clips and uploaded files are **not stored**.
 
+## If you sign in
+
+An account is optional. If you [sign in](/accounts):
+
+- **We keep:** your email address or wallet address, a session for each device you sign in on (60 days), and what syncs: your last 60 results (without spreadsheets, attached files or analysis charts), your projects and your published pages.
+- **Schedules:** what you scheduled, and the results the team made from them. Scheduled work is sent to the AI providers like any other task, together with your recent results for Lucia's weekly report.
+- **Sign-in emails** are sent through Resend. The link works once, for 20 minutes.
+- **Delete account** removes all of it straight away. Signing out only ends the session on that device.
+
+## Google Drive and Notion
+
+- **Google Drive:** your browser talks to Google directly. AgentFloor asks only for access to the files it creates, and never sees the rest of your Drive or your Google password.
+- **Notion:** the token you paste goes to Notion through our server, with the result, and is not stored or logged there. Tick **Remember in this browser** only on your own device.
+
 ## Your business profile and shared offices
 
 - **Your business** is saved in your browser and sent to the AI providers with each task and chat. Switch it off or clear it any time.
-- In a **shared office** (an invite link), the people in the room see your avatar, what your team is working on and the results you create there, live and never stored. Untick **Share my results** to keep yours private.
+- In a **shared office** (an invite link), the people in the room see your avatar, what your team is working on and the results you create there, and the titles in the shared queue, live and never stored. Untick **Share my results** to keep yours private.
 
 ## Seen by other visitors
 

@@ -20,6 +20,9 @@ import { avatarUi } from "./avatar/avatar";
 import { HolderHub } from "./components/HolderHub";
 import { ProjectsPanel } from "./components/ProjectsPanel";
 import { GalleryPanel } from "./components/GalleryPanel";
+import { AccountButton, AccountPanel } from "./components/AccountPanel";
+import { accountUi, startAccount } from "./account/account";
+import { installApp, startInstall, useInstall } from "./pwa/install";
 import { pagesUi, usePages } from "./pages/pages";
 import { OfficeSettings } from "./components/OfficeSettings";
 import { ProfilePanel } from "./components/ProfilePanel";
@@ -93,6 +96,11 @@ export function App() {
   // $AGFL holder tier for this browser (perks, kept fresh)
   useEffect(() => startHolder(), []);
 
+  // a saved session, or a sign-in link from an email
+  useEffect(() => startAccount(), []);
+  useEffect(() => startInstall(), []);
+  const install = useInstall();
+
   // a gallery link (?gallery=<slug>) opens that page in the gallery
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("gallery");
@@ -158,6 +166,12 @@ export function App() {
               </>
             )}
           </button>
+          {!install.installed && install.canInstall && (
+            <button type="button" className="btn ghost small hide-sm" onClick={() => void installApp()} title="Put AgentFloor on your desktop or home screen, like an app">
+              Install app
+            </button>
+          )}
+          <AccountButton className="hide-sm" />
           <button type="button" className="btn ghost small hide-sm" onClick={() => filesUi.open()}>
             📁 Files
           </button>
@@ -187,6 +201,17 @@ export function App() {
         <>
           <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
           <nav id="mobile-menu" className="mobile-menu" aria-label="Menu" onClick={() => setMenuOpen(false)}>
+            <button type="button" onClick={() => accountUi.open()}>Account and schedules</button>
+            {!install.installed && (install.canInstall || install.ios) && (
+              <button
+                type="button"
+                onClick={() => {
+                  void installApp().then((ok) => !ok && actions.toast("On iPhone or iPad: tap the Share button, then “Add to Home Screen”."));
+                }}
+              >
+                Install the app
+              </button>
+            )}
             <button type="button" onClick={() => filesUi.open()}>📁 Files</button>
             <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
             <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
@@ -265,6 +290,7 @@ export function App() {
       <HolderHub />
       <ProjectsPanel />
       <GalleryPanel />
+      <AccountPanel />
       <OfficeSettings />
       <ProfilePanel />
       <ShareDialog />

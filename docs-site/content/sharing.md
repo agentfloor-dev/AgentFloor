@@ -9,6 +9,13 @@ Press **Share link** on any result to create a **read-only public page**.
 - **Shared pages are public** to anyone with the link, but not listed or indexed by search engines.
 - **Meeting minutes can contain names** from the meeting. Only share them if everyone is fine with that.
 
+## Send to Google Drive or Notion
+
+Press **Send to…** under a result.
+
+- **Google Drive:** sign in with Google and the result goes into your Drive as a Google Doc. Spreadsheets become a Google Sheet and decks become Google Slides. AgentFloor can only see the files it creates there, nothing else in your Drive.
+- **Notion:** paste an integration token (from notion.so/my-integrations) and the link of the Notion page to put it under. In Notion, open that page first, then ••• → **Connections** → add your integration. The token goes to Notion through AgentFloor and isn't stored on our side. Tick **Remember in this browser** to keep it there.
+
 ## Report a page
 
 Every shared page has a **Report this page** button. When several different people report a page, it is hidden until it has been reviewed.

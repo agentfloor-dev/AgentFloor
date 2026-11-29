@@ -51,7 +51,8 @@ export function notify(n: Omit<Notice, "id">) {
           sys.close();
         };
       } catch {
-        // some browsers only allow notifications from a service worker
+        // installed apps on Android only allow notifications from the service worker
+        void navigator.serviceWorker?.getRegistration().then((reg) => reg?.showNotification(`AgentFloor: ${n.title}`, { body: n.body, icon: "/icon-192.png", tag: notice.id }));
       }
     }
   }

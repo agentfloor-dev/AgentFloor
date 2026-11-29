@@ -95,3 +95,25 @@ describe("launch kits", () => {
     expect(firstTable("no table here")).toBeNull();
   });
 });
+
+import { blocks, notionPageId, richText } from "./notion";
+import { nextRunAfter } from "../shared/account";
+describe("Send to Notion", () => {
+  it("finds the page id in a link and turns Markdown into blocks", () => {
+    expect(notionPageId("https://www.notion.so/My-page-0123456789abcdef0123456789abcdef?pvs=4")).toBe("01234567-89ab-cdef-0123-456789abcdef");
+    expect(notionPageId("not a page")).toBeNull();
+    const b = blocks("## Plan\n\n- **Goal:** 40 orders\n- [ ] Write the post\n1. First\n> A quote\n\n| A | B |\n|---|---|\n| 1 | 2 |") as { type: string }[];
+    expect(b.map((x) => x.type)).toEqual(["heading_2", "bulleted_list_item", "to_do", "numbered_list_item", "quote", "code"]);
+    expect(richText("**bold** and [a link](https://x.com)").map((r) => r.text.content)).toEqual(["bold", " and ", "a link"]);
+  });
+});
+describe("schedules", () => {
+  it("finds the next run for each cadence (UTC)", () => {
+    const sun = Date.UTC(2026, 10, 29, 10) / 1000; // Sunday 29 Nov 2026, 10:00 UTC
+    expect(new Date(nextRunAfter(sun, "daily", 8, 1) * 1000).toISOString()).toBe("2026-11-30T08:00:00.000Z");
+    expect(new Date(nextRunAfter(sun, "daily", 12, 1) * 1000).toISOString()).toBe("2026-11-29T12:00:00.000Z");
+    expect(new Date(nextRunAfter(sun, "weekdays", 8, 1) * 1000).toISOString()).toBe("2026-11-30T08:00:00.000Z");
+    expect(new Date(nextRunAfter(Date.UTC(2026, 11, 4, 10) / 1000, "weekdays", 8, 1) * 1000).toISOString()).toBe("2026-12-07T08:00:00.000Z");
+    expect(new Date(nextRunAfter(sun, "weekly", 9, 3) * 1000).toISOString()).toBe("2026-12-02T09:00:00.000Z");
+  });
+});

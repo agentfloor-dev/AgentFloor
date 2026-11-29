@@ -133,14 +133,20 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   floor.receiveShadow = q.shadows;
   root.add(floor);
   /** repaint the floor in another theme (the floor stays out of the static merge) */
+  /** floor 2's tiles (set when floor 2 is built below) */
+  let upFloor: THREE.BufferGeometry | null = null;
   const paintFloor = (theme: OfficeTheme) => {
-    const attr = fg.getAttribute("color") as THREE.BufferAttribute;
-    let i = 0;
-    for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
-      const c = C(FLOORS[theme][zoneAt(x, y)][(x + y) % 2]);
-      for (let k = 0; k < 4; k++) attr.setXYZ(i++, c.r, c.g, c.b);
-    }
-    attr.needsUpdate = true;
+    const paint = (g: THREE.BufferGeometry, rowOffset: number) => {
+      const attr = g.getAttribute("color") as THREE.BufferAttribute;
+      let i = 0;
+      for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
+        const c = C(FLOORS[theme][zoneAt(x, y + rowOffset)][(x + y) % 2]);
+        for (let k = 0; k < 4; k++) attr.setXYZ(i++, c.r, c.g, c.b);
+      }
+      attr.needsUpdate = true;
+    };
+    paint(fg, 0);
+    if (upFloor) paint(upFloor, FLOOR2_Y);
   };
   // rugs
   box(4.4, 0.012, 3.2, mat("#C8643A", { r: 1 }), 2.2, 0.008, 9.8, root, { cast: false });
@@ -419,6 +425,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
       up_idx.push(i, i + 2, i + 1, i, i + 3, i + 2);
     }
     const ug = new THREE.BufferGeometry();
+    upFloor = ug;
     ug.setAttribute("position", new THREE.Float32BufferAttribute(up_pos, 3));
     ug.setAttribute("color", new THREE.Float32BufferAttribute(up_col, 3));
     ug.setIndex(up_idx);

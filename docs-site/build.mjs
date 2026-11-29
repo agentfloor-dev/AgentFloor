@@ -12,7 +12,7 @@ const GITHUB = "https://github.com/agentfloor-dev/AgentFloor";
 const X = "https://x.com/agentfloorworks";
 
 const NAV = [
-  { section: "Getting started", pages: [["index", "Welcome"], ["quick-start", "Quick start"], ["team", "Meet the team"], ["limits", "Free limits"]] },
+  { section: "Getting started", pages: [["index", "Welcome"], ["quick-start", "Quick start"], ["team", "Meet the team"], ["limits", "Free limits"], ["accounts", "Accounts and schedules"], ["install", "Install the app"]] },
   {
     section: "Working with the team",
     pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["app-studio", "App Studio"], ["launch-studio", "Launch Studio"], ["gallery", "Publish and the gallery"], ["meetings", "Meetings"], ["onchain", "Onchain with Viktor"]],

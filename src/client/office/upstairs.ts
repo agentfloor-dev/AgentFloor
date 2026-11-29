@@ -70,7 +70,7 @@ export function drawFloor1Facade(ctx: CanvasRenderingContext2D) {
 }
 
 /** Floor 2's slab, floors, rugs, back walls, lift, sign and screen (in floor-2 rows, at its own height). */
-export function drawUpperStatic(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, launch: StudioState) {
+export function drawUpperStatic(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, launch: StudioState, level = 1) {
   box(ctx, 0, 0, -0.12, GRID_W, GRID_H, 0.12, { top: "#E9D9BF", left: "#D8CDBB", right: "#C9BDA9" });
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < GRID_W; x++) {
@@ -112,6 +112,32 @@ export function drawUpperStatic(ctx: CanvasRenderingContext2D, theme: OfficeThem
   ctx.restore();
   // the terrace's back railing (no wall up here)
   rail(ctx, "y", 0, TERRACE_X, GRID_W);
+  upDecor(ctx, level);
+}
+
+/** Floor 2 grows with the office too: a mural, then planters along the terrace (lights come later, in `railings`). */
+function upDecor(ctx: CanvasRenderingContext2D, level: number) {
+  if (level >= 3) {
+    // a mural on floor 2's back wall, between the windows
+    const P = (x: number, z: number) => iso(x, 0.01, z);
+    poly(ctx, [P(6.3, 0.8), P(8.2, 0.8), P(8.2, 1.85), P(6.3, 1.85)], "#FDE68A", "#B45309", 2);
+    poly(ctx, [P(6.5, 0.95), P(7.2, 0.95), P(7.6, 1.6), P(6.9, 1.7)], "#F472B6");
+    poly(ctx, [P(7.3, 1.0), P(8.0, 1.0), P(8.0, 1.5), P(7.5, 1.7)], "#60A5FA");
+  }
+  if (level >= 5) {
+    // planters along the terrace railing
+    for (let x = TERRACE_X + 1.5; x < GRID_W - 1; x += 3) {
+      flatRect(ctx, x, 0.15, 1.6, 0.45, "#7C4A2D", 0.02);
+      for (let k = 0; k < 4; k++) {
+        const p = iso(x + 0.25 + k * 0.38, 0.38, 0.22);
+        ctx.fillStyle = ["#22C55E", "#16A34A", "#F472B6", "#FBBF24"][k % 4];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
 }
 
 /** Low glass railing with posts, along y = at (axis "y") or x = at (axis "x"), from a to b. */
@@ -136,8 +162,36 @@ function rail(ctx: CanvasRenderingContext2D, axis: "x" | "y", at: number, a: num
   ctx.stroke();
 }
 
-/** The terrace's front railings (drawn after everything on floor 2, in front). */
-export function railings(ctx: CanvasRenderingContext2D) {
+/** The terrace's front railings and, from level 7, string lights over it (drawn after everything on floor 2, in front). */
+export function railings(ctx: CanvasRenderingContext2D, level = 1, t = 0) {
+  if (level >= 7) {
+    // string lights over the terrace, twinkling softly
+    const span = GRID_W - TERRACE_X;
+    const z = (x: number) => 1.7 - Math.abs(Math.sin(((x - TERRACE_X) / span) * Math.PI * 3)) * 0.3;
+    for (const yy of [4.5, 11]) {
+      ctx.strokeStyle = "rgba(40, 30, 20, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = TERRACE_X + 0.2; x <= GRID_W - 0.2; x += 0.25) {
+        const p = iso(x, yy, z(x));
+        if (x === TERRACE_X + 0.2) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      for (let x = TERRACE_X + 0.6; x < GRID_W - 0.4; x += 0.7) {
+        const p = iso(x, yy, z(x) - 0.06);
+        const on = 0.7 + 0.3 * Math.sin(t * 2 + x * 3);
+        ctx.fillStyle = `rgba(255, 200, 90, ${(on * 0.35).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 226, 140, ${on.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
   rail(ctx, "y", GRID_H, TERRACE_X, GRID_W);
   rail(ctx, "x", GRID_W, 0, GRID_H);
 }

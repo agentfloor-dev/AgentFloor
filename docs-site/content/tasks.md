@@ -43,6 +43,20 @@ Pick **Project (step by step)** as the output and describe a bigger goal, like *
 
 Press **Recipes** for ready-made tasks, or **Save as recipe** to keep one of your own for later. Recipes are stored in your browser.
 
+### Ready-made recipes across divisions
+
+Under **Recipes** you'll also find bigger jobs that pass work from one division to the next. Describe your idea once and each step builds on the one before:
+
+| Recipe | Steps |
+|---|---|
+| Open an online shop | a shop website from Ravi, then a launch kit from Launch Studio |
+| Build and launch an app | an app from App Studio, then a launch kit |
+| A month of content | a content strategy from the team, then a launch kit with a 30-day calendar |
+| Pitch to investors | a business plan, then a 10-slide pitch deck from Leo and Kenji |
+| Plan an event | an event plan, an event page from Ravi, then a launch kit to bring people in |
+
+Each step uses that step's own allowance (a task, a website, an app or a launch kit). If a step doesn't finish, the recipe stops there and the results so far stay in your list.
+
 ## Results
 
 Each result shows who worked on it. Under every result:

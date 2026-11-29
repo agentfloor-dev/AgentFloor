@@ -22,6 +22,7 @@ import type { AppRole, AppStartRes } from "../shared/app";
 import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/pages";
 import type { DebatePlan } from "../shared/debate";
 import type { LaunchRole, LaunchStartRes } from "../shared/launch";
+import type { Account, Schedule, SyncItem } from "../shared/account";
 import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
 import { humanToken } from "./turnstile";
@@ -56,6 +57,24 @@ export const ownerToken = () => {
     return null;
   }
 };
+const ACCOUNT_KEY = "agentfloor.account";
+/** The signed-in account's session (sent as X-Account). */
+export const accountToken = () => {
+  try {
+    return localStorage.getItem(ACCOUNT_KEY);
+  } catch {
+    return null;
+  }
+};
+export const setAccountToken = (t: string | null) => {
+  try {
+    if (t) localStorage.setItem(ACCOUNT_KEY, t);
+    else localStorage.removeItem(ACCOUNT_KEY);
+  } catch {
+    /* storage blocked */
+  }
+};
+
 export function leaveOwnerMode() {
   localStorage.removeItem(OWNER_KEY);
   location.reload();
@@ -66,9 +85,10 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
   try {
     const jsonBody = typeof init.body === "string";
     const owner = ownerToken();
+    const account = accountToken();
     res = await fetch(path, {
       ...init,
-      headers: { ...(jsonBody ? { "Content-Type": "application/json" } : {}), ...(owner ? { "X-Owner-Token": owner } : {}), ...init.headers },
+      headers: { ...(jsonBody ? { "Content-Type": "application/json" } : {}), ...(owner ? { "X-Owner-Token": owner } : {}), ...(account ? { "X-Account": account } : {}), ...init.headers },
     });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
@@ -193,6 +213,23 @@ export const api = {
   debateTurn: (b: { token: string; topic: string; speaker: EmployeeId; stance: string; transcript: string; phase: "open" | "reply" | "close"; lang: string }) =>
     post<{ line: string; mode: TextRes["mode"] }>("/api/debate/turn", b),
   debateMinutes: (b: { token: string; topic: string; transcript: string; lang: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/debate/minutes", b),
+
+  accountWalletNonce: (visitorId: string) => post<{ message: string }>("/api/account/wallet/nonce", { visitorId }),
+  accountWalletVerify: (b: { visitorId: string; message: string; signature: string }) => post<{ token: string; account: Account }>("/api/account/wallet/verify", b),
+  accountEmailAvailable: () => call<{ available: boolean }>("/api/account/email/available", { method: "GET" }),
+  accountEmail: (b: { visitorId: string; email: string }) => postHuman<{ ok: true }>("/api/account/email", b, "signin"),
+  accountEmailVerify: (token: string) => post<{ token: string; account: Account }>("/api/account/email/verify", { token }),
+  accountMe: () => call<{ account: Account }>("/api/account/me", { method: "GET" }),
+  accountSignOut: () => post<{ ok: true }>("/api/account/signout", {}),
+  accountDelete: () => post<{ ok: true }>("/api/account/delete", {}),
+  syncPull: (since: number) => call<{ items: SyncItem[]; more: boolean }>(`/api/account/items?since=${since}`, { method: "GET" }),
+  syncPush: (items: SyncItem[]) => post<{ ok: true; skipped: string[] }>("/api/account/items", { items }),
+  schedules: () => call<{ schedules: Schedule[] }>("/api/account/schedules", { method: "GET" }),
+  scheduleSave: (b: Record<string, unknown>) => post<{ schedules: Schedule[] }>("/api/account/schedules", b),
+  scheduleDelete: (id: string) => post<{ ok: true }>(`/api/account/schedules/${encodeURIComponent(id)}/delete`, {}),
+  scheduleRun: (id: string) => post<{ ok: true }>(`/api/account/schedules/${encodeURIComponent(id)}/run`, {}),
+
+  notionPage: (b: { visitorId: string; token: string; parent: string; title: string; markdown: string }) => post<{ url: string }>("/api/notion/page", b),
 
   launchStart: (b: { visitorId: string; task: string }) => postHuman<LaunchStartRes>("/api/launch/start", b, "launch"),
   launchStep: (role: LaunchRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/launch/${role}`, b),

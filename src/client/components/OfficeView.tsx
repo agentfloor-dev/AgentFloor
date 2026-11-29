@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { isEmployeeId, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { sendChat } from "../chat";
 import { sendTo, type PlaceAction } from "../commands";
 import { desktopNotificationsOn, desktopNotificationsSupported, setDesktopNotifications } from "../notices";
@@ -13,7 +13,8 @@ import type { DayStats } from "../office/statsboard";
 import { PARTY_DAYS, PARTY_KEY } from "../office/party";
 import { confettiBurst } from "./Progress";
 import { avatarUi, useAvatar } from "../avatar/avatar";
-import { roomLink, roomUi, startPresence, usePresence, useRoom } from "../presence";
+import { roomLink, roomUi, startPresence, usePresence, useRoom, useRoomQueue } from "../presence";
+import { useBoard } from "../board/board";
 import { holderUi, useHolder } from "../holder/holder";
 import { speak, useSpeech } from "../speech";
 import { useOfficeLook } from "../office/theme";
@@ -159,9 +160,32 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
         sent.set(id, now);
         p.sendStatus({ who: id, text, tone });
       });
+    // in a private room: what your team is working on goes into the shared queue (only if you share)
+    const recent = () => useBoard.getState().cards.filter((c) => c.source !== "manual" && (c.col === "doing" || (c.col === "done" && Date.now() - c.updatedAt < 2 * 3600_000)));
+    const queueOf = () =>
+      !useRoom.getState().share
+        ? []
+        : recent()
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .slice(0, 8)
+            .map((c) => ({ id: c.id.slice(0, 36), title: c.title, state: c.col === "doing" ? ("doing" as const) : ("done" as const), who: c.who, at: c.updatedAt }));
+    let qTimer = 0;
+    const sendQueue = () => {
+      window.clearTimeout(qTimer);
+      qTimer = window.setTimeout(() => p.sendQueue(queueOf()), 800);
+    };
+    const offQueue = roomId ? useBoard.subscribe((st, prev) => st.cards !== prev.cards && sendQueue()) : () => {};
+    const offShare = roomId ? useRoom.subscribe((st, prev) => st.share !== prev.share && sendQueue()) : () => {};
+    const qPing = roomId ? window.setInterval(() => p.sendQueue(queueOf()), 20_000) : 0;
+    if (roomId) window.setTimeout(() => p.sendQueue(queueOf()), 2500);
     return () => {
       live = false;
       offResults();
+      offQueue();
+      offShare();
+      window.clearInterval(qPing);
+      window.clearTimeout(qTimer);
+      useRoomQueue.setState({ peers: {} });
       p.stop();
       presenceRef.current = null;
     };
@@ -567,9 +591,44 @@ function DesktopNotifyToggle() {
   );
 }
 
+/** Everyone's jobs in a shared office, newest first: yours and your teammates'. */
+function RoomQueue() {
+  const peers = useRoomQueue((s) => s.peers);
+  const cards = useBoard((s) => s.cards);
+  const mine = cards
+    .filter((c) => c.source !== "manual" && (c.col === "doing" || (c.col === "done" && Date.now() - c.updatedAt < 2 * 3600_000)))
+    .map((c) => ({ id: c.id, title: c.title, state: c.col === "doing" ? "doing" : "done", who: c.who, at: c.updatedAt, from: "You" }));
+  const all = [...mine, ...Object.values(peers).flatMap((p) => p.items.map((it) => ({ ...it, from: p.from })))]
+    .sort((a, b) => (a.state === b.state ? b.at - a.at : a.state === "doing" ? -1 : 1))
+    .slice(0, 14);
+  return (
+    <div className="card room-queue">
+      <b>Shared queue</b>
+      {!all.length ? (
+        <p className="muted small">Nothing yet. Anyone in this office can give the team a task: it shows up here for everyone, and finished results are shared.</p>
+      ) : (
+        <ul>
+          {all.map((it) => (
+            <li key={`${it.from}:${it.id}`} className={it.state}>
+              <span className={`q-dot ${it.state}`} aria-hidden="true" />
+              <span className="q-title">{it.title}</span>
+              <span className="muted small">
+                {it.from}
+                {it.who && isEmployeeId(it.who) ? ` · ${TEAM_BY_ID[it.who].name}` : ""}
+                {it.state === "done" ? " · done" : " · working"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** A private room: who's here, the invite link, and whether your results are shared. */
 function RoomBanner({ id, here }: { id: string; here: number }) {
   const share = useRoom((st) => st.share);
+  const [queue, setQueue] = useState(true);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(roomLink(id));
@@ -589,9 +648,13 @@ function RoomBanner({ id, here }: { id: string; here: number }) {
       <button type="button" className="btn small" onClick={() => void copy()}>
         Copy invite
       </button>
+      <button type="button" className={`btn small ${queue ? "primary" : ""}`} aria-pressed={queue} onClick={() => setQueue((v) => !v)}>
+        Queue
+      </button>
       <button type="button" className="btn small ghost" onClick={() => roomUi.leave()}>
         Leave
       </button>
+      {queue && <RoomQueue />}
     </div>
   );
 }

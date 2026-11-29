@@ -39,10 +39,15 @@
 - **Show the team a picture.** Attach a screenshot, photo, design or chart: Kenji describes it and the team works from it (design reviews, error screens, chart numbers, text to translate).
 - **Revise, repurpose, plan.** Ask for changes on any result, turn it into a content kit (X thread, LinkedIn post, Instagram caption and an image), or give Jason a bigger goal as a project he splits into steps.
 - **The team knows your business.** Fill in a business profile once and every task and chat starts from it. Download results as PDF or Word with your logo on top.
-- **Shared offices.** Invite a colleague with a link: you walk the same floor, watch the same team and get each other's results.
+- **Shared offices.** Invite a colleague with a link: you walk the same floor, watch the same team, see a shared queue of everyone's jobs and get each other's results.
 - **Make it your office.** Your name and logo on the meeting room screen, and a choice of floors.
 - **$AGFL holder perks.** Verify a wallet by signing a free message (no transaction) and get bigger daily limits, the Holder Lounge, formal wear for your avatar, Theo the senior strategist, and a vote on what's next. Utility inside the office only.
 - **Live office touches.** A lobby screen shows what visitors did today, the top 3 $AGFL holders visit as guests, and holder milestones get a party with a banner.
+- **Your work on every device (optional).** Sign in with a wallet signature or an email link, and your results, projects and published pages sync between devices.
+- **Work on a schedule.** Signed in, give the team work that repeats (daily, weekdays or weekly): Hana's industry news, Freya's post ideas, or Lucia's weekly report of what the team did for you. It runs even when the office is closed, and the result is waiting with a notification.
+- **Ready-made recipes across divisions.** Open an online shop, build and launch an app, a month of content, a pitch to investors or an event: describe the idea once and each division builds on the step before.
+- **Install it as an app** on a computer or phone, with a ping when a result is ready.
+- **Send to Google Drive or Notion.** A result becomes a Google Doc, Sheet or Slides file in your Drive, or a Notion page.
 - **Share results** as read-only public pages that expire (1, 7 or 30 days), with a secret delete link, a report button and a preview card when the link is posted.
 
 | ![The team at work](docs/screenshots/team-at-work.png) | ![Break time in the lounge](docs/screenshots/break-time.png) |
@@ -113,16 +118,16 @@ npm run dev                      # http://localhost:5173
 3. Optional: create a Turnstile widget for your hostname and set `TURNSTILE_SITE_KEY` in `wrangler.jsonc`.
 4. Set your secrets with `npx wrangler secret put <NAME>`:
    - `OPENROUTER_API_KEY` and `TOKEN_SECRET` (required)
-   - `DEEPGRAM_API_KEY`, `TAVILY_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET_KEY`, `ADMIN_TOKEN` and `OWNER_TOKEN` (optional)
+   - `DEEPGRAM_API_KEY`, `TAVILY_API_KEY`, `RESEND_API_KEY` (email sign-in), `GOOGLE_CLIENT_ID` (Send to Google Drive), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET_KEY`, `ADMIN_TOKEN` and `OWNER_TOKEN` (optional)
 5. Build and deploy: `npm run build && npx wrangler deploy`.
 
 Limits, models and the daily budget are plain variables in `wrangler.jsonc`. Opening the site once with `?owner=<OWNER_TOKEN>` turns that browser into the owner, with no daily limits. Never set `OWNER_ALL` in production.
 
 ## Privacy in short
 
-There are no accounts, ads or tracking cookies.
+There are no ads or tracking cookies, and accounts are optional.
 
-- **Stays in your browser:** results, files, progress and the task board.
+- **Stays in your browser:** results, files, progress and the task board. If you sign in, your results, projects and pages are also kept in your account until you delete it.
 - **Never stored on the server:** meeting audio and uploaded files are processed in memory.
 - **Sent to AI providers:** your task text and the material you choose to share with the team.
 

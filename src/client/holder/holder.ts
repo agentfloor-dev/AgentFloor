@@ -33,6 +33,20 @@ async function privyWallet(): Promise<Eip1193> {
 }
 const toHex = (s: string) => `0x${[...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 
+/** Connect a wallet (the picker, or this browser's) and sign a message. Used by account sign-in. */
+export async function signWithWallet(message: () => Promise<string>): Promise<{ message: string; signature: string; address: string }> {
+  let w: Eip1193 | null = null;
+  if (await privyAppId()) w = await privyWallet();
+  else w = wallet();
+  if (!w) throw new Error("No wallet found in this browser. Install a wallet extension or open agentfloor.works in your wallet app.");
+  const accounts = (await w.request({ method: "eth_requestAccounts" })) as string[];
+  const address = accounts?.[0];
+  if (!address) throw new Error("No account was shared.");
+  const msg = await message();
+  const signature = (await w.request({ method: "personal_sign", params: [toHex(msg), address] })) as string;
+  return { message: msg, signature, address };
+}
+
 async function refreshQuota() {
   try {
     actions.setQuota(await api.quota(useStore.getState().visitorId));
