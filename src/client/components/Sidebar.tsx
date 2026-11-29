@@ -343,7 +343,7 @@ export function ResultPanel() {
           <select value={r.id} onChange={(e) => useStore.setState({ currentResultId: e.target.value })}>
             {results.map((x) => (
               <option key={x.id} value={x.id}>
-                {new Date(x.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {x.title}
+                {new Date(x.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · {x.title}
               </option>
             ))}
           </select>
@@ -417,7 +417,7 @@ export function ActivityLog() {
       {log.map((l) => (
         <li key={l.id}>
           {l.who ? <Avatar id={l.who} size={22} /> : <span className="avatar-placeholder" />}
-          <time>{new Date(l.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+          <time>{new Date(l.t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time>
           <span>{l.text}</span>
         </li>
       ))}

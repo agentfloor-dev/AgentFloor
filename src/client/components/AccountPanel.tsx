@@ -159,7 +159,7 @@ export function AccountPanel() {
               <div className="account-who">
                 <div>
                   <b>{account.email ?? (account.address ? short(account.address) : "Account")}</b>
-                  <span className="muted small"> · {syncedAt ? `synced ${new Date(syncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "syncing…"}</span>
+                  <span className="muted small"> · {syncedAt ? `synced ${new Date(syncedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "syncing…"}</span>
                 </div>
                 <div className="result-actions">
                   <button type="button" className="btn small" onClick={accountUi.syncNow}>Sync now</button>
@@ -178,8 +178,8 @@ export function AccountPanel() {
                       <b>{s.title}</b> <span className="muted small">· {TEAM_BY_ID[s.who]?.name} · {when(s)}{s.web ? " · searches the web" : ""}{s.active ? "" : " · paused"}</span>
                       <br />
                       <span className="muted small">
-                        Next: {new Date(s.nextRun * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}
-                        {s.lastRun ? ` · last ran ${new Date(s.lastRun * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
+                        Next: {new Date(s.nextRun * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}
+                        {s.lastRun ? ` · last ran ${new Date(s.lastRun * 1000).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
                       </span>
                       {s.lastError && <span className="small sched-err"> · {s.lastError}</span>}
                     </div>
