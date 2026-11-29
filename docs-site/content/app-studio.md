@@ -33,6 +33,8 @@ When Ada asks for changes, she walks over to Mateo and Felix, they work through 
   - `docs/SPEC.md`: the spec document.
 - **The spec document** as the result itself: features, screens, architecture, API, QA and security results and Ada's review. Download it as **PDF** or **Word** like any result.
 - **Two changes** to the prototype: ask Mateo, for example *"Add a dark mode toggle"*.
+- **Publish** the prototype online and share it in the gallery. See [Publish and the gallery](/gallery).
+- **Send to GitHub**: the whole project as a new repository on your GitHub, in one commit. Paste a GitHub token with the "repo" scope (the link in the form creates one). The token goes only to GitHub, never to AgentFloor, and it's forgotten when you close the tab unless you tick "remember".
 
 Every result is also saved in **Files › Results › Apps**, with the project's folders, so you can browse the code there.
 
@@ -40,7 +42,7 @@ Every result is also saved in **Files › Results › Apps**, with the project's
 
 - **Version 1 is deliberately small.** It has demo users instead of sign-in, and no payments. Real sign-in and payments are listed as next steps in the spec.
 - **It's AI-generated code.** It's reviewed by the team, but review and test it yourself before you use it with real users or data.
-- **AgentFloor doesn't host apps.** Run it locally, or deploy it with the Dockerfile on any container host and the prototype on any static host.
+- **Hosting.** Publish puts the prototype online for 30 days. The backend runs wherever you like: locally, or with the Dockerfile on any container host.
 - App Studio won't build apps that imitate a real company's app, bank or login page, phishing or scam apps, malware or spyware, or anything meant to deceive or harm.
 
 See [Free limits](/limits) for how many builds you get per day.

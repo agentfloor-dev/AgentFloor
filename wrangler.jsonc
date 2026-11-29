@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/s/*"]
+    "run_worker_first": ["/api/*", "/s/*", "/p/*"]
   },
   "d1_databases": [
     {
@@ -26,7 +26,8 @@
   "preview_urls": false,
   "routes": [
     { "pattern": "agentfloor.works", "custom_domain": true },
-    { "pattern": "www.agentfloor.works", "custom_domain": true }
+    { "pattern": "www.agentfloor.works", "custom_domain": true },
+    { "pattern": "pages.agentfloor.works", "custom_domain": true }
   ],
   "vars": {
     "MODEL_MANAGER": "anthropic/claude-sonnet-5.5",
@@ -46,6 +47,8 @@
     "QUOTA_SHARES": "20",
     "QUOTA_SITES": "3",
     "QUOTA_APPS": "1",
+    "QUOTA_PUBLISH": "5",
+    "PAGES_ORIGIN": "https://pages.agentfloor.works",
     "APP_GLOBAL_PER_DAY": "15",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGT1JD1OqesNVbqO",
     "AGFL_ADDRESS": "0xbffd399c3b2a575b3dbbb89b4f77c257bd5254cc",

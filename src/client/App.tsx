@@ -19,6 +19,8 @@ import { AvatarEditor } from "./components/AvatarEditor";
 import { avatarUi } from "./avatar/avatar";
 import { HolderHub } from "./components/HolderHub";
 import { ProjectsPanel } from "./components/ProjectsPanel";
+import { GalleryPanel } from "./components/GalleryPanel";
+import { pagesUi } from "./pages/pages";
 import { OfficeSettings } from "./components/OfficeSettings";
 import { ProfilePanel } from "./components/ProfilePanel";
 import { profileUi } from "./profile/profile";
@@ -90,6 +92,12 @@ export function App() {
 
   // $AGFL holder tier for this browser (perks, kept fresh)
   useEffect(() => startHolder(), []);
+
+  // a gallery link (?gallery=<slug>) opens that page in the gallery
+  useEffect(() => {
+    const slug = new URLSearchParams(location.search).get("gallery");
+    if (slug !== null) pagesUi.open(slug || undefined);
+  }, []);
 
   useEffect(() => {
     api.quota(visitorId).then(actions.setQuota).catch(() => actions.toast("Can't reach the office right now."));
@@ -183,6 +191,7 @@ export function App() {
             <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
             <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
             <button type="button" onClick={() => projectsUi.open()}>Projects</button>
+            <button type="button" onClick={() => pagesUi.open()}>Gallery</button>
             <button type="button" onClick={() => officeUi.open()}>Your office</button>
             <button type="button" onClick={() => profileUi.open()}>Your business</button>
             <button type="button" onClick={() => holderUi.open()}>$AGFL holder perks</button>
@@ -255,6 +264,7 @@ export function App() {
       <AvatarEditor />
       <HolderHub />
       <ProjectsPanel />
+      <GalleryPanel />
       <OfficeSettings />
       <ProfilePanel />
       <ShareDialog />

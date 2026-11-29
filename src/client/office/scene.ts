@@ -584,6 +584,12 @@ export class OfficeScene {
     return this.walkTo(id, { kind: "home" });
   }
 
+  /** A speech bubble over someone's head (meetings you can watch). */
+  say(id: EmployeeId, text: string, seconds: number) {
+    const c = this.chars.get(id);
+    if (c) this.speak(c, text, seconds);
+  }
+
   async gatherInMeetingRoom(ids: EmployeeId[]) {
     // Seats are picked one by one so nobody shares a chair with people already in the room.
     await Promise.all(ids.map((id) => this.walkTo(id, { kind: "meeting" })));

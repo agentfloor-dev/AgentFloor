@@ -74,3 +74,15 @@ describe("App Studio hand-overs are read leniently", () => {
     expect(appReviewSchema.parse({ verdict: "maybe" }).verdict).toBe("revise");
   });
 });
+
+import { cleanLine, cleanPlan, langRule } from "./debate";
+describe("meetings you can watch", () => {
+  it("keeps 2–4 valid people, one language, and clean lines", () => {
+    expect(cleanPlan({ title: "T", lang: "id", people: [{ id: "lukas", stance: "a" }, { id: "lukas", stance: "b" }, { id: "rosa", stance: "c" }, { id: "nobody", stance: "d" }] })).toBeNull();
+    const p = cleanPlan({ title: "T", lang: "nonsense!!", people: [{ id: "lukas", stance: "a" }, { id: "chloe", stance: "b" }, { id: "theo", stance: "holder only" }] });
+    expect(p).toEqual({ title: "T", lang: "en", people: [{ id: "lukas", stance: "a" }, { id: "chloe", stance: "b" }] });
+    expect(cleanLine('**Lukas:** "Let\'s test delivery first."', "Lukas")).toBe("Let's test delivery first.");
+    expect(langRule("id")).toContain("Indonesian");
+    expect(langRule("en")).toContain("English");
+  });
+});

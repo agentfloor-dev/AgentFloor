@@ -331,6 +331,8 @@ export class DocRunner {
   // Ravi builds one HTML file → Omar checks it. Uses the daily website quota, not a team task.
 
   async site(task: string, context?: string) {
+    const remixOf = useStore.getState().remixOf ?? undefined;
+    useStore.setState({ remixOf: null });
     const token = await this.begin(task, "site", `Website: ${task}`, undefined, (visitorId, t) => api.siteStart({ visitorId, task: t }));
     if (!token) return;
     let timer = 0;
@@ -403,7 +405,7 @@ Preview it below, ask Ravi for up to ${SITE_LIMITS.revisions} changes, and downl
 ${credit}`,
           task,
           mode: built.mode,
-          extra: { kind: "site", html: checked.html, hero, plan, token, revisions: 0, fixes: checked.fixes },
+          extra: { kind: "site", html: checked.html, hero, plan, token, revisions: 0, fixes: checked.fixes, remixOf },
         },
         who,
       );
@@ -421,6 +423,8 @@ ${credit}`,
   // Ada's review, and one fix round when she asks for it). Uses the daily App Studio quota.
 
   async app(task: string, context?: string) {
+    const remixOf = useStore.getState().remixOf ?? undefined;
+    useStore.setState({ remixOf: null });
     const token = await this.begin(task, "app", `App: ${task}`, undefined, (visitorId, t) => api.appStart({ visitorId, task: t }));
     if (!token) return;
     const d: Draft = {};
@@ -602,7 +606,7 @@ ${credit}`,
           markdown: specMarkdown(build),
           task,
           mode,
-          extra: { kind: "app", ...build, token, revisions: 0 },
+          extra: { kind: "app", ...build, token, revisions: 0, remixOf },
         },
         [...STUDIO_IDS],
       );
@@ -612,6 +616,83 @@ ${credit}`,
       this.scene.setStudio(null);
     } finally {
       window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Meetings you can watch: Jason picks who joins and the angle each brings, they talk it through
+  // in the meeting room (speech bubbles), Jason sums up and Grace writes the minutes. One task.
+
+  async debate(topic: string) {
+    const token = await this.begin(topic, "minutes", `Team meeting: ${topic}`);
+    if (!token) return;
+    let ids: EmployeeId[] = [];
+    let mode: Result["mode"] = "normal";
+    const note = (m: Result["mode"]) => {
+      actions.noteMode(m);
+      if (m === "demo" || (m === "fallback" && mode === "normal")) mode = m;
+    };
+    try {
+      this.work(JASON, "Choosing who joins the meeting…");
+      const planned = await api.debatePlan({ token, topic, context: withProfile(undefined, 6000) });
+      note(planned.mode);
+      const plan = planned.plan;
+      const people = plan.people.map((p) => p.id);
+      ids = [JASON, "grace", ...people];
+      for (const id of ids) {
+        this.claim(id);
+        this.scene.setWorking(id, false);
+        this.scene.setStatus(id, "Heading to the meeting room", "walk");
+      }
+      actions.log(`Jason called a meeting, “${plan.title}”, with ${people.map(name).join(", ")}. Grace takes notes.`, JASON);
+      if (this.job) board.update(this.job.card, { who: JASON, col: "doing" });
+      await this.scene.gatherInMeetingRoom(ids);
+      for (const id of ids) this.scene.setStatus(id, id === "grace" ? "Taking notes…" : "In the meeting", id === "grace" ? "work" : "wait");
+
+      const lines: { id: EmployeeId; text: string }[] = [];
+      const transcript = () => lines.map((l) => `${name(l.id)}: ${l.text}`).join("\n").slice(-11500);
+      const turns: { id: EmployeeId; stance: string; phase: "open" | "reply" | "close" }[] = [
+        ...plan.people.map((p) => ({ id: p.id, stance: p.stance, phase: "open" as const })),
+        ...plan.people.map((p) => ({ id: p.id, stance: p.stance, phase: "reply" as const })),
+        { id: JASON, stance: "", phase: "close" },
+      ];
+      const ask = (i: number) => api.debateTurn({ token, topic, speaker: turns[i].id, stance: turns[i].stance, transcript: transcript(), phase: turns[i].phase, lang: plan.lang });
+      let next = ask(0);
+      for (let i = 0; i < turns.length; i++) {
+        const { line, mode: m } = await next;
+        note(m);
+        const id = turns[i].id;
+        lines.push({ id, text: line });
+        const words = line.split(/\s+/).length;
+        const seconds = Math.min(10, Math.max(4, words / 2.6 + 1.5));
+        this.scene.say(id, line.length > 140 ? `${line.slice(0, 138)}…` : line, seconds);
+        actions.log(`${name(id)}: “${line}”`, id);
+        const shown = Date.now();
+        // the next speaker thinks while this one talks
+        if (i + 1 < turns.length) next = ask(i + 1);
+        await sleep(Math.max(1200, seconds * 1000 - (Date.now() - shown) - 400));
+      }
+
+      this.scene.setStatus("grace", "Writing the minutes…", "work");
+      this.scene.setWorking("grace", true);
+      const minutes = await api.debateMinutes({ token, topic, transcript: transcript(), lang: plan.lang });
+      note(minutes.mode);
+      this.scene.setWorking("grace", false);
+      const record = lines.map((l) => `**${name(l.id)}:** ${l.text}`).join("\n\n");
+      this.finish(
+        {
+          title: titleOf(minutes.markdown, plan.title),
+          markdown: `${minutes.markdown}\n\n## Transcript\n\n${record}\n\n*A meeting you watched: ${people.map(name).join(", ")} and Jason, minutes by Grace.*`,
+          task: topic,
+          mode,
+        },
+        ["grace", ...people],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      if (ids.length) void this.scene.returnToDesks(ids);
       this.end();
     }
   }

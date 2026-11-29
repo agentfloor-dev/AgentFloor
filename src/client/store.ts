@@ -20,7 +20,7 @@ export type ResultExtra =
   | { kind: "files"; files: { blob: Blob; filename: string; label: string }[] }
   | { kind: "doc"; name: string; text: string }
   | { kind: "images"; images: GeneratedImage[] }
-  | { kind: "site"; html: string; hero?: GeneratedImage; plan: SitePlan; token: string; revisions: number; fixes: string[] }
+  | { kind: "site"; html: string; hero?: GeneratedImage; plan: SitePlan; token: string; revisions: number; fixes: string[]; published?: PublishedPage; remixOf?: string }
   | {
       kind: "app";
       spec: AppSpec;
@@ -37,10 +37,24 @@ export type ResultExtra =
       firstVerdict: AppReview["verdict"];
       token: string;
       revisions: number;
+      published?: PublishedPage;
+      /** built as a remix of this gallery page */
+      remixOf?: string;
     };
 
+/** A result that is online at pages.agentfloor.works. */
+export interface PublishedPage {
+  slug: string;
+  url: string;
+  token: string;
+  gallery: boolean;
+  expiresAt: number;
+  /** length of the HTML that is online (to offer "update" after changes) */
+  htmlLength: number;
+}
+
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "project";
+export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;
@@ -135,6 +149,10 @@ interface State {
   docLangs: string[];
   docSheet: number;
   outputKind: OutputKind;
+  /** text to put in the composer (e.g. a gallery remix); the composer takes it and clears it */
+  draft: string | null;
+  /** the gallery page the next website/app build remixes */
+  remixOf: string | null;
   imageSize: ImageSize;
   imageQuality: ImageQuality;
   /** A document Hana keeps on her desk for follow-up chat. */
@@ -171,6 +189,8 @@ export const useStore = create<State>(() => ({
   docLangs: [],
   docSheet: 0,
   outputKind: "auto",
+  draft: null,
+  remixOf: null,
   imageSize: "square",
   imageQuality: "fast",
   hanaDoc: null,

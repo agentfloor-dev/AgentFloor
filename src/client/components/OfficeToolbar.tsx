@@ -11,6 +11,7 @@ import { filesUi } from "../files/ui";
 import { avatarUi, useAvatar } from "../avatar/avatar";
 import { holderUi } from "../holder/holder";
 import { projectsUi } from "../projects/projects";
+import { pagesUi } from "../pages/pages";
 import { officeUi } from "../office/theme";
 import { roomUi } from "../presence";
 
@@ -59,6 +60,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     { key: "files", label: "Files", onClick: () => filesUi.open(), phone: "more" },
     { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), phone: "row" },
     { key: "projects", label: "Projects", onClick: () => projectsUi.open(), phone: "more" },
+    { key: "gallery", label: "Gallery", onClick: () => pagesUi.open(), title: "Websites and apps visitors built and shared. Remix one.", phone: "more" },
     { key: "invite", label: "Invite", onClick: () => void invite(), title: "Get a link that brings a colleague into this office with you", phone: "row" },
     { key: "office", label: "🎨 Office", onClick: () => officeUi.open(), title: "Name your office, add your logo, pick the floor", phone: "more" },
     { key: "holders", label: "Holders", onClick: () => holderUi.open(), cls: "holder-btn", phone: "row" },

@@ -1,6 +1,17 @@
 # Meetings
 
-Grace turns a meeting into minutes. Press **Record meeting** in the office toolbar.
+Grace turns a meeting into minutes. Press **Record meeting** in the office toolbar. You can also watch the team hold a meeting of their own (below).
+
+## Meetings you can watch
+
+Pick **Team meeting (watch them discuss)** as the output, write a topic (for example *"Should our café open a second shop or start delivery first?"*) and press **Call the meeting**.
+
+1. Jason picks two to four people whose skills fit the topic, and gives each one a different angle to argue for.
+2. They walk to the meeting room with Jason and Grace, and talk it through in two rounds. Their words appear in speech bubbles and in the Activity tab.
+3. Jason sums up where the team landed and the first next step.
+4. Grace writes the minutes: a summary, who said what, where they agreed, open questions, and action items. The full transcript is included.
+
+A meeting uses one team task and takes about two minutes.
 
 ## Record or upload
 

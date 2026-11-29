@@ -47,6 +47,10 @@ export interface Env {
   QUOTA_SHARES?: string;
   QUOTA_SITES?: string;
   QUOTA_APPS?: string;
+  QUOTA_PUBLISH?: string;
+  PUBLISH_GLOBAL_PER_DAY?: string;
+  /** Where published pages are served (a different origin from the app). Dev: http://pages.localhost:<port>. */
+  PAGES_ORIGIN?: string;
   /** App Studio builds for the whole office per day (each one costs a little). */
   APP_GLOBAL_PER_DAY?: string;
   PRESENCE: DurableObjectNamespace<import("./presence").Presence>;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LIMITS } from "../../shared/api";
 import { TEAM, type EmployeeId } from "../../shared/team";
 import { markdownToPlainText, renderMarkdown, slugify } from "../markdown";
@@ -26,6 +26,13 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   const meetingOpen = useStore((s) => s.meeting !== null);
   const quota = useStore((s) => s.quota);
   const [task, setTask] = useState("");
+  // text handed to the composer from elsewhere (a gallery remix)
+  const draft = useStore((s) => s.draft);
+  useEffect(() => {
+    if (draft === null) return;
+    setTask(draft.slice(0, LIMITS.taskChars));
+    useStore.setState({ draft: null });
+  }, [draft]);
   const [recipes, setRecipes] = useState<Recipe[]>(loadRecipes);
   const [showRecipes, setShowRecipes] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
@@ -55,7 +62,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -71,6 +78,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 ? "Describe the website… e.g. “A one-page site for my coffee shop in Bandung with menu, hours and contact”"
                 : appMode
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
+                  : outputKind === "debate"
+                    ? "What should the team discuss? e.g. “Should our café open a second shop or start delivery first?”"
               : "Assign a task to Jason… e.g. “Write a launch plan for my bakery”"
         }
         onChange={(e) => setTask(e.target.value)}
@@ -99,6 +108,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="image">Image (Pablo)</option>
                 <option value="site">Website (Ravi)</option>
                 <option value="app">App (App Studio)</option>
+                <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
               </select>
             </label>
@@ -138,7 +148,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
           </button>
         )}
       </div>

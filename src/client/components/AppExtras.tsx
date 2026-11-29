@@ -6,6 +6,8 @@ import { services } from "../services";
 import { useStore, type Result } from "../store";
 import { projectFiles, projectZip, slug, type AppBuild } from "../studio/studio";
 import { SandboxPreview, type Device } from "./SiteExtras";
+import { PublishBox } from "./PublishBox";
+import { GitHubBox } from "./GitHubBox";
 
 /** An App Studio build: the clickable prototype, the project download, its files, and changes. */
 export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
@@ -62,6 +64,8 @@ export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
           Prototype (.html)
         </button>
       </div>
+      <PublishBox r={r} defaultSummary={app.spec.pitch} />
+      <GitHubBox name={base} description={app.spec.pitch || app.spec.title} files={() => projectFiles(app, r.markdown)} />
       <form className="follow-up" onSubmit={ask}>
         <label htmlFor="app-change" className="sr-only">Ask Mateo for a change</label>
         <input

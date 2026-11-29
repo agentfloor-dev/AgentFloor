@@ -47,6 +47,8 @@ import { docRoutes } from "./docs";
 import { adminApi, cleanupExpired, shareApi, sharePages } from "./shares";
 import { siteRoutes } from "./site";
 import { appRoutes } from "./app";
+import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
+import { debateRoutes } from "./debate";
 import { folderRoutes } from "./folder";
 import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
 import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
@@ -64,6 +66,7 @@ app.use("/api/*", async (c, next) => {
     c.executionCtx.waitUntil(
       maybeMaintain(c.env, async (env) => {
         const n = await cleanupExpired(env);
+        await cleanupPages(env);
         await cleanupOld(env);
         console.log(`[maintenance] removed ${n} expired shares and old rows`);
       }).catch((err) => console.error("[maintenance] failed:", err)),
@@ -435,10 +438,14 @@ app.route("/api/docs", docRoutes);
 app.route("/api/share", shareApi);
 app.route("/api/site", siteRoutes);
 app.route("/api/app", appRoutes);
+app.route("/api/pages", pagesApi);
+app.route("/api/gallery", galleryApi);
+app.route("/api/debate", debateRoutes);
 app.route("/api/folder", folderRoutes);
 pollAdmin(adminApi);
 app.route("/api/admin", adminApi);
 app.route("/s", sharePages);
+app.route("/p", pageSite);
 
 app.all("/api/*", (c) => c.json<ApiError>({ error: "Not found.", code: "invalid" }, 404));
 

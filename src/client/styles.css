@@ -2483,3 +2483,23 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app-tree .linkish { background: none; border: 0; padding: 2px 0; color: var(--blue, #2F5BEA); font: 500 13px ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; text-align: left; }
 .app-tree .linkish.on { font-weight: 700; }
 .app-tree .site-code { margin: 6px 0 10px; max-height: 320px; }
+
+/* Publish and the gallery */
+.publish-box { display: grid; gap: 8px; margin: 10px 0; padding: 12px 14px; border: 1px solid var(--line, #E3E8F2); border-radius: 12px; background: #F8FAFF; }
+.publish-box label { display: grid; gap: 4px; font-weight: 600; }
+.publish-box label.check { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; }
+.publish-box input[type="text"], .publish-box input:not([type]) { font: 14px Inter, sans-serif; padding: 8px 10px; border: 1px solid var(--line, #E3E8F2); border-radius: 8px; }
+.publish-box.live p { margin: 0; }
+.live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); vertical-align: middle; }
+.gallery-modal { width: min(980px, 96vw); }
+.gallery-tabs { margin-bottom: 12px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.gallery-card { display: grid; gap: 6px; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line, #E3E8F2); background: #fff; cursor: pointer; font: inherit; color: inherit; box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
+.gallery-card:hover { border-color: #2F5BEA; box-shadow: 0 8px 22px rgba(47, 91, 234, .12); }
+.gallery-card .gc-kind { justify-self: start; font: 800 10px Inter, sans-serif; letter-spacing: .1em; padding: 4px 8px; border-radius: 999px; background: #E0E7FF; color: #3730A3; }
+.gallery-card.app .gc-kind { background: #CCFBF1; color: #115E59; }
+.gallery-card b { font: 700 16px "Space Grotesk", Inter, sans-serif; }
+.gallery-card .gc-sum { font-size: 13px; color: var(--muted, #5B6477); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gallery-view { display: grid; gap: 10px; }
+.my-pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.my-pages li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line, #E3E8F2); border-radius: 12px; }

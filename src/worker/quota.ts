@@ -3,8 +3,8 @@ import { num, type Env } from "./env";
 import { isOwnerRequest } from "./owner";
 import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from "../shared/holder";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -36,6 +36,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     tts: num(env.QUOTA_TTS, 30),
     // apps built by App Studio (ten roles each)
     app: num(env.QUOTA_APPS, 1),
+    // pages put online (and their updates); each one gets a safety check
+    publish: num(env.QUOTA_PUBLISH, 5),
   };
 }
 
@@ -75,6 +77,11 @@ export async function ensureSchema(db: D1Database): Promise<void> {
     db.prepare(
       "CREATE TABLE IF NOT EXISTS share_reports (share_id TEXT NOT NULL, ip_key TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (share_id, ip_key))",
     ),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS pages (slug TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', task TEXT NOT NULL DEFAULT '', html TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, delete_token_hash TEXT NOT NULL, report_count INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, gallery INTEGER NOT NULL DEFAULT 0, remixes INTEGER NOT NULL DEFAULT 0, bytes INTEGER NOT NULL DEFAULT 0)",
+    ),
+    db.prepare("CREATE INDEX IF NOT EXISTS pages_gallery ON pages (gallery, hidden, created_at)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS page_reports (slug TEXT NOT NULL, ip_key TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (slug, ip_key))"),
     db.prepare("CREATE TABLE IF NOT EXISTS search_cache (query TEXT PRIMARY KEY, created_at INTEGER NOT NULL, json TEXT NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS search_usage (month TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)"),
     db.prepare("CREATE TABLE IF NOT EXISTS task_searches (task_id TEXT PRIMARY KEY, used INTEGER NOT NULL DEFAULT 0)"),
@@ -90,7 +97,7 @@ async function usageFor(db: D1Database, key: string, day: string): Promise<Recor
     .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
     .bind(key, day)
     .all<{ kind: QuotaKind; count: number }>();
-  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0 };
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0 };
   for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
   return used;
 }

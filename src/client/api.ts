@@ -19,6 +19,9 @@ import type { HolderStatus, Poll } from "../shared/holder";
 import type { PlanRes, VisionRes } from "../shared/extras";
 import type { SitePlan, SiteStartRes } from "../shared/site";
 import type { AppRole, AppStartRes } from "../shared/app";
+import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/pages";
+import type { DebatePlan } from "../shared/debate";
+import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
 import { humanToken } from "./turnstile";
 
@@ -184,6 +187,18 @@ export const api = {
   folderCheck: (b: FolderCheckReq, signal?: AbortSignal) => post<FolderCheckRes>("/api/folder/check", b, signal),
 
   appStart: (b: { visitorId: string; task: string }) => postHuman<AppStartRes>("/api/app/start", b, "app"),
+
+  debatePlan: (b: { token: string; topic: string; context?: string }) => post<{ plan: DebatePlan; mode: TextRes["mode"] }>("/api/debate/plan", b),
+  debateTurn: (b: { token: string; topic: string; speaker: EmployeeId; stance: string; transcript: string; phase: "open" | "reply" | "close"; lang: string }) =>
+    post<{ line: string; mode: TextRes["mode"] }>("/api/debate/turn", b),
+  debateMinutes: (b: { token: string; topic: string; transcript: string; lang: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/debate/minutes", b),
+
+  publishPage: (b: PagePublishReq) => postHuman<PagePublishRes>("/api/pages", b, "publish"),
+  updatePage: (slug: string, b: { token: string; html?: string; title?: string; summary?: string; gallery?: boolean }) =>
+    post<{ ok: true; url: string; gallery: boolean }>(`/api/pages/${encodeURIComponent(slug)}/update`, b),
+  deletePage: (slug: string, token: string) => post<{ ok: true }>(`/api/pages/${encodeURIComponent(slug)}/delete`, { token }),
+  gallery: (before?: number) => call<{ items: GalleryItem[] }>(`/api/gallery${before ? `?before=${before}` : ""}`, { method: "GET" }),
+  galleryItem: (slug: string) => call<{ item: GalleryItem; html: string }>(`/api/gallery/${encodeURIComponent(slug)}`, { method: "GET" }),
   /** One App Studio step. The reply's shape depends on the role (see src/worker/app.ts). */
   appStep: <T>(role: AppRole, b: { token: string; task: string; context?: string; brief?: string; area?: "frontend" | "backend"; change?: string }) =>
     post<T & { mode: TextRes["mode"] }>(`/api/app/${role}`, b),

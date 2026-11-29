@@ -4,6 +4,7 @@ import { slugify } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
 import { services } from "../services";
 import { useStore, type Result, type ResultExtra } from "../store";
+import { PublishBox } from "./PublishBox";
 
 type Site = Extract<ResultExtra, { kind: "site" }>;
 export type Device = "desktop" | "tablet" | "mobile";
@@ -95,6 +96,7 @@ export function SiteExtras({ r, site }: { r: Result; site: Site }) {
         <button type="button" className="btn small primary" onClick={() => void downloadZip()}>Download .zip</button>
         <button type="button" className="btn small" onClick={downloadHtml}>Download .html</button>
       </div>
+      <PublishBox r={r} defaultSummary={site.plan.summary} />
       <form className="follow-up" onSubmit={ask}>
         <label htmlFor="site-change" className="sr-only">Ask Ravi for a change</label>
         <input

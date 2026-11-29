@@ -160,7 +160,13 @@ export async function callLLM(
     const model = opts.tier === "manager" ? env.MODEL_MANAGER : env.MODEL_STAFF;
     try {
       const started = Date.now();
-      const r = await request(env, model, opts.build("normal"), opts.maxTokens, true, opts.timeoutMs, opts.reasoning !== false);
+      // reasoning can only be turned off on the staff model (the manager model requires it)
+      const think = opts.reasoning !== false || opts.tier === "manager";
+      const r = await request(env, model, opts.build("normal"), opts.maxTokens, true, opts.timeoutMs, think).catch((err: Error) => {
+        // a model that insists on reasoning: ask again with it on
+        if (!think && /reasoning is mandatory/i.test(err.message)) return request(env, model, opts.build("normal"), opts.maxTokens, true, opts.timeoutMs, true);
+        throw err;
+      });
       await addSpend(env.DB, r.cost);
       // usage log for Workers Logs: model, cost and latency only, never content
       console.log(JSON.stringify({ evt: "llm", model, tier: opts.tier, cost: Number(r.cost.toFixed(5)), ms: Date.now() - started }));

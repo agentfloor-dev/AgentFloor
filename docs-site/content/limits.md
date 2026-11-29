@@ -10,6 +10,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Images from Pablo | 5 |
 | Websites from Ravi (3 changes each) | 3 |
 | App Studio builds (2 changes each) | 1 |
+| Pages published (and their updates) | 5 |
 | Share links | 20 |
 | Voice messages (speak a task) | 20 |
 | Project plans from Jason | 6 |
