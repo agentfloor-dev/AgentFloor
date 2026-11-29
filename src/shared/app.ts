@@ -37,10 +37,11 @@ export type AppStepReq = z.infer<typeof appStepSchema>;
 // Lenient parsing: a good answer with one list item too many or a long sentence is cut to fit,
 // never thrown away.
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().catch(undefined);
-const str = (max: number) => z.unknown().transform((v) => (typeof v === "string" ? v : v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v)).slice(0, max));
+const str = (max: number) => z.unknown().optional().transform((v) => (typeof v === "string" ? v : v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v)).slice(0, max));
 function list<T extends z.ZodTypeAny>(item: T, max: number) {
   return z
     .unknown()
+    .optional()
     .transform((v) => (Array.isArray(v) ? v : []))
     .transform((a) => a.map((x) => item.safeParse(x)).filter((r) => r.success).map((r) => r.data as z.infer<T>).slice(0, max));
 }

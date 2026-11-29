@@ -61,3 +61,16 @@ Uses SQLite.`;
   });
 });
 
+
+import { appReviewSchema, appSpecSchema } from "../shared/app";
+describe("App Studio hand-overs are read leniently", () => {
+  it("missing lists and long text never throw a good answer away", () => {
+    const r = appReviewSchema.parse({ verdict: "approved", summary: "Looks good." });
+    expect(r).toEqual({ verdict: "approved", summary: "Looks good.", strengths: [], frontend: [], backend: [] });
+    const spec = appSpecSchema.parse({ title: "X", features: Array.from({ length: 20 }, (_, i) => ({ id: `F${i}`, name: "n", story: "s".repeat(900), priority: "urgent" })) });
+    expect(spec.features).toHaveLength(14);
+    expect(spec.features[0].story).toHaveLength(400);
+    expect(spec.features[0].priority).toBe("should");
+    expect(appReviewSchema.parse({ verdict: "maybe" }).verdict).toBe("revise");
+  });
+});

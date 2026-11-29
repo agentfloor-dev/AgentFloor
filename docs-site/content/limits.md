@@ -21,7 +21,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 
 ## Light mode
 
-The team runs on Anthropic's Claude models. When the day's shared AI budget is used up, the office switches to **light mode**: free open models take over until the reset. Results still come, but they can be simpler, and a banner tells you when this happens.
+The team runs on Anthropic's Claude models. When the day's shared AI budget is used up, the office switches to **light mode**: free open models take over until the reset. Results still come, but they can be simpler, and a banner tells you when this happens. App Studio pauses in light mode (free models can't build a good app) and opens again after the reset.
 
 ## "Please confirm you're human"
 

@@ -570,7 +570,14 @@ ${credit}`,
           if (a === "backend" && r.files?.length) d.backend = mergeFiles(d.backend ?? [], r.files);
         }
         actions.log(`${areas.map((a) => name(fixer(a))).join(" and ")} handled Ada's list.`, "ada");
-        review = (await run<{ data: AppReview }>("ada", "rereview", ["Checking the fixes…", "Signing off…"], briefs.rereview(d, review))).data;
+        try {
+          review = (await run<{ data: AppReview }>("ada", "rereview", ["Checking the fixes…", "Signing off…"], briefs.rereview(d, review))).data;
+        } catch (err) {
+          // the build is done: never lose it over the last check. Keep her first review, honestly labelled.
+          if (!(err instanceof ApiFailure) || err.code === "token") throw err;
+          actions.log("Ada's re-check didn't come through; her first review stands.", "ada");
+          review = { ...review, summary: `${review.summary}\n\n(Mateo and Felix worked through this list; Ada's final re-check didn't come through, so it is shown as it was.)` };
+        }
         d.review = review;
         this.scene.setStudio({ verdict: review.verdict });
       }

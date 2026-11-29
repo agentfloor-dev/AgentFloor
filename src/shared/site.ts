@@ -86,7 +86,7 @@ export function cleanSiteHtml(html: string): { html: string; fixes: string[] } {
   out = out.replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>/gi, () => (note("Removed an automatic redirect"), ""));
   out = out.replace(/<link\b[^>]*>/gi, (tag) => {
     if (!/rel\s*=\s*["']?(stylesheet|preconnect)/i.test(tag)) return /rel\s*=\s*["']?icon/i.test(tag) ? tag : "";
-    if (/href\s*=\s*["']https:\/\/fonts\.(googleapis|gstatic)\.com\//i.test(tag)) return tag;
+    if (/href\s*=\s*["']https:\/\/fonts\.(googleapis|gstatic)\.com(\/|["'])/i.test(tag)) return tag;
     note("Removed an external stylesheet");
     return "";
   });
@@ -109,9 +109,10 @@ export function previewHtml(html: string, heroDataUrl?: string): string {
   const csp =
     "default-src 'none'; img-src data: blob:; media-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'unsafe-inline'; form-action 'none'";
   let out = heroDataUrl ? html.split(HERO_SRC).join(heroDataUrl) : html;
-  // the sandbox has no storage of its own: give pages an in-memory localStorage/sessionStorage
+  // the sandbox has no storage and no history URLs of its own: give pages an in-memory
+  // localStorage/sessionStorage, and let pushState/replaceState fall back to the #hash
   const shim =
-    "<script>(function(){function mem(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n].getItem('_')}catch(e){Object.defineProperty(window,n,{value:mem(),configurable:true})}})})();</script>";
+    "<script>(function(){function mem(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n].getItem('_')}catch(e){Object.defineProperty(window,n,{value:mem(),configurable:true})}});['pushState','replaceState'].forEach(function(f){var o=history[f].bind(history);history[f]=function(st,t,u){try{return o(st,t,u)}catch(e){var i=typeof u==='string'?u.indexOf('#'):-1;if(i>=0&&location.hash!==u.slice(i))location.hash=u.slice(i)}}})})();</script>";
   const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">${shim}`;
   out = /<head(\s[^>]*)?>/i.test(out) ? out.replace(/<head(\s[^>]*)?>/i, (h) => `${h}\n${meta}`) : `${meta}\n${out}`;
   return out;

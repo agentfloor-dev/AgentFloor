@@ -413,6 +413,10 @@ appRoutes.post("/start", async (c) => {
   if (body instanceof Response) return body;
   if (!(await verifyHuman(c))) return humanError(c);
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  // light mode (the day's AI budget is used up): free models can't build a good app, so the studio waits
+  if (!isOwnerRequest() && (await currentMode(c.env)) === "fallback") {
+    return c.json<ApiError>({ error: "App Studio is closed until the daily reset: today's AI budget is used up. Everything else still works.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
+  }
   if (!(await consume(c.env, "app", visitorKey, ipKey))) {
     return c.json<ApiError>({ error: "You've used today's free App Studio build. Come back tomorrow!", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
   }
