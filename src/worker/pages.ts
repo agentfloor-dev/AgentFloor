@@ -21,7 +21,7 @@ import type { Env } from "./env";
 import { num } from "./env";
 import { keys, parse, secret } from "./http";
 import { callLLM } from "./llm";
-import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
+import { consume, currentMode, ensureSchema, quotaInfo, refund, utcDay } from "./quota";
 import { humanError, verifyHuman } from "./human";
 import { esc, messagePage, SHARE_HEADERS } from "./shareRender";
 import { adminApi } from "./shares";
@@ -254,6 +254,7 @@ export const pageSite = new Hono<{ Bindings: Env }>();
 
 // user pages are only ever served from the pages origin, never from the app's own
 pageSite.use("*", async (c, next) => {
+  await ensureSchema(c.env.DB);
   const want = new URL(pagesOrigin(c));
   const here = new URL(c.req.url);
   if (here.host !== want.host) return c.redirect(`${want.origin}${here.pathname}`, 302);
