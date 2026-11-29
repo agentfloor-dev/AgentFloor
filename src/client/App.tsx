@@ -20,7 +20,7 @@ import { avatarUi } from "./avatar/avatar";
 import { HolderHub } from "./components/HolderHub";
 import { ProjectsPanel } from "./components/ProjectsPanel";
 import { GalleryPanel } from "./components/GalleryPanel";
-import { pagesUi } from "./pages/pages";
+import { pagesUi, usePages } from "./pages/pages";
 import { OfficeSettings } from "./components/OfficeSettings";
 import { ProfilePanel } from "./components/ProfilePanel";
 import { profileUi } from "./profile/profile";
@@ -113,7 +113,7 @@ export function App() {
     const meeting = new MeetingRunner(s);
     Object.assign(services, { scene: s, tasks, meeting, docs: new DocRunner(s) });
     bindScene(s);
-    if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions }); // for local visual tests and films
+    if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions, __pages: { usePages, pagesUi } }); // for local visual tests and films
     window.setTimeout(() => award("visit"), 1500);
     setScene(s);
     setRunner(tasks);

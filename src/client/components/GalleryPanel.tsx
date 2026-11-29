@@ -80,7 +80,7 @@ export function GalleryPanel() {
                   {!items.length && !loading && <p className="muted">Nothing here yet. Build a website or an app, press Publish, and be the first.</p>}
                   <div className="gallery-grid">
                     {items.map((it) => (
-                      <button key={it.slug} type="button" className={`gallery-card ${it.kind}`} onClick={() => void pagesUi.view(it.slug)}>
+                      <button key={it.slug} type="button" className={`gallery-card gc-${it.kind}`} onClick={() => void pagesUi.view(it.slug)}>
                         <span className="gc-kind">{it.kind === "app" ? "APP" : "WEBSITE"}</span>
                         <b>{it.title}</b>
                         <span className="gc-sum">{it.summary || it.task}</span>

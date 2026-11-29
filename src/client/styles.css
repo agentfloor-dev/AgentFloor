@@ -2493,11 +2493,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); vertical-align: middle; }
 .gallery-modal { width: min(980px, 96vw); }
 .gallery-tabs { margin-bottom: 12px; }
-.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.gallery-card { display: grid; gap: 6px; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line, #E3E8F2); background: #fff; cursor: pointer; font: inherit; color: inherit; box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: auto; align-items: start; align-content: start; gap: 12px; flex: none; }
+.gallery-card { display: grid; align-content: start; gap: 6px; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line, #E3E8F2); background: #fff; cursor: pointer; font: inherit; color: inherit; box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
 .gallery-card:hover { border-color: #2F5BEA; box-shadow: 0 8px 22px rgba(47, 91, 234, .12); }
-.gallery-card .gc-kind { justify-self: start; font: 800 10px Inter, sans-serif; letter-spacing: .1em; padding: 4px 8px; border-radius: 999px; background: #E0E7FF; color: #3730A3; }
-.gallery-card.app .gc-kind { background: #CCFBF1; color: #115E59; }
+.gallery-card .gc-kind { justify-self: start; align-self: start; font: 800 10px Inter, sans-serif; letter-spacing: .1em; padding: 4px 8px; border-radius: 999px; background: #E0E7FF; color: #3730A3; }
+.gallery-card.gc-app .gc-kind { background: #CCFBF1; color: #115E59; }
 .gallery-card b { font: 700 16px "Space Grotesk", Inter, sans-serif; }
 .gallery-card .gc-sum { font-size: 13px; color: var(--muted, #5B6477); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .gallery-view { display: grid; gap: 10px; }
