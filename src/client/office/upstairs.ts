@@ -10,26 +10,63 @@ import { FLOORS, type OfficeTheme } from "./theme";
 /** How much higher floor 2 sits in the picture (in height units: one storey). */
 export const UP_H = 2.3;
 
-/** Floor 1 as a closed block: facade, windows in both visible faces, the glass entrance. */
-export function drawFloor1Block(ctx: CanvasRenderingContext2D, t: number) {
-  box(ctx, 0, 0, -0.35, GRID_W, GRID_H, UP_H + 0.35, { top: "#E9D9BF", left: "#EDE6DA", right: "#DCD3C4", stroke: "rgba(15,23,42,0.08)" });
-  // south face (the left face in the picture): a row of windows, and the entrance
-  for (let x = 1; x < GRID_W - 0.5; x += 1.5) {
-    if (x > 3.4 && x < 7.4) continue;
-    poly(ctx, [iso(x, GRID_H, 0.7), iso(x + 1, GRID_H, 0.7), iso(x + 1, GRID_H, 1.85), iso(x, GRID_H, 1.85)], "#BFD9F2", "#9FB3C8", 1.5);
-    poly(ctx, [iso(x + 0.12, GRID_H, 0.85), iso(x + 0.35, GRID_H, 0.85), iso(x + 0.62, GRID_H, 1.7), iso(x + 0.39, GRID_H, 1.7)], "rgba(255,255,255,0.45)");
-  }
-  poly(ctx, [iso(4, GRID_H, 0), iso(7, GRID_H, 0), iso(7, GRID_H, 2.0), iso(4, GRID_H, 2.0)], "#A9C9EA", "#5B6B80", 2);
-  for (const x of [5, 6]) poly(ctx, [iso(x, GRID_H, 0), iso(x, GRID_H, 2.0)], undefined, "#5B6B80", 1.5);
-  poly(ctx, [iso(3.6, GRID_H, 2.05), iso(7.4, GRID_H, 2.05), iso(7.4, GRID_H, 2.22), iso(3.6, GRID_H, 2.22)], "#2F5BEA");
-  // east face (the right face): windows
-  for (let y = 1; y < GRID_H - 0.5; y += 1.5) {
-    poly(ctx, [iso(GRID_W, y, 0.7), iso(GRID_W, y + 1, 0.7), iso(GRID_W, y + 1, 1.85), iso(GRID_W, y, 1.85)], "#B3CDE6", "#9FB3C8", 1.5);
-  }
+/** The big windows of floor 1's front walls (x ranges on the south wall, y ranges on the east wall). */
+const SOUTH_WINDOWS: [number, number][] = [[3.4, 7.4], [10, 14], [16.6, 20.6], [23.2, 27.2], [29.8, 33.8]];
+const EAST_WINDOWS: [number, number][] = [[1.6, 5.6], [9.4, 13.4]];
+/** The glass entrance doors (x range on the south wall), where the path and the mat are. */
+const ENTRANCE: [number, number] = [0.2, 1.8];
+const WIN_Z: [number, number] = [0.45, 1.95];
+
+/**
+ * Floor 1's front walls, drawn over floor 1 itself (seen from floor 2): plaster with big
+ * see-through windows and the glass entrance, so you can look inside.
+ */
+export function drawFloor1Facade(ctx: CanvasRenderingContext2D) {
+  const H = UP_H;
+  const face = (P: (u: number, z: number) => { x: number; y: number }, a: number, b: number, holes: [number, number, number, number][], fill: string) => {
+    ctx.beginPath();
+    const q = [P(a, 0), P(b, 0), P(b, H), P(a, H)];
+    ctx.moveTo(q[0].x, q[0].y);
+    for (const p of q.slice(1)) ctx.lineTo(p.x, p.y);
+    ctx.closePath();
+    for (const [u0, u1, z0, z1] of holes) {
+      const r = [P(u0, z0), P(u0, z1), P(u1, z1), P(u1, z0)];
+      ctx.moveTo(r[0].x, r[0].y);
+      for (const p of r.slice(1)) ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+    }
+    ctx.fillStyle = fill;
+    ctx.fill("evenodd");
+    ctx.strokeStyle = "rgba(15,23,42,0.10)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  };
+  const glass = (P: (u: number, z: number) => { x: number; y: number }, u0: number, u1: number, z0: number, z1: number, mullions: number) => {
+    poly(ctx, [P(u0, z0), P(u1, z0), P(u1, z1), P(u0, z1)], "rgba(186,220,250,0.16)", "#5B6B80", 2);
+    poly(ctx, [P(u0 + 0.25, z0 + 0.15), P(u0 + 0.6, z0 + 0.15), P(u0 + 1.0, z1 - 0.15), P(u0 + 0.65, z1 - 0.15)], "rgba(255,255,255,0.22)");
+    for (let k = 1; k < mullions; k++) {
+      const u = u0 + ((u1 - u0) * k) / mullions;
+      const a = P(u, z0), b = P(u, z1);
+      ctx.strokeStyle = "#5B6B80";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+  };
+  const S = (u: number, z: number) => iso(u, GRID_H, z);
+  const E = (u: number, z: number) => iso(GRID_W, u, z);
+  face(S, 0, GRID_W, [...SOUTH_WINDOWS.map(([a, b]) => [a, b, WIN_Z[0], WIN_Z[1]] as [number, number, number, number]), [ENTRANCE[0], ENTRANCE[1], 0, 2.0]], "#EDE6DA");
+  face(E, 0, GRID_H, EAST_WINDOWS.map(([a, b]) => [a, b, WIN_Z[0], WIN_Z[1]] as [number, number, number, number]), "#DCD3C4");
+  for (const [a, b] of SOUTH_WINDOWS) glass(S, a, b, WIN_Z[0], WIN_Z[1], 2);
+  for (const [a, b] of EAST_WINDOWS) glass(E, a, b, WIN_Z[0], WIN_Z[1], 2);
+  // the glass entrance: two doors, and a blue canopy with the name over it
+  glass(S, ENTRANCE[0], ENTRANCE[1], 0, 2.0, 2);
+  poly(ctx, [S(-0.05, 2.05), S(2.05, 2.05), S(2.05, 2.22), S(-0.05, 2.22)], "#2F5BEA");
   // the band between the floors
-  poly(ctx, [iso(0, GRID_H, UP_H - 0.12), iso(GRID_W, GRID_H, UP_H - 0.12), iso(GRID_W, GRID_H, UP_H), iso(0, GRID_H, UP_H)], "#CFC6B6");
-  poly(ctx, [iso(GRID_W, 0, UP_H - 0.12), iso(GRID_W, GRID_H, UP_H - 0.12), iso(GRID_W, GRID_H, UP_H), iso(GRID_W, 0, UP_H)], "#C2B8A6");
-  void t;
+  poly(ctx, [S(0, H - 0.12), S(GRID_W, H - 0.12), S(GRID_W, H), S(0, H)], "#CFC6B6");
+  poly(ctx, [E(0, H - 0.12), E(GRID_H, H - 0.12), E(GRID_H, H), E(0, H)], "#C2B8A6");
 }
 
 /** Floor 2's slab, floors, rugs, back walls, lift, sign and screen (in floor-2 rows, at its own height). */

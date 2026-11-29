@@ -19,7 +19,7 @@ import { drawOfficeScreen, FLOORS, type OfficeTheme } from "../office/theme";
 export interface Quality { shadows: boolean; low: boolean }
 export type Hotspot3D = "board" | "trophies" | "files";
 
-const H_WALL = 3.0, H_PART = 2.6, DESK_H = 0.74;
+const H_WALL = 4.0, H_PART = 2.6, DESK_H = 0.74;
 /** Floor 2 stands this high, on top of floor 1. */
 export const UP_Y = H_WALL;
 const C = (hex: string) => new THREE.Color(hex);
@@ -177,7 +177,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     }
     if (axis === "x") box(to - from, 0.25, 0.22, frame, (from + to) / 2, H_WALL - 0.12, at, side);
   };
-  store(walls.south, "x", D + 0.1, -0.2, W + 0.2, [[4, 7]]);
+  store(walls.south, "x", D + 0.1, -0.2, W + 0.2, [[-0.3, 1.85]]);
   store(walls.east, "z", W + 0.1, 0, D, []);
   box(1.4, 0.008, 1.2, mat("#334155"), 5.5, 0.006, D - 0.4, root, { cast: false });
 

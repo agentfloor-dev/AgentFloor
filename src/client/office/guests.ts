@@ -31,7 +31,7 @@ const SPOTS: Tile[] = [
   { x: 4, y: 10 }, { x: 5, y: 10 }, { x: 6, y: 10 }, { x: 7, y: 10 }, { x: 2, y: 11 }, { x: 3, y: 11 },
   { x: 25, y: 8 }, { x: 27, y: 9 }, { x: 28, y: 10 }, { x: 25, y: 12 }, { x: 29, y: 12 }, { x: 27, y: 14 },
 ];
-const ENTRANCE: Tile = { x: 5, y: 14 };
+const ENTRANCE: Tile = { x: 1, y: 15 };
 const HAIRS = ["#1F2937", "#6B4423", "#B45309", "#111827", "#9CA3AF", "#7C2D12"];
 const SKINS = ["#F2D3B3", "#E0B48C", "#C68B5E", "#8D5A3B", "#F5DCC4"];
 const STYLES: HairStyle[] = ["short", "bob", "long", "bun", "spiky", "curly", "ponytail", "bald"];

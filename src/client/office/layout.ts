@@ -147,7 +147,7 @@ export const DOORS: Door[] = [
       outer: false,
     })),
   ),
-  { key: "entrance", axis: "y", at: GRID_H, i: 4, span: 3, cx: 5.5, cy: GRID_H, tint: "#BFD9FF", holderOnly: false, outer: true },
+  { key: "entrance", axis: "y", at: GRID_H, i: -0.2, span: 2, cx: 0.8, cy: GRID_H, tint: "#BFD9FF", holderOnly: false, outer: true },
 ];
 
 export type FurnitureKind =

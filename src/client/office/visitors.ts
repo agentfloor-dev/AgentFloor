@@ -73,7 +73,7 @@ export interface Walker {
   tier: number;
 }
 
-const ENTRANCE: Tile = { x: 5, y: 14 };
+const ENTRANCE: Tile = { x: 1, y: 15 };
 const LOBBY: Tile[] = [{ x: 4, y: 12 }, { x: 6, y: 13 }, { x: 7, y: 12 }, { x: 4, y: 11 }, { x: 8, y: 13 }];
 const SPEED = 2.4;
 const ROT_FACING = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "+x" : "-x") : dy > 0 ? "+y" : "-y");

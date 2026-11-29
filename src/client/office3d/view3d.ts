@@ -12,7 +12,7 @@ import type { Walker } from "../office/visitors";
 import { UP_Y, buildOffice3D, type Office3D } from "./world3d";
 
 /** In the overview, floor 2 floats this much higher, so both floors show at once. */
-const EXPLODE = 6;
+const EXPLODE = 0;
 import { buildFigure, poseFigure, type Figure, type Pose } from "./people3d";
 
 export type CamMode = "overview" | "walk";
@@ -210,8 +210,8 @@ export class View3D {
   resetView() {
     // both floors, seen from the south-east and a little lower, so floor 1 shows under floor 2
     const h = this.floor === 2 ? this.upHeight() : 0;
-    this.camera.position.set(GRID_W / 2 + 15, 22 + h, 34);
-    this.controls.target.set(GRID_W / 2 + 1, h - 0.5, 7);
+    this.camera.position.set(GRID_W / 2 + 14, 19 + h, 37);
+    this.controls.target.set(GRID_W / 2 + 1, h + 0.5, 7);
     this.controls.update();
   }
   /** where a person's head is on screen (used by tests and the drop hint) */

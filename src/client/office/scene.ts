@@ -56,7 +56,7 @@ import type { DayStats } from "./statsboard";
 import { drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
 import { FLOOR2_Y, floorOf, LIFT, LIFT_UP, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
-import { drawFloor1Block, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
+import { drawFloor1Facade, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -1429,8 +1429,15 @@ export class OfficeScene {
     for (const it of this.backItems) it.draw(ctx, this.t);
 
     if (this.floor === 2) {
-      // floor 1 seen from outside, and floor 2 on top of it
-      drawFloor1Block(ctx, this.t);
+      // floor 1 with its people, then its front walls with see-through windows, then floor 2 on top
+      this.floor = 1;
+      try {
+        this.renderGround1(ctx);
+        this.renderItems(ctx, false);
+      } finally {
+        this.floor = 2;
+      }
+      drawFloor1Facade(ctx);
       ctx.save();
       ctx.translate(0, -UP_H * 40);
       drawUpperStatic(ctx, this.look.theme, this.t, this.liftOpen[1], this.launch);
@@ -1498,7 +1505,7 @@ export class OfficeScene {
   }
 
   /** Furniture, people, glass and decorations of the floor being shown, depth-sorted. */
-  private renderItems(ctx: CanvasRenderingContext2D) {
+  private renderItems(ctx: CanvasRenderingContext2D, outside = true) {
     const items: { k: number; draw: () => void }[] = [];
     const on = (y: number) => this.shown(y);
     for (const f of FURNITURE) {
@@ -1566,6 +1573,7 @@ export class OfficeScene {
       ctx.restore();
     } else for (const it of items) it.draw();
 
+    if (!outside) return;
     // street, park and passers-by in front of the building
     const front = frontDrawables(this.t).sort((a, b) => a.k - b.k);
     for (const it of front) it.draw(ctx, this.t);
