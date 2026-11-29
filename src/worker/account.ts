@@ -363,7 +363,7 @@ export async function runSchedule(env: Env, row: ScheduleRow): Promise<{ ok: tru
           try {
             const j = JSON.parse(r.data) as { title?: string; task?: string; markdown?: string; scheduled?: { id?: string } };
             if (j.scheduled?.id === row.id) return ""; // not last week's report again
-            return `- ${j.title ?? "Result"} (asked: ${(j.task ?? "").slice(0, 160)}): ${(j.markdown ?? "").replace(/\s+/g, " ").slice(0, 360)}`;
+            return `- ${j.title ?? "Result"}${j.task ? ` (asked: ${j.task.slice(0, 160)})` : ""}: ${(j.markdown ?? "").replace(/\s+/g, " ").slice(0, 360)}`;
           } catch {
             return "";
           }

@@ -504,7 +504,7 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
 function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
-  const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">

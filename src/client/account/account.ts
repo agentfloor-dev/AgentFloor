@@ -8,6 +8,7 @@ import { notify } from "../notices";
 import { useProjects, type Project } from "../projects/projects";
 import { usePages, type MyPage } from "../pages/pages";
 import { actions, useStore, type Result } from "../store";
+import { read, walk } from "../files/fs";
 
 interface AccountState {
   account: Account | null;
@@ -162,12 +163,49 @@ function onFocus() {
   void pull().catch(() => {});
 }
 
+/**
+ * The first time an account is used on this device: results from before (they live in Files →
+ * Results once the tab is closed) go up too, so the account starts with your recent work.
+ */
+async function importFromFiles(accountId: string) {
+  const KEY = `agentfloor.account.imported.${accountId}`;
+  if (localStorage.getItem(KEY)) return;
+  localStorage.setItem(KEY, "1");
+  try {
+    const cutoff = Date.now() - 30 * 86400_000;
+    // what this tab, the account (pulled just before) or another open tab already has
+    await pull().catch(() => {});
+    const inMemory = new Set(useStore.getState().results.map((r) => r.savedPath).filter(Boolean));
+    const files = (await walk("/Results", 600))
+      .filter((f) => /\/Results\/(Reports|Documents|Analyses)\/[^/]+\.md$|\/Results\/Minutes\/[^/]+\/Minutes\.md$/.test(f.path))
+      .filter((f) => (f.updatedAt ?? 0) > cutoff && !inMemory.has(f.path) && (f.size ?? 0) < ACCOUNT_LIMITS.maxItem - 4000)
+      .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+      .slice(0, 20);
+    const items: SyncItem[] = [];
+    for (const f of files) {
+      const markdown = await (await read(f.path)).text();
+      const name = f.path.endsWith("/Minutes.md") ? f.path.split("/").slice(-2)[0] : f.name.replace(/\.md$/, "");
+      const title = name.replace(/^\d{4}-\d{2}-\d{2} /, "") || "Result";
+      const id = `file-${hash(f.path).toString(36)}`;
+      const r: Result = { id, title, markdown, task: "", createdAt: f.updatedAt ?? Date.now(), mode: "normal", savedPath: f.path };
+      const data = JSON.stringify(r);
+      sent.set(`result:${id}`, hash(data));
+      items.push({ kind: "result", id, updatedAt: r.createdAt, data });
+    }
+    for (let i = 0; i < items.length; i += 10) await api.syncPush(items.slice(i, i + 10));
+  } catch {
+    localStorage.removeItem(KEY); // try again next time
+  }
+}
+
 function signedIn(token: string, account: Account) {
   setAccountToken(token);
   localStorage.removeItem(SINCE_KEY);
   sent.clear();
   useAccount.setState({ account, busy: "", error: "", emailSent: null });
   startSync();
+  // a little later, so other open tabs have sent their results first
+  window.setTimeout(() => void importFromFiles(account.id).then(() => pull().catch(() => {})), 10_000);
   void accountUi.loadSchedules();
   actions.toast(`Signed in${account.email ? ` as ${account.email}` : ""}. Your work now follows you to any device.`);
 }
@@ -266,6 +304,7 @@ export const accountUi = {
   async runSchedule(id: string) {
     try {
       actions.toast("The team is on it. The result arrives in a moment.");
+      await push().catch(() => {}); // so this week's latest work is in the report
       await api.scheduleRun(id);
       await pull();
       await accountUi.loadSchedules();
@@ -276,17 +315,24 @@ export const accountUi = {
   },
 };
 
-/** On start: a sign-in link in the address, or a saved session. */
-export function startAccount() {
-  const u = new URL(location.href);
-  const link = u.searchParams.get("signin");
-  if (link) {
-    u.searchParams.delete("signin");
-    history.replaceState(null, "", u.toString());
-    if (/^[0-9a-f]{48}$/.test(link)) void accountUi.verifyLink(link);
-    return;
-  }
-  if (!accountToken()) return;
+/** Signing in or out in another tab of this browser applies here too. */
+let watching = false;
+function watchOtherTabs() {
+  if (watching) return;
+  watching = true;
+  addEventListener("storage", (e) => {
+    if (e.key !== "agentfloor.account") return;
+    const signedInHere = !!useAccount.getState().account;
+    if (e.newValue && !signedInHere) resume();
+    else if (!e.newValue && signedInHere) {
+      stopSync();
+      useAccount.setState({ account: null, schedules: [], syncedAt: null });
+    }
+  });
+}
+
+/** A saved session: check it, then keep this tab in sync. */
+function resume() {
   void api
     .accountMe()
     .then((r) => {
@@ -297,3 +343,20 @@ export function startAccount() {
       if (err instanceof ApiFailure && err.code === "token") setAccountToken(null);
     });
 }
+
+/** On start: a sign-in link in the address, or a saved session. */
+export function startAccount() {
+  watchOtherTabs();
+  const u = new URL(location.href);
+  const link = u.searchParams.get("signin");
+  if (link) {
+    u.searchParams.delete("signin");
+    history.replaceState(null, "", u.toString());
+    if (/^[0-9a-f]{48}$/.test(link)) void accountUi.verifyLink(link);
+    return;
+  }
+  if (!accountToken()) return;
+  resume();
+}
+
+if (import.meta.env.DEV) Object.assign(window, { __account: { signedIn } }); // for local tests
