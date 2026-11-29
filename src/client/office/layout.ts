@@ -77,8 +77,8 @@ export const PARTITIONS: Partition[] = [
   { axis: "x", at: 18, from: 9, to: 16, doors: [], tint: "#C4B5FD", material: "wall" }, // wall between glass room and boss room
   { axis: "x", at: 24, from: 9, to: 16, doors: [], tint: "#C4B5FD", material: "wall" }, // boss room east: solid wall (one door only: the glass front)
   { axis: "y", at: 9, from: 24, to: 30, doors: [27], tint: "#E9B949", material: "glass" }, // the Holder Lounge front: gold glass, one door
-  // App Studio: glass towards the business wing, two doors north of the Holder Lounge (the lounge side stays closed)
-  { axis: "x", at: STUDIO_X, from: 0, to: 16, doors: [3, 7], tint: "#7DD3C0", material: "glass" },
+  // App Studio: glass towards the business wing, one door by the shared desk (the lounge side stays closed)
+  { axis: "x", at: STUDIO_X, from: 0, to: 16, doors: [3], tint: "#7DD3C0", material: "glass" },
 ];
 
 /**
