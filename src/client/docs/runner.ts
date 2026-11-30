@@ -7,6 +7,7 @@ import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
+import { nextSpeakers, voiceMeetUi } from "../voicemeet";
 import { actions, titleOf, useStore, type CommerceSection, type LaunchSection, type Result } from "../store";
 import { documentText, type Attachment, type Cell } from "./attach";
 import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
@@ -697,6 +698,178 @@ ${credit}`,
       if (ids.length) void this.scene.returnToDesks(ids);
       this.end();
     }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Voice meetings: you talk, the people in the room answer out loud one by one (each in their own
+  // voice), Jason sums up and Grace writes the minutes. One team task; each answer is one step.
+
+  private vm: {
+    token: string;
+    topic: string;
+    plan: import("../../shared/debate").DebatePlan;
+    lines: { id: EmployeeId | "you"; text: string }[];
+    ids: EmployeeId[];
+    rr: number;
+    steps: number;
+    maxSteps: number;
+    mode: Result["mode"];
+    textOnly: boolean;
+  } | null = null;
+
+  private vmTranscript() {
+    const v = this.vm!;
+    return v.lines.map((l) => `${l.id === "you" ? "You" : name(l.id)}: ${l.text}`).join("\n").slice(-11500);
+  }
+
+  /** One person answers out loud (or as text): bubble, voice, and a line in the meeting. */
+  private async vmAnswer(id: EmployeeId, stance: string, phase: "answer" | "close") {
+    const v = this.vm!;
+    voiceMeetUi.set({ status: "thinking", speaking: id });
+    this.scene.setStatus(id, "Thinking…", "work");
+    const { line, mode } = await api.debateTurn({ token: v.token, topic: v.topic, speaker: id, stance, transcript: this.vmTranscript(), phase, lang: v.plan.lang });
+    v.steps++;
+    actions.noteMode(mode);
+    if (mode === "demo" || (mode === "fallback" && v.mode === "normal")) v.mode = mode;
+    v.lines.push({ id, text: line });
+    voiceMeetUi.set({ status: "talking", lines: v.lines.map((l) => ({ who: l.id, text: l.text })) });
+    const words = line.split(/\s+/).length;
+    const seconds = Math.min(12, Math.max(3.5, words / 2.6 + 1.2));
+    this.scene.setStatus(id, "In the meeting", "wait");
+    this.scene.say(id, line.length > 140 ? `${line.slice(0, 138)}…` : line, seconds + 1);
+    actions.log(`${name(id)}: “${line}”`, id);
+    let played = false;
+    if (!v.textOnly) {
+      try {
+        const blob = await api.speak({ visitorId: useStore.getState().visitorId, text: line.slice(0, 600), voice: id });
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        await new Promise<void>((resolve) => {
+          audio.onended = () => resolve();
+          audio.onerror = () => resolve();
+          void audio.play().catch(() => resolve());
+          window.setTimeout(resolve, 30_000);
+        });
+        URL.revokeObjectURL(url);
+        played = true;
+      } catch (err) {
+        v.textOnly = true;
+        voiceMeetUi.set({ textOnly: true });
+        actions.toast(err instanceof ApiFailure && err.code === "quota" ? "Today's read-alouds are used, so the team answers in text for the rest of the meeting." : "The voices didn't play, so the team answers in text.");
+      }
+    }
+    if (!played) await sleep(seconds * 1000);
+    voiceMeetUi.set({ speaking: null });
+  }
+
+  private vmTurnsLeft() {
+    const v = this.vm!;
+    // each time you speak, up to two people answer; keep two steps for the wrap-up and the minutes
+    return Math.max(0, Math.floor((v.maxSteps - v.steps - 2) / 2));
+  }
+
+  /** The first thing you say: Jason picks who joins, they walk in, and each answers you. */
+  async voiceStart(topic: string) {
+    const token = await this.begin(topic, "minutes", `Voice meeting: ${topic}`);
+    if (!token) {
+      voiceMeetUi.set({ status: "ready" });
+      return;
+    }
+    const owner = !!useStore.getState().quota?.owner;
+    try {
+      voiceMeetUi.set({ status: "gathering", lines: [{ who: "you", text: topic }] });
+      this.work(JASON, "Choosing who joins the meeting…");
+      const planned = await api.debatePlan({ token, topic, context: withProfile(undefined, 6000) });
+      actions.noteMode(planned.mode);
+      const plan = planned.plan;
+      const people = plan.people.map((p) => p.id);
+      const textOnly = !/^en\b/i.test(plan.lang);
+      this.vm = { token, topic, plan, lines: [{ id: "you", text: topic }], ids: [JASON, "grace", ...people], rr: 0, steps: 1, maxSteps: owner ? 80 : 22, mode: planned.mode === "normal" ? "normal" : planned.mode, textOnly };
+      voiceMeetUi.set({ title: plan.title, people, textOnly });
+      if (textOnly) actions.toast("The team's voices speak English, so in this meeting they answer in text.");
+      for (const id of this.vm.ids) {
+        this.claim(id);
+        this.scene.setWorking(id, false);
+        this.scene.setStatus(id, "Heading to the meeting room", "walk");
+      }
+      actions.log(`You called a voice meeting, “${plan.title}”, with ${people.map(name).join(", ")}. Grace takes notes.`, JASON);
+      if (this.job) board.update(this.job.card, { who: JASON, col: "doing" });
+      await this.scene.gatherInMeetingRoom(this.vm.ids);
+      for (const id of this.vm.ids) this.scene.setStatus(id, id === "grace" ? "Taking notes…" : "In the meeting", id === "grace" ? "work" : "wait");
+      // two answer straight away (the rest take their turn as you keep talking)
+      const first = plan.people.slice(0, 2);
+      for (const p of first) await this.vmAnswer(p.id, p.stance, "answer");
+      this.vm.rr = first.length % plan.people.length;
+      voiceMeetUi.set({ status: "ready", turnsLeft: this.vmTurnsLeft() });
+    } catch (err) {
+      this.fail(err);
+      await this.voiceAbort();
+    }
+  }
+
+  /** You spoke again: the people you named, or the next two, answer. */
+  async voiceSay(text: string) {
+    const v = this.vm;
+    if (!v) return this.voiceStart(text);
+    if (this.vmTurnsLeft() <= 0) {
+      actions.toast("That's all the time this meeting has. Press End meeting for the minutes.");
+      voiceMeetUi.set({ status: "ready" });
+      return;
+    }
+    v.lines.push({ id: "you", text });
+    voiceMeetUi.set({ lines: v.lines.map((l) => ({ who: l.id, text: l.text })) });
+    actions.log(`You: “${text}”`);
+    try {
+      const pick = nextSpeakers(text, v.plan.people.map((p) => ({ id: p.id, name: name(p.id) })), v.rr);
+      v.rr = pick.rr;
+      for (const id of pick.ids) await this.vmAnswer(id, v.plan.people.find((p) => p.id === id)?.stance ?? "", "answer");
+      voiceMeetUi.set({ status: "ready", turnsLeft: this.vmTurnsLeft() });
+    } catch (err) {
+      actions.toast(err instanceof ApiFailure ? err.message : "That answer didn't come through. Try saying it again.");
+      voiceMeetUi.set({ status: "ready", speaking: null });
+    }
+  }
+
+  /** End the meeting: Jason sums up, Grace writes the minutes, everyone goes back to their desks. */
+  async voiceEnd() {
+    const v = this.vm;
+    if (!v) {
+      voiceMeetUi.close();
+      return;
+    }
+    voiceMeetUi.set({ status: "ending" });
+    try {
+      if (v.lines.some((l) => l.id !== "you")) {
+        await this.vmAnswer(JASON, "", "close");
+        this.scene.setStatus("grace", "Writing the minutes…", "work");
+        this.scene.setWorking("grace", true);
+        const minutes = await api.debateMinutes({ token: v.token, topic: v.topic, transcript: this.vmTranscript(), lang: v.plan.lang });
+        actions.noteMode(minutes.mode);
+        this.scene.setWorking("grace", false);
+        const people = v.plan.people.map((p) => p.id);
+        const record = v.lines.map((l) => `**${l.id === "you" ? "You" : name(l.id)}:** ${l.text}`).join("\n\n");
+        this.finish(
+          { title: titleOf(minutes.markdown, v.plan.title), markdown: `${minutes.markdown}\n\n## Transcript\n\n${record}\n\n*A voice meeting with ${people.map(name).join(", ")} and Jason, minutes by Grace.*`, task: v.topic, mode: v.mode },
+          ["grace", ...people],
+        );
+      } else this.end();
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      void this.scene.returnToDesks(v.ids);
+      this.vm = null;
+      if (useStore.getState().running) this.end();
+      voiceMeetUi.close();
+    }
+  }
+
+  /** Leave without minutes (closed early, or something failed). */
+  async voiceAbort() {
+    const v = this.vm;
+    this.vm = null;
+    if (v) void this.scene.returnToDesks(v.ids);
+    if (useStore.getState().running) this.end();
+    voiceMeetUi.close();
   }
 
   // ------------------------------------------------------------------------------------------

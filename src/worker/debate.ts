@@ -127,7 +127,9 @@ debateRoutes.post("/turn", async (c) => {
   const how =
     body.phase === "close"
       ? "You chair the meeting. Sum up in two or three sentences: where the team landed, the decision or recommendation, and the first next step."
-      : body.phase === "open"
+      : body.phase === "answer"
+        ? `The visitor is in the meeting room with you and just spoke to the team (the last "You:" line in the transcript). Answer them directly and helpfully from your angle (${body.stance}): address what they asked or said, add one useful point, and you may build on a colleague by name. If they asked something outside your area, say who in the room is better placed.`
+        : body.phase === "open"
         ? `Give your opening view on the topic from your angle: ${body.stance}`
         : `React to what was just said: agree or push back on a specific point someone made (by name), keep your angle (${body.stance}), and move the discussion forward.`;
   const system = `You are ${e.name}, the ${e.role} at AgentFloor, speaking in a team meeting that the visitor is watching. Your strengths: ${e.skills}

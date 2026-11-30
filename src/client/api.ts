@@ -212,7 +212,7 @@ export const api = {
   appStart: (b: { visitorId: string; task: string }) => postHuman<AppStartRes>("/api/app/start", b, "app"),
 
   debatePlan: (b: { token: string; topic: string; context?: string }) => post<{ plan: DebatePlan; mode: TextRes["mode"] }>("/api/debate/plan", b),
-  debateTurn: (b: { token: string; topic: string; speaker: EmployeeId; stance: string; transcript: string; phase: "open" | "reply" | "close"; lang: string }) =>
+  debateTurn: (b: { token: string; topic: string; speaker: EmployeeId; stance: string; transcript: string; phase: "open" | "reply" | "answer" | "close"; lang: string }) =>
     post<{ line: string; mode: TextRes["mode"] }>("/api/debate/turn", b),
   debateMinutes: (b: { token: string; topic: string; transcript: string; lang: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/debate/minutes", b),
 

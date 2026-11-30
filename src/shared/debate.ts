@@ -18,8 +18,8 @@ export const debateTurnReqSchema = z.object({
   /** the angle Jason gave this person (empty for Jason's own wrap-up) */
   stance: z.string().max(300).default(""),
   transcript: z.string().max(DEBATE_LIMITS.maxTranscript).default(""),
-  /** "open" (first round), "reply" (later rounds) or "close" (Jason sums up) */
-  phase: z.enum(["open", "reply", "close"]),
+  /** "open" (first round), "reply" (later rounds), "answer" (the visitor spoke in a voice meeting) or "close" (Jason sums up) */
+  phase: z.enum(["open", "reply", "answer", "close"]),
   /** the meeting's language (BCP 47, from the plan) */
   lang: z.string().max(12).default("en"),
 });

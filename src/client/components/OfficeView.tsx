@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { VoiceMeeting } from "./VoiceMeeting";
 import { isEmployeeId, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { sendChat } from "../chat";
 import { sendTo, type PlaceAction } from "../commands";
@@ -312,6 +313,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
         <button type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D</button>
       </div>
       {scene && <OfficeToolbar scene={scene} />}
+      <VoiceMeeting />
       {selected && selected !== "rosa" && scene && <ProfileCard id={selected} scene={scene} onClose={close} />}
       {selected === "rosa" && <RosaCard onClose={close} />}
       {chatWith && scene && <ChatPanel id={chatWith} scene={scene} />}

@@ -14,6 +14,7 @@ import { projectsUi } from "../projects/projects";
 import { pagesUi } from "../pages/pages";
 import { officeUi } from "../office/theme";
 import { roomUi } from "../presence";
+import { voiceMeetUi } from "../voicemeet";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
@@ -56,6 +57,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
   const items: { key: string; label: React.ReactNode; onClick: () => void; cls?: string; title?: string; phone: "row" | "more"; expanded?: boolean }[] = [
     { key: "rec", label: <><span className="rec-icon" aria-hidden="true" /> Record meeting</>, onClick: () => services.meeting?.open(), cls: "rec", phone: "more" },
     { key: "meet", label: "Call a meeting", onClick: () => setOpen((v) => !v), phone: "more", expanded: open },
+    { key: "talk", label: "🎙 Talk to the team", onClick: () => voiceMeetUi.open(), title: "A voice meeting: say what you need and the team answers out loud", phone: "more" },
     { key: "board", label: "Task board", onClick: () => useBoard.setState({ open: true }), phone: "more" },
     { key: "files", label: "Files", onClick: () => filesUi.open(), phone: "more" },
     { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), phone: "row" },

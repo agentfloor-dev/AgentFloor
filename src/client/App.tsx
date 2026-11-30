@@ -121,7 +121,7 @@ export function App() {
     const meeting = new MeetingRunner(s);
     Object.assign(services, { scene: s, tasks, meeting, docs: new DocRunner(s) });
     bindScene(s);
-    if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions, __pages: { usePages, pagesUi } }); // for local visual tests and films
+    if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions, __pages: { usePages, pagesUi }, __services: services }); // for local visual tests and films
     window.setTimeout(() => award("visit"), 1500);
     setScene(s);
     setRunner(tasks);
