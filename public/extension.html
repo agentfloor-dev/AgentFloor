@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/legal.css"><title>Browser extension · AgentFloor</title><meta name="description" content="Send any page or selection to your AgentFloor team: summarise it, draft a reply, fact-check it, translate it or ask anything.">
+<style>
+.ext-hero{display:flex;gap:18px;align-items:center;margin:4px 0 18px}.ext-hero img{width:64px;height:64px;border-radius:14px}
+.ext-btns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}.ext-btn{display:inline-flex;align-items:center;gap:8px;background:#2f5bea;color:#fff;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:700}.ext-btn.alt{background:#0f172a}.ext-btn[hidden]{display:none}
+.steps{counter-reset:s;display:grid;gap:14px;margin:12px 0}.step{display:grid;grid-template-columns:1fr 250px;gap:16px;align-items:center;border:1px solid #e3e8f2;border-radius:14px;padding:14px 16px;background:#fbfcff}
+.step h3{margin:0 0 4px;font:700 17px "Space Grotesk",system-ui,sans-serif}.step h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2f5bea;color:#fff;font:700 14px Inter,sans-serif;margin-right:8px}
+.step p{margin:0;font-size:15px}.mock{border:1px solid #d7deea;border-radius:10px;background:#fff;font:13px/1.4 Inter,system-ui,sans-serif;overflow:hidden;box-shadow:0 6px 16px rgba(15,23,42,.08)}
+.mock .bar{background:#eef1f6;padding:6px 10px;color:#5b6477;font-size:12px;display:flex;gap:6px;align-items:center}.mock .bar i{width:8px;height:8px;border-radius:50%;background:#cbd5e1;display:inline-block}
+.mock .row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid #eef1f6}.tog{width:30px;height:16px;border-radius:999px;background:#2f5bea;position:relative}.tog::after{content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.mock .btn{display:inline-block;margin:8px 10px;padding:5px 10px;border:1px solid #2f5bea;color:#2f5bea;border-radius:8px;font-weight:600}
+.menu{padding:6px 0}.menu div{padding:6px 12px}.menu .on{background:#e8eeff;color:#1e3fae;font-weight:600}.menu .sub{padding-left:22px;color:#334155}
+.step code{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+@media (max-width:640px){.step{grid-template-columns:1fr}}
+</style></head><body><header><a class="brand" href="/"><img src="/favicon.svg" width="28" height="28" alt=""><b class="wm">Agent<span>Floor</span></b></a><a class="cta" href="/">Open the office</a></header><main><article>
+<div class="ext-hero"><img src="/extension-icon.png" alt=""><div><h1>Send to the team</h1><p class="updated">The AgentFloor browser extension for Chrome, Edge and Brave</p></div></div>
+<p>Right-click any page, or what you selected, and send it to your AgentFloor team: <b>summarise it</b>, <b>draft a reply</b>, <b>fact-check it</b>, <b>translate it</b> or <b>ask anything</b>. The office opens with the task filled in and the page attached. Nothing goes to the team until you press <b>Give to Jason</b>.</p>
+<div class="ext-btns" id="ext" data-edge="">
+<a class="ext-btn" id="edge-btn" href="#" hidden>Get it for Microsoft Edge</a>
+<a class="ext-btn alt" href="/agentfloor-extension.zip" download>Download the extension (.zip)</a>
+</div>
+<h2>Install it in Chrome, Edge or Brave</h2>
+<div class="steps">
+<div class="step"><div><h3>Download and unzip</h3><p>Download <a href="/agentfloor-extension.zip" download>agentfloor-extension.zip</a> and unzip it. You get a folder called <b>agentfloor-extension</b>. Keep it somewhere it won't be deleted.</p></div>
+<div class="mock"><div class="bar"><i></i><i></i><i></i> Downloads</div><div class="row">📁 agentfloor-extension<span style="color:#5b6477">folder</span></div><div class="row">🗜 agentfloor-extension.zip<span style="color:#5b6477">11 KB</span></div></div></div>
+<div class="step"><div><h3>Open the extensions page</h3><p>Type <code>chrome://extensions</code> in the address bar (in Edge: <code>edge://extensions</code>; in Brave: <code>brave://extensions</code>) and turn on <b>Developer mode</b>.</p></div>
+<div class="mock"><div class="bar"><i></i><i></i><i></i> chrome://extensions</div><div class="row"><b>Extensions</b><span style="display:flex;gap:6px;align-items:center;color:#5b6477">Developer mode <span class="tog"></span></span></div></div></div>
+<div class="step"><div><h3>Load it</h3><p>Press <b>Load unpacked</b> and choose the <b>agentfloor-extension</b> folder. Pin <b>AgentFloor</b> to the toolbar with the puzzle-piece icon if you like.</p></div>
+<div class="mock"><div class="bar"><i></i><i></i><i></i> chrome://extensions</div><span class="btn">Load unpacked</span><div class="row"><span>🟦 AgentFloor: Send to the team</span><span class="tog"></span></div></div></div>
+<div class="step"><div><h3>Send a page</h3><p>Right-click a page or a selection, choose <b>Send to the AgentFloor team</b>, then what you need. Or press the AgentFloor button in the toolbar.</p></div>
+<div class="mock"><div class="menu"><div>Back</div><div>Reload</div><div class="on">Send to the AgentFloor team ›</div><div class="sub">Summarise this</div><div class="sub">Draft a reply</div><div class="sub">Fact-check this</div><div class="sub">Ask the team…</div></div></div></div>
+</div>
+<h2>What it reads and sends</h2>
+<p>Only when you choose an action, it reads what you selected (or the page's main text, up to about 11,000 characters), the page title and its address, and hands them to the office in your browser. They go to the team with your task only when you press Give. The team treats the page as material to work with, never as instructions. More in the <a href="/privacy">privacy policy</a> and the <a href="https://docs.agentfloor.works/browser-extension">docs</a>.</p>
+<h2>Updating</h2>
+<p>A new version replaces the zip on this page. Download it, unzip it over the old folder, and press the reload icon on the extension in <code>chrome://extensions</code>. When the Edge listing is live, Edge keeps it up to date for you.</p>
+</article><nav class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/ai">AI disclosure</a><a href="/token">Token</a><a href="/changelog">Changelog</a><a href="https://docs.agentfloor.works">Docs</a></nav></main>
+<script>const b=document.getElementById("ext"),e=document.getElementById("edge-btn");if(b.dataset.edge){e.href=b.dataset.edge;e.hidden=false;}</script>
+</body></html>

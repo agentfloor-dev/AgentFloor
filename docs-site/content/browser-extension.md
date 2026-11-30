@@ -4,6 +4,8 @@
 
 ## Install it (Chrome, Edge, Brave)
 
+The [extension page](https://agentfloor.works/extension) walks you through it with pictures. In short:
+
 1. Download [agentfloor-extension.zip](https://agentfloor.works/agentfloor-extension.zip) and unzip it.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Press **Load unpacked** and choose the unzipped folder.
