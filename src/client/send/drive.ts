@@ -69,6 +69,11 @@ async function upload(at: string, name: string, blob: Blob, googleType: string):
   return ((await r.json()) as { webViewLink: string }).webViewLink;
 }
 
+/** A deck (.pptx) into your Drive as Google Slides; resolves with the link to open it. */
+export async function sendDeckToSlides(title: string, pptx: Blob): Promise<string> {
+  return upload(await accessToken(), title, pptx, "application/vnd.google-apps.presentation");
+}
+
 /** Put this result in your Google Drive; resolves with the link to open it. */
 export async function sendToDrive(r: Result): Promise<string> {
   const at = await accessToken();

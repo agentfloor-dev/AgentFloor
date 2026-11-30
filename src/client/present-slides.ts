@@ -1,6 +1,7 @@
 // Presentation mode, the pure part: a result becomes a few slides (title, bullets, who presents it and
 // what they say). No browser APIs here, so it can be tested.
 import { TEAM, type EmployeeId } from "../shared/team";
+import type { DeckSpec } from "../shared/docs";
 import type { Result } from "./store";
 
 /** Markdown to plain words (good enough for slides and voices). */
@@ -81,3 +82,19 @@ export function buildSlides(r: Pick<Result, "title" | "markdown" | "extra">): Sl
   return slides;
 }
 
+
+/** The same slides as a deck spec (for .pptx, Google Slides and Canva): presenter and words in the notes. */
+export function slidesToDeck(title: string, slides: Slide[], name: (id: EmployeeId) => string = (id) => TEAM.find((e) => e.id === id)?.name ?? "The team"): DeckSpec {
+  const cut = (s: string, n: number) => (s.length <= n ? s : short(s, n));
+  return {
+    title: cut(title, 140),
+    theme: "agentfloor",
+    slides: slides.slice(0, 15).map((s, i) =>
+      i === 0
+        ? { layout: "title" as const, title: cut(s.title, 140), subtitle: cut(s.bullets[0] ?? "Made by the AgentFloor team", 240), notes: cut(`${name(s.speaker)}: ${s.say}`, 1200) }
+        : s.bullets.length
+          ? { layout: "bullets" as const, title: cut(s.title, 140), bullets: s.bullets.slice(0, 8).map((b) => cut(b, 240)), notes: cut(`${name(s.speaker)}: ${s.say}`, 1200) }
+          : { layout: "section" as const, title: cut(s.title, 140), notes: cut(`${name(s.speaker)}: ${s.say}`, 1200) },
+    ),
+  };
+}

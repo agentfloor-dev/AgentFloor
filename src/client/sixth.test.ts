@@ -123,3 +123,18 @@ describe("your own office", () => {
     expect(tilesOf({ kind: "rug", x: 3, y: 4 })).toHaveLength(4);
   });
 });
+
+import { slidesToDeck } from "./present-slides";
+import { deckSchema } from "../shared/docs";
+describe("slides for Google Slides and Canva", () => {
+  it("turns any result into a valid deck with the presenter in the notes", () => {
+    const md = "# Bakery plan\n\nA short plan.\n\n## Market\n- Busy street\n- Few bakeries\n\n## Prices\nSourdough at $8 sells well.\n\n*Prepared by Hana (research) and Lukas (finance).*";
+    const deck = slidesToDeck("Bakery plan", buildSlides({ title: "Bakery plan", markdown: md }));
+    expect(deckSchema.safeParse(deck).success).toBe(true);
+    expect(deck.slides[0].layout).toBe("title");
+    expect(deck.slides[1].bullets).toContain("Busy street");
+    expect(deck.slides[1].notes).toMatch(/^Hana: /);
+    const long = slidesToDeck("x".repeat(300), [{ title: "y".repeat(300), bullets: [], speaker: "jason", say: "z ".repeat(900) }]);
+    expect(deckSchema.safeParse(long).success).toBe(true);
+  });
+});

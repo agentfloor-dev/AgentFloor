@@ -8,7 +8,15 @@ import { api } from "./api";
 import { services } from "./services";
 import { actions, useStore, type Result } from "./store";
 
-export const usePresent = create<{ open: boolean; slides: Slide[]; at: number; playing: boolean; voices: boolean; title: string }>(() => ({ open: false, slides: [], at: 0, playing: false, voices: true, title: "" }));
+export const usePresent = create<{ open: boolean; slides: Slide[]; at: number; playing: boolean; voices: boolean; title: string; result: Result | null }>(() => ({
+  open: false,
+  slides: [],
+  at: 0,
+  playing: false,
+  voices: true,
+  title: "",
+  result: null,
+}));
 
 let audio: HTMLAudioElement | null = null;
 let timer = 0;
@@ -64,7 +72,7 @@ export const presentUi = {
   start(r: Result) {
     const slides = buildSlides(r);
     if (!slides.length) return;
-    usePresent.setState({ open: true, slides, at: 0, playing: true, voices: true, title: r.title });
+    usePresent.setState({ open: true, slides, at: 0, playing: true, voices: true, title: r.title, result: r });
     // the presenters gather in the meeting room (unless the team is busy with a task)
     const scene = services.scene;
     gathered = [...new Set(["jason" as EmployeeId, ...slides.map((s) => s.speaker)])].filter((id) => TEAM_BY_ID[id] && !scene?.isBusy(id));
@@ -87,7 +95,7 @@ export const presentUi = {
   close() {
     token++;
     stopAudio();
-    usePresent.setState({ open: false, playing: false });
+    usePresent.setState({ open: false, playing: false, result: null });
     if (gathered.length && services.scene && !useStore.getState().running) void services.scene.returnToDesks(gathered);
     gathered = [];
   },

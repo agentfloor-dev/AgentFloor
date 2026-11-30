@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiFailure } from "../api";
 import { googleClientId, sendToDrive } from "../send/drive";
+import { CANVA_URL, canMakeSlides, downloadSlides, sendToGoogleSlides } from "../send/slides";
 import { actions, useStore, type Result } from "../store";
 
 const NKEY = "agentfloor.notion";
@@ -12,9 +13,9 @@ const saved = (): { token: string; parent: string } => {
   }
 };
 
-/** Send a result to Google Drive or Notion. */
+/** Send a result to Google Drive, Google Slides, Canva or Notion. */
 export function SendTo({ r }: { r: Result }) {
-  const [open, setOpen] = useState<"" | "menu" | "notion">("");
+  const [open, setOpen] = useState<"" | "menu" | "notion" | "canva">("");
   const [drive, setDrive] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [n, setN] = useState(saved);
@@ -37,9 +38,35 @@ export function SendTo({ r }: { r: Result }) {
     }
   };
 
+  const toSlides = async () => {
+    setBusy(true);
+    try {
+      const url = await sendToGoogleSlides(r);
+      setOpen("");
+      actions.toast("Your slides are in Google Slides.");
+      window.open(url, "_blank", "noopener");
+    } catch (err) {
+      actions.toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toCanva = async () => {
+    setBusy(true);
+    try {
+      await downloadSlides(r);
+      setOpen("canva");
+    } catch {
+      actions.toast("The slides didn't build. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const slides = canMakeSlides(r);
+
   return (
     <>
-      <button type="button" className={`btn small ${open ? "primary" : ""}`} onClick={() => setOpen(open ? "" : "menu")} title="Put it in Google Drive or Notion">
+      <button type="button" className={`btn small ${open ? "primary" : ""}`} onClick={() => setOpen(open ? "" : "menu")} title="Put it in Google Drive, Google Slides, Canva or Notion">
         Send to…
       </button>
       {open === "menu" && (
@@ -47,8 +74,30 @@ export function SendTo({ r }: { r: Result }) {
           <button type="button" className="btn small" disabled={busy || drive === false} onClick={() => void toDrive()} title={drive === false ? "Google Drive isn't set up yet" : "Docs, Sheets or Slides in your Drive"}>
             {busy ? "Sending…" : "Google Drive"}
           </button>
+          {slides && (
+            <button type="button" className="btn small" disabled={busy || drive === false} onClick={() => void toSlides()} title="As slides in Google Slides">
+              Google Slides
+            </button>
+          )}
+          {slides && (
+            <button type="button" className="btn small" disabled={busy} onClick={() => void toCanva()} title="Download the slides and import them in Canva">
+              Canva
+            </button>
+          )}
           <button type="button" className="btn small" onClick={() => setOpen("notion")}>Notion</button>
           {drive === false && <span className="muted small">Google Drive is coming soon.</span>}
+        </div>
+      )}
+      {open === "canva" && (
+        <div className="publish-box canva-box">
+          <p className="small">
+            <b>Your slides downloaded</b> as a .pptx file. In Canva, press <b>Create</b>, then <b>Import file</b>, and pick it. Every slide comes in editable, with the presenter's words in the notes.
+          </p>
+          <div className="result-actions">
+            <a className="btn small primary" href={CANVA_URL} target="_blank" rel="noopener" onClick={() => setOpen("")}>Open Canva</a>
+            <button type="button" className="btn small" onClick={() => void downloadSlides(r)}>Download again</button>
+            <button type="button" className="btn small ghost" onClick={() => setOpen("")}>Done</button>
+          </div>
         </div>
       )}
       {open === "notion" && (

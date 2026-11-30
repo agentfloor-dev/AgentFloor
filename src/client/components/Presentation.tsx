@@ -1,11 +1,13 @@
 import { useEffect } from "react";
 import { TEAM_BY_ID } from "../../shared/team";
 import { presentUi, usePresent } from "../present";
+import { downloadSlides } from "../send/slides";
+import { actions } from "../store";
 import { Avatar } from "./bits";
 
 /** The meeting room screen, full size: the slide, who's presenting, and the controls. */
 export function Presentation() {
-  const { open, slides, at, playing, voices, title } = usePresent();
+  const { open, slides, at, playing, voices, title, result } = usePresent();
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => {
@@ -54,6 +56,16 @@ export function Presentation() {
           <button type="button" className="btn small" disabled={at === 0} onClick={() => presentUi.go(at - 1)} aria-label="Previous slide">←</button>
           <button type="button" className="btn small" onClick={() => (playing ? presentUi.pause() : presentUi.resume())}>{playing ? "Pause" : "Play"}</button>
           <button type="button" className="btn small" disabled={at >= slides.length - 1} onClick={() => presentUi.go(at + 1)} aria-label="Next slide">→</button>
+          {result && (
+            <button
+              type="button"
+              className="btn small"
+              title="Download these slides (.pptx) for PowerPoint, Keynote, Google Slides or Canva"
+              onClick={() => void downloadSlides(result).catch(() => actions.toast("The slides didn't build. Please try again."))}
+            >
+              ⬇ .pptx
+            </button>
+          )}
         </div>
       </footer>
     </section>
