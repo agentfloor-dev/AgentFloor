@@ -143,3 +143,5 @@ export const arrangeUi = {
 };
 
 export { FLOOR2_Y };
+
+if (import.meta.env.DEV) Object.assign(window, { __arrange: { useArrange, arrangeUi, applyBlocked, canPlace } }); // for local tests and films
