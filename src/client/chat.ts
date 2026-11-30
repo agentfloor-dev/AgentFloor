@@ -1,4 +1,5 @@
 import { currentProfileBlock } from "./profile/profile";
+import { hireDef } from "./hires/hires";
 import { LIMITS } from "../shared/api";
 import type { EmployeeId } from "../shared/team";
 import { api, ApiFailure } from "./api";
@@ -57,6 +58,7 @@ export async function sendChat(scene: OfficeScene, id: EmployeeId, text: string)
     const res = await api.chat({
       visitorId: s.visitorId,
       employeeId: id,
+      ...(hireDef(id) ? { hire: hireDef(id) } : {}),
       ...(doc ? { document: doc.text, documentName: doc.name } : {}),
       ...(id === "lucia" ? { board: boardSummary() } : {}),
       ...(currentProfileBlock() ? { profile: currentProfileBlock() } : {}),

@@ -15,6 +15,7 @@ import { pagesUi } from "../pages/pages";
 import { officeUi } from "../office/theme";
 import { roomUi } from "../presence";
 import { voiceMeetUi } from "../voicemeet";
+import { hiresUi } from "../hires/hires";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
@@ -61,6 +62,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     { key: "board", label: "Task board", onClick: () => useBoard.setState({ open: true }), phone: "more" },
     { key: "files", label: "Files", onClick: () => filesUi.open(), phone: "more" },
     { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), phone: "row" },
+    { key: "hire", label: "＋ Hire", onClick: () => hiresUi.open(null), title: "Hire your own: design an AI employee who gets a desk and joins the team", phone: "more" },
     { key: "projects", label: "Projects", onClick: () => projectsUi.open(), phone: "more" },
     { key: "gallery", label: "Gallery", onClick: () => pagesUi.open(), title: "Websites and apps visitors built and shared. Remix one.", phone: "more" },
     { key: "invite", label: "Invite", onClick: () => void invite(), title: "Get a link that brings a colleague into this office with you", phone: "row" },

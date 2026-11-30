@@ -293,12 +293,12 @@ export const FURNITURE: Furniture[] = [
   // Business wing: one big shared desk, 5 × 2 tiles, against the north wall so the way to the
   // Holder Lounge and to App Studio's doors stays clear. Two people per side, evenly spaced (an empty
   // tile at each end and one in the middle), face to face.
-  { kind: "desk", x: 24, y: 2, w: 1, d: 1, seatSide: "-y", joined: true },
+  { kind: "desk", x: 24, y: 2, w: 1, d: 1, seatSide: "-y", joined: true, owner: "hire1" }, // the free ends of the shared desk go to the visitor's own hires
   { kind: "desk", x: 25, y: 2, w: 1, d: 1, seatSide: "-y", owner: "amara", joined: true },
   { kind: "desk", x: 26, y: 2, w: 1, d: 1, seatSide: "-y", joined: true },
   { kind: "desk", x: 27, y: 2, w: 1, d: 1, seatSide: "-y", owner: "diego", joined: true },
-  { kind: "desk", x: 28, y: 2, w: 1, d: 1, seatSide: "-y", joined: true },
-  { kind: "desk", x: 24, y: 3, w: 1, d: 1, seatSide: "+y", joined: true },
+  { kind: "desk", x: 28, y: 2, w: 1, d: 1, seatSide: "-y", joined: true, owner: "hire2" },
+  { kind: "desk", x: 24, y: 3, w: 1, d: 1, seatSide: "+y", joined: true, owner: "hire3" },
   { kind: "desk", x: 25, y: 3, w: 1, d: 1, seatSide: "+y", owner: "yuna", joined: true },
   { kind: "desk", x: 26, y: 3, w: 1, d: 1, seatSide: "+y", joined: true },
   { kind: "desk", x: 27, y: 3, w: 1, d: 1, seatSide: "+y", owner: "ingrid", joined: true },
@@ -401,6 +401,10 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   sven: up({ x: 6, y: 15, facing: "-y" }),
   beatriz: up({ x: 8, y: 15, facing: "-y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
+  // the visitor's own hires sit at the free ends of the business wing's shared desk
+  hire1: { x: 24, y: 1, facing: "+y" },
+  hire2: { x: 28, y: 1, facing: "+y" },
+  hire3: { x: 24, y: 4, facing: "-y" },
 };
 
 /** Employees who stand at their workplace instead of sitting (none at the moment). */

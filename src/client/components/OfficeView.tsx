@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { hiresUi, onHiresChanged } from "../hires/hires";
+import type { HireId } from "../../shared/team";
 import { VoiceMeeting } from "./VoiceMeeting";
 import { isEmployeeId, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { sendChat } from "../chat";
@@ -133,6 +135,8 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   useEffect(() => {
     scene?.setAmbience(look.autoNight, look.seasonal);
   }, [scene, look.autoNight, look.seasonal]);
+  // your own hires at their desks
+  useEffect(() => (scene ? onHiresChanged((ids) => scene.setHires(ids)) : undefined), [scene]);
   // the office cat: in 3D the hearts are a toast
   useEffect(() => scene?.onCatPetted(() => useStore.getState().view === "3d" && actions.toast("Biscuit purrs.")), [scene]);
 
@@ -447,6 +451,23 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
         >
           🌐 Ask Ravi for a website
         </button>
+      )}
+      {TEAM_BY_ID[id].custom && (
+        <div className="result-actions">
+          <button type="button" className="btn small" onClick={() => hiresUi.open(id as HireId)}>Edit</button>
+          <button
+            type="button"
+            className="btn small danger"
+            disabled={busy}
+            onClick={() => {
+              const n = TEAM_BY_ID[id].name;
+              hiresUi.remove(id as HireId);
+              actions.toast(`${n} packed up their desk.`);
+            }}
+          >
+            Let go
+          </button>
+        </div>
       )}
       {TEAM_BY_ID[id].launch && (
         <button

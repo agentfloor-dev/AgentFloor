@@ -1,6 +1,7 @@
 // Request/response shapes shared by the browser and the worker gateway.
 import { z } from "zod";
-import { CHATTABLE_IDS, DELEGATABLE_IDS, HOLDER_ONLY_IDS, type EmployeeId } from "./team";
+import { CHATTABLE_IDS, DELEGATABLE_IDS, HIRE_IDS, HOLDER_ONLY_IDS, type EmployeeId } from "./team";
+import { hireSchema, hiresField } from "./hires";
 import { profileText } from "./profile";
 
 export const LIMITS = {
@@ -28,8 +29,8 @@ export interface QuotaInfo {
 
 export const visitorIdSchema = z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
 
-const delegatableId = z.enum([...DELEGATABLE_IDS, ...HOLDER_ONLY_IDS] as [EmployeeId, ...EmployeeId[]]);
-const chattableId = z.enum(CHATTABLE_IDS as [EmployeeId, ...EmployeeId[]]);
+const delegatableId = z.enum([...DELEGATABLE_IDS, ...HOLDER_ONLY_IDS, ...HIRE_IDS] as unknown as [EmployeeId, ...EmployeeId[]]);
+const chattableId = z.enum([...CHATTABLE_IDS, ...HIRE_IDS] as unknown as [EmployeeId, ...EmployeeId[]]);
 
 export const taskStartSchema = z.object({
   visitorId: visitorIdSchema,
@@ -53,6 +54,8 @@ export const managerStepSchema = z.object({
   task: z.string().trim().min(3).max(LIMITS.taskChars),
   rounds: z.array(roundSchema).max(LIMITS.maxRounds),
   context: z.string().max(LIMITS.contextChars).optional(),
+  /** employees the visitor designed ("Hire your own"), so Jason can delegate to them */
+  hires: hiresField,
 });
 
 export const triageSchema = z.object({
@@ -73,11 +76,14 @@ export const staffStepSchema = z.object({
   instruction: z.string().min(1).max(LIMITS.instructionChars),
   expectedOutput: z.string().max(600).default(""),
   context: z.string().max(LIMITS.contextChars).optional(),
+  /** when the employee is one the visitor hired: who they are */
+  hire: hireSchema.optional(),
 });
 
 export const chatSchema = z.object({
   visitorId: visitorIdSchema,
   employeeId: chattableId,
+  hire: hireSchema.optional(),
   messages: z
     .array(
       z.object({

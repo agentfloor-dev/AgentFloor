@@ -76,6 +76,12 @@ export interface Persona {
   habits: Habits;
 }
 
+const HIRE_PERSONA: Persona = {
+  look: { pants: "#1F2937", shoes: "#111827", build: "regular" },
+  desk: { top: "#F8FAFC", monitors: 1, laptop: true, keyboard: "normal", props: { backLeft: "plant", frontRight: "mug" } },
+  habits: { coffee: 0.25, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.2, quirks: ["Getting settled in", "Reading the team handbook", "Asking where the coffee is"], idle: [25, 60], visit: "Asking a quick question of" },
+};
+
 export const PERSONAS: Record<EmployeeId, Persona> = {
   jason: {
     look: { jacket: "#1E293B", tie: "#2F5BEA", beard: "#2B2118", beardStyle: "trim", pants: "#1E293B", shoes: "#3B2416", build: "broad" },
@@ -441,4 +447,8 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },
   },
+  // the visitor's own hires: their look comes from the hire itself
+  hire1: HIRE_PERSONA,
+  hire2: HIRE_PERSONA,
+  hire3: HIRE_PERSONA,
 };

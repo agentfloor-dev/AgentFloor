@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { HirePanel } from "./components/HirePanel";
 import { api } from "./api";
 import { GitHubIcon, LogoIcon, Wordmark, XIcon } from "./components/bits";
 import { LINKS } from "./links";
@@ -292,6 +293,7 @@ export function App() {
       <GalleryPanel />
       <AccountPanel />
       <OfficeSettings />
+      <HirePanel />
       <ProfilePanel />
       <ShareDialog />
       <Confetti />

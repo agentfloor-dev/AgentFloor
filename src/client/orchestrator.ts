@@ -1,4 +1,5 @@
 // Runs a team task in the browser so every step can be animated in the office.
+import { hireDef, hireDefs } from "./hires/hires";
 import { currentProfileBlock } from "./profile/profile";
 import { LIMITS, type AiMode, type Delegation, type Round } from "../shared/api";
 type AiModeLite = AiMode;
@@ -145,14 +146,16 @@ export class TaskRunner {
       let finalMode = useStore.getState().lastMode;
 
       for (let i = 0; i <= LIMITS.maxRounds && !signal.aborted; i++) {
-        const res = await api.managerStep({ token, task, rounds, context: this.context }, signal);
+        const hires = hireDefs();
+        const res = await api.managerStep({ token, task, rounds, context: this.context, ...(hires.length ? { hires } : {}) }, signal);
         actions.noteMode(res.mode);
         finalMode = res.mode;
         if (res.type === "finish") {
           final = res.markdown;
           break;
         }
-        actions.log(`Jason: ${res.note}`, JASON);
+        // the worker only knows your hires' slots by number ("Hire 1"): show their names
+        actions.log(`Jason: ${res.note.replace(/\bHire ([123])\b/g, (m, n) => hireDefs().find((h) => h.id === `hire${n}`)?.name ?? m)}`, JASON);
         const reports = await this.delegateRound(res.delegations, token, task, signal, rounds.length === 0, involved);
         if (signal.aborted) break;
         rounds.push({ delegations: res.delegations.map((d, j) => ({ ...d, report: reports[j] })) });
@@ -349,7 +352,7 @@ export class TaskRunner {
         if (id === "hana") timer = window.setTimeout(() => this.scene.setStatus("hana", "📖 Reading sources…", "work"), 7000);
         if (id === "ingrid") timer = window.setTimeout(() => this.scene.setStatus("ingrid", "✅ Verifying claims…", "work"), 7000);
         const res = await api.staffStep(
-          { token, task, employeeId: id, instruction: d.instruction, expectedOutput: d.expectedOutput, context: this.context },
+          { token, task, employeeId: id, instruction: d.instruction, expectedOutput: d.expectedOutput, context: this.context, ...(hireDef(id) ? { hire: hireDef(id) } : {}) },
           signal,
         );
         actions.noteMode(res.mode);

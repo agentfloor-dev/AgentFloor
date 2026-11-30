@@ -44,7 +44,10 @@ export type EmployeeId =
   | "elif"
   | "sven"
   | "beatriz"
-  | "rosa";
+  | "rosa"
+  | "hire1"
+  | "hire2"
+  | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
 export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce";
@@ -72,6 +75,8 @@ export interface Employee {
   launch?: boolean;
   /** Member of Commerce Desk, on floor 2. */
   commerce?: boolean;
+  /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
+  custom?: boolean;
   shirt: string;
   hair: string;
   hairStyle: HairStyle;
@@ -816,8 +821,31 @@ export const TEAM: Employee[] = [
   },
 ];
 
+/** The slots for employees visitors design themselves ("Hire your own"). They are filled in the
+ *  visitor's browser; the worker gets their name, role and skills with each request. */
+export const HIRE_IDS = ["hire1", "hire2", "hire3"] as const;
+export type HireId = (typeof HIRE_IDS)[number];
+export const isHireId = (v: unknown): v is HireId => typeof v === "string" && (HIRE_IDS as readonly string[]).includes(v);
+export const HIRE_SLOTS: Employee[] = HIRE_IDS.map((id, i) => ({
+  id,
+  name: `Hire ${i + 1}`,
+  role: "Your hire",
+  bio: "An employee you designed yourself.",
+  room: "open",
+  tier: "staff",
+  delegatable: false,
+  chattable: false,
+  custom: true,
+  skills: "",
+  workingStatus: "Working on it…",
+  shirt: "#2F5BEA",
+  hair: "#3B2416",
+  hairStyle: "short",
+  skin: "#E3B18B",
+}));
+
 export const TEAM_BY_ID: Record<EmployeeId, Employee> = Object.fromEntries(
-  TEAM.map((e) => [e.id, e]),
+  [...TEAM, ...HIRE_SLOTS].map((e) => [e.id, e]),
 ) as Record<EmployeeId, Employee>;
 
 export const DELEGATABLE_IDS = TEAM.filter((e) => e.delegatable).map((e) => e.id);

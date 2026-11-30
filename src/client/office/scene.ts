@@ -1,6 +1,6 @@
 // The living office: camera, render loop, characters, status bubbles, idle life and an awaitable
 // animation API used by the task orchestrator.
-import { TEAM, TEAM_BY_ID, type Employee, type EmployeeId } from "../../shared/team";
+import { HIRE_IDS, TEAM, TEAM_BY_ID, type Employee, type EmployeeId } from "../../shared/team";
 import { backDrawables, drawGround, drawSky, frontDrawables, WORLD } from "./outdoor";
 import { buildingHull, drawNight, drawSnow, drawSnowGround, drawStars, drawWinterTree, isWinterSeason, nightLevel, WINTER_TREE } from "./ambience";
 import { CAT_NAME, drawCat, OfficeCat } from "./cat";
@@ -263,45 +263,7 @@ export class OfficeScene {
   ) {
     this.overlayEl = overlay;
     this.ctx = canvas.getContext("2d")!;
-    for (const e of TEAM) {
-      const seat = HOME_SEATS[e.id];
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.style.display = "none";
-      overlay.appendChild(bubble);
-      this.chars.set(e.id, {
-        e,
-        x: seat.x + 0.5,
-        y: seat.y + 0.5,
-        path: [],
-        facing: seat.facing,
-        sitting: !STANDS_AT_HOME[e.id],
-        sitOffset: { x: 0, y: 0 },
-        atHome: true,
-        walkPhase: 0,
-        working: false,
-        status: "",
-        tone: "idle",
-        statusUntil: 0,
-        busy: false,
-        held: false,
-        idleToken: null,
-        nextIdleAt: now() + rand(8, 40),
-        arrive: null,
-        walkDeadline: 0,
-        ride: null,
-        reserved: null,
-        jumpUntil: 0,
-        bubble,
-        bubbleText: "",
-        onBreak: false,
-        say: "",
-        sayUntil: 0,
-        talkUntil: 0,
-        mug: false,
-        playing: false,
-      });
-    }
+    for (const e of TEAM) this.addChar(e);
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(canvas.parentElement ?? canvas);
     this.bindInput();
@@ -316,6 +278,62 @@ export class OfficeScene {
     for (const c of this.chars.values()) c.bubble.remove();
     this.roomBubble?.remove();
     this.breakBubble?.remove();
+  }
+
+  /** Put someone in the office, at their desk. */
+  private addChar(e: Employee) {
+    const seat = HOME_SEATS[e.id];
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.style.display = "none";
+    this.overlayEl.appendChild(bubble);
+    this.chars.set(e.id, {
+      e,
+      x: seat.x + 0.5,
+      y: seat.y + 0.5,
+      path: [],
+      facing: seat.facing,
+      sitting: !STANDS_AT_HOME[e.id],
+      sitOffset: { x: 0, y: 0 },
+      atHome: true,
+      walkPhase: 0,
+      working: false,
+      status: "",
+      tone: "idle",
+      statusUntil: 0,
+      busy: false,
+      held: false,
+      idleToken: null,
+      nextIdleAt: now() + rand(8, 40),
+      arrive: null,
+      walkDeadline: 0,
+      ride: null,
+      reserved: null,
+      jumpUntil: 0,
+      bubble,
+      bubbleText: "",
+      onBreak: false,
+      say: "",
+      sayUntil: 0,
+      talkUntil: 0,
+      mug: false,
+      playing: false,
+    });
+  }
+
+  /** The visitor's own hires come and go (Hire your own): add or remove them at their desks. */
+  setHires(ids: readonly EmployeeId[]) {
+    for (const id of HIRE_IDS) {
+      const want = ids.includes(id);
+      const c = this.chars.get(id);
+      if (want && !c) this.addChar(TEAM_BY_ID[id]);
+      else if (!want && c) {
+        this.release(c);
+        c.bubble.remove();
+        this.chars.delete(id);
+        if (this.selected === id) this.pick(null);
+      }
+    }
   }
 
   // ------------------------------------------------------------------------------------------
