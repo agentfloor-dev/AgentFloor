@@ -142,6 +142,10 @@ npm run dev                      # http://localhost:5173
 
 Limits, models and the daily budget are plain variables in `wrangler.jsonc`. Opening the site once with `?owner=<OWNER_TOKEN>` turns that browser into the owner, with no daily limits. Never set `OWNER_ALL` in production.
 
+## Security
+
+Found a security problem? Please report it privately through [GitHub's private reporting](https://github.com/agentfloor-dev/AgentFloor/security/advisories/new). The rules, what's in scope and the Hall of Fame are in [SECURITY.md](SECURITY.md). How the office protects you and what our own reviews found: [docs.agentfloor.works/security](https://docs.agentfloor.works/security).
+
 ## Privacy in short
 
 There are no ads or tracking cookies, and accounts are optional.

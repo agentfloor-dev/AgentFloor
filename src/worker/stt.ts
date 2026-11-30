@@ -123,12 +123,17 @@ export function demoTranscript(): Transcript {
   return { segments, language: "en", duration: t, provider: "demo" };
 }
 
+/** Deepgram bills by audio minute (speech model plus speaker labels); counted in the daily budget. */
+export const DEEPGRAM_USD_PER_MIN = 0.008;
+export const deepgramCost = (seconds: number) => (Math.max(0, seconds) / 60) * DEEPGRAM_USD_PER_MIN;
+
 /** Transcribe with the best available provider. Returns the transcript and any LLM-budget cost. */
 export async function transcribe(env: Env, audio: ArrayBuffer, contentType: string): Promise<{ transcript: Transcript; cost: number }> {
   const errors: string[] = [];
   if (env.DEEPGRAM_API_KEY) {
     try {
-      return { transcript: await deepgram(env, audio, contentType), cost: 0 };
+      const transcript = await deepgram(env, audio, contentType);
+      return { transcript, cost: deepgramCost(transcript.duration) };
     } catch (err) {
       errors.push(`deepgram: ${(err as Error).message}`);
     }

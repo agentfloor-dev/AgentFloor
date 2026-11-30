@@ -36,7 +36,7 @@ import { imageRoutes } from "./images";
 import { reserveSearches, searchAvailable, webSearch, type WebResult } from "./search";
 import { consume, currentMode, ensureSchema, quotaInfo } from "./quota";
 import { randomId, sha256Hex, signToken } from "./token";
-import { keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
+import { clientNet, keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
 import { HOLDER_ONLY_IDS, isHireId } from "../shared/team";
 import { ROOM_ID } from "../shared/presence";
 import { extraRoutes } from "./extras";
@@ -63,7 +63,7 @@ import { notionRoutes } from "./notion";
 import { folderRoutes } from "./folder";
 import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
 import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
-import { apiGuard, capFor, cleanupOld, maybeMaintain, tooManyRequests } from "./guard";
+import { apiGuard, capFor, configGuard, cleanupOld, maybeMaintain, tooManyRequests } from "./guard";
 import { CHAIN, inspectToken, tokenFacts } from "./chain";
 import { onchainContext } from "./multichain";
 import { ONCHAIN_IDS } from "../shared/team";
@@ -71,6 +71,14 @@ import { extractOfficeCommand, guessOfficeCommand, type OfficeCommand } from "..
 
 const app = new Hono<{ Bindings: Env }>();
 
+// the pages origin serves published pages and nothing else: no API, no shares, no MCP
+app.use("*", async (c, next) => {
+  const url = new URL(c.req.url);
+  if (c.env.PAGES_ORIGIN && url.host === new URL(c.env.PAGES_ORIGIN).host && !url.pathname.startsWith("/p/")) return c.text("Not found", 404);
+  await next();
+});
+app.use("/api/*", configGuard);
+app.use("/mcp", configGuard);
 app.use("/api/*", apiGuard);
 app.use("/api/*", async (c, next) => {
   await next();
@@ -98,8 +106,9 @@ app.use("/api/*", async (c, next) => {
 // the MCP server for other agents: no Origin rule (agents call from servers), but the same size cap,
 // burst limit and tables
 app.use("/mcp", async (c, next) => {
-  if (Number(c.req.header("Content-Length") ?? 0) > capFor("/mcp")) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "That request is too large." } }, 413);
-  const ip = c.req.header("CF-Connecting-IP") ?? "local";
+  const len = c.req.header("Content-Length");
+  if ((len === undefined && c.req.raw.body) || Number(len ?? 0) > capFor("/mcp")) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "That request is too large, or was sent without its length." } }, 413);
+  const ip = clientNet(c);
   if (ip !== "local" && tooManyRequests(ip)) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Please slow down a little." } }, 429);
   await ensureSchema(c.env.DB);
   await next();
@@ -446,7 +455,7 @@ app.get("/api/presence", async (c) => {
   const origin = c.req.header("Origin");
   if (origin && new URL(origin).host !== new URL(c.req.url).host) return c.json<ApiError>({ error: "Cross-site requests are not allowed.", code: "invalid" }, 403);
   // the room caps tabs per IP; it only ever sees a salted hash
-  const ipHash = (await sha256Hex(`${secret(c.env)}:presence:${c.req.header("CF-Connecting-IP") ?? "local"}`)).slice(0, 16);
+  const ipHash = (await sha256Hex(`${secret(c.env)}:presence:${clientNet(c)}`)).slice(0, 16);
   const headers = new Headers(c.req.raw.headers);
   headers.set("X-Presence-Ip", ipHash);
   // an invite link opens a private room; everyone else shares the public floor

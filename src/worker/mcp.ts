@@ -6,6 +6,7 @@ import { Hono } from "hono";
 import { LIMITS } from "../shared/api";
 import { DELEGATABLE_IDS, HOLDER_ONLY_IDS, TEAM, TEAM_BY_ID, type EmployeeId } from "../shared/team";
 import type { Env } from "./env";
+import { keys } from "./http";
 import { accountForKey } from "./apikeys";
 import { callLLM, DemoModeError, type LlmMessage } from "./llm";
 import { decideFromJsonText, decideFromToolCalls } from "./manager";
@@ -127,8 +128,10 @@ async function teamTask(env: Env, task: string, context: string): Promise<string
   return reports.join("\n\n");
 }
 
-async function callTool(env: Env, accountId: string, name: string, args: Record<string, unknown>) {
-  const visitorKey = `mcp:${accountId}`, ipKey = `mcp-ip:${accountId}`;
+async function callTool(env: Env, accountId: string, ipKey: string, name: string, args: Record<string, unknown>) {
+  // the account's own count, and the caller's real network like everywhere else (so many accounts on one
+  // machine share one network allowance)
+  const visitorKey = `mcp:${accountId}`;
   if (name === "list_team") {
     const list = TEAM.filter((e) => CALLABLE.includes(e.id)).map((e) => ({ id: e.id, name: e.name, role: e.role, good_at: e.skills }));
     return { ...text(list.map((e) => `- ${e.name} (id ${e.id}, ${e.role}): ${e.good_at}`).join("\n")), structuredContent: { team: list } };
@@ -150,7 +153,7 @@ async function callTool(env: Env, accountId: string, name: string, args: Record<
   return null;
 }
 
-async function handle(env: Env, accountId: string, m: Rpc) {
+async function handle(env: Env, accountId: string, ipKey: string, m: Rpc) {
   const isNote = m.id === undefined || m.id === null;
   switch (m.method) {
     case "initialize":
@@ -168,7 +171,7 @@ async function handle(env: Env, accountId: string, m: Rpc) {
       const name = str(m.params?.name, 40);
       const args = (m.params?.arguments ?? {}) as Record<string, unknown>;
       try {
-        const res = await callTool(env, accountId, name, args);
+        const res = await callTool(env, accountId, ipKey, name, args);
         return res ? ok(m.id, res) : err(m.id, -32602, `Unknown tool: ${name}`);
       } catch (e) {
         if (e instanceof DemoModeError) return ok(m.id, text("The team is offline right now (demo mode). Try again later.", true));
@@ -198,10 +201,22 @@ mcpRoutes.post("/", async (c) => {
   } catch {
     return c.json(err(null, -32700, "Parse error"), 400);
   }
+  const { ipKey } = await keys(c, "mcp");
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.slice(0, 10).map((m) => handle(c.env, who.accountId, m)))).filter(Boolean);
+    // one message at a time, and at most one tool call per batch: the team's work is paid for, so a batch
+    // can't start ten jobs at once
+    const out: unknown[] = [];
+    let calls = 0;
+    for (const m of body.slice(0, 10)) {
+      if (m?.method === "tools/call" && ++calls > 1) {
+        out.push(err(m.id, -32000, "Send one tools/call at a time."));
+        continue;
+      }
+      const r = await handle(c.env, who.accountId, ipKey, m);
+      if (r) out.push(r);
+    }
     return out.length ? c.json(out) : c.body(null, 202);
   }
-  const res = await handle(c.env, who.accountId, body);
+  const res = await handle(c.env, who.accountId, ipKey, body);
   return res ? c.json(res) : c.body(null, 202);
 });

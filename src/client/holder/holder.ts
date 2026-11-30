@@ -34,7 +34,7 @@ async function privyWallet(): Promise<Eip1193> {
 const toHex = (s: string) => `0x${[...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 
 /** Connect a wallet (the picker, or this browser's) and sign a message. Used by account sign-in. */
-export async function signWithWallet(message: () => Promise<string>): Promise<{ message: string; signature: string; address: string }> {
+export async function signWithWallet(message: (who: { address: string; chainId: number }) => Promise<string>): Promise<{ message: string; signature: string; address: string }> {
   let w: Eip1193 | null = null;
   if (await privyAppId()) w = await privyWallet();
   else w = wallet();
@@ -42,7 +42,8 @@ export async function signWithWallet(message: () => Promise<string>): Promise<{ 
   const accounts = (await w.request({ method: "eth_requestAccounts" })) as string[];
   const address = accounts?.[0];
   if (!address) throw new Error("No account was shared.");
-  const msg = await message();
+  const chainId = parseInt(String(await w.request({ method: "eth_chainId" }).catch(() => "0x1")), 16) || 1;
+  const msg = await message({ address, chainId });
   const signature = (await w.request({ method: "personal_sign", params: [toHex(msg), address] })) as string;
   return { message: msg, signature, address };
 }

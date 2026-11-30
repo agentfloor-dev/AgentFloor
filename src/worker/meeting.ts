@@ -76,7 +76,7 @@ meetingRoutes.post("/start", async (c) => {
 });
 
 meetingRoutes.post("/transcribe", async (c) => {
-  const token = c.req.query("token") ?? "";
+  const token = c.req.header("X-Meeting-Token") ?? "";
   const session = await useMeetingStep(c, token);
   if (!session) return tokenError(c, "meeting");
 
@@ -93,6 +93,14 @@ meetingRoutes.post("/transcribe", async (c) => {
     return c.json<ApiError>({ error: "The recording is empty or too large.", code: "invalid" }, 400);
   }
 
+  // one transcript per meeting: claim it first, so parallel or repeated uploads on one token can't run
+  const claim = await c.env.DB.prepare("UPDATE meeting_sessions SET transcribed = 2 WHERE id = ? AND transcribed = 0 AND refunded = 0").bind(session.id).run();
+  if ((claim.meta.changes ?? 0) !== 1) {
+    return c.json<ApiError>({ error: "This meeting already has its transcript. Start a new meeting to record again.", code: "invalid" }, 409);
+  }
+  const endSession = (refunded: boolean) =>
+    c.env.DB.prepare("UPDATE meeting_sessions SET refunded = ?, expires_at = 0 WHERE id = ?").bind(refunded ? 1 : 0, session.id).run();
+
   try {
     let result: TranscribeRes;
     if (isDemo(c.env)) {
@@ -102,6 +110,7 @@ meetingRoutes.post("/transcribe", async (c) => {
       const { transcript, cost } = await transcribe(c.env, audio, contentType);
       await addSpend(c.env.DB, cost);
       if (transcript.duration > MEETING_LIMITS.maxSeconds + 45) {
+        await endSession(false); // the provider has charged for it
         return c.json<ApiError>({ error: "Recordings can be at most 15 minutes long.", code: "invalid" }, 400);
       }
       if (!transcript.segments.some((s) => s.text.trim())) throw new Error("no speech detected");
@@ -112,10 +121,9 @@ meetingRoutes.post("/transcribe", async (c) => {
   } catch (err) {
     const silent = (err as Error).message === "no speech detected";
     console.error("transcription failed:", (err as Error).message);
-    if (!session.transcribed && !session.refunded) {
-      await refund(c.env, "meeting", session.visitor_key, session.ip_key, session.day);
-      await c.env.DB.prepare("UPDATE meeting_sessions SET refunded = 1 WHERE id = ?").bind(session.id).run();
-    }
+    // the free meeting comes back, and this token ends: trying again starts a new meeting (and a new check)
+    await refund(c.env, "meeting", session.visitor_key, session.ip_key, session.day);
+    await endSession(true);
     return c.json<ApiError>(
       {
         error: silent

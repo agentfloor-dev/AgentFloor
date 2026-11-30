@@ -19,8 +19,12 @@ export async function verifyHuman(c: C): Promise<boolean> {
   if (ip) form.append("remoteip", ip);
   try {
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form, signal: AbortSignal.timeout(8000) });
-    const data = (await res.json()) as { success?: boolean };
-    return data.success === true;
+    const data = (await res.json()) as { success?: boolean; hostname?: string };
+    if (data.success !== true) return false;
+    // the check has to have been solved on this site (Cloudflare's test keys answer with a made-up host)
+    const host = new URL(c.req.url).hostname;
+    const testKey = /^[123]x0{10}/.test(key);
+    return testKey || !data.hostname || data.hostname === host || data.hostname.endsWith(".agentfloor.works") || data.hostname === "agentfloor.works";
   } catch (err) {
     console.error("turnstile verify failed:", (err as Error).message);
     return false;

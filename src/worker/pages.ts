@@ -1,6 +1,7 @@
 // Published pages and the gallery. A website or app prototype goes online at
 // <PAGES_ORIGIN>/p/<slug>: a different origin from the app, served with a CSP sandbox (no storage,
-// no network, no form posts), a "Made with AgentFloor · Report" badge, a delete link for the owner,
+// no network, no form posts), inside a frame with a "Made with AgentFloor · Report" bar the page cannot
+// remove or navigate away from, a delete link for the owner,
 // an AI safety check before anything goes public, auto-hide after 3 reports, and a 30-day expiry.
 import { Hono, type Context } from "hono";
 import type { ApiError } from "../shared/api";
@@ -10,6 +11,8 @@ import {
   pageSlugSchema,
   pageTokenSchema,
   pageUpdateSchema,
+  pageRedFlags,
+  scriptText,
   slugBase,
   visibleText,
   type GalleryItem,
@@ -100,7 +103,7 @@ Reply with ONLY a JSON object: {"allowed": true|false, "reason": "<if not allowe
         },
         {
           role: "user",
-          content: `<page>\nTitle: ${p.title}\nSummary: ${p.summary}\nBuilt from: ${p.task}\nVisible text: ${visibleText(p.html)}\n</page>`,
+          content: `<page>\nTitle: ${p.title}\nSummary: ${p.summary}\nBuilt from: ${p.task}\nVisible text: ${visibleText(p.html)}\nScripts (check what they draw and ask for, too): ${scriptText(p.html) || "none"}\n</page>`,
         },
       ],
     }),
@@ -113,6 +116,8 @@ Reply with ONLY a JSON object: {"allowed": true|false, "reason": "<if not allowe
 }
 
 async function safeToPublish(env: Env, p: Parameters<typeof reviewPage>[1]): Promise<Response | null> {
+  const flag = pageRedFlags(p.html);
+  if (flag) return Response.json({ error: flag, code: "invalid" } satisfies ApiError, { status: 422 });
   try {
     const v = await reviewPage(env, p);
     if (!v.allowed) return Response.json({ error: v.reason || "This page can't be published.", code: "invalid" } satisfies ApiError, { status: 422 });
@@ -243,11 +248,32 @@ galleryApi.get("/:slug", async (c) => {
 
 // ---- the published pages themselves (pages origin only) ---------------------------------------------
 
+/** The page itself, inside the frame below: scripts run, but with no access to anything of ours. */
 const PAGE_CSP =
-  "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; img-src data: blob:; media-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+  "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; img-src data: blob:; media-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'";
 
-function badge(slug: string): string {
-  return `<a href="/p/${slug}/report" style="position:fixed;right:10px;bottom:10px;z-index:2147483647;font:600 12px/1 system-ui,sans-serif;background:rgba(15,23,42,.88);color:#fff;padding:7px 11px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)">Made with AgentFloor · Report</a>`;
+/**
+ * What a visitor opens: a frame around the page with a bar the page can't remove, and which the page
+ * can't navigate away to another site (frame-src 'self').
+ */
+const FRAME_CSP =
+  "default-src 'none'; frame-src 'self'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/**
+ * The frame may only show pages from here, so links to other sites open in a new tab instead (links
+ * inside the page, like "#menu", stay where they are).
+ */
+const OUTSIDE_LINKS =
+  "<script>document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var u;try{u=new URL(a.getAttribute('href'),location.href)}catch(x){return}if(u.origin!==location.origin&&/^(https?|mailto|tel):$/.test(u.protocol)){a.target='_blank';a.rel='noopener noreferrer'}},true)</script>";
+const withOutsideLinks = (doc: string) => (/<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, `${OUTSIDE_LINKS}</body>`) : `${doc}${OUTSIDE_LINKS}`);
+
+function framePage(row: { slug: string; title: string }): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(row.title)}</title>
+<style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}
+.bar{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}
+.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}</style></head>
+<body><iframe src="/p/${row.slug}/view" title="${esc(row.title)}" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
+<div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><a class="report" href="/p/${row.slug}/report">Report</a></div></body></html>`;
 }
 
 export const pageSite = new Hono<{ Bindings: Env }>();
@@ -266,9 +292,23 @@ pageSite.get("/:slug", async (c) => {
   const html = (s: string, status = 200) => c.html(s, status as 200, SHARE_HEADERS);
   if (!row || row.expires_at < nowS()) return html(messagePage("Page not found", "This page doesn't exist or has expired."), 404);
   if (row.hidden) return html(messagePage("This page is under review", "It was reported by visitors and is hidden until it has been checked."), 451);
-  let doc = previewHtml(row.html);
-  doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, `${badge(row.slug)}</body>`) : `${doc}${badge(row.slug)}`;
-  return c.html(doc, 200, {
+  return c.html(framePage(row), 200, {
+    "Content-Security-Policy": FRAME_CSP,
+    "X-Frame-Options": "DENY",
+    "X-Robots-Tag": "noindex, nofollow, noarchive",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "public, max-age=60",
+  });
+});
+
+pageSite.get("/:slug/view", async (c) => {
+  const slug = c.req.param("slug");
+  // only ever inside the frame: opened on its own, it goes back to the framed page
+  if (c.req.header("Sec-Fetch-Dest") === "document") return c.redirect(`/p/${slug}`, 302);
+  const row = await getPage(c.env, slug);
+  if (!row || row.expires_at < nowS() || row.hidden) return c.html(messagePage("Page not found", "This page doesn't exist or has expired."), 404, SHARE_HEADERS);
+  return c.html(withOutsideLinks(previewHtml(row.html)), 200, {
     "Content-Security-Policy": PAGE_CSP,
     "X-Robots-Tag": "noindex, nofollow, noarchive",
     "Referrer-Policy": "no-referrer",

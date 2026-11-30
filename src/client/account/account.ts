@@ -15,6 +15,8 @@ interface AccountState {
   account: Account | null;
   open: boolean;
   busy: "" | "wallet" | "email" | "sync" | "verify";
+  /** A sign-in link that was opened here, waiting for "Sign in as …?" */
+  pendingLink: { token: string; email: string; sameBrowser: boolean } | null;
   error: string;
   emailSent: string | null;
   emailAvailable: boolean | null;
@@ -22,11 +24,31 @@ interface AccountState {
   schedules: Schedule[];
 }
 
-export const useAccount = create<AccountState>(() => ({ account: null, open: false, busy: "", error: "", emailSent: null, emailAvailable: null, syncedAt: null, schedules: [] }));
+export const useAccount = create<AccountState>(() => ({ account: null, open: false, busy: "", error: "", pendingLink: null, emailSent: null, emailAvailable: null, syncedAt: null, schedules: [] }));
 
 const SINCE_KEY = "agentfloor.account.since";
 const since = () => Number(localStorage.getItem(SINCE_KEY) || 0) || 0;
 const setSince = (t: number) => localStorage.setItem(SINCE_KEY, String(t));
+
+/**
+ * Work that was already in this browser when someone signed in with a link asked for elsewhere. It stays
+ * here and is never sent: otherwise a link from a stranger would copy your work into their account.
+ */
+const LOCAL_ONLY_KEY = "agentfloor.account.localOnly";
+let localOnly = new Set<string>(JSON.parse(localStorage.getItem(LOCAL_ONLY_KEY) || "[]") as string[]);
+function keepLocal(keys: string[] | null) {
+  localOnly = new Set(keys ?? []);
+  if (keys) localStorage.setItem(LOCAL_ONLY_KEY, JSON.stringify(keys));
+  else localStorage.removeItem(LOCAL_ONLY_KEY);
+}
+function localKeys(): string[] {
+  return [
+    ...useStore.getState().results.map((r) => `result:${r.id}`),
+    ...useProjects.getState().projects.map((p) => `project:${p.id}`),
+    ...usePages.getState().mine.map((p) => `page:${p.slug}`),
+    ...useConversations.getState().list.map((c) => `chat:${c.id}`),
+  ];
+}
 
 /** A short fingerprint of what was last sent, per item, so only changes go up. */
 const sent = new Map<string, number>();
@@ -54,7 +76,7 @@ function changedItems(): SyncItem[] {
   const out: SyncItem[] = [];
   const add = (kind: SyncItem["kind"], id: string, data: string) => {
     const k = `${kind}:${id}`, h = hash(data);
-    if (sent.get(k) === h) return;
+    if (localOnly.has(k) || sent.get(k) === h) return;
     sent.set(k, h);
     out.push({ kind, id, updatedAt: Date.now(), data });
   };
@@ -202,11 +224,20 @@ async function importFromFiles(accountId: string) {
   }
 }
 
-function signedIn(token: string, account: Account) {
+/**
+ * @param fromHere false when the email link was asked for in another browser: then the work already in
+ * this browser stays here, and only what's made from now on syncs.
+ */
+function signedIn(token: string, account: Account, fromHere = true) {
   setAccountToken(token);
   localStorage.removeItem(SINCE_KEY);
   sent.clear();
-  useAccount.setState({ account, busy: "", error: "", emailSent: null });
+  if (fromHere) keepLocal(null);
+  else {
+    keepLocal(localKeys());
+    localStorage.setItem(`agentfloor.account.imported.${account.id}`, "1"); // and no files from this device
+  }
+  useAccount.setState({ account, busy: "", error: "", pendingLink: null, emailSent: null });
   startSync();
   // a little later, so other open tabs have sent their results first
   window.setTimeout(() => void importFromFiles(account.id).then(() => pull().catch(() => {})), 10_000);
@@ -226,7 +257,7 @@ export const accountUi = {
     useAccount.setState({ busy: "wallet", error: "" });
     try {
       const v = useStore.getState().visitorId;
-      const signed = await signWithWallet(async () => (await api.accountWalletNonce(v)).message);
+      const signed = await signWithWallet(async (who) => (await api.accountWalletNonce({ visitorId: v, ...who })).message);
       const r = await api.accountWalletVerify({ visitorId: v, message: signed.message, signature: signed.signature });
       signedIn(r.token, r.account);
     } catch (err) {
@@ -246,15 +277,33 @@ export const accountUi = {
     }
   },
 
-  /** The link from the email (?signin=…). */
-  async verifyLink(token: string) {
-    useAccount.setState({ busy: "verify", open: true });
+  /** The link from the email (?signin=…): first show who it signs in as. */
+  async openLink(token: string) {
+    useAccount.setState({ busy: "verify", open: true, error: "" });
     try {
-      const r = await api.accountEmailVerify(token);
-      signedIn(r.token, r.account);
+      const r = await api.accountEmailPeek(token, useStore.getState().visitorId);
+      useAccount.setState({ busy: "", pendingLink: { token, email: r.email, sameBrowser: r.sameBrowser } });
     } catch (err) {
       useAccount.setState({ busy: "", error: err instanceof ApiFailure ? err.message : "That link didn't work. Ask for a new one." });
     }
+  },
+
+  /** "Sign in as …?" answered yes. */
+  async confirmLink() {
+    const link = useAccount.getState().pendingLink;
+    if (!link) return;
+    useAccount.setState({ busy: "verify", error: "" });
+    try {
+      const r = await api.accountEmailVerify(link.token, useStore.getState().visitorId);
+      signedIn(r.token, r.account, r.sameBrowser);
+    } catch (err) {
+      useAccount.setState({ busy: "", pendingLink: null, error: err instanceof ApiFailure ? err.message : "That link didn't work. Ask for a new one." });
+    }
+  },
+
+  /** "Sign in as …?" answered no. */
+  cancelLink() {
+    useAccount.setState({ pendingLink: null, open: false });
   },
 
   async signOut() {
@@ -265,6 +314,7 @@ export const accountUi = {
     }
     stopSync();
     setAccountToken(null);
+    keepLocal(null);
     localStorage.removeItem(SINCE_KEY);
     useAccount.setState({ account: null, schedules: [], syncedAt: null });
     actions.toast("Signed out. Your work stays in your account.");
@@ -357,7 +407,8 @@ export function startAccount() {
   if (link) {
     u.searchParams.delete("signin");
     history.replaceState(null, "", u.toString());
-    if (/^[0-9a-f]{48}$/.test(link)) void accountUi.verifyLink(link);
+    if (/^[0-9a-f]{48}$/.test(link)) void accountUi.openLink(link);
+    if (accountToken()) resume(); // a link never signs you out until you say yes
     return;
   }
   if (!accountToken()) return;

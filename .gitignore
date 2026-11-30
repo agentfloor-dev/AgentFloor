@@ -25,3 +25,6 @@ brand/
 
 # video production tools (local only)
 .film/
+
+# macOS folder files
+.DS_Store

@@ -18,7 +18,7 @@ const NAV = [
     pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["app-studio", "App Studio"], ["launch-studio", "Launch Studio"], ["commerce-desk", "Commerce Desk"], ["creative-studio", "Creative Studio"], ["hire-your-own", "Hire your own"], ["website-chat", "Chat bubble for your site"], ["gallery", "Publish and the gallery"], ["meetings", "Meetings and voice meetings"], ["onchain", "Onchain Desk"]],
   },
   { section: "The office", pages: [["office-views", "2D, 3D and visitors"], ["holders", "Holder perks"], ["progress", "Task board, levels and badges"], ["sharing", "Sharing results"]] },
-  { section: "Help", pages: [["privacy", "Privacy and safety"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["browser-extension", "Browser extension"], ["mcp", "For other agents (MCP)"], ["developers", "For developers"]] },
+  { section: "Help", pages: [["privacy", "Privacy and safety"], ["security", "Security"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["browser-extension", "Browser extension"], ["mcp", "For other agents (MCP)"], ["developers", "For developers"]] },
 ];
 const ORDER = NAV.flatMap((s) => s.pages);
 

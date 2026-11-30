@@ -25,11 +25,11 @@ import {
 import { cleanSiteHtml, extractHtml } from "../shared/site";
 import type { Env } from "./env";
 import { num } from "./env";
-import { keys, parse, secret, tokenError, useTaskStep } from "./http";
+import { keys, parse, secret, studioSessionId, tokenError, useTaskStep } from "./http";
 import { callLLM, DemoModeError, type ToolCall } from "./llm";
 import { demoDelay } from "./mock";
 import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
-import { randomId, signToken } from "./token";
+import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
 import type { z } from "zod";
@@ -433,7 +433,7 @@ appRoutes.post("/start", async (c) => {
       return c.json<ApiError>({ error: "App Studio has built all it can for today. Try again tomorrow!", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
     }
   }
-  const id = randomId();
+  const id = studioSessionId("app");
   const expiresAt = Math.floor(Date.now() / 1000) + APP_LIMITS.ttlSeconds;
   await c.env.DB.prepare("INSERT INTO task_sessions (id, visitor_key, steps_used, max_steps, expires_at) VALUES (?, ?, 0, ?, ?)")
     .bind(id, visitorKey, isOwnerRequest() ? OWNER_STEPS : APP_LIMITS.steps, expiresAt)
@@ -448,7 +448,7 @@ appRoutes.post("/:role", async (c) => {
   if (body instanceof Response) return body;
   if (role === "fix" && !body.area) return c.json<ApiError>({ error: "Which part should be fixed?", code: "invalid" }, 400);
   if (role === "revise" && (!body.change || body.change.length < 3)) return c.json<ApiError>({ error: "Describe the change.", code: "invalid" }, 400);
-  if (!(await useTaskStep(c, body.token))) return tokenError(c, "App Studio");
+  if (!(await useTaskStep(c, body.token, "app"))) return tokenError(c, "App Studio");
   const user = userMessage(body);
   try {
     switch (role) {

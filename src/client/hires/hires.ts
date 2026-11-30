@@ -3,7 +3,7 @@
 // them, and you can chat with them like anyone else.
 import { create } from "zustand";
 import { HIRE_IDS, HIRE_SLOTS, TEAM_BY_ID, type Employee, type HairStyle, type HireId } from "../../shared/team";
-import type { HireDef } from "../../shared/hires";
+import { hireSchema, type HireDef } from "../../shared/hires";
 import type { Look } from "../office/personas";
 
 export interface HireLook {
@@ -27,7 +27,8 @@ const DEFAULTS = Object.fromEntries(HIRE_SLOTS.map((e) => [e.id, { ...e }])) as 
 function load(): HireSpec[] {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) || "[]") as HireSpec[];
-    return list.filter((h) => h && (HIRE_IDS as readonly string[]).includes(h.id) && typeof h.name === "string" && h.look).slice(0, HIRE_IDS.length);
+    // checked again on the way in, like when they were made: the name and role are shown in the office
+    return list.filter((h) => h && h.look && hireSchema.safeParse({ id: h.id, name: h.name, role: h.role, skills: h.skills }).success).slice(0, HIRE_IDS.length);
   } catch {
     return [];
   }

@@ -16,11 +16,11 @@ import {
   type SiteStartRes,
 } from "../shared/site";
 import type { Env } from "./env";
-import { keys, parse, secret, tokenError, useTaskStep } from "./http";
+import { keys, parse, secret, studioSessionId, tokenError, useTaskStep } from "./http";
 import { callLLM, DemoModeError, type ToolCall } from "./llm";
 import { demoDelay } from "./mock";
 import { consume, currentMode, quotaInfo } from "./quota";
-import { randomId, signToken } from "./token";
+import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
 
@@ -124,7 +124,7 @@ siteRoutes.post("/start", async (c) => {
   if (!(await consume(c.env, "site", visitorKey, ipKey))) {
     return c.json<ApiError>({ error: "You've used today's free websites. Come back tomorrow!", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
   }
-  const id = randomId();
+  const id = studioSessionId("site");
   const expiresAt = Math.floor(Date.now() / 1000) + SITE_LIMITS.ttlSeconds;
   await c.env.DB.prepare("INSERT INTO task_sessions (id, visitor_key, steps_used, max_steps, expires_at) VALUES (?, ?, 0, ?, ?)")
     .bind(id, visitorKey, isOwnerRequest() ? OWNER_STEPS : SITE_LIMITS.steps, expiresAt)
@@ -135,7 +135,7 @@ siteRoutes.post("/start", async (c) => {
 siteRoutes.post("/plan", async (c) => {
   const body = await parse(c, sitePlanReqSchema);
   if (body instanceof Response) return body;
-  if (!(await useTaskStep(c, body.token))) return tokenError(c, "website");
+  if (!(await useTaskStep(c, body.token, "site"))) return tokenError(c, "website");
   const mode = await currentMode(c.env);
   try {
     const user = `${body.context ? `<context>\n${body.context}\n</context>\n\n` : ""}<request>\n${body.task}\n</request>`;
@@ -171,7 +171,7 @@ siteRoutes.post("/plan", async (c) => {
 siteRoutes.post("/build", async (c) => {
   const body = await parse(c, siteBuildReqSchema);
   if (body instanceof Response) return body;
-  if (!(await useTaskStep(c, body.token))) return tokenError(c, "website");
+  if (!(await useTaskStep(c, body.token, "site"))) return tokenError(c, "website");
   try {
     const out = await writeHtml(c.env, buildPrompt(body.hasImage), `<request>\n${body.task}\n</request>\n\n<plan>\n${body.plan}\n</plan>\n\nBuild the website now.`);
     return c.json(out);
@@ -185,7 +185,7 @@ siteRoutes.post("/build", async (c) => {
 siteRoutes.post("/revise", async (c) => {
   const body = await parse(c, siteReviseReqSchema);
   if (body instanceof Response) return body;
-  if (!(await useTaskStep(c, body.token))) return tokenError(c, "website");
+  if (!(await useTaskStep(c, body.token, "site"))) return tokenError(c, "website");
   try {
     const out = await writeHtml(c.env, revisePrompt(body.hasImage), `<html>\n${body.html}\n</html>\n\n<change>\n${body.change}\n</change>\n\nReturn the full updated document now.`);
     return c.json(out);

@@ -5,11 +5,11 @@ import type { ApiError } from "../shared/api";
 import { COMMERCE_LIMITS, COMMERCE_ROLES, commerceStartSchema, commerceStepSchema, type CommerceRole, type CommerceStartRes } from "../shared/commerce";
 import type { Env } from "./env";
 import { num } from "./env";
-import { keys, parse, secret, tokenError, useTaskStep } from "./http";
+import { keys, parse, secret, studioSessionId, tokenError, useTaskStep } from "./http";
 import { callLLM, DemoModeError } from "./llm";
 import { demoDelay } from "./mock";
 import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
-import { randomId, signToken } from "./token";
+import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
 
@@ -53,7 +53,7 @@ commerceRoutes.post("/start", async (c) => {
       return c.json<ApiError>({ error: "Commerce Desk has done all it can for today. Try again tomorrow!", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
     }
   }
-  const id = randomId();
+  const id = studioSessionId("commerce");
   const expiresAt = Math.floor(Date.now() / 1000) + COMMERCE_LIMITS.ttlSeconds;
   await c.env.DB.prepare("INSERT INTO task_sessions (id, visitor_key, steps_used, max_steps, expires_at) VALUES (?, ?, 0, ?, ?)")
     .bind(id, visitorKey, isOwnerRequest() ? OWNER_STEPS : COMMERCE_LIMITS.steps, expiresAt)
@@ -66,7 +66,7 @@ commerceRoutes.post("/:role", async (c) => {
   if (!(COMMERCE_ROLES as readonly string[]).includes(role)) return c.json<ApiError>({ error: "Unknown step.", code: "invalid" }, 404);
   const body = await parse(c, commerceStepSchema);
   if (body instanceof Response) return body;
-  if (!(await useTaskStep(c, body.token))) return tokenError(c, "Commerce Desk");
+  if (!(await useTaskStep(c, body.token, "commerce"))) return tokenError(c, "Commerce Desk");
   const user = [
     body.context ? `<context>\n${body.context}\n</context>` : "",
     body.facts ? `<facts>\n${body.facts}\n</facts>` : "",

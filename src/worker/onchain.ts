@@ -6,11 +6,11 @@ import type { ApiError } from "../shared/api";
 import { ONCHAIN_LIMITS, ONCHAIN_ROLES, onchainStartSchema, onchainStepSchema, type OnchainRole, type OnchainStartRes } from "../shared/onchain";
 import type { Env } from "./env";
 import { num } from "./env";
-import { keys, parse, secret, tokenError, useTaskStep } from "./http";
+import { keys, parse, secret, studioSessionId, tokenError, useTaskStep } from "./http";
 import { callLLM, DemoModeError } from "./llm";
 import { demoDelay } from "./mock";
 import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
-import { randomId, signToken } from "./token";
+import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
 import { onchainContext } from "./multichain";
@@ -58,7 +58,7 @@ onchainRoutes.post("/start", async (c) => {
   }
   // read the chain once, for every section
   const data = await onchainContext(c.env, `${body.task}\n${body.context ?? ""}`, 3).catch(() => ({ block: "", items: 0, chains: [] as string[] }));
-  const id = randomId();
+  const id = studioSessionId("onchain");
   const expiresAt = Math.floor(Date.now() / 1000) + ONCHAIN_LIMITS.ttlSeconds;
   await c.env.DB.prepare("INSERT INTO task_sessions (id, visitor_key, steps_used, max_steps, expires_at) VALUES (?, ?, 0, ?, ?)")
     .bind(id, visitorKey, isOwnerRequest() ? OWNER_STEPS : ONCHAIN_LIMITS.steps, expiresAt)
@@ -77,7 +77,7 @@ onchainRoutes.post("/:role", async (c) => {
   if (!(ONCHAIN_ROLES as readonly string[]).includes(role)) return c.json<ApiError>({ error: "Unknown step.", code: "invalid" }, 404);
   const body = await parse(c, onchainStepSchema);
   if (body instanceof Response) return body;
-  if (!(await useTaskStep(c, body.token))) return tokenError(c, "Onchain Desk");
+  if (!(await useTaskStep(c, body.token, "onchain"))) return tokenError(c, "Onchain Desk");
   const user = [
     body.context ? `<context>\n${body.context}\n</context>` : "",
     body.facts ? body.facts : "",

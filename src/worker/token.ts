@@ -36,7 +36,7 @@ export async function verifyToken(secret: string, token: string, nowSeconds = Da
   if (parts.length !== 3) return null;
   const [id, expStr, sig] = parts;
   const exp = Number(expStr);
-  if (!/^[0-9a-f]{32}$/.test(id) || !Number.isFinite(exp) || exp < nowSeconds) return null;
+  if (!/^(?:[a-z]{2,10}-)?[0-9a-f]{32}$/.test(id) || !Number.isFinite(exp) || exp < nowSeconds) return null;
   const expected = await hmac(secret, `${id}.${exp}`);
   if (expected.length !== sig.length) return null;
   let diff = 0;

@@ -108,7 +108,7 @@ function ScheduleForm({ onDone }: { onDone: () => void }) {
 
 /** Sign in, sync, and the work the team does on a schedule. */
 export function AccountPanel() {
-  const { open, account, busy, error, emailSent, emailAvailable, syncedAt, schedules } = useAccount();
+  const { open, account, busy, error, pendingLink, emailSent, emailAvailable, syncedAt, schedules } = useAccount();
   const [email, setEmail] = useState("");
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -131,7 +131,25 @@ export function AccountPanel() {
         </header>
         <div className="modal-body">
           {error && <p className="notice small">{error}</p>}
-          {!account ? (
+          {pendingLink ? (
+            <div className="account-signin">
+              <p>
+                Sign in as <b>{pendingLink.email}</b>?
+              </p>
+              {account && <p className="muted small">You'll be signed out of {account.email ?? (account.address ? short(account.address) : "your account")} on this device.</p>}
+              {!pendingLink.sameBrowser && (
+                <p className="notice small">
+                  This link was asked for on another device or browser. If that wasn't you, press <b>Not me</b>. If you go ahead, the work already in this browser stays here and isn't added to the account; what you make from now on syncs.
+                </p>
+              )}
+              <div className="result-actions">
+                <button type="button" className="btn primary" disabled={busy === "verify"} onClick={() => void accountUi.confirmLink()}>
+                  {busy === "verify" ? "Signing you in…" : "Sign in"}
+                </button>
+                <button type="button" className="btn" disabled={busy === "verify"} onClick={accountUi.cancelLink}>Not me</button>
+              </div>
+            </div>
+          ) : !account ? (
             busy === "verify" ? (
               <p>Signing you in…</p>
             ) : emailSent ? (

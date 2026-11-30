@@ -36,8 +36,22 @@ async function countToday(db: D1Database, key: string): Promise<number> {
   const r = await db.prepare("SELECT count FROM usage_daily WHERE key = ? AND day = ? AND kind = 'widget'").bind(key, utcDay()).first<{ count: number }>();
   return r?.count ?? 0;
 }
-async function bump(db: D1Database, ...ks: string[]) {
-  const sql = "INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, 'widget', 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1";
+/**
+ * Take one answer from each counter, each only while it's under its limit (one statement per counter,
+ * so a burst of parallel questions can't all slip through). Returns which counter was full, if any;
+ * nothing is kept from a refused or failed question.
+ */
+async function claim(db: D1Database, counters: [key: string, limit: number][]): Promise<number> {
+  const day = utcDay();
+  const sql = "INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, 'widget', 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1 WHERE count < ?";
+  const res = await db.batch(counters.map(([k, limit]) => db.prepare(sql).bind(k, day, limit)));
+  const full = res.findIndex((r) => (r.meta.changes ?? 0) !== 1);
+  if (full >= 0) await giveBack(db, counters.filter((_, i) => (res[i].meta.changes ?? 0) === 1).map(([k]) => k));
+  return full;
+}
+async function giveBack(db: D1Database, ks: string[]) {
+  if (!ks.length) return;
+  const sql = "UPDATE usage_daily SET count = MAX(count - 1, 0) WHERE key = ? AND day = ? AND kind = 'widget'";
   await db.batch(ks.map((k) => db.prepare(sql).bind(k, utcDay())));
 }
 
@@ -122,9 +136,14 @@ widgetRoutes.post("/ask", async (c) => {
   const r = await c.env.DB.prepare("SELECT * FROM widgets WHERE id = ?").bind(body.id).first<Row>();
   if (!r) return c.json<ApiError>({ error: "This chat bubble isn't set up.", code: "invalid" }, 404);
   const { ipKey } = await keys(c, "widget");
-  const [today, mine] = await Promise.all([countToday(c.env.DB, dayKey(r.id)), countToday(c.env.DB, ipDayKey(ipKey, r.id))]);
-  if (today >= WIDGET_LIMITS.perDay) return c.json<ApiError>({ error: `I've answered a lot of questions today. Please contact ${r.name} directly, or try again tomorrow.`, code: "quota" }, 429);
-  if (mine >= WIDGET_LIMITS.perIpPerDay) return c.json<ApiError>({ error: `That's all the questions I can take from you today. Please contact ${r.name} directly.`, code: "quota" }, 429);
+  const counters: [string, number][] = [
+    [dayKey(r.id), WIDGET_LIMITS.perDay],
+    [ipDayKey(ipKey, r.id), WIDGET_LIMITS.perIpPerDay],
+    ["w:all", WIDGET_LIMITS.allPerDay],
+  ];
+  const full = await claim(c.env.DB, counters);
+  if (full === 1) return c.json<ApiError>({ error: `That's all the questions I can take from you today. Please contact ${r.name} directly.`, code: "quota" }, 429);
+  if (full >= 0) return c.json<ApiError>({ error: `I've answered a lot of questions today. Please contact ${r.name} directly, or try again tomorrow.`, code: "quota" }, 429);
   const e = TEAM_BY_ID[r.employee as WidgetView["employee"]];
   let answer: string;
   try {
@@ -147,8 +166,10 @@ widgetRoutes.post("/ask", async (c) => {
     answer = res.content.replace(/^#+\s*/gm, "").trim().slice(0, 1500);
   } catch (err) {
     if (err instanceof DemoModeError) answer = `Hi, I'm ${e.name}. (This is a demo reply: the AI isn't connected right now.) Please contact ${r.name} directly for now.`;
-    else return c.json<ApiError>({ error: "I couldn't answer just now. Please try again in a moment.", code: "internal" }, 502);
+    else {
+      await giveBack(c.env.DB, counters.map(([k]) => k));
+      return c.json<ApiError>({ error: "I couldn't answer just now. Please try again in a moment.", code: "internal" }, 502);
+    }
   }
-  await bump(c.env.DB, dayKey(r.id), ipDayKey(ipKey, r.id));
   return c.json({ answer: answer || `Sorry, I don't know that one. Please contact ${r.name} directly.` });
 });

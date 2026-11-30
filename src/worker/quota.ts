@@ -131,6 +131,28 @@ export async function addSpend(db: D1Database, usd: number, day = utcDay()): Pro
     .run();
 }
 
+/**
+ * Hold an estimate of a call's cost against today's budget before making it, in one statement, so a
+ * burst of parallel calls can't all start under the limit and overshoot it. False: the budget is used
+ * up (the caller goes to the free models). The owner's calls always pass and still count.
+ */
+export async function reserveSpend(env: Env, usd: number, day = utcDay()): Promise<boolean> {
+  if (!(usd > 0)) return true;
+  const budget = isOwnerRequest() ? Number.MAX_SAFE_INTEGER : num(env.DAILY_BUDGET_USD, 1);
+  const row = await env.DB.prepare(
+    "INSERT INTO budget_daily (day, spend_usd) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET spend_usd = spend_usd + excluded.spend_usd WHERE spend_usd < ? RETURNING spend_usd",
+  )
+    .bind(day, usd, budget)
+    .first<{ spend_usd: number }>();
+  return !!row;
+}
+
+/** Correct a reservation once the real cost is known (the difference may be negative). */
+export async function adjustSpend(db: D1Database, delta: number, day = utcDay()): Promise<void> {
+  if (!delta) return;
+  await db.prepare("UPDATE budget_daily SET spend_usd = MAX(spend_usd + ?, 0) WHERE day = ?").bind(delta, day).run();
+}
+
 export async function currentMode(env: Env): Promise<AiMode> {
   // the owner always gets the main models; their spend still counts in the daily total
   const spend = isOwnerRequest() ? 0 : await getSpend(env.DB);
@@ -183,18 +205,27 @@ export async function refund(env: Env, kind: QuotaKind, visitorKey: string, ipKe
   await env.DB.batch([env.DB.prepare(sql).bind(visitorKey, day, kind), env.DB.prepare(sql).bind(ipKey, day, kind)]);
 }
 
-/** Try to consume one unit for both the visitor key and the IP key. Returns false when over quota. */
+/**
+ * Try to consume one unit for both the visitor key and the IP key. Returns false when over quota.
+ * Each count goes up only while it's under its limit, in one statement, so parallel requests can't all
+ * read the old count and slip through; if one key is full, the other key's unit is given back.
+ */
 export async function consume(env: Env, kind: QuotaKind, visitorKey: string, ipKey: string): Promise<boolean> {
   if (isOwnerRequest()) return true;
   const day = utcDay();
-  const [v, ip, l] = await Promise.all([usageFor(env.DB, visitorKey, day), usageFor(env.DB, ipKey, day), limitsFor(env, visitorKey)]);
-  const limit = l[kind];
-  if (!canConsume(v[kind], ip[kind], limit, num(env.IP_QUOTA_MULTIPLIER, 3))) return false;
+  const limit = (await limitsFor(env, visitorKey))[kind];
+  const ipLimit = limit * num(env.IP_QUOTA_MULTIPLIER, 3);
+  if (!(limit >= 1)) return false;
   const upsert =
-    "INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1";
-  await env.DB.batch([
-    env.DB.prepare(upsert).bind(visitorKey, day, kind),
-    env.DB.prepare(upsert).bind(ipKey, day, kind),
+    "INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1 WHERE count < ?";
+  const [v, ip] = await env.DB.batch([
+    env.DB.prepare(upsert).bind(visitorKey, day, kind, limit),
+    env.DB.prepare(upsert).bind(ipKey, day, kind, ipLimit),
   ]);
-  return true;
+  const vOk = (v.meta.changes ?? 0) === 1, ipOk = (ip.meta.changes ?? 0) === 1;
+  if (vOk && ipOk) return true;
+  const back = "UPDATE usage_daily SET count = MAX(count - 1, 0) WHERE key = ? AND day = ? AND kind = ?";
+  if (vOk) await env.DB.prepare(back).bind(visitorKey, day, kind).run();
+  if (ipOk) await env.DB.prepare(back).bind(ipKey, day, kind).run();
+  return false;
 }

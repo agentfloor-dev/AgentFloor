@@ -38,9 +38,10 @@ export interface SyncItem {
 }
 
 const itemId = z.string().min(1).max(80).regex(/^[A-Za-z0-9_.:-]+$/);
+export const walletNonceSchema = z.object({ visitorId: visitorIdSchema, address: z.string().regex(/^0x[0-9a-fA-F]{40}$/), chainId: z.number().int().min(1).max(2 ** 53) });
 export const walletSignInSchema = z.object({ visitorId: visitorIdSchema, message: z.string().min(20).max(1000), signature: z.string().regex(/^0x[0-9a-fA-F]{130}$/) });
 export const emailSignInSchema = z.object({ visitorId: visitorIdSchema, email: z.string().trim().toLowerCase().email().max(200) });
-export const emailVerifySchema = z.object({ token: z.string().regex(/^[0-9a-f]{48}$/) });
+export const emailVerifySchema = z.object({ token: z.string().regex(/^[0-9a-f]{48}$/), visitorId: visitorIdSchema });
 export const syncPushSchema = z.object({
   items: z
     .array(

@@ -1944,7 +1944,7 @@ export class OfficeScene {
         c.bubbleText = "";
       }
       if (speaking) {
-        const html = `<b>${c.e.name}</b><span class="txt">${escapeHtml(c.say)}</span>`;
+        const html = `<b>${escapeHtml(c.e.name)}</b><span class="txt">${escapeHtml(c.say)}</span>`;
         if (c.bubble.style.display === "none") c.bubble.style.display = "flex";
         if (html !== c.bubbleText) {
           c.bubble.innerHTML = html;
@@ -1973,8 +1973,8 @@ export class OfficeScene {
         continue;
       }
       const html = c.status
-        ? `<span class="dot dot-${c.tone}"></span><b>${c.e.name}</b><span class="txt">${escapeHtml(c.status)}</span>`
-        : `<b>${c.e.name}</b><span class="txt role">${c.e.role}</span>`;
+        ? `<span class="dot dot-${c.tone}"></span><b>${escapeHtml(c.e.name)}</b><span class="txt">${escapeHtml(c.status)}</span>`
+        : `<b>${escapeHtml(c.e.name)}</b><span class="txt role">${escapeHtml(c.e.role)}</span>`;
       if (c.bubble.style.display === "none") c.bubble.style.display = "flex";
       if (html !== c.bubbleText) {
         c.bubble.innerHTML = html;

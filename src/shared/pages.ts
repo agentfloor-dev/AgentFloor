@@ -75,6 +75,27 @@ export function slugBase(title: string): string {
   );
 }
 
+/** The page's own scripts, for the safety check (the visitor never sees them, so the text check misses them). */
+export function scriptText(html: string, max = 4000): string {
+  return [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1].trim()).filter(Boolean).join("\n---\n").slice(0, max);
+}
+
+/**
+ * Plain red flags that stop a page before the AI check: asking for wallet secrets, or scripts that send
+ * the visitor (and whatever they typed) to another site. Returns a friendly reason, or null.
+ */
+export function pageRedFlags(html: string): string | null {
+  const text = html.toLowerCase();
+  if (/seed phrase|recovery phrase|secret recovery|mnemonic|private key|wallet phrase|12[- ]word|24[- ]word/.test(text)) {
+    return "Pages can't ask for wallet recovery phrases or private keys, even as a demo.";
+  }
+  const scripts = scriptText(html, 200_000);
+  if (/\bwindow\.open\s*\(|\b(?:window\.|document\.|top\.|self\.)?location(?:\.href)?\s*=[^=]|\blocation\.(?:assign|replace)\s*\(|\bnavigator\.sendBeacon\b/.test(scripts)) {
+    return "Pages can't send visitors to other sites from a script. Use a normal link instead.";
+  }
+  return null;
+}
+
 /** What a reviewer (and the safety check) reads: the visible text, without markup, scripts or styles. */
 export function visibleText(html: string, max = 6000): string {
   return html

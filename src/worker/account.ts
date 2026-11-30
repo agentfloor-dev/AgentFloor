@@ -11,24 +11,25 @@ import {
   nextRunAfter,
   scheduleSaveSchema,
   syncPushSchema,
+  walletNonceSchema,
   walletSignInSchema,
   type Account,
   type MeetingReplay,
   type Schedule,
   type SyncItem,
 } from "../shared/account";
-import { holderNonceSchema } from "../shared/holder";
 import { TEAM, TEAM_BY_ID, type EmployeeId } from "../shared/team";
 import type { Env } from "./env";
 import { num } from "./env";
 import { keys, parse, secret } from "./http";
 import { recoverAddress } from "./holder";
+import { walletMessage } from "./siwe";
 import { callLLM } from "./llm";
 import { staffSystemPrompt } from "./prompts";
 import { consume, currentMode, ensureSchema, utcDay } from "./quota";
 import { reserveSearches, searchAvailable, webSearch } from "./search";
 import { humanError, verifyHuman } from "./human";
-import { hmac, randomId, sha256Hex } from "./token";
+import { randomId, sha256Hex } from "./token";
 import { ensureWidgetSchema } from "./widgets";
 import { ensureKeySchema } from "./apikeys";
 
@@ -45,11 +46,15 @@ export async function ensureAccountSchema(db: D1Database) {
       "CREATE TABLE IF NOT EXISTS account_items (account_id TEXT NOT NULL, kind TEXT NOT NULL, item_id TEXT NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, data TEXT, bytes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (account_id, kind, item_id))",
     ),
     db.prepare("CREATE INDEX IF NOT EXISTS account_items_updated ON account_items (account_id, updated_at)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS email_links (hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)"),
+    // sign-in links by email, with the browser that asked for them (so a link sent to someone else can't
+    // quietly pull that person's work into the sender's account)
+    db.prepare("CREATE TABLE IF NOT EXISTS sign_links (hash TEXT PRIMARY KEY, email TEXT NOT NULL, requested_by TEXT NOT NULL, expires_at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)"),
     db.prepare(
       "CREATE TABLE IF NOT EXISTS schedules (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, prompt TEXT NOT NULL, who TEXT NOT NULL, cadence TEXT NOT NULL, day INTEGER NOT NULL, hour INTEGER NOT NULL, web INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, next_run INTEGER NOT NULL, last_run INTEGER, last_error TEXT, created_at INTEGER NOT NULL)",
     ),
     db.prepare("CREATE INDEX IF NOT EXISTS schedules_due ON schedules (active, next_run)"),
+    // wallet sign-in messages waiting for their signature: each one works once, in the browser that asked
+    db.prepare("CREATE TABLE IF NOT EXISTS sign_nonces (nonce TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, address TEXT NOT NULL, message_hash TEXT NOT NULL, expires_at INTEGER NOT NULL)"),
   ]);
 }
 
@@ -88,9 +93,6 @@ async function upsertAccount(env: Env, by: "email" | "address", value: string): 
   return row;
 }
 
-const walletMessage = (browser: string, nonce: string, exp: number) =>
-  ["AgentFloor: sign in with this wallet.", "", "This is free. It is not a transaction and it gives no access to your funds.", "", `Browser: ${browser}`, `Nonce: ${nonce}`, `Expires: ${new Date(exp * 1000).toISOString()}`].join("\n");
-
 export const accountRoutes = new Hono<{ Bindings: Env }>();
 
 accountRoutes.use("*", async (c, next) => {
@@ -101,30 +103,35 @@ accountRoutes.use("*", async (c, next) => {
 // ---- wallet sign-in ----------------------------------------------------------------------------------
 
 accountRoutes.post("/wallet/nonce", async (c) => {
-  const body = await parse(c, holderNonceSchema);
+  const body = await parse(c, walletNonceSchema);
   if (body instanceof Response) return body;
+  if (!(await verifyHuman(c))) return humanError(c);
   const { visitorKey } = await keys(c, body.visitorId);
-  const exp = nowS() + 600;
-  const r = randomId(8);
-  const nonce = `${r}.${exp}.${(await hmac(secret(c.env), `signin:${visitorKey}:${r}.${exp}`)).slice(0, 24)}`;
-  return c.json({ message: walletMessage(visitorKey.slice(2, 10), nonce, exp) });
+  const url = new URL(c.req.url);
+  const now = nowS(), nonce = randomId(8);
+  const message = walletMessage({ domain: url.host, uri: url.origin, address: body.address, chainId: body.chainId, nonce, issuedAt: now, expiresAt: now + 600 });
+  await c.env.DB.prepare("INSERT INTO sign_nonces (nonce, visitor_key, address, message_hash, expires_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(nonce, visitorKey, body.address.toLowerCase(), await sha256Hex(message), now + 600)
+    .run();
+  return c.json({ message });
 });
 
 accountRoutes.post("/wallet/verify", async (c) => {
   const body = await parse(c, walletSignInSchema);
   if (body instanceof Response) return body;
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
-  const m = /^Nonce: ([0-9a-f]+)\.(\d+)\.([A-Za-z0-9_-]{24})$/m.exec(body.message);
+  const m = /^Nonce: ([0-9a-f]{16})$/m.exec(body.message);
   if (!m) return c.json<ApiError>({ error: "That isn't the AgentFloor message. Please try again.", code: "invalid" }, 400);
-  const [, r, expStr, sig] = m;
-  const exp = Number(expStr);
-  if ((await hmac(secret(c.env), `signin:${visitorKey}:${r}.${exp}`)).slice(0, 24) !== sig) return c.json<ApiError>({ error: "That message was made for another browser. Please try again.", code: "invalid" }, 400);
-  if (body.message !== walletMessage(visitorKey.slice(2, 10), `${r}.${exp}.${sig}`, exp)) return c.json<ApiError>({ error: "The message was changed. Please sign it as it is.", code: "invalid" }, 400);
-  if (exp < nowS()) return c.json<ApiError>({ error: "The message expired. Please sign again.", code: "invalid" }, 400);
+  // the nonce is used up here, whatever happens next: a signed message works once
+  const row = await c.env.DB.prepare("DELETE FROM sign_nonces WHERE nonce = ? AND visitor_key = ? AND expires_at > ? RETURNING address, message_hash")
+    .bind(m[1], visitorKey, nowS())
+    .first<{ address: string; message_hash: string }>();
+  if (!row) return c.json<ApiError>({ error: "That message expired or was made for another browser. Please sign again.", code: "invalid" }, 400);
+  if ((await sha256Hex(body.message)) !== row.message_hash) return c.json<ApiError>({ error: "The message was changed. Please sign it as it is.", code: "invalid" }, 400);
   if (!(await consume(c.env, "verify", visitorKey, ipKey))) return c.json<ApiError>({ error: "Too many sign-ins today. Try again tomorrow.", code: "quota" }, 429);
-  const address = recoverAddress(body.message, body.signature);
-  if (!address) return c.json<ApiError>({ error: "The signature couldn't be read. Please try again.", code: "invalid" }, 400);
-  const acc = await upsertAccount(c.env, "address", address.toLowerCase());
+  const address = recoverAddress(body.message, body.signature)?.toLowerCase();
+  if (!address || address !== row.address) return c.json<ApiError>({ error: "The signature didn't come from that wallet. Please try again.", code: "invalid" }, 400);
+  const acc = await upsertAccount(c.env, "address", address);
   return c.json({ token: await newSession(c.env, acc.id), account: view(acc) });
 });
 
@@ -140,8 +147,8 @@ accountRoutes.post("/email", async (c) => {
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
   if (!(await consume(c.env, "mail", visitorKey, ipKey))) return c.json<ApiError>({ error: "That's enough sign-in emails for today. Check your inbox, or try again tomorrow.", code: "quota" }, 429);
   const token = randomId(24);
-  await c.env.DB.prepare("INSERT INTO email_links (hash, email, expires_at, used) VALUES (?, ?, ?, 0)")
-    .bind(await sha256Hex(`${secret(c.env)}:email:${token}`), body.email, nowS() + ACCOUNT_LIMITS.emailLinkMinutes * 60)
+  await c.env.DB.prepare("INSERT INTO sign_links (hash, email, requested_by, expires_at, used) VALUES (?, ?, ?, ?, 0)")
+    .bind(await sha256Hex(`${secret(c.env)}:email:${token}`), body.email, visitorKey, nowS() + ACCOUNT_LIMITS.emailLinkMinutes * 60)
     .run();
   const origin = new URL(c.req.url).origin;
   const link = `${origin}/?signin=${token}`;
@@ -164,14 +171,28 @@ accountRoutes.post("/email", async (c) => {
   return c.json({ ok: true });
 });
 
+/** Who a link signs in as, without using it up: the page asks "Sign in as …?" before going ahead. */
+accountRoutes.post("/email/peek", async (c) => {
+  const body = await parse(c, emailVerifySchema);
+  if (body instanceof Response) return body;
+  const hash = await sha256Hex(`${secret(c.env)}:email:${body.token}`);
+  const row = await c.env.DB.prepare("SELECT email, requested_by FROM sign_links WHERE hash = ? AND used = 0 AND expires_at > ?").bind(hash, nowS()).first<{ email: string; requested_by: string }>();
+  if (!row) return c.json<ApiError>({ error: "That sign-in link has expired or was already used. Ask for a new one.", code: "invalid" }, 400);
+  const { visitorKey } = await keys(c, body.visitorId);
+  return c.json({ email: row.email, sameBrowser: row.requested_by === visitorKey });
+});
+
 accountRoutes.post("/email/verify", async (c) => {
   const body = await parse(c, emailVerifySchema);
   if (body instanceof Response) return body;
   const hash = await sha256Hex(`${secret(c.env)}:email:${body.token}`);
-  const row = await c.env.DB.prepare("UPDATE email_links SET used = 1 WHERE hash = ? AND used = 0 AND expires_at > ? RETURNING email").bind(hash, nowS()).first<{ email: string }>();
+  const row = await c.env.DB.prepare("UPDATE sign_links SET used = 1 WHERE hash = ? AND used = 0 AND expires_at > ? RETURNING email, requested_by")
+    .bind(hash, nowS())
+    .first<{ email: string; requested_by: string }>();
   if (!row) return c.json<ApiError>({ error: "That sign-in link has expired or was already used. Ask for a new one.", code: "invalid" }, 400);
+  const { visitorKey } = await keys(c, body.visitorId);
   const acc = await upsertAccount(c.env, "email", row.email);
-  return c.json({ token: await newSession(c.env, acc.id), account: view(acc) });
+  return c.json({ token: await newSession(c.env, acc.id), account: view(acc), sameBrowser: row.requested_by === visitorKey });
 });
 
 // ---- the account --------------------------------------------------------------------------------------
@@ -199,6 +220,7 @@ accountRoutes.post("/delete", async (c) => {
     c.env.DB.prepare("DELETE FROM account_items WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM schedules WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM account_sessions WHERE account_id = ?").bind(acc.id),
+    c.env.DB.prepare("DELETE FROM sign_links WHERE email = ?").bind(acc.email ?? ""),
     c.env.DB.prepare("DELETE FROM accounts WHERE id = ?").bind(acc.id),
   ]);
   return c.json({ ok: true });
@@ -340,7 +362,10 @@ accountRoutes.post("/schedules/:id/run", async (c) => {
   if (!acc) return c.json<ApiError>({ error: "Not signed in.", code: "token" }, 401);
   const row = await c.env.DB.prepare("SELECT * FROM schedules WHERE id = ? AND account_id = ?").bind(c.req.param("id"), acc.id).first<ScheduleRow>();
   if (!row) return c.json<ApiError>({ error: "That schedule doesn't exist.", code: "invalid" }, 404);
-  if (row.last_run && nowS() - row.last_run < 3600) return c.json<ApiError>({ error: "It ran less than an hour ago. Try again later.", code: "quota" }, 429);
+  // claim the run first, in one statement, so a burst of clicks or requests runs it once
+  const now = nowS();
+  const claimed = await c.env.DB.prepare("UPDATE schedules SET last_run = ? WHERE id = ? AND account_id = ? AND (last_run IS NULL OR last_run < ?)").bind(now, row.id, acc.id, now - 3600).run();
+  if ((claimed.meta.changes ?? 0) !== 1) return c.json<ApiError>({ error: "It ran less than an hour ago. Try again later.", code: "quota" }, 429);
   const out = await runSchedule(c.env, row);
   return out.ok ? c.json({ ok: true }) : c.json<ApiError>({ error: out.error, code: "upstream" }, 502);
 });
@@ -419,7 +444,8 @@ export async function runSchedule(env: Env, row: ScheduleRow): Promise<{ ok: tru
       const markdown = `${mt.markdown}\n\n*A Monday meeting with ${mt.replay.people.map((p) => TEAM_BY_ID[p].name).join(", ")} and Jason, minutes by Grace, ${today()}.*`;
       const data = JSON.stringify({ id, title: mt.title, markdown, task: "Monday meeting", createdAt: now, mode: mt.mode, scheduled: { id: row.id, title: row.title, who: row.who }, extra: { kind: "replay", ...mt.replay } });
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO account_items (account_id, kind, item_id, updated_at, deleted, data, bytes) VALUES (?, 'result', ?, ?, 0, ?, ?)").bind(row.account_id, id, now, data, data.length),
+        // only while the account still exists (it may have been deleted while the team was working)
+        env.DB.prepare("INSERT INTO account_items (account_id, kind, item_id, updated_at, deleted, data, bytes) SELECT ?, 'result', ?, ?, 0, ?, ? WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)").bind(row.account_id, id, now, data, data.length, row.account_id),
         env.DB.prepare("UPDATE schedules SET last_run = ?, last_error = NULL WHERE id = ?").bind(t, row.id),
       ]);
       await pruneResults(env, row.account_id);
@@ -452,7 +478,8 @@ export async function runSchedule(env: Env, row: ScheduleRow): Promise<{ ok: tru
     const now = Date.now();
     const data = JSON.stringify({ id, title, markdown, task: row.kind === "weekly" ? "Weekly report" : row.prompt, createdAt: now, mode: r.mode, scheduled: { id: row.id, title: row.title, who: row.who } });
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO account_items (account_id, kind, item_id, updated_at, deleted, data, bytes) VALUES (?, 'result', ?, ?, 0, ?, ?)").bind(row.account_id, id, now, data, data.length),
+      // only while the account still exists (it may have been deleted while the team was working)
+      env.DB.prepare("INSERT INTO account_items (account_id, kind, item_id, updated_at, deleted, data, bytes) SELECT ?, 'result', ?, ?, 0, ?, ? WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)").bind(row.account_id, id, now, data, data.length, row.account_id),
       env.DB.prepare("UPDATE schedules SET last_run = ?, last_error = NULL WHERE id = ?").bind(t, row.id),
     ]);
     await pruneResults(env, row.account_id);

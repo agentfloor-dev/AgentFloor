@@ -16,6 +16,8 @@ export const WIDGET_LIMITS = {
   /** answers per widget per day, and per visitor IP per widget per day */
   perDay: 60,
   perIpPerDay: 15,
+  /** answers across every chat bubble per day, so the shared AI budget can't be drained through them */
+  allPerDay: 1500,
 } as const;
 
 /** Who can sit behind the bubble. Rosa (the receptionist) by default. */

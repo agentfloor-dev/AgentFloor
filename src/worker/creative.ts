@@ -5,11 +5,11 @@ import type { ApiError } from "../shared/api";
 import { CREATIVE_LIMITS, CREATIVE_ROLES, creativeStartSchema, creativeStepSchema, type CreativeRole, type CreativeStartRes } from "../shared/creative";
 import type { Env } from "./env";
 import { num } from "./env";
-import { keys, parse, secret, tokenError, useTaskStep } from "./http";
+import { keys, parse, secret, studioSessionId, tokenError, useTaskStep } from "./http";
 import { callLLM, DemoModeError } from "./llm";
 import { demoDelay } from "./mock";
 import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
-import { randomId, signToken } from "./token";
+import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
 
@@ -51,7 +51,7 @@ creativeRoutes.post("/start", async (c) => {
       return c.json<ApiError>({ error: "Creative Studio has done all it can for today. Try again tomorrow!", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
     }
   }
-  const id = randomId();
+  const id = studioSessionId("creative");
   const expiresAt = Math.floor(Date.now() / 1000) + CREATIVE_LIMITS.ttlSeconds;
   await c.env.DB.prepare("INSERT INTO task_sessions (id, visitor_key, steps_used, max_steps, expires_at) VALUES (?, ?, 0, ?, ?)")
     .bind(id, visitorKey, isOwnerRequest() ? OWNER_STEPS : CREATIVE_LIMITS.steps, expiresAt)
@@ -64,7 +64,7 @@ creativeRoutes.post("/:role", async (c) => {
   if (!(CREATIVE_ROLES as readonly string[]).includes(role)) return c.json<ApiError>({ error: "Unknown step.", code: "invalid" }, 404);
   const body = await parse(c, creativeStepSchema);
   if (body instanceof Response) return body;
-  if (!(await useTaskStep(c, body.token))) return tokenError(c, "Creative Studio");
+  if (!(await useTaskStep(c, body.token, "creative"))) return tokenError(c, "Creative Studio");
   const user = [body.context ? `<context>\n${body.context}\n</context>` : "", `<request>\n${body.task}\n</request>`, body.brief ? `<brief>\n${body.brief}\n</brief>` : ""].filter(Boolean).join("\n\n");
   const mode = await currentMode(c.env);
   try {

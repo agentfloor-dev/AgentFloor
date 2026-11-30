@@ -7,7 +7,11 @@ You don't need an account to use AgentFloor. Sign in when you want your work on 
 Press **Sign in** in the top bar.
 
 - **With a wallet:** one free signature. It's not a transaction, and nothing leaves your wallet. The same wallet signs you in on any device.
-- **With email:** you get a link by email. It works once, for 20 minutes, on any device.
+- **With email:** you get a link by email. It works once, for 20 minutes, on any device. When you open it, AgentFloor shows the address it signs in as and waits for you to press **Sign in**.
+
+The wallet message names the site (agentfloor.works), so your wallet can warn you if another site ever asks you to sign it. Each message works once.
+
+If you open an email link in a different browser from the one that asked for it, the work already in that browser stays there and isn't added to the account; what you make from then on syncs. That way, a sign-in link someone else sends you can never copy your work into their account. If you didn't ask for a link, press **Not me**.
 
 You stay signed in on that device for 60 days. Press **Sign out** to end it there.
 
@@ -20,7 +24,7 @@ Once you're signed in, these follow you to every device you sign in on:
 - the pages you published;
 - your last 50 conversations from the [chat page](/chat).
 
-The first time you sign in on a device, your reports, documents and meeting minutes from the last 30 days in **Files → Results** go up too, and any other open tab of AgentFloor signs in with you.
+The first time you sign in on a device (with a wallet, or with an email link you asked for in that browser), your reports, documents and meeting minutes from the last 30 days in **Files → Results** go up too, and any other open tab of AgentFloor signs in with you.
 
 Spreadsheets, attached files and analysis charts stay on the device that made them. Everything else in your browser (Files, the task board, recipes, your avatar) stays where it is.
 

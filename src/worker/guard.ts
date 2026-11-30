@@ -2,6 +2,7 @@
 // (on top of the daily quotas and Turnstile).
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "./env";
+import { clientNet, isLocalHost } from "./http";
 
 const MB = 1024 * 1024;
 /** Largest body each route accepts (longest prefix wins). */
@@ -48,16 +49,32 @@ export function capFor(path: string): number {
   return BODY_CAPS.find(([p]) => path.startsWith(p))?.[1] ?? 0.25 * MB;
 }
 
+/**
+ * Refuse to run anywhere but localhost without the production secrets: without them, signed passes
+ * could be forged, the human check would be skipped and the local "everyone is the owner" switch could
+ * leak into a deploy.
+ */
+export const configGuard: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
+  if (!isLocalHost(c) && (!c.env.TOKEN_SECRET || !c.env.TURNSTILE_SECRET_KEY || c.env.OWNER_ALL === "1")) {
+    console.error("[config] refusing requests: TOKEN_SECRET or TURNSTILE_SECRET_KEY missing, or OWNER_ALL set");
+    return c.json({ error: "The office is being set up. Please try again soon.", code: "internal" }, 503);
+  }
+  await next();
+};
+
 export const apiGuard: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   const url = new URL(c.req.url);
   const method = c.req.method;
   if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
     const origin = c.req.header("Origin");
     if (origin && origin !== url.origin) return c.json({ error: "Cross-site requests are not allowed.", code: "invalid" }, 403);
-    const len = Number(c.req.header("Content-Length") ?? 0);
+    const lenHeader = c.req.header("Content-Length");
+    // a body sent without its length (chunked) could be any size: the size cap needs the length up front
+    if (lenHeader === undefined && c.req.raw.body) return c.json({ error: "Send the request with its length.", code: "invalid" }, 411);
+    const len = Number(lenHeader ?? 0);
     if (len > capFor(url.pathname)) return c.json({ error: "That request is too large.", code: "invalid" }, 413);
   }
-  const ip = c.req.header("CF-Connecting-IP") ?? "local";
+  const ip = clientNet(c);
   if (ip !== "local" && tooManyRequests(ip)) return c.json({ error: "Too many requests. Please slow down a little.", code: "invalid" }, 429);
   await next();
 };
@@ -97,6 +114,11 @@ export async function cleanupOld(env: Env, now = Date.now()): Promise<void> {
   ]);
   // holder links nobody has used for 30 days (the table exists once migration 0009 ran)
   await env.DB.prepare("DELETE FROM holder_links WHERE checked_at < ?").bind(s - 30 * 86400).run().catch(() => {});
+  // sign-in links and account sessions past their time (the tables exist once someone signed in)
+  await env.DB.prepare("DELETE FROM sign_links WHERE expires_at < ?").bind(s - 86400).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM email_links").run().catch(() => {}); // the old table, before links were tied to a browser
+  await env.DB.prepare("DELETE FROM account_sessions WHERE expires_at < ?").bind(s).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM sign_nonces WHERE expires_at < ?").bind(s).run().catch(() => {});
   // shared office layouts past their 90 days (the table exists once someone shared one)
   await env.DB.prepare("DELETE FROM office_layouts WHERE expires_at < ?").bind(s).run().catch(() => {});
 }

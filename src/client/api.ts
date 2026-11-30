@@ -178,10 +178,11 @@ export const api = {
   },
   meetingStart: (visitorId: string) => postHuman<MeetingStartRes>("/api/meeting/start", { visitorId }, "meeting"),
   transcribe: (token: string, audio: Blob) =>
-    call<TranscribeRes>(`/api/meeting/transcribe?token=${encodeURIComponent(token)}`, {
+    call<TranscribeRes>("/api/meeting/transcribe", {
       method: "POST",
       body: audio,
-      headers: { "Content-Type": audio.type || "audio/webm" },
+      // in a header, not the address: addresses end up in logs
+      headers: { "Content-Type": audio.type || "audio/webm", "X-Meeting-Token": token },
     }),
   suggestNames: (token: string, transcript: string, attendees: string) =>
     post<{ names: Record<number, string> }>("/api/meeting/suggest-names", { token, transcript, attendees }),
@@ -217,11 +218,12 @@ export const api = {
     post<{ line: string; mode: TextRes["mode"] }>("/api/debate/turn", b),
   debateMinutes: (b: { token: string; topic: string; transcript: string; lang: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/debate/minutes", b),
 
-  accountWalletNonce: (visitorId: string) => post<{ message: string }>("/api/account/wallet/nonce", { visitorId }),
+  accountWalletNonce: (b: { visitorId: string; address: string; chainId: number }) => postHuman<{ message: string }>("/api/account/wallet/nonce", b, "signin"),
   accountWalletVerify: (b: { visitorId: string; message: string; signature: string }) => post<{ token: string; account: Account }>("/api/account/wallet/verify", b),
   accountEmailAvailable: () => call<{ available: boolean }>("/api/account/email/available", { method: "GET" }),
   accountEmail: (b: { visitorId: string; email: string }) => postHuman<{ ok: true }>("/api/account/email", b, "signin"),
-  accountEmailVerify: (token: string) => post<{ token: string; account: Account }>("/api/account/email/verify", { token }),
+  accountEmailPeek: (token: string, visitorId: string) => post<{ email: string; sameBrowser: boolean }>("/api/account/email/peek", { token, visitorId }),
+  accountEmailVerify: (token: string, visitorId: string) => post<{ token: string; account: Account; sameBrowser: boolean }>("/api/account/email/verify", { token, visitorId }),
   accountMe: () => call<{ account: Account }>("/api/account/me", { method: "GET" }),
   accountSignOut: () => post<{ ok: true }>("/api/account/signout", {}),
   accountDelete: () => post<{ ok: true }>("/api/account/delete", {}),

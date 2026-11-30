@@ -27,8 +27,8 @@ Press **Gallery** in the office toolbar (or in the menu on a phone). Open any pa
 ## Safety
 
 - Published pages run on a **separate address** from AgentFloor, in a locked sandbox: no storage, no connections, and forms never send anything.
-- Before a page goes public, an AI check refuses imitations of real companies, banks, wallets or login pages, anything that asks for passwords or payment details, scams and harmful content.
-- Every page carries a **Made with AgentFloor · Report** badge. Pages with several reports are hidden until they have been checked.
+- Before a page goes public, an AI check reads its text and its scripts, and refuses imitations of real companies, banks, wallets or login pages, anything that asks for passwords or payment details, scams and harmful content. Pages that ask for wallet recovery phrases or send visitors to another site from a script are refused straight away.
+- Every page opens inside a frame with a **Made by a visitor with AgentFloor · Report** bar that the page can't hide, and the page can't take the frame to another site (links to other sites open in a new tab). Pages with several reports are hidden until they have been checked.
 - You're responsible for what you publish. See the [Terms of Use](https://agentfloor.works/terms).
 
 See [Free limits](/limits) for how many pages you can publish per day.

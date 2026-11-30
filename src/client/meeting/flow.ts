@@ -206,7 +206,8 @@ export class MeetingRunner {
     } catch (err) {
       const msg = err instanceof ApiFailure ? err.message : "Transcription failed. Please try again.";
       if (err instanceof ApiFailure) actions.setQuota(err.quota);
-      this.patch({ step: "stopped", error: msg });
+      // a failed transcript ends that meeting's token; trying again starts a fresh one
+      this.patch({ step: "stopped", error: msg, token: undefined });
       this.scene.setStatus("grace", "Couldn't transcribe", "wait");
       if (this.m?.minimized) notify({ title: "Meeting needs attention", body: msg, openMeeting: true });
     } finally {

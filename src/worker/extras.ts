@@ -8,7 +8,7 @@ import { keys, parse, tokenError, useTaskStep } from "./http";
 import { humanError, verifyHuman } from "./human";
 import { callLLM, DemoModeError } from "./llm";
 import { demoDelay } from "./mock";
-import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
+import { addSpend, consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
 import { sha256Hex } from "./token";
 
 export const extraRoutes = new Hono<{ Bindings: Env }>();
@@ -148,6 +148,8 @@ extraRoutes.post("/speak", async (c) => {
     await refund(c.env, "tts", visitorKey, ipKey, day);
     return c.json<ApiError>({ error: "That didn't play. Please try again.", code: "upstream" }, 502);
   }
+  // Deepgram Aura-2 bills per character; it counts in the day's AI budget like every other paid call
+  await addSpend(c.env.DB, (body.text.length / 1000) * 0.03);
   const res = new Response(await r.arrayBuffer(), { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=86400" } });
   c.executionCtx.waitUntil(cache.put(key, res.clone()));
   return res;

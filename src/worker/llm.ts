@@ -1,7 +1,7 @@
 // OpenRouter gateway with budget tracking and graceful fallback: normal → free model → demo.
 import type { AiMode } from "../shared/api";
 import type { Env } from "./env";
-import { addSpend } from "./quota";
+import { adjustSpend, reserveSpend } from "./quota";
 
 export type ContentPart =
   | {
@@ -59,6 +59,13 @@ class UpstreamError extends Error {
 const PRICE_ESTIMATE: Record<string, { in: number; out: number }> = {
   "anthropic/claude-sonnet-5.5": { in: 2, out: 10 },
   "anthropic/claude-haiku-5.5": { in: 0.1, out: 0.5 },
+};
+/** USD per million tokens for a model we have no estimate for: on the high side, to be safe. */
+const PRICE_UNKNOWN = { in: 3, out: 15 };
+/** What a call could cost at most: a generous prompt and every output token. Held against the budget first. */
+export const worstCost = (model: string, maxTokens: number) => {
+  const p = PRICE_ESTIMATE[model] ?? PRICE_UNKNOWN;
+  return (8000 * p.in + maxTokens * p.out) / 1e6;
 };
 
 interface OpenRouterResponse {
@@ -156,8 +163,10 @@ export async function callLLM(
 ): Promise<LlmResult> {
   if (opts.mode === "demo") throw new DemoModeError("demo mode");
 
-  if (opts.mode === "normal") {
-    const model = opts.tier === "manager" ? env.MODEL_MANAGER : env.MODEL_STAFF;
+  const model = opts.tier === "manager" ? env.MODEL_MANAGER : env.MODEL_STAFF;
+  const held = opts.mode === "normal" ? worstCost(model, opts.maxTokens) : 0;
+  // the budget may have run out since the mode was read: then this call goes to the free models
+  if (opts.mode === "normal" && (await reserveSpend(env, held))) {
     try {
       const started = Date.now();
       // reasoning can only be turned off on the staff model (the manager model requires it)
@@ -167,11 +176,12 @@ export async function callLLM(
         if (!think && /reasoning is mandatory/i.test(err.message)) return request(env, model, opts.build("normal"), opts.maxTokens, true, opts.timeoutMs, true);
         throw err;
       });
-      await addSpend(env.DB, r.cost);
+      await adjustSpend(env.DB, r.cost - held);
       // usage log for Workers Logs: model, cost and latency only, never content
       console.log(JSON.stringify({ evt: "llm", model, tier: opts.tier, cost: Number(r.cost.toFixed(5)), ms: Date.now() - started }));
       return { content: r.content, toolCalls: r.toolCalls, mode: "normal" };
     } catch (err) {
+      await adjustSpend(env.DB, -held).catch(() => {});
       console.error("primary model failed, trying free fallback:", (err as Error).message);
     }
   }
