@@ -119,7 +119,9 @@ export const PARTITIONS: Partition[] = [
   { axis: "x", at: 24, from: 9, to: 16, doors: [], tint: "#C4B5FD", material: "wall" }, // boss room east: solid wall (one door only: the glass front)
   { axis: "y", at: 9, from: 24, to: 30, doors: [27], tint: "#E9B949", material: "glass" }, // the Holder Lounge front: gold glass, one door
   // App Studio: glass towards the business wing, one door just north of the Holder Lounge (the lounge side stays closed)
-  { axis: "x", at: STUDIO_X, from: 0, to: 16, doors: [7], tint: "#7DD3C0", material: "glass" },
+  { axis: "x", at: STUDIO_X, from: 0, to: 9, doors: [7], tint: "#7DD3C0", material: "glass" },
+  // ...and a solid wall where App Studio meets the Holder Lounge
+  { axis: "x", at: STUDIO_X, from: 9, to: 16, doors: [], tint: "#E9B949", material: "wall" },
   // Floor 2: glass out to the roof terrace (one door), and the Launch room
   { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + ONCHAIN_Y, doors: [FLOOR2_Y + 4], tint: "#A5D8FF", material: "glass" },
   // Onchain Desk's front: a solid wall instead of the glass front
