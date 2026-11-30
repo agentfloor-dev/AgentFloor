@@ -833,7 +833,48 @@ export class OfficeScene {
 
   fit() {
     this.userMovedCamera = false;
+    this.camTarget = null;
     this.fitCamera();
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // City Cam: the camera drifts from room to room on its own (see citycam.ts)
+
+  private camTarget: { ox: number; oy: number; scale: number } | null = null;
+
+  /** Glide the 2D camera to a tile (x, floor-local y) at `zoom` times the fitted view. Another floor: cut straight to it. */
+  camLook(x: number, ly: number, floor: FloorId, zoom: number) {
+    this.userMovedCamera = true;
+    const cut = floor !== this.floor;
+    if (cut) this.setFloor(floor);
+    const saved = { ox: this.ox, oy: this.oy, scale: this.scale };
+    this.fitCamera();
+    const scale = Math.min(3.4, this.scale * zoom);
+    Object.assign(this, saved);
+    const r = this.canvas.getBoundingClientRect();
+    const focus = iso(x + 0.5, ly + 0.5);
+    if (floor === 2) focus.y -= UP_H * 40;
+    this.camTarget = { scale, ox: r.width / 2 - focus.x * scale, oy: r.height * 0.52 - focus.y * scale };
+    if (cut) Object.assign(this, this.camTarget);
+  }
+
+  private camGlide(dt: number) {
+    const t = this.camTarget;
+    if (!t) return;
+    const k = 1 - Math.exp(-dt * 2.2);
+    this.scale += (t.scale - this.scale) * k;
+    this.ox += (t.ox - this.ox) * k;
+    this.oy += (t.oy - this.oy) * k;
+  }
+
+  /** Who is in a room of a floor right now, and what they're doing (City Cam's caption). */
+  camPeople(floor: FloorId, inRoom: (x: number, y: number) => boolean) {
+    const out: { id: EmployeeId; name: string; role: string; status: string; working: boolean }[] = [];
+    for (const c of this.chars.values()) {
+      if (floorOf(c.y) !== floor || !inRoom(c.x, c.y)) continue;
+      out.push({ id: c.e.id, name: c.e.name, role: c.e.role, status: c.status, working: c.working || c.busy });
+    }
+    return out;
   }
 
   zoomBy(f: number) {
@@ -887,6 +928,7 @@ export class OfficeScene {
     this.ox = px - wx * ns;
     this.oy = py - wy * ns;
     this.userMovedCamera = true;
+    this.camTarget = null;
   }
 
   private local(ev: PointerEvent | WheelEvent) {
@@ -946,6 +988,7 @@ export class OfficeScene {
           this.ox = this.dragStart.ox + dx;
           this.oy = this.dragStart.oy + dy;
           this.userMovedCamera = true;
+          this.camTarget = null;
           cv.style.cursor = "grabbing";
         }
       }
@@ -1154,6 +1197,7 @@ export class OfficeScene {
   }
 
   private update(dt: number) {
+    this.camGlide(dt);
     this.cat.update(dt, now());
     if (this.t - this.nightCheckedAt > 10 || this.nightCheckedAt < 0) {
       this.nightCheckedAt = this.t;

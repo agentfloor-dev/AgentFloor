@@ -2667,3 +2667,26 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .widget-colors { display: flex; gap: 8px; }
 .widget-colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line, #CBD5E1); cursor: pointer; padding: 0; }
 .widget-colors button.on { box-shadow: 0 0 0 2px #0F172A; }
+
+/* ---- City Cam: the office as security cameras ---------------------------------------------- */
+.citycam { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: space-between; pointer-events: auto; color: #e8fff4; font: 600 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.04em; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+.citycam-scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; animation: citycam-flicker 4s steps(2) infinite; }
+@keyframes citycam-flicker { 50% { opacity: 0.85; } }
+.citycam-top, .citycam-bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 14px 18px; }
+.citycam-top { align-items: flex-start; background: linear-gradient(rgba(0, 0, 0, 0.55), transparent); }
+.citycam-bottom { background: linear-gradient(transparent, rgba(0, 0, 0, 0.62)); }
+.citycam-cam, .citycam-rec { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.citycam-rec { display: inline-flex; align-items: center; gap: 7px; }
+.citycam-rec i { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: citycam-rec 1.2s steps(1) infinite; }
+@keyframes citycam-rec { 50% { opacity: 0.2; } }
+.citycam-caption { display: flex; flex-direction: column; gap: 3px; max-width: 70%; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
+.citycam-caption b { color: #fff; margin-right: 6px; }
+.citycam-actions { display: flex; gap: 8px; flex: none; }
+.citycam-actions .btn { font-family: var(--body, inherit); letter-spacing: 0; }
+.office:fullscreen .citycam { font-size: 16px; }
+@media (max-width: 640px) { .citycam { font-size: 11px; } .citycam-caption { max-width: 100%; } .citycam-bottom { flex-direction: column; align-items: stretch; } }
+@media (prefers-reduced-motion: reduce) { .citycam-scan, .citycam-rec i { animation: none; } }
+/* while City Cam is on, only the picture, the speech bubbles and the cam overlay show */
+.office.cam-on > :not(.office-canvas, .office-overlay, .citycam) { display: none !important; }
+.citycam-actions .btn { background: rgba(15, 23, 42, 0.72); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }
+.citycam-actions .btn:hover { background: rgba(15, 23, 42, 0.92); }

@@ -10,3 +10,14 @@ export function ChatPage() {
     </Suspense>
   );
 }
+
+const LedgerApp = lazy(() => import("../ledger/LedgerApp").then((m) => ({ default: m.LedgerApp })));
+
+/** The public ledger, loaded only on /ledger. */
+export function LedgerPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the ledger…</div>}>
+      <LedgerApp />
+    </Suspense>
+  );
+}

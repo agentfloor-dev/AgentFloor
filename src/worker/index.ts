@@ -34,7 +34,7 @@ import {
 } from "./prompts";
 import { imageRoutes } from "./images";
 import { reserveSearches, searchAvailable, webSearch, type WebResult } from "./search";
-import { consume, currentMode, ensureSchema, quotaInfo } from "./quota";
+import { consume, currentMode, decideMode, ensureSchema, quotaInfo } from "./quota";
 import { randomId, sha256Hex, signToken } from "./token";
 import { clientNet, keys, parse, secret, tokenError, useTaskStep, type C } from "./http";
 import { HOLDER_ONLY_IDS, isHireId } from "../shared/team";
@@ -63,6 +63,7 @@ import { notionRoutes } from "./notion";
 import { folderRoutes } from "./folder";
 import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
 import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
+import { LEDGER_ITEMS, lastDays, type Ledger, type LedgerDay } from "../shared/ledger";
 import { apiGuard, capFor, configGuard, cleanupOld, maybeMaintain, tooManyRequests } from "./guard";
 import { CHAIN, inspectToken, tokenFacts } from "./chain";
 import { onchainContext } from "./multichain";
@@ -445,6 +446,44 @@ app.get("/api/stats/today", async (c) => {
   const by = Object.fromEntries((rows.results ?? []).map((r) => [r.kind, r.n]));
   const body = { day, tasks: by.task ?? 0, sites: by.site ?? 0, meetings: by.meeting ?? 0, images: by.image ?? 0, chats: by.chat ?? 0, visitors: v?.n ?? 0 };
   const res = new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } });
+  c.executionCtx.waitUntil(cache.put(key, res.clone()));
+  return res;
+});
+
+// The public ledger (agentfloor.works/ledger): the last seven days of what visitors and agents used,
+// from the counters behind the daily limits, and the share of each day's AI budget that went.
+app.get("/api/ledger", async (c) => {
+  const cache = (caches as unknown as { default: Cache }).default;
+  const key = new Request(new URL("/api/ledger", c.req.url).toString());
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const days = lastDays();
+  const from = days[0];
+  const [usage, extra, visitors, spend] = await Promise.all([
+    c.env.DB.prepare("SELECT day, kind, SUM(count) AS n FROM usage_daily WHERE day >= ? AND (key LIKE 'v:%' OR key LIKE 'mcp:%') GROUP BY day, kind").bind(from).all<{ day: string; kind: string; n: number }>(),
+    c.env.DB.prepare("SELECT day, kind, count AS n FROM usage_daily WHERE day >= ? AND ((key = 'w:all' AND kind = 'widget') OR (key = 'global' AND kind = 'sched'))").bind(from).all<{ day: string; kind: string; n: number }>(),
+    c.env.DB.prepare("SELECT day, COUNT(DISTINCT key) AS n FROM usage_daily WHERE day >= ? AND key LIKE 'v:%' GROUP BY day").bind(from).all<{ day: string; n: number }>(),
+    c.env.DB.prepare("SELECT day, spend_usd FROM budget_daily WHERE day >= ?").bind(from).all<{ day: string; spend_usd: number }>(),
+  ]);
+  const budget = num(c.env.DAILY_BUDGET_USD, 1);
+  // from today's spend itself, never from who's asking (the answer is cached for everyone)
+  const mode = decideMode(Boolean(c.env.OPENROUTER_API_KEY), c.env.MOCK_AI === "1", spend.results?.find((r) => r.day === days[days.length - 1])?.spend_usd ?? 0, budget);
+  const out: Ledger = {
+    updatedAt: Date.now(),
+    mode,
+    days: days.map((day) => {
+      const counts = Object.fromEntries([...LEDGER_ITEMS.map((i) => [i.key, 0]), ["widget", 0], ["scheduled", 0]]) as LedgerDay["counts"];
+      for (const r of usage.results ?? []) {
+        if (r.day !== day) continue;
+        const item = LEDGER_ITEMS.find((i) => i.kind === r.kind);
+        if (item) counts[item.key] = Math.max(0, r.n);
+      }
+      for (const r of extra.results ?? []) if (r.day === day) counts[r.kind === "widget" ? "widget" : "scheduled"] = Math.max(0, r.n);
+      const spent = spend.results?.find((r) => r.day === day)?.spend_usd ?? 0;
+      return { day, counts, visitors: visitors.results?.find((r) => r.day === day)?.n ?? 0, budgetUsed: Math.min(100, Math.round((spent / budget) * 100)) };
+    }),
+  };
+  const res = new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } });
   c.executionCtx.waitUntil(cache.put(key, res.clone()));
   return res;
 });

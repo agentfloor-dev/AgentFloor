@@ -242,6 +242,7 @@ export function App() {
             <button type="button" onClick={() => useStore.setState({ tourStep: 0 })}>Take the tour</button>
             <hr />
             <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
+            <a href="/ledger" target="_blank" rel="noopener">The ledger</a>
             <a href="/token" target="_blank" rel="noopener">$AGFL token</a>
             <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
             <a href={LINKS.x} target="_blank" rel="noopener">X {LINKS.xHandle}</a>
@@ -292,6 +293,7 @@ export function App() {
               <a href="/terms" target="_blank" rel="noopener">Terms</a>
               <a href="/ai" target="_blank" rel="noopener">AI disclosure</a>
               <a href="/extension" target="_blank" rel="noopener">Extension</a>
+              <a href="/ledger" target="_blank" rel="noopener">Ledger</a>
               <a href="/token" target="_blank" rel="noopener">Token</a>
               <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
               <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>

@@ -1,3 +1,4 @@
+import { cityCam } from "../office/citycam";
 import { useState } from "react";
 import type React from "react";
 import { TEAM, type EmployeeId } from "../../shared/team";
@@ -66,6 +67,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     { key: "projects", label: "Projects", onClick: () => projectsUi.open(), phone: "more" },
     { key: "gallery", label: "Gallery", onClick: () => pagesUi.open(), title: "Websites and apps visitors built and shared. Remix one.", phone: "more" },
     { key: "invite", label: "Invite", onClick: () => void invite(), title: "Get a link that brings a colleague into this office with you", phone: "row" },
+    { key: "cam", label: "📹 City Cam", onClick: () => cityCam.start(), title: "Security-camera view: it drifts from room to room and shows who's working on what", phone: "more" },
     { key: "office", label: "🎨 Office", onClick: () => officeUi.open(), title: "Name your office, add your logo, pick the floor", phone: "more" },
     { key: "holders", label: "Holders", onClick: () => holderUi.open(), cls: "holder-btn", phone: "row" },
   ];

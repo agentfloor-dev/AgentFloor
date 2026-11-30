@@ -29,6 +29,8 @@ import type { CamMode, View3D } from "../office3d/view3d";
 import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { leaveOwnerMode, ownerToken } from "../api";
+import { CityCam } from "./CityCam";
+import { cityCam, useCityCam } from "../office/citycam";
 
 function setView(v: "2d" | "3d") {
   useStore.setState({ view: v });
@@ -49,6 +51,14 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const chatWith = useStore((s) => s.chatWith);
   const [guest, setGuest] = useState<HolderGuest | null>(null);
   const view = useStore((s) => s.view);
+  const camOn = useCityCam((s) => s.on);
+  // City Cam is a 2D view; ?cam in the address starts in it (for a second screen or a stream)
+  useEffect(() => {
+    if (camOn && useStore.getState().view === "3d") setView("2d");
+  }, [camOn]);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("cam")) cityCam.start();
+  }, []);
   const tourStep = useStore((s) => s.tourStep);
   const v3Ref = useRef<HTMLDivElement>(null);
   const [v3, setV3] = useState<View3D | null>(null);
@@ -281,7 +291,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
 
   return (
     <div
-      className={`office ${dragOver ? "drag-over" : ""}`}
+      className={`office ${dragOver ? "drag-over" : ""} ${camOn && view === "2d" ? "cam-on" : ""}`}
       data-tour="office"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) {
@@ -328,6 +338,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
         <button type="button" aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D</button>
       </div>
       {scene && <OfficeToolbar scene={scene} />}
+      {scene && camOn && view === "2d" && <CityCam scene={scene} />}
       <VoiceMeeting />
       <Presentation />
       <ArrangeBar />
