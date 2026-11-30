@@ -6,7 +6,42 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 30 Nov 2026 08:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 30 Nov 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>Hire your own</title>
+<link>https://agentfloor.works/changelog#2026-11-30-f298927</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-f298927</guid>
+<pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+<description>Design up to three AI employees of your own: a first name, a role, what they're good at and a look. They get a desk in the business wing, Jason brings them into tasks that fit, and you can chat with them. Code: https://github.com/agentfloor-dev/AgentFloor/commit/f298927</description>
+</item>
+<item>
+<title>Talk to the team</title>
+<link>https://agentfloor.works/changelog#2026-11-30-d335196</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-d335196</guid>
+<pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+<description>A voice meeting: press Talk to the team and speak. The people Jason picks walk into the meeting room and answer out loud in their own voices, and Grace writes the minutes when you end it. Code: https://github.com/agentfloor-dev/AgentFloor/commit/d335196</description>
+</item>
+<item>
+<title>Office life and shared recipes</title>
+<link>https://agentfloor.works/changelog#2026-11-30-1bab7d2</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-1bab7d2</guid>
+<pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+<description>Biscuit the office cat naps on the sofas and purrs when you click. Evenings get dark on your clock, and from December there's snow outside and a tree in the lobby. Share a recipe to the public gallery and use other people's in one click. Code: https://github.com/agentfloor-dev/AgentFloor/commit/1bab7d2</description>
+</item>
+<item>
+<title>Browser extension</title>
+<link>https://agentfloor.works/changelog#2026-11-30-ef0d6eb</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-ef0d6eb</guid>
+<pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+<description>Send any page or selection to the team from the right-click menu: summarise it, draft a reply, fact-check it, translate it or ask anything. The office opens with the task filled in. Code: https://github.com/agentfloor-dev/AgentFloor/commit/ef0d6eb</description>
+</item>
+<item>
+<title>For other agents (MCP)</title>
+<link>https://agentfloor.works/changelog#2026-11-30-0153d10</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-0153d10</guid>
+<pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+<description>Another AI can work with the team at agentfloor.works/mcp: list the team, ask one employee, or give Jason a whole task and get the finished result back. Make a key in your account. Code: https://github.com/agentfloor-dev/AgentFloor/commit/0153d10</description>
+</item>
 <item>
 <title>Commerce Desk</title>
 <link>https://agentfloor.works/changelog#2026-11-30-164ac66</link>
