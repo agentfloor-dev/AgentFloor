@@ -3,6 +3,7 @@ import { projectsUi } from "../projects/projects";
 import { languagesIn } from "../../shared/docs";
 import { services } from "../services";
 import { actions, useStore } from "../store";
+import { webPageContext } from "../extension";
 
 const TRANSLATE_RE = /\b(translat\w*|terjemah\w*|alih bahasa)\b/i;
 
@@ -17,6 +18,18 @@ export function runComposer(task: string): boolean {
   if (!docs || !tasks) return false;
   const att = s.attachment;
   const text = task.trim();
+
+  // a page sent from the browser extension goes with this task as context
+  if (s.webPage && !att) {
+    if (text.length < 3) {
+      actions.toast("Say what the team should do with the page.");
+      return false;
+    }
+    const context = webPageContext(s.webPage);
+    useStore.setState({ webPage: null });
+    void tasks.run(text, context);
+    return true;
+  }
 
   if (att?.kind === "image") {
     // the team looks at the picture first, then works on the task as usual

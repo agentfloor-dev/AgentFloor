@@ -175,6 +175,8 @@ interface State {
   imageQuality: ImageQuality;
   /** A document Hana keeps on her desk for follow-up chat. */
   hanaDoc: { name: string; text: string } | null;
+  /** a web page sent from the browser extension: goes with the next task as context */
+  webPage: { title: string; url: string; text: string; selection: boolean } | null;
 }
 
 let logSeq = 0;
@@ -212,6 +214,7 @@ export const useStore = create<State>(() => ({
   imageSize: "square",
   imageQuality: "fast",
   hanaDoc: null,
+  webPage: null,
 }));
 
 export const actions = {

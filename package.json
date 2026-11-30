@@ -12,7 +12,8 @@
     "db:migrate:local": "wrangler d1 migrations apply agentfloor --local",
     "changelog": "node scripts/build-changelog.mjs",
     "docs:build": "node docs-site/build.mjs",
-    "docs:deploy": "node docs-site/build.mjs && wrangler deploy --config docs-site/wrangler.jsonc"
+    "docs:deploy": "node docs-site/build.mjs && wrangler deploy --config docs-site/wrangler.jsonc",
+    "extension:zip": "node scripts/extension-zip.mjs"
   },
   "dependencies": {
     "@noble/curves": "^2.4.0",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { listenForExtension } from "./extension";
 import { HirePanel } from "./components/HirePanel";
 import { api } from "./api";
 import { GitHubIcon, LogoIcon, Wordmark, XIcon } from "./components/bits";
@@ -103,6 +104,7 @@ export function App() {
   const install = useInstall();
 
   // a gallery link (?gallery=<slug>) opens that page in the gallery
+  useEffect(() => listenForExtension(), []);
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("gallery");
     if (slug !== null) pagesUi.open(slug || undefined);

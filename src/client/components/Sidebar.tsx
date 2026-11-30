@@ -43,6 +43,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   const left = quota ? Math.max(0, quota.limits.task - quota.used.task) : null;
 
   const attachment = useStore((s) => s.attachment);
+  const webPage = useStore((s) => s.webPage);
   const outputKind = useStore((s) => s.outputKind);
   const imageSize = useStore((s) => s.imageSize);
   const imageQuality = useStore((s) => s.imageQuality);
@@ -106,6 +107,16 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
       <VoiceButton disabled={running} onText={(t) => setTask((cur) => (cur.trim() ? `${cur.trim()} ${t}` : t).slice(0, LIMITS.taskChars))} />
       </div>
       {attachment && <AttachmentChip />}
+      {webPage && !attachment && (
+        <div className="attachment web-page-chip">
+          <span aria-hidden="true">🌐</span>
+          <div>
+            <b>{webPage.selection ? "Selection from " : ""}{webPage.title || webPage.url}</b>
+            <span className="muted small">From your browser · goes with this task</span>
+          </div>
+          <button type="button" className="icon-btn" aria-label="Remove the page" onClick={() => useStore.setState({ webPage: null })}>×</button>
+        </div>
+      )}
       <div className="composer-row">
         <div className="composer-tools">
           <AttachButton />

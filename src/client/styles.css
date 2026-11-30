@@ -2607,3 +2607,6 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .hire-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .hire-list p { margin: 4px 0 0; }
 @media (max-width: 640px) { .hire-form { grid-template-columns: 1fr; } }
+.web-page-chip { display: flex; align-items: center; gap: 10px; }
+.web-page-chip > div { display: grid; flex: 1; min-width: 0; }
+.web-page-chip b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
