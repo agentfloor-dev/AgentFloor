@@ -43,6 +43,14 @@ Pick **Project (step by step)** as the output and describe a bigger goal, like *
 
 Press **Recipes** for ready-made tasks, or **Save as recipe** to keep one of your own for later. Recipes are stored in your browser.
 
+### Shared recipes
+
+Press **Share** next to one of your recipes to put it in the public gallery, and switch to **Shared by visitors** under **Recipes** to use other people's: **Most used** or **Newest**, one click to run, **+** to keep it in your own list.
+
+- Shared recipes can't contain links, and each one is checked (a word filter and an AI check) before it goes public.
+- You can share five recipes a day. Press **Unshare** to take yours down.
+- Report one with **⚑**. Recipes with several reports are hidden until they've been checked.
+
 ### Ready-made recipes across divisions
 
 Under **Recipes** you'll also find bigger jobs that pass work from one division to the next. Describe your idea once and each step builds on the one before:

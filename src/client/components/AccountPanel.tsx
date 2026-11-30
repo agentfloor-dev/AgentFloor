@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { SCHEDULE_PEOPLE, type Cadence, type Schedule } from "../../shared/account";
 import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { accountUi, useAccount } from "../account/account";
+import { AgentKeys } from "./AgentKeys";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -193,6 +194,8 @@ export function AccountPanel() {
                 ))}
               </ul>
               {adding ? <ScheduleForm onDone={() => setAdding(false)} /> : schedules.length < 5 && <button type="button" className="btn small primary" onClick={() => setAdding(true)}>+ Schedule work</button>}
+
+              <AgentKeys />
 
               <div className="account-danger">
                 {confirmDelete ? (

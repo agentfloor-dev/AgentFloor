@@ -31,6 +31,14 @@ Press **🎨 Office** in the toolbar:
 
 It's saved in this browser only, so other visitors see their own office.
 
+## Office life
+
+- **Biscuit, the office cat,** wanders floor 1: naps on the sofas, sits by the windows and keeps an eye on the coffee bar. Click Biscuit to hear a purr.
+- **Evenings on your clock:** from about 6 pm your local time the office gets dark, the lamps and screens light up and stars come out; it gets light again in the morning.
+- **Winter decor:** from 1 December to 6 January there's snow outside and a tree with lights in the lobby.
+
+Switch the evenings or the winter decor off under **🎨 Office → Office life**.
+
 ## Shared offices
 
 Press **Invite** in the toolbar to copy a link to your office. Whoever opens it joins you in a shared office of up to 12 people:

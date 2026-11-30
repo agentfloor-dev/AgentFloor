@@ -15,10 +15,10 @@ const NAV = [
   { section: "Getting started", pages: [["index", "Welcome"], ["quick-start", "Quick start"], ["team", "Meet the team"], ["limits", "Free limits"], ["accounts", "Accounts and schedules"], ["install", "Install the app"]] },
   {
     section: "Working with the team",
-    pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["app-studio", "App Studio"], ["launch-studio", "Launch Studio"], ["commerce-desk", "Commerce Desk"], ["gallery", "Publish and the gallery"], ["meetings", "Meetings"], ["onchain", "Onchain with Viktor"]],
+    pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["app-studio", "App Studio"], ["launch-studio", "Launch Studio"], ["commerce-desk", "Commerce Desk"], ["hire-your-own", "Hire your own"], ["gallery", "Publish and the gallery"], ["meetings", "Meetings and voice meetings"], ["onchain", "Onchain with Viktor"]],
   },
   { section: "The office", pages: [["office-views", "2D, 3D and visitors"], ["holders", "Holder perks"], ["progress", "Task board, levels and badges"], ["sharing", "Sharing results"]] },
-  { section: "Help", pages: [["privacy", "Privacy and safety"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["developers", "For developers"]] },
+  { section: "Help", pages: [["privacy", "Privacy and safety"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["browser-extension", "Browser extension"], ["mcp", "For other agents (MCP)"], ["developers", "For developers"]] },
 ];
 const ORDER = NAV.flatMap((s) => s.pages);
 

@@ -28,6 +28,7 @@ import { consume, currentMode, ensureSchema, utcDay } from "./quota";
 import { reserveSearches, searchAvailable, webSearch } from "./search";
 import { humanError, verifyHuman } from "./human";
 import { hmac, randomId, sha256Hex } from "./token";
+import { ensureKeySchema } from "./apikeys";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -189,7 +190,9 @@ accountRoutes.post("/signout", async (c) => {
 accountRoutes.post("/delete", async (c) => {
   const acc = await accountFrom(c);
   if (!acc) return c.json<ApiError>({ error: "Not signed in.", code: "token" }, 401);
+  await ensureKeySchema(c.env.DB);
   await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM api_keys WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM account_items WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM schedules WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM account_sessions WHERE account_id = ?").bind(acc.id),

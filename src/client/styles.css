@@ -2610,3 +2610,6 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .web-page-chip { display: flex; align-items: center; gap: 10px; }
 .web-page-chip > div { display: grid; flex: 1; min-width: 0; }
 .web-page-chip b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.agent-keys code { font-size: 12px; background: #F1F5F9; padding: 1px 5px; border-radius: 6px; }
+.key-fresh { display: grid; gap: 8px; }
+.key-fresh code.key { display: block; padding: 8px 10px; word-break: break-all; font-size: 12.5px; background: #fff; }

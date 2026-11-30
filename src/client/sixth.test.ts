@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { hasLink } from "../shared/recipes";
+import { hireNameOk, hireSchema } from "../shared/hires";
+import { HIRE_IDS, TEAM, TEAM_BY_ID, isHireId } from "../shared/team";
+import { isWinterSeason, nightLevel } from "./office/ambience";
+import { nextSpeakers } from "./voicemeet";
+
+describe("office life", () => {
+  const at = (h: number, m = 0) => new Date(2026, 5, 10, h, m);
+  it("gets dark in the evening and light in the morning, on the local clock", () => {
+    expect(nightLevel(at(12))).toBe(0);
+    expect(nightLevel(at(17, 59))).toBe(0);
+    expect(nightLevel(at(18, 45))).toBeGreaterThan(0.3);
+    expect(nightLevel(at(18, 45))).toBeLessThan(0.7);
+    expect(nightLevel(at(22))).toBe(1);
+    expect(nightLevel(at(3))).toBe(1);
+    expect(nightLevel(at(6, 45))).toBeGreaterThan(0.3);
+    expect(nightLevel(at(8))).toBe(0);
+  });
+  it("puts up winter decor from 1 December to 6 January", () => {
+    expect(isWinterSeason(new Date(2026, 10, 30))).toBe(false);
+    expect(isWinterSeason(new Date(2026, 11, 1))).toBe(true);
+    expect(isWinterSeason(new Date(2027, 0, 6))).toBe(true);
+    expect(isWinterSeason(new Date(2027, 0, 7))).toBe(false);
+  });
+});
+
+describe("shared recipes", () => {
+  it("keeps links out", () => {
+    expect(hasLink("Visit https://x.co for more")).toBe(true);
+    expect(hasLink("go to www.example.com")).toBe(true);
+    expect(hasLink("see example.io")).toBe(true);
+    expect(hasLink("Turn my notes into an action plan with owners and dates.")).toBe(false);
+  });
+});
+
+describe("hire your own", () => {
+  it("has three slots that aren't part of the team list", () => {
+    expect(HIRE_IDS).toHaveLength(3);
+    for (const id of HIRE_IDS) {
+      expect(isHireId(id)).toBe(true);
+      expect(TEAM_BY_ID[id].custom).toBe(true);
+      expect(TEAM.some((e) => e.id === id)).toBe(false);
+    }
+    expect(isHireId("hana")).toBe(false);
+  });
+  it("takes a first name that isn't already on the team", () => {
+    expect(hireNameOk("Nora")).toBe(true);
+    expect(hireNameOk("José")).toBe(true);
+    expect(hireNameOk("Mary-Jane")).toBe(true);
+    expect(hireNameOk("Hana")).toBe(false);
+    expect(hireNameOk("jason")).toBe(false);
+    expect(hireNameOk("R2D2")).toBe(false);
+    expect(hireNameOk("A")).toBe(false);
+  });
+  it("checks the whole hire", () => {
+    expect(hireSchema.safeParse({ id: "hire1", name: "Nora", role: "Copy Editor", skills: "Tightening drafts and fixing tone." }).success).toBe(true);
+    expect(hireSchema.safeParse({ id: "hire4", name: "Nora", role: "Copy Editor", skills: "Tightening drafts and fixing tone." }).success).toBe(false);
+    expect(hireSchema.safeParse({ id: "hire1", name: "Nora", role: "Copy Editor", skills: "short" }).success).toBe(false);
+  });
+});
+
+describe("voice meetings", () => {
+  const people = [
+    { id: "diego" as const, name: "Diego" },
+    { id: "lukas" as const, name: "Lukas" },
+    { id: "sienna" as const, name: "Sienna" },
+  ];
+  it("lets the people you name answer first", () => {
+    expect(nextSpeakers("Lukas, what margin should we give?", people, 0)).toEqual({ ids: ["lukas"], rr: 0 });
+    expect(nextSpeakers("sienna and diego, thoughts?", people, 1).ids.sort()).toEqual(["diego", "sienna"]);
+  });
+  it("otherwise takes turns, two at a time", () => {
+    const a = nextSpeakers("What about pricing?", people, 0);
+    expect(a.ids).toEqual(["diego", "lukas"]);
+    const b = nextSpeakers("And the packaging?", people, a.rr);
+    expect(b.ids).toEqual(["sienna", "diego"]);
+  });
+});

@@ -13,6 +13,17 @@ Pick **Team meeting (watch them discuss)** as the output, write a topic (for exa
 
 A meeting uses one team task and takes about two minutes.
 
+## Talk to the team (voice meetings)
+
+Press **🎙 Talk to the team** in the toolbar (under **More** on a phone), tap the mic and say what you want to talk about.
+
+1. Jason picks the people who fit, and they walk to the meeting room.
+2. Two of them answer straight away, out loud, each in their own voice. Their words also appear in speech bubbles and in the meeting panel.
+3. Tap the mic again to reply or ask something new. Say someone's name to have them answer; otherwise the next people take their turn.
+4. Press **End meeting**: Jason sums up and Grace writes the minutes, with the full transcript.
+
+A voice meeting uses one team task, one voice message each time you speak, and a read-aloud for each answer. The team's voices speak English: in a meeting in another language they answer in text. When today's read-alouds are used, the rest of the meeting continues in text.
+
 ## Record or upload
 
 - **Record** with your microphone, or your microphone plus a Meet, Zoom or Teams tab (tab audio needs Chrome or Edge).

@@ -17,7 +17,9 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Voice messages (speak a task) | 20 |
 | Project plans from Jason | 6 |
 | Read-alouds | 30 |
+| Recipes shared to the gallery | 5 |
 
+- **Agents (MCP)** use the allowance of the account their key belongs to. See [For other agents](/mcp).
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
 - **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images, websites, App Studio builds, launch kits and store kits. See [Holder perks](/holders).

@@ -43,6 +43,10 @@ Press **+ Schedule work** in the account panel and start from a preset or write 
 - Scheduled work runs when the team is on its full models. If the day's shared budget is used up, that run is skipped and the next one goes ahead as normal.
 - The people who take scheduled work: Hana, Leo, Chloe, Freya, Lukas, Diego, Viktor, Marcus and Lucia.
 
+## Keys for other agents
+
+Signed in, you can make keys that let another AI (Claude, or an agent you built) work with the team through MCP. See [For other agents (MCP)](/mcp).
+
 ## Delete your account
 
 Press **Delete account** at the bottom of the panel. Your account, its synced work and its schedules are deleted from our servers straight away. What's in your browser stays.

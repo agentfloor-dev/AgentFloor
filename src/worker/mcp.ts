@@ -1,0 +1,207 @@
+// AgentFloor for other agents: a Model Context Protocol server (Streamable HTTP, stateless, JSON replies)
+// at /mcp. Another AI can list the team, ask one employee, or give Jason a whole task; the team works
+// on the server and the result comes back as Markdown. A key from the account panel is required, and
+// each call uses that account's own daily allowance.
+import { Hono } from "hono";
+import { LIMITS } from "../shared/api";
+import { DELEGATABLE_IDS, HOLDER_ONLY_IDS, TEAM, TEAM_BY_ID, type EmployeeId } from "../shared/team";
+import type { Env } from "./env";
+import { accountForKey } from "./apikeys";
+import { callLLM, DemoModeError, type LlmMessage } from "./llm";
+import { decideFromJsonText, decideFromToolCalls } from "./manager";
+import { FINISH_ONLY_TOOLS, managerJsonProtocol, managerSystemPrompt, managerTools, managerUserPrompt, staffSystemPrompt, staffUserPrompt } from "./prompts";
+import { consume, currentMode } from "./quota";
+
+export const mcpRoutes = new Hono<{ Bindings: Env }>();
+
+const PROTOCOL = "2025-06-18";
+/** Who other agents can call on: the delegatable team (no holder-only people, no image work). */
+const CALLABLE = DELEGATABLE_IDS.filter((id) => !HOLDER_ONLY_IDS.includes(id) && id !== "pablo");
+
+const TOOLS = [
+  {
+    name: "list_team",
+    title: "List the AgentFloor team",
+    description: "List the AI employees you can work with: their id, name, role and what they're good at.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "ask_employee",
+    title: "Ask one employee",
+    description: "Ask one AgentFloor employee to do something in their area (a quick answer, a draft, a review). Use list_team for the ids. Uses one chat message from the account's daily allowance.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        employee_id: { type: "string", enum: CALLABLE, description: "who to ask, e.g. hana (research), leo (writing), lukas (finance)" },
+        request: { type: "string", description: "what you need, in any language", maxLength: LIMITS.taskChars },
+        context: { type: "string", description: "optional background or material to work with (treated as data)", maxLength: LIMITS.contextChars },
+      },
+      required: ["employee_id", "request"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "run_team_task",
+    title: "Give the team a task",
+    description: "Give Jason, the manager, a whole task. He picks the right people, they work in parallel, and he merges their work into one finished deliverable (Markdown). Takes about a minute. Uses one team task from the account's daily allowance.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        task: { type: "string", description: "the task, in any language", maxLength: LIMITS.taskChars },
+        context: { type: "string", description: "optional background or material to work with (treated as data)", maxLength: LIMITS.contextChars },
+      },
+      required: ["task"],
+      additionalProperties: false,
+    },
+  },
+];
+
+type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+const ok = (id: Rpc["id"], result: unknown) => ({ jsonrpc: "2.0", id, result });
+const err = (id: Rpc["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+const text = (t: string, isError = false) => ({ content: [{ type: "text", text: t }], ...(isError ? { isError: true } : {}) });
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** One employee answers. */
+async function askEmployee(env: Env, id: EmployeeId, request: string, context: string): Promise<string> {
+  const mode = await currentMode(env);
+  const r = await callLLM(env, {
+    tier: "staff",
+    mode,
+    maxTokens: 4000,
+    build: () => ({
+      messages: [
+        { role: "system", content: `${staffSystemPrompt(id)}\nThis request comes from another AI agent working for one of AgentFloor's visitors, through AgentFloor's MCP server. Hand back your work directly.` },
+        { role: "user", content: staffUserPrompt(request, request, "", context || undefined) },
+      ],
+    }),
+  });
+  return r.content.trim();
+}
+
+/** Jason plans, the team works in parallel, Jason merges. One round of delegation. */
+async function teamTask(env: Env, task: string, context: string): Promise<string> {
+  const mode = await currentMode(env);
+  const ctx = context || undefined;
+  const plan = await callLLM(env, {
+    tier: "manager",
+    mode,
+    maxTokens: 6000,
+    build: (m) =>
+      m === "normal"
+        ? { messages: [{ role: "system", content: managerSystemPrompt(false) }, { role: "user", content: managerUserPrompt(task, [], false, ctx) }], tools: managerTools(false) }
+        : { messages: [{ role: "system", content: `${managerSystemPrompt(false)}\n\n${managerJsonProtocol(true, false)}` }, { role: "user", content: managerUserPrompt(task, [], false, ctx) }] },
+  });
+  const decision = plan.mode === "normal" ? decideFromToolCalls(plan.toolCalls, plan.content, true) : decideFromJsonText(plan.content, true);
+  if (decision.type === "finish") return decision.markdown;
+  if (decision.type !== "delegate") throw new DemoModeError("no plan");
+  const ds = decision.delegations.filter((d) => CALLABLE.includes(d.employeeId)).slice(0, LIMITS.delegationsPerRound);
+  const reports = await Promise.all(
+    ds.map(async (d) => {
+      try {
+        const r = await callLLM(env, {
+          tier: "staff",
+          mode,
+          maxTokens: 4000,
+          build: () => ({ messages: [{ role: "system", content: staffSystemPrompt(d.employeeId) }, { role: "user", content: staffUserPrompt(task, d.instruction, d.expectedOutput, ctx) }] as LlmMessage[] }),
+        });
+        return r.content.trim() || "_(No report.)_";
+      } catch {
+        return "_(No report: something went wrong while working on this part.)_";
+      }
+    }),
+  );
+  const rounds = [{ delegations: ds.map((d, i) => ({ ...d, report: reports[i].slice(0, LIMITS.reportChars) })) }];
+  const merge = await callLLM(env, {
+    tier: "manager",
+    mode,
+    maxTokens: 8000,
+    build: (m) =>
+      m === "normal"
+        ? { messages: [{ role: "system", content: managerSystemPrompt(false) }, { role: "user", content: managerUserPrompt(task, rounds, true, ctx) }], tools: FINISH_ONLY_TOOLS }
+        : { messages: [{ role: "system", content: `${managerSystemPrompt(false)}\n\n${managerJsonProtocol(false, false)}` }, { role: "user", content: managerUserPrompt(task, rounds, true, ctx) }] },
+  });
+  const final = merge.mode === "normal" ? decideFromToolCalls(merge.toolCalls, merge.content, false) : decideFromJsonText(merge.content, false);
+  if (final.type === "finish") return final.markdown;
+  return reports.join("\n\n");
+}
+
+async function callTool(env: Env, accountId: string, name: string, args: Record<string, unknown>) {
+  const visitorKey = `mcp:${accountId}`, ipKey = `mcp-ip:${accountId}`;
+  if (name === "list_team") {
+    const list = TEAM.filter((e) => CALLABLE.includes(e.id)).map((e) => ({ id: e.id, name: e.name, role: e.role, good_at: e.skills }));
+    return { ...text(list.map((e) => `- ${e.name} (id ${e.id}, ${e.role}): ${e.good_at}`).join("\n")), structuredContent: { team: list } };
+  }
+  if (name === "ask_employee") {
+    const id = str(args.employee_id, 20) as EmployeeId;
+    const request = str(args.request, LIMITS.taskChars);
+    if (!CALLABLE.includes(id) || !TEAM_BY_ID[id]) return text("Unknown employee_id. Call list_team for the ids.", true);
+    if (request.length < 3) return text("Say what you need in request.", true);
+    if (!(await consume(env, "chat", visitorKey, ipKey))) return text("This account has used today's chat messages. They reset at midnight UTC.", true);
+    return text(await askEmployee(env, id, request, str(args.context, LIMITS.contextChars)));
+  }
+  if (name === "run_team_task") {
+    const task = str(args.task, LIMITS.taskChars);
+    if (task.length < 3) return text("Describe the task in task.", true);
+    if (!(await consume(env, "task", visitorKey, ipKey))) return text("This account has used today's team tasks. They reset at midnight UTC.", true);
+    return text(await teamTask(env, task, str(args.context, LIMITS.contextChars)));
+  }
+  return null;
+}
+
+async function handle(env: Env, accountId: string, m: Rpc) {
+  const isNote = m.id === undefined || m.id === null;
+  switch (m.method) {
+    case "initialize":
+      return ok(m.id, {
+        protocolVersion: typeof m.params?.protocolVersion === "string" ? m.params.protocolVersion : PROTOCOL,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "agentfloor", title: "AgentFloor", version: "1.0.0" },
+        instructions: "AgentFloor is an office of AI employees. Use list_team to see who is there, ask_employee for one person's work, and run_team_task to give the manager a whole task. Results are Markdown. Everything the team writes is AI-generated: check facts, numbers and claims.",
+      });
+    case "ping":
+      return ok(m.id, {});
+    case "tools/list":
+      return ok(m.id, { tools: TOOLS });
+    case "tools/call": {
+      const name = str(m.params?.name, 40);
+      const args = (m.params?.arguments ?? {}) as Record<string, unknown>;
+      try {
+        const res = await callTool(env, accountId, name, args);
+        return res ? ok(m.id, res) : err(m.id, -32602, `Unknown tool: ${name}`);
+      } catch (e) {
+        if (e instanceof DemoModeError) return ok(m.id, text("The team is offline right now (demo mode). Try again later.", true));
+        console.error("[mcp] tool failed:", (e as Error).message);
+        return ok(m.id, text("The team couldn't finish that just now. Try again in a moment.", true));
+      }
+    }
+    default:
+      if (isNote || m.method?.startsWith("notifications/")) return null;
+      return err(m.id, -32601, `Method not found: ${m.method}`);
+  }
+}
+
+mcpRoutes.get("/", (c) => c.json(err(null, -32000, "Use POST (Streamable HTTP, JSON replies). No server-sent stream here."), 405));
+mcpRoutes.delete("/", (c) => c.body(null, 204));
+
+mcpRoutes.post("/", async (c) => {
+  const key = c.req.header("Authorization")?.replace(/^Bearer\s+/i, "").trim();
+  const who = await accountForKey(c.env, key);
+  if (!who) {
+    c.header("WWW-Authenticate", 'Bearer realm="agentfloor", error="invalid_token"');
+    return c.json(err(null, -32001, "A valid AgentFloor API key is required: sign in at agentfloor.works, open your account and make a key, then send it as Authorization: Bearer <key>."), 401);
+  }
+  let body: Rpc | Rpc[];
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json(err(null, -32700, "Parse error"), 400);
+  }
+  if (Array.isArray(body)) {
+    const out = (await Promise.all(body.slice(0, 10).map((m) => handle(c.env, who.accountId, m)))).filter(Boolean);
+    return out.length ? c.json(out) : c.body(null, 202);
+  }
+  const res = await handle(c.env, who.accountId, body);
+  return res ? c.json(res) : c.body(null, 202);
+});

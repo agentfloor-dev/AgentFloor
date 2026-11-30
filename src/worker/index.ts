@@ -52,12 +52,14 @@ import { debateRoutes } from "./debate";
 import { launchRoutes } from "./launch";
 import { commerceRoutes } from "./commerce";
 import { recipeRoutes } from "./recipes";
+import { mcpRoutes } from "./mcp";
+import { apiKeyRoutes } from "./apikeys";
 import { accountRoutes, kickScheduler, runDue } from "./account";
 import { notionRoutes } from "./notion";
 import { folderRoutes } from "./folder";
 import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
 import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
-import { apiGuard, cleanupOld, maybeMaintain } from "./guard";
+import { apiGuard, capFor, cleanupOld, maybeMaintain, tooManyRequests } from "./guard";
 import { chainContext, CHAIN, inspectToken, tokenFacts } from "./chain";
 import { extractOfficeCommand, guessOfficeCommand, type OfficeCommand } from "../shared/office";
 
@@ -85,6 +87,16 @@ app.use("/api/*", async (c, next) => {
   kickScheduler(c);
   const owner = await checkOwner(c.env, c.req.header("X-Owner-Token"));
   await runAs(owner, () => next());
+});
+
+// the MCP server for other agents: no Origin rule (agents call from servers), but the same size cap,
+// burst limit and tables
+app.use("/mcp", async (c, next) => {
+  if (Number(c.req.header("Content-Length") ?? 0) > capFor("/mcp")) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "That request is too large." } }, 413);
+  const ip = c.req.header("CF-Connecting-IP") ?? "local";
+  if (ip !== "local" && tooManyRequests(ip)) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Please slow down a little." } }, 429);
+  await ensureSchema(c.env.DB);
+  await next();
 });
 
 app.onError((err, c) => {
@@ -454,6 +466,8 @@ app.route("/api/debate", debateRoutes);
 app.route("/api/launch", launchRoutes);
 app.route("/api/commerce", commerceRoutes);
 app.route("/api/recipes", recipeRoutes);
+app.route("/api/keys", apiKeyRoutes);
+app.route("/mcp", mcpRoutes);
 app.route("/api/account", accountRoutes);
 app.route("/api/notion", notionRoutes);
 app.route("/api/folder", folderRoutes);

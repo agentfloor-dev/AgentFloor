@@ -13,7 +13,11 @@ To do a task, the team sends what it needs to the AI providers:
 - your task text, or a short voice clip when you speak a task;
 - an image you attach for the team to look at;
 - the text you ask the team to read out loud;
-- the material you choose to share with them, such as extracted document text, spreadsheet summaries, the product figures and review quotes you give Commerce Desk, meeting audio or the files in a folder you ask them to check.
+- the material you choose to share with them, such as extracted document text, spreadsheet summaries, the product figures and review quotes you give Commerce Desk, meeting audio or the files in a folder you ask them to check;
+- a web page you send from the browser extension (its text, title and address), only when you choose an action and press Give;
+- in a voice meeting, what you say (as a short clip, turned into text) and the team's answers (read out loud);
+- the name, role and skills of employees you hired yourself, so the team knows who they are;
+- tasks and requests that an agent sends with your API key (MCP).
 
 The providers are OpenRouter (Claude models, and free models in light mode), Deepgram (meetings, voice messages and read-alouds), Tavily (web search), Cloudflare Workers AI (images) and Alchemy (reading Robinhood Chain, including a wallet address you verify).
 
@@ -25,6 +29,8 @@ Please don't put passwords, payment details or other sensitive personal data int
 - Task sessions.
 - A web search cache for up to two days.
 - Shared pages, until they expire or you delete them.
+- Recipes you share to the gallery (name and task), until you unshare them; and hashed network IDs for reports and "used" counts.
+- API keys for agents (MCP), stored only as a hash, with the time they were last used, until you revoke them or delete your account.
 
 - If you verify a wallet in the Holders panel: the wallet address, its tier and balances, linked to a hashed browser ID. Deleted when you press Disconnect or after 30 days without use. The signature isn't kept.
 

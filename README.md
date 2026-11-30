@@ -22,6 +22,12 @@
 - **Images and websites.** Pablo paints images. Ravi builds a one-page website from a plan by Jason, Kenji and Leo. You get a live preview, up to three change requests and a `.zip` to put it online anywhere.
 - **Launch kits from Launch Studio (floor 2).** Eight people on the second floor write a launch kit: Marcus (plan), Sienna (brand), Hugo (SEO), Freya (a 30-day social calendar), Rafael (ads), Oscar (emails), Camille (press release) and Jonas (metrics). Jason takes the lift up to brief them.
 - **Store kits from Commerce Desk (floor 2).** Six people help you sell online: Owen (store plan), Margot (product listings), Arjun (prices and promos), Elif (replies to buyers and a returns policy), Sven (stock and shipping) and Beatriz (reviews). Attach a product or review spreadsheet and the margins, stock cover and ratings are worked out by code first.
+- **Hire your own.** Design up to three AI employees (name, role, skills, look). They get a desk in the business wing, Jason brings them into tasks that fit, and you can chat with them.
+- **Voice meetings.** Press Talk to the team, speak, and the people Jason picks answer out loud in their own voices; Grace writes the minutes.
+- **Office life.** Biscuit the office cat, evenings that follow your clock, and winter decor in December.
+- **Shared recipes.** Share a recipe to the public gallery (checked first, no links) and use other people's in one click.
+- **Browser extension.** Send any page or selection to the team from the right-click menu: summarise, reply, fact-check, translate or ask.
+- **For other agents (MCP).** `https://agentfloor.works/mcp` lets another AI list the team, ask one employee or give Jason a whole task, with an API key from your account.
 - **Apps from App Studio.** Ten engineers in the east wing build an app from one idea: Clara (product), Henrik (architecture), Aiko (design), Mateo (frontend), Felix (backend), Priya (database), Zoe (QA), Kofi (security), Bruno (DevOps) and Ada (tech lead review). You get a clickable prototype, the full project as a `.zip` (Hono + SQLite backend, schema, tests, Dockerfile, CI) and a spec document.
 - **Meetings.** Record a meeting or upload the audio. Grace writes minutes from your template, and the action items can go straight to the team.
 - **Onchain, read-only.** Paste a Robinhood Chain transaction, wallet or token address and Viktor explains it in plain words, with a red-flag check for token contracts (never financial advice).
