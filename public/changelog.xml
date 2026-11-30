@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 01 Dec 2026 01:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 01 Dec 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>A security review, and the fixes</title>
+<link>https://agentfloor.works/changelog#2026-12-01-e93f455</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-e93f455</guid>
+<pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+<description>We went through the whole codebase and fixed what we found: email sign-in links now show who they sign in as and wait for you; wallet sign-in uses standard Sign-In with Ethereum messages that name the site and work once; daily limits and the AI budget hold even under many requests at once; published pages open in a frame with a report bar they can't hide and can't send you to another site. Found a problem yourself? Report it privately on GitHub (SECURITY.md). Full findings: https://docs.agentfloor.works/security. Code: https://github.com/agentfloor-dev/AgentFloor/commit/e93f455</description>
+</item>
 <item>
 <title>Onchain Desk</title>
 <link>https://agentfloor.works/changelog#2026-12-01-08d3675</link>
