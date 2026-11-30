@@ -733,20 +733,32 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
     }
     case "sofa": {
       const base = "#5B7FD6";
-      box(ctx, f.x + 0.05, f.y + 0.15, 0, f.w - 0.1, 0.8, 0.32, tone(base));
-      box(ctx, f.x + 0.05, f.y + 0.1, 0.32, f.w - 0.1, 0.22, 0.42, tone(shade(base, -0.05)));
+      // an L-shaped sofa's back run leaves out the right arm and runs on into its corner seat
+      const open = f.arms === "left";
+      const w = open ? f.w - 0.05 : f.w - 0.1;
+      box(ctx, f.x + 0.05, f.y + 0.15, 0, w, 0.8, 0.32, tone(base));
+      box(ctx, f.x + 0.05, f.y + 0.05, 0.32, open ? f.w - 0.05 : f.w - 0.1, 0.22, 0.42, tone(shade(base, -0.05)));
       box(ctx, f.x + 0.05, f.y + 0.15, 0.32, 0.2, 0.8, 0.22, tone(shade(base, -0.08)));
-      box(ctx, f.x + f.w - 0.25, f.y + 0.15, 0.32, 0.2, 0.8, 0.22, tone(shade(base, -0.08)));
+      if (!open) box(ctx, f.x + f.w - 0.25, f.y + 0.15, 0.32, 0.2, 0.8, 0.22, tone(shade(base, -0.08)));
       for (let i = 0; i < f.w; i++) box(ctx, f.x + 0.3 + i * 0.95, f.y + 0.35, 0.32, 0.55, 0.5, 0.06, tone(shade(base, 0.08)));
       return;
     }
-    case "sofaSide": {
-      // the same sofa turned: it runs along y, its back on the west side, people sit facing +x
+    case "sofaCorner": {
+      // the corner of an L: backs on the north and east sides, no arms
       const base = "#5B7FD6";
-      box(ctx, f.x + 0.15, f.y + 0.05, 0, 0.8, f.d - 0.1, 0.32, tone(base));
-      box(ctx, f.x + 0.1, f.y + 0.05, 0.32, 0.22, f.d - 0.1, 0.42, tone(shade(base, -0.05)));
-      box(ctx, f.x + 0.15, f.y + f.d - 0.25, 0.32, 0.8, 0.2, 0.22, tone(shade(base, -0.08)));
-      for (let i = 0; i < f.d; i++) box(ctx, f.x + 0.35, f.y + 0.3 + i * 0.95, 0.32, 0.5, 0.55, 0.06, tone(shade(base, 0.08)));
+      box(ctx, f.x, f.y + 0.15, 0, 0.75, 0.85, 0.32, tone(base));
+      box(ctx, f.x, f.y + 0.05, 0.32, 0.95, 0.22, 0.42, tone(shade(base, -0.05)));
+      box(ctx, f.x + 0.73, f.y + 0.05, 0.32, 0.22, 0.95, 0.42, tone(shade(base, -0.05)));
+      box(ctx, f.x + 0.1, f.y + 0.35, 0.32, 0.55, 0.5, 0.06, tone(shade(base, 0.08)));
+      return;
+    }
+    case "sofaSide": {
+      // the east run of an L: it runs along y, its back on the east side, an arm at the far end
+      const base = "#5B7FD6";
+      box(ctx, f.x + 0.05, f.y, 0, 0.7, f.d - 0.05, 0.32, tone(base));
+      box(ctx, f.x + 0.73, f.y, 0.32, 0.22, f.d - 0.05, 0.42, tone(shade(base, -0.05)));
+      box(ctx, f.x + 0.05, f.y + f.d - 0.25, 0.32, 0.7, 0.2, 0.22, tone(shade(base, -0.08)));
+      for (let i = 0; i < f.d; i++) box(ctx, f.x + 0.12, f.y + 0.2 + i * 0.95, 0.32, 0.5, 0.55, 0.06, tone(shade(base, 0.08)));
       return;
     }
     case "coffeeTable": {

@@ -337,19 +337,28 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
         break;
       case "sofa": {
         const blue = mat("#3559D8", { r: 0.85 });
+        const open = f.arms === "left";
         box(f.w, 0.42, f.d * 0.9, blue, cx, 0.21, cz + 0.05, root);
         box(f.w, 0.5, 0.22, blue, cx, 0.6, f.y + 0.12, root);
         box(0.22, 0.6, f.d * 0.9, blue, f.x + 0.11, 0.3, cz + 0.05, root);
-        box(0.22, 0.6, f.d * 0.9, blue, f.x + f.w - 0.11, 0.3, cz + 0.05, root);
+        if (!open) box(0.22, 0.6, f.d * 0.9, blue, f.x + f.w - 0.11, 0.3, cz + 0.05, root);
         for (let i = 0; i < f.w; i++) box(0.9, 0.12, 0.6, mat("#4A6CF0", { r: 0.9 }), f.x + i + 0.5, 0.48, cz + 0.12, root);
+        break;
+      }
+      case "sofaCorner": {
+        const blue = mat("#3559D8", { r: 0.85 });
+        box(1, 0.42, 0.9, blue, cx, 0.21, cz + 0.05, root);
+        box(1, 0.5, 0.22, blue, cx, 0.6, f.y + 0.12, root);
+        box(0.22, 0.5, 1, blue, f.x + 0.89, 0.6, cz, root);
+        box(0.6, 0.12, 0.6, mat("#4A6CF0", { r: 0.9 }), cx - 0.1, 0.48, cz + 0.1, root);
         break;
       }
       case "sofaSide": {
         const blue = mat("#3559D8", { r: 0.85 });
-        box(f.w * 0.9, 0.42, f.d, blue, cx + 0.05, 0.21, cz, root);
-        box(0.22, 0.5, f.d, blue, f.x + 0.12, 0.6, cz, root);
-        box(f.w * 0.9, 0.6, 0.22, blue, cx + 0.05, 0.3, f.y + f.d - 0.11, root);
-        for (let i = 0; i < f.d; i++) box(0.6, 0.12, 0.9, mat("#4A6CF0", { r: 0.9 }), cx + 0.12, 0.48, f.y + i + 0.5, root);
+        box(0.9, 0.42, f.d, blue, cx - 0.05, 0.21, cz, root);
+        box(0.22, 0.5, f.d, blue, f.x + 0.89, 0.6, cz, root);
+        box(0.9, 0.6, 0.22, blue, cx - 0.05, 0.3, f.y + f.d - 0.11, root);
+        for (let i = 0; i < f.d; i++) box(0.6, 0.12, 0.9, mat("#4A6CF0", { r: 0.9 }), cx - 0.12, 0.48, f.y + i + 0.5, root);
         break;
       }
       case "coffeeTable": box(f.w - 0.2, 0.05, f.d - 0.3, wood, cx, 0.4, cz, root); box(f.w - 0.4, 0.4, 0.06, wood, cx, 0.2, cz, root); break;
@@ -471,7 +480,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     upKeep.push(uf);
     // rugs
     box(3.8, 0.012, 3.0, mat("#C2693A", { r: 1 }), 16.5, 0.012, Y + 1.6, up, { cast: false });
-    box(4.6, 0.012, 3.6, mat("#2F6F62", { r: 1 }), 34, 0.012, Y + 4.5, up, { cast: false });
+    box(4.6, 0.012, 3.9, mat("#2F6F62", { r: 1 }), 35.4, 0.012, Y + 2.25, up, { cast: false });
     // walls: north (the interior only; the terrace has a railing) and west, with the lift's wall
     windowWall(up as unknown as THREE.Group, "x", Y - 0.1, -0.2, TERRACE_X, UP_NORTH_WINDOWS);
     windowWall(up as unknown as THREE.Group, "z", -0.1, Y, Y + D, UP_WEST_WINDOWS.map(([a, b]) => [a + Y, b + Y] as [number, number]));

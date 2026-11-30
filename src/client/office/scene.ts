@@ -1742,7 +1742,8 @@ export class OfficeScene {
             },
           });
         }
-        else if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
+        // the sign hangs over the last segment; the glass (or wall) is still drawn there, as everywhere
+        if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
         else items.push({ k, draw: () => glassSegment(ctx, p.axis, p.at, i, p.tint) });
         // the Commerce Desk and Creative Studio screens hang on their glass, one tile-wide slice per
         // segment (so the people on either side of the glass overlap them the right way)

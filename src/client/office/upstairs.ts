@@ -83,8 +83,8 @@ export function drawUpperStatic(ctx: CanvasRenderingContext2D, theme: OfficeThem
   // rugs: the lounge corner, the terrace sofas, the lift lobby
   flatRect(ctx, 14.6, 0.1, 3.8, 3.0, "#C2693A");
   flatRect(ctx, 14.8, 0.3, 3.4, 2.6, "#E9C58F");
-  flatRect(ctx, 31.7, 2.7, 4.6, 3.6, "#2F6F62");
-  flatRect(ctx, 31.9, 2.9, 4.2, 3.2, "#EAD9BC");
+  flatRect(ctx, 33.1, 0.3, 4.6, 3.9, "#2F6F62");
+  flatRect(ctx, 33.3, 0.5, 4.2, 3.5, "#EAD9BC");
   flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(47,91,234,0.18)");
   // Commerce Desk's rug under the long desk
   flatRect(ctx, 2.55, 11.75, 7.9, 3.9, "rgba(5,150,105,0.12)");
