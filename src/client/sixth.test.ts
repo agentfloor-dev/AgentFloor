@@ -77,3 +77,19 @@ describe("voice meetings", () => {
     expect(b.ids).toEqual(["sienna", "diego"]);
   });
 });
+
+import { buildSlides, creditedPeople } from "./present-slides";
+
+describe("presentation mode", () => {
+  it("finds who made it, in the order they're credited", () => {
+    expect(creditedPeople("*Made by Creative Studio: Dante (concept), Hazel (script) and Valentina (thumbnail, painted by Pablo).*")).toEqual(["dante", "hazel", "valentina", "pablo"]);
+    expect(creditedPeople("*Prepared by Hana (research) and Leo (writing).*")).toEqual(["hana", "leo"]);
+  });
+  it("makes a title slide and one per section, presented by the people credited", () => {
+    const md = "# Plan\n\nA short plan.\n\n## Research\n\n- one\n- two\n\n## Writing\n\nIt reads well. It is short.\n\n*Prepared by Hana (research) and Leo (writing).*";
+    const s = buildSlides({ title: "Plan", markdown: md, extra: undefined });
+    expect(s.map((x) => x.title)).toEqual(["Plan", "Research", "Writing"]);
+    expect(s.map((x) => x.speaker)).toEqual(["jason", "hana", "leo"]);
+    expect(s[1].bullets).toEqual(["one", "two"]);
+  });
+});

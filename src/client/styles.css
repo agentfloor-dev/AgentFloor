@@ -2616,3 +2616,22 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .creative-thumb { margin: 0 0 10px; }
 .creative-thumb img { width: 100%; border-radius: 12px; display: block; }
 .creative-thumb figcaption { margin-top: 4px; }
+
+/* presentation mode */
+.present { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100% - 32px)); z-index: 35; display: grid; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(15,23,42,.45); background: linear-gradient(135deg, #0F1E5C, #1E3FAE); color: #fff; }
+.present-slide { padding: 26px 40px 30px; min-height: 340px; }
+.present-top { display: flex; justify-content: space-between; align-items: center; }
+.present-top .icon-btn { color: #fff; }
+.present-kicker { font: 800 13px Inter, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: #FDE68A; }
+.present h2 { margin: 14px 0 18px; font: 700 40px/1.08 "Space Grotesk", Inter, sans-serif; letter-spacing: -1px; }
+.present ul { margin: 0; padding-left: 26px; display: grid; gap: 10px; font: 500 20px/1.4 Inter, sans-serif; color: #E0E7FF; }
+.present-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 18px; background: rgba(255,255,255,.96); color: #0F172A; }
+.present-who { display: flex; align-items: center; gap: 10px; }
+.present-who > div { display: grid; }
+.present-av { border-radius: 50%; padding: 2px; border: 3px solid transparent; }
+.present-av.on { border-color: #22C55E; }
+.present-dots { display: flex; gap: 6px; }
+.present-dots i { width: 9px; height: 9px; border-radius: 50%; background: #CBD5E1; display: block; }
+.present-dots i.done { background: #93C5FD; }
+.present-dots i.on { background: var(--blue); transform: scale(1.3); }
+@media (max-width: 640px) { .present h2 { font-size: 28px; } .present ul { font-size: 16px; } .present-dots { display: none; } }

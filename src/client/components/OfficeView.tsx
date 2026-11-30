@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Presentation } from "./Presentation";
 import { hiresUi, onHiresChanged } from "../hires/hires";
 import type { HireId } from "../../shared/team";
 import { VoiceMeeting } from "./VoiceMeeting";
@@ -318,6 +319,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       </div>
       {scene && <OfficeToolbar scene={scene} />}
       <VoiceMeeting />
+      <Presentation />
       {selected && selected !== "rosa" && scene && <ProfileCard id={selected} scene={scene} onClose={close} />}
       {selected === "rosa" && <RosaCard onClose={close} />}
       {chatWith && scene && <ChatPanel id={chatWith} scene={scene} />}

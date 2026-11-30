@@ -3,6 +3,7 @@ import { services } from "../services";
 import { speak, useSpeech } from "../speech";
 import { actions, useStore, type Result } from "../store";
 import { SendTo } from "./SendTo";
+import { presentUi } from "../present";
 
 const CONTEXT_MAX = 10_500;
 
@@ -57,6 +58,11 @@ export function ResultExtras({ r }: { r: Result }) {
         <button type="button" className={`btn small ${speech.playing === key ? "primary" : ""}`} onClick={() => void speak(key, `${r.title}. ${r.markdown}`, voice, 700)} title="Hear the start of this result">
           {speech.loading === key ? "Loading…" : speech.playing === key ? "■ Stop" : "🔊 Read aloud"}
         </button>
+        {!isSite && r.extra?.kind !== "images" && (
+          <button type="button" className="btn small" disabled={busy} onClick={() => presentUi.start(r)} title="The people who made it present it in the meeting room, slide by slide, out loud (one read-aloud per slide)">
+            ▶ Present it
+          </button>
+        )}
         <SendTo r={r} />
       </div>
       {revising && (
