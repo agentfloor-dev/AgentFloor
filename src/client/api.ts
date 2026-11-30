@@ -248,6 +248,11 @@ export const api = {
   apiKeys: () => call<{ keys: { id: string; name: string; hint: string; createdAt: number; lastUsed: number | null }[] }>("/api/keys", { method: "GET" }),
   createApiKey: (name: string) => post<{ key: string; id: string }>("/api/keys", { name }),
   revokeApiKey: (id: string) => post<{ ok: true }>(`/api/keys/${encodeURIComponent(id)}/revoke`, {}),
+  widgets: () => call<{ widgets: import("../shared/widget").WidgetView[] }>("/api/widget", { method: "GET" }),
+  createWidget: (b: import("../shared/widget").WidgetInput) => post<{ id: string }>("/api/widget", b),
+  updateWidget: (id: string, b: import("../shared/widget").WidgetInput) =>
+    call<{ ok: true }>(`/api/widget/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(b) }),
+  deleteWidget: (id: string) => call<{ ok: true }>(`/api/widget/${encodeURIComponent(id)}`, { method: "DELETE" }),
   shareOffice: (b: { visitorId: string; items: import("./office/arrange").DecorItem[] }) => post<{ id: string }>("/api/office", b),
   getOffice: (id: string) => call<{ items: import("./office/arrange").DecorItem[] }>(`/api/office/${encodeURIComponent(id)}`, { method: "GET" }),
   recipes: (sort: "top" | "new") => call<{ recipes: SharedRecipe[] }>(`/api/recipes?sort=${sort}`, { method: "GET" }),
