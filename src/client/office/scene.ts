@@ -1,5 +1,7 @@
 // The living office: camera, render loop, characters, status bubbles, idle life and an awaitable
 // animation API used by the task orchestrator.
+import { arrangeUi, setBaseBlocked, shownItems, useArrange } from "./arrange";
+import { drawDecorItem } from "./decorItems";
 import { HIRE_IDS, TEAM, TEAM_BY_ID, type Employee, type EmployeeId } from "../../shared/team";
 import { backDrawables, drawGround, drawSky, frontDrawables, WORLD } from "./outdoor";
 import { buildingHull, drawNight, drawSnow, drawSnowGround, drawStars, drawWinterTree, isWinterSeason, nightLevel, WINTER_TREE } from "./ambience";
@@ -64,7 +66,6 @@ import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
 import { boardQuad, WallBoard } from "./wallboard";
-import { setDecorBlocked } from "./layout";
 import type { Card } from "../board/cards";
 import type { Pt } from "./draw";
 import { Guests, type HolderGuest } from "./guests";
@@ -351,7 +352,25 @@ export class OfficeScene {
     this.blockDecor();
   }
   private blockDecor() {
-    setDecorBlocked([...decorTiles(this.level), ...(this.winter() ? [WINTER_TREE] : [])]);
+    setBaseBlocked([...decorTiles(this.level), ...(this.winter() ? [WINTER_TREE] : [])]);
+  }
+
+  // ---- your own office: the decor you place (see arrange.ts) ------------------------------------
+  private arrangeHover: { x: number; y: number } | null = null;
+  private arrangeListeners: ((note: string) => void)[] = [];
+  /** A message about a placement that didn't work ("That spot isn't free."). */
+  onArrangeNote(fn: (note: string) => void) {
+    this.arrangeListeners.push(fn);
+    return () => {
+      this.arrangeListeners = this.arrangeListeners.filter((x) => x !== fn);
+    };
+  }
+  /** The floor tile under a screen point (on the floor being shown). */
+  private tileAt(px: number, py: number) {
+    const up = this.floor === 2 ? this.shift(FLOOR2_Y) : { x: 0, y: 0 };
+    const w = { x: (px - this.ox) / this.scale - up.x, y: (py - this.oy) / this.scale - up.y };
+    const a = w.x / (TW / 2), b = w.y / (TH / 2);
+    return { x: Math.floor((a + b) / 2), y: Math.floor((b - a) / 2) + (this.floor === 2 ? FLOOR2_Y : 0) };
   }
 
   // ---- office life: the cat, nights on the visitor's clock, winter decor ------------------------
@@ -894,6 +913,12 @@ export class OfficeScene {
     cv.addEventListener("pointermove", (ev) => {
       const p = this.local(ev);
       if (!this.pointers.has(ev.pointerId)) {
+        if (useArrange.getState().editing) {
+          this.arrangeHover = this.tileAt(p.x, p.y);
+          cv.style.cursor = "crosshair";
+          return;
+        }
+        this.arrangeHover = null;
         const hit = this.hitTest(p.x, p.y);
         this.hovered = hit;
         this.hoverSpot = hit ? null : this.hotspotAt(p.x, p.y);
@@ -929,6 +954,12 @@ export class OfficeScene {
       if (this.pointers.size === 0) {
         this.dragStart = null;
         cv.style.cursor = "grab";
+        if (wasClick && useArrange.getState().editing) {
+          const t = this.tileAt(p.x, p.y);
+          const note = arrangeUi.click(t.x, t.y);
+          if (note) for (const l of this.arrangeListeners) l(note);
+          return;
+        }
         if (wasClick) {
           if (this.catAt(p.x, p.y)) {
             this.petCat();
@@ -1742,6 +1773,16 @@ export class OfficeScene {
     if (this.floor === 1) items.push(...this.guests.items(ctx, this.t, now(), this.guestSelected));
     items.push(...this.visitors.items(ctx, this.t, now(), on));
     if (this.floor === 1) items.push(...decorItems(ctx, this.level, this.t, this.trophies));
+    // your own decor (rugs first, under everything), and the one you're about to place
+    for (const it of shownItems()) {
+      if (!on(it.y)) continue;
+      items.push({ k: it.kind === "rug" ? -1e6 : it.x + it.y + 0.5, draw: () => drawDecorItem(ctx, it, this.t) });
+    }
+    const st = useArrange.getState();
+    if (st.editing && this.arrangeHover && on(this.arrangeHover.y)) {
+      const ghost = { kind: st.tool, x: this.arrangeHover.x, y: this.arrangeHover.y };
+      items.push({ k: 1e6, draw: () => drawDecorItem(ctx, ghost, this.t, true) });
+    }
     if (on(this.cat.y)) {
       const cp = this.cat.drawPos();
       items.push({ k: cp.x + cp.y + 0.02 + (this.cat.sofa ? 1.2 : 0), draw: () => drawCat(ctx, this.cat, this.t) });

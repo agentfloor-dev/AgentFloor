@@ -248,6 +248,8 @@ export const api = {
   apiKeys: () => call<{ keys: { id: string; name: string; hint: string; createdAt: number; lastUsed: number | null }[] }>("/api/keys", { method: "GET" }),
   createApiKey: (name: string) => post<{ key: string; id: string }>("/api/keys", { name }),
   revokeApiKey: (id: string) => post<{ ok: true }>(`/api/keys/${encodeURIComponent(id)}/revoke`, {}),
+  shareOffice: (b: { visitorId: string; items: import("./office/arrange").DecorItem[] }) => post<{ id: string }>("/api/office", b),
+  getOffice: (id: string) => call<{ items: import("./office/arrange").DecorItem[] }>(`/api/office/${encodeURIComponent(id)}`, { method: "GET" }),
   recipes: (sort: "top" | "new") => call<{ recipes: SharedRecipe[] }>(`/api/recipes?sort=${sort}`, { method: "GET" }),
   publishRecipe: (b: { visitorId: string; name: string; task: string }) => postHuman<RecipePublishRes>("/api/recipes", b, "recipe"),
   useRecipe: (id: string) => post<{ ok: true }>(`/api/recipes/${encodeURIComponent(id)}/use`, {}),

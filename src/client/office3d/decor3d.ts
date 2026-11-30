@@ -1,0 +1,64 @@
+// Your own office's decor in 3D (the same items as the 2D view): rebuilt when the list changes.
+import * as THREE from "three";
+import { floorOf } from "../../shared/grid";
+import type { DecorItem } from "../office/arrange";
+
+const mat = (c: string, o: { r?: number; m?: number; e?: string } = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.7, metalness: o.m ?? 0, ...(o.e ? { emissive: o.e, emissiveIntensity: 0.9 } : {}) });
+
+function add(g: THREE.Group, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) {
+  const mesh = new THREE.Mesh(geo, m);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  g.add(mesh);
+  return mesh;
+}
+
+/** Build the items for one floor into a group (positions in tile units; floor 2 items use their own rows). */
+export function buildDecor3D(items: DecorItem[], floor: 1 | 2): THREE.Group {
+  const g = new THREE.Group();
+  for (const it of items) {
+    if (floorOf(it.y) !== floor) continue;
+    const cx = it.x + 0.5, cz = it.y + 0.5;
+    switch (it.kind) {
+      case "plant":
+      case "bigPlant": {
+        const big = it.kind === "bigPlant";
+        add(g, new THREE.CylinderGeometry(big ? 0.26 : 0.18, big ? 0.2 : 0.14, big ? 0.5 : 0.34, 14), mat("#E8E1D5", { r: 0.9 }), cx, big ? 0.25 : 0.17, cz);
+        const leaf = mat(big ? "#2F8F4E" : "#3FA35B", { r: 0.8 });
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(g, new THREE.SphereGeometry(big ? 0.28 : 0.18, 10, 8), leaf, cx + Math.cos(a) * (big ? 0.22 : 0.12), (big ? 1.0 : 0.55) + (i % 2) * 0.15, cz + Math.sin(a) * (big ? 0.22 : 0.12)); }
+        add(g, new THREE.SphereGeometry(big ? 0.3 : 0.2, 10, 8), leaf, cx, big ? 1.35 : 0.72, cz);
+        break;
+      }
+      case "beanbag": {
+        const m = add(g, new THREE.SphereGeometry(0.38, 16, 12), mat("#F59E0B", { r: 0.95 }), cx, 0.22, cz);
+        m.scale.set(1, 0.6, 1);
+        break;
+      }
+      case "lamp": {
+        add(g, new THREE.CylinderGeometry(0.14, 0.16, 0.05, 16), mat("#1E293B"), cx, 0.03, cz);
+        add(g, new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8), mat("#475569", { m: 0.5, r: 0.4 }), cx, 0.85, cz);
+        add(g, new THREE.CylinderGeometry(0.16, 0.24, 0.32, 16, 1, true), mat("#FEF3C7", { e: "#FDE68A" }), cx, 1.7, cz);
+        const light = new THREE.PointLight("#FFD08A", 3, 4, 2);
+        light.position.set(cx, 1.6, cz);
+        g.add(light);
+        break;
+      }
+      case "shelf": {
+        const wood = mat("#8B5E3C", { r: 0.6 });
+        add(g, new THREE.BoxGeometry(0.8, 1.7, 0.36), wood, cx, 0.85, cz);
+        const cols = ["#2F5BEA", "#DC2626", "#059669", "#F59E0B", "#7C3AED"];
+        for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) add(g, new THREE.BoxGeometry(0.13, 0.32 - (k % 2) * 0.06, 0.26), mat(cols[(row * 4 + k) % 5]), cx - 0.27 + k * 0.18, 0.3 + row * 0.52, cz + 0.08);
+        break;
+      }
+      case "rug": {
+        const r = add(g, new THREE.BoxGeometry(1.84, 0.012, 1.84), mat("#7C3AED", { r: 1 }), it.x + 1, 0.008, it.y + 1);
+        r.castShadow = false;
+        r.receiveShadow = true;
+        const inner = add(g, new THREE.BoxGeometry(1.56, 0.014, 1.56), mat("#EDE9FE", { r: 1 }), it.x + 1, 0.01, it.y + 1);
+        inner.castShadow = false;
+        break;
+      }
+    }
+  }
+  return g;
+}

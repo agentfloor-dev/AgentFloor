@@ -1,5 +1,7 @@
 // The 3D view of the office. It draws the same simulation the 2D office runs (OfficeScene), so every
 // feature keeps working: it reads where everyone is and what they're doing, and sends clicks back.
+import { buildDecor3D } from "./decor3d";
+import { shownItems } from "../office/arrange";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -65,6 +67,8 @@ export class View3D {
   private lights!: { hemi: THREE.HemisphereLight; sun: THREE.DirectionalLight; hemiI: number; sunI: number; lamps: THREE.PointLight[] };
   private nightSeen = -1;
   private cat: THREE.Group | null = null;
+  private decorKey = "";
+  private decor: [THREE.Group, THREE.Group] | null = null;
   private catParts: { body: THREE.Object3D; head: THREE.Object3D; tail: THREE.Object3D } | null = null;
   private statsSeen: unknown = undefined;
   private launchSeen: unknown = undefined;
@@ -268,6 +272,24 @@ export class View3D {
     return { x: 5, y: 12 };
   }
 
+  /** Your own office's decor (rebuilt when it changes). */
+  private syncDecor() {
+    const items = shownItems();
+    const key = JSON.stringify(items);
+    if (key === this.decorKey) return;
+    this.decorKey = key;
+    if (this.decor) {
+      for (const g of this.decor) {
+        g.parent?.remove(g);
+        g.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
+      }
+    }
+    const one = buildDecor3D(items, 1), two = buildDecor3D(items, 2);
+    this.office.root.add(one);
+    this.office.up.add(two);
+    this.decor = [one, two];
+  }
+
   /** Evenings on the visitor's clock: the sky darkens, the sun drops, the lamps warm up. */
   private syncNight(k: number) {
     const q = Math.round(k * 50) / 50;
@@ -407,6 +429,7 @@ export class View3D {
     this.office.ball.position.set(7.15 + u * 1.7, 0.82 + Math.abs(Math.sin(u * Math.PI * 2)) * 0.28, 13.5);
 
     this.syncNight(st.night);
+    this.syncDecor();
     this.syncCat(st.cat, st.t, st.floor);
 
     // staff and guests

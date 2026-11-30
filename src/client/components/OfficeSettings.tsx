@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { officeUi, readLogo, THEMES, useOfficeLook, type OfficeLook } from "../office/theme";
 import { actions } from "../store";
+import { arrangeUi } from "../office/arrange";
 
 /** "Make it your office": a name and a logo on the meeting room screen, and the floor's colours. */
 export function OfficeSettings() {
@@ -85,6 +86,13 @@ export function OfficeSettings() {
               </label>
             </div>
           </div>
+        </div>
+        <div className="arrange-cta">
+          <div>
+            <b>Arrange your office</b>
+            <span className="muted small">Place plants, lamps, shelves, rugs and bean bags, then share a link to it. The desks stay where the team needs them.</span>
+          </div>
+          <button type="button" className="btn small primary" onClick={() => { officeUi.close(); arrangeUi.edit(true); }}>Arrange</button>
         </div>
         <footer className="avatar-foot">
           <button type="button" className="btn small ghost" onClick={() => setD({ name: "", logo: null, theme: "classic", autoNight: true, seasonal: true })}>

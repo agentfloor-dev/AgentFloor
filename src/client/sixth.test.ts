@@ -109,3 +109,17 @@ describe("daily challenge", () => {
     expect(streakOf(["2026-11-25"], "2026-11-30")).toBe(0);
   });
 });
+
+import { canPlace, sanitize, tilesOf } from "./office/arrange";
+
+describe("your own office", () => {
+  it("never covers a seat and never cuts anyone off", () => {
+    expect(canPlace([], { kind: "plant", x: 10, y: 3 })).toMatch(/sits or walks/);
+    expect(canPlace([], { kind: "lamp", x: 4, y: 6 })).toBeNull();
+    expect(canPlace([{ kind: "lamp", x: 4, y: 6 }], { kind: "plant", x: 4, y: 6 })).toMatch(/isn't free|already/);
+  });
+  it("keeps only known things on the grid", () => {
+    expect(sanitize([{ kind: "plant", x: 1, y: 2 }, { kind: "throne", x: 1, y: 2 }, { kind: "rug", x: 1.5, y: 2 }])).toEqual([{ kind: "plant", x: 1, y: 2 }]);
+    expect(tilesOf({ kind: "rug", x: 3, y: 4 })).toHaveLength(4);
+  });
+});

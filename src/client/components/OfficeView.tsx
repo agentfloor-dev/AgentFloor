@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { api } from "../api";
+import { ArrangeBar } from "./ArrangeBar";
+import { arrangeUi } from "../office/arrange";
 import { Presentation } from "./Presentation";
 import { hiresUi, onHiresChanged } from "../hires/hires";
 import type { HireId } from "../../shared/team";
@@ -136,6 +139,13 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   useEffect(() => {
     scene?.setAmbience(look.autoNight, look.seasonal);
   }, [scene, look.autoNight, look.seasonal]);
+  // your own office: notes from the floor, and a shared office opened with ?office=
+  useEffect(() => (scene ? scene.onArrangeNote((n) => actions.toast(n)) : undefined), [scene]);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("office");
+    if (!id || !/^[0-9a-f]{12}$/.test(id)) return;
+    api.getOffice(id).then((r) => arrangeUi.view(id, r.items)).catch(() => actions.toast("That office link has expired."));
+  }, []);
   // your own hires at their desks
   useEffect(() => (scene ? onHiresChanged((ids) => scene.setHires(ids)) : undefined), [scene]);
   // the office cat: in 3D the hearts are a toast
@@ -320,6 +330,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       {scene && <OfficeToolbar scene={scene} />}
       <VoiceMeeting />
       <Presentation />
+      <ArrangeBar />
       {selected && selected !== "rosa" && scene && <ProfileCard id={selected} scene={scene} onClose={close} />}
       {selected === "rosa" && <RosaCard onClose={close} />}
       {chatWith && scene && <ChatPanel id={chatWith} scene={scene} />}

@@ -2644,3 +2644,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .challenge.done { background: #F0FDF4; border-color: #86EFAC; }
 .challenge.done .challenge-k { color: #15803D; }
 .challenge-ok { font: 700 13px Inter, sans-serif; color: #15803D; }
+
+/* your own office */
+.arrange-bar { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 30; display: grid; gap: 8px; width: min(760px, calc(100% - 24px)); padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 18px 50px rgba(15,23,42,.22); }
+.arrange-bar.viewing { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.arrange-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.arrange-tool { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 10px; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.arrange-tool.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-dark); }
+.arrange-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 20px 12px; padding: 12px 14px; border-radius: 12px; background: #F8FAFC; border: 1px solid var(--line); }
+.arrange-cta > div { display: grid; gap: 2px; }

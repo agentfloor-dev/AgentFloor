@@ -18,6 +18,7 @@ const BODY_CAPS: [string, number][] = [
   ["/api/launch", 0.2 * MB],
   ["/api/commerce", 0.2 * MB],
   ["/api/creative", 0.2 * MB],
+  ["/api/office", 0.02 * MB],
   ["/api/recipes", 0.02 * MB],
   ["/mcp", 0.1 * MB],
   ["/api/keys", 0.01 * MB],
@@ -94,4 +95,6 @@ export async function cleanupOld(env: Env, now = Date.now()): Promise<void> {
   ]);
   // holder links nobody has used for 30 days (the table exists once migration 0009 ran)
   await env.DB.prepare("DELETE FROM holder_links WHERE checked_at < ?").bind(s - 30 * 86400).run().catch(() => {});
+  // shared office layouts past their 90 days (the table exists once someone shared one)
+  await env.DB.prepare("DELETE FROM office_layouts WHERE expires_at < ?").bind(s).run().catch(() => {});
 }
