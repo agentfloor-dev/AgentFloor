@@ -332,7 +332,6 @@ export const FURNITURE: Furniture[] = [
   { kind: "desk", x: 28, y: 3, w: 1, d: 1, seatSide: "+y", joined: true },
   { kind: "bigPlant", x: 29, y: 0, w: 1, d: 1 },
   { kind: "plant", x: 24, y: 8, w: 1, d: 1 },
-  { kind: "cabinet", x: 29, y: 9, w: 1, d: 1 },
   // Business wing lounge: sofa, coffee table and two bean bags on a rug
   { kind: "sofa", x: 26, y: 11, w: 3, d: 1 },
   { kind: "coffeeTable", x: 26, y: 13, w: 3, d: 1 },
