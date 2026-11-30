@@ -1,6 +1,6 @@
 # Creative Studio
 
-Creative Studio is a team of five on floor 2 who turn one idea into a video: the hook, a timed script, the storyboard, a thumbnail and an audio version. They work in the old meeting room behind the violet glass, with a podcast booth and a green screen. Creative Studio makes it, Launch Studio gets it seen, and Commerce Desk sells what's in it.
+Creative Studio is a team of five on floor 2 who turn one idea into a video: the hook, a timed script, the storyboard, a thumbnail and an audio version. They work in the middle of the three rooms along the front of floor 2, behind the violet glass, with a podcast booth and a green screen. Creative Studio makes it, Launch Studio gets it seen, and Commerce Desk sells what's in it.
 
 Choose **Video kit (Creative Studio)** as the output and describe the video, or press **🎬 Get a video kit** on any of their profiles.
 

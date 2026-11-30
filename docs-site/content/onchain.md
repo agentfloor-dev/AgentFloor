@@ -2,7 +2,7 @@
 
 Six people on floor 2 who read the chain for you, on **Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis, Robinhood Chain and Solana**. Paste a token, a wallet or a transaction and they explain what the chain shows, in plain words, with the red flags.
 
-They work on floor 2, in the room next to Creative Studio, where the roof terrace used to begin (the terrace got smaller, with two L-shaped sofas).
+They work in the third of the three rooms along the front of floor 2, next to Creative Studio and the roof terrace.
 
 | | Role | What they write |
 |---|---|---|

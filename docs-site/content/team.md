@@ -72,7 +72,7 @@ Eight people who turn what you're launching into a launch kit. See [Launch Studi
 
 ## Commerce Desk (floor 2)
 
-Six people who help you sell online. See [Commerce Desk](/commerce-desk). They sit at the long desk behind the mint glass on floor 2.
+Six people who help you sell online. See [Commerce Desk](/commerce-desk). They work in the first of the three rooms along the front of floor 2, by the lift, behind the mint glass.
 
 | | Role | Good for |
 |---|---|---|
@@ -85,7 +85,7 @@ Six people who help you sell online. See [Commerce Desk](/commerce-desk). They s
 
 ## Creative Studio (floor 2)
 
-Five people who turn one idea into a video. See [Creative Studio](/creative-studio). They work in the old meeting room on floor 2, behind the violet glass.
+Five people who turn one idea into a video. See [Creative Studio](/creative-studio). They work in the middle room along the front of floor 2, behind the violet glass.
 
 | | Role | Good for |
 |---|---|---|
@@ -97,7 +97,7 @@ Five people who turn one idea into a video. See [Creative Studio](/creative-stud
 
 ## Onchain Desk (floor 2)
 
-Six people who read the chain for you, on ten chains. See [Onchain Desk](/onchain). They work on floor 2, next to Creative Studio, where the roof terrace used to begin.
+Six people who read the chain for you, on ten chains. See [Onchain Desk](/onchain). They work in the third room along the front of floor 2, next to the roof terrace.
 
 | | Role | Good for |
 |---|---|---|
