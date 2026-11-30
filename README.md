@@ -28,6 +28,7 @@
 - **Office life.** Biscuit the office cat, evenings that follow your clock, and winter decor in December.
 - **Shared recipes.** Share a recipe to the public gallery (checked first, no links) and use other people's in one click.
 - **Browser extension.** Send any page or selection to the team from the right-click menu: summarise, reply, fact-check, translate or ask.
+- **A chat page.** `agentfloor.works/chat`: everyone on the team in a chat app, by division, with recent chats, file attachments, voice input, and a hand-off to the office for whole tasks.
 - **Presentation mode.** Press Present it under a result and the people who made it present it in the meeting room, out loud, one slide each.
 - **The Monday meeting.** A weekly schedule where the team meets about your week while you're away; watch it played out, with Grace's minutes.
 - **Daily challenge.** One small task a day in the side panel, with a streak.

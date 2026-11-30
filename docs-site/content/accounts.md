@@ -17,7 +17,8 @@ Once you're signed in, these follow you to every device you sign in on:
 
 - your last 60 results;
 - your projects;
-- the pages you published.
+- the pages you published;
+- your last 50 conversations from the [chat page](/chat).
 
 The first time you sign in on a device, your reports, documents and meeting minutes from the last 30 days in **Files → Results** go up too, and any other open tab of AgentFloor signs in with you.
 

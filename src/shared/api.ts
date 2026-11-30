@@ -95,7 +95,7 @@ export const chatSchema = z.object({
     .max(LIMITS.chatHistory),
   /** The visitor's business profile (reference block), when they filled one in. */
   profile: profileText,
-  /** Hana only: a document the visitor attached (extracted text with page markers). */
+  /** A document the visitor shared in the chat (extracted text, page markers for PDFs). */
   document: z.string().max(80_000).optional(),
   documentName: z.string().max(200).optional(),
   /** Lucia only: the visitor's task board, so she can recap and prioritise. */

@@ -42,7 +42,7 @@ Meeting audio, voice clips and uploaded files are **not stored**.
 
 An account is optional. If you [sign in](/accounts):
 
-- **We keep:** your email address or wallet address, a session for each device you sign in on (60 days), and what syncs: your last 60 results (without spreadsheets, attached files or analysis charts), your projects and your published pages.
+- **We keep:** your email address or wallet address, a session for each device you sign in on (60 days), and what syncs: your last 60 results (without spreadsheets, attached files or analysis charts), your projects, your published pages and your last 50 chat-page conversations (with the text of files you attached in them).
 - **Schedules:** what you scheduled, and the results the team made from them. Scheduled work is sent to the AI providers like any other task, together with your recent results for Lucia's weekly report and the Monday meeting.
 - **Sign-in emails** are sent through Resend. The link works once, for 20 minutes.
 - **Delete account** removes all of it straight away. Signing out only ends the session on that device.

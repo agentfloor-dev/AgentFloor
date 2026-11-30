@@ -105,6 +105,18 @@ export function App() {
 
   // a gallery link (?gallery=<slug>) opens that page in the gallery
   useEffect(() => listenForExtension(), []);
+  // a task handed over from the chat page (/?task=…): fill in the task box
+  useEffect(() => {
+    const u = new URL(location.href);
+    const task = u.searchParams.get("task");
+    if (task === null) return;
+    u.searchParams.delete("task");
+    history.replaceState(null, "", u.toString());
+    if (task.trim()) {
+      useStore.setState({ draft: task.slice(0, 4000), outputKind: "auto" });
+      actions.toast("From your chat: the task is filled in. Press Give to Jason when you're ready.");
+    }
+  }, []);
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("gallery");
     if (slug !== null) pagesUi.open(slug || undefined);
@@ -175,6 +187,9 @@ export function App() {
             </button>
           )}
           <AccountButton className="hide-sm" />
+          <a className="btn ghost small hide-sm" href="/chat" title="Chat with anyone on the team, like a chat app">
+            💬 Chat
+          </a>
           <button type="button" className="btn ghost small hide-sm" onClick={() => filesUi.open()}>
             📁 Files
           </button>
@@ -204,6 +219,7 @@ export function App() {
         <>
           <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
           <nav id="mobile-menu" className="mobile-menu" aria-label="Menu" onClick={() => setMenuOpen(false)}>
+            <a href="/chat">💬 Chat with the team</a>
             <button type="button" onClick={() => accountUi.open()}>Account and schedules</button>
             {!install.installed && (install.canInstall || install.ios) && (
               <button

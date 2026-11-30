@@ -1,10 +1,22 @@
 # Chat and office commands
 
+## The chat page
+
+Open **[agentfloor.works/chat](https://agentfloor.works/chat)** (or press **💬 Chat** in the office's top bar) for the team as a chat app:
+
+- **On the left:** everyone you can talk to, by division (Front office, Business wing, App Studio, Launch Studio, Commerce Desk, Creative Studio and your own hires), with a search box (**⌘K** or **Ctrl+K**). Your recent chats are listed above them.
+- **Ask the whole team** at the top: Jason answers, and when it needs more people, press **Give this to the team**. The office opens with the task filled in, ready for Jason to hand out.
+- **In the middle:** the conversation. Attach a PDF, Word, Excel, CSV or text file and whoever you're talking to reads it with you. Or press the mic and say it.
+- **Under each answer:** **Copy**, **Read aloud** (in their voice) and **Save to Files**, which keeps it in Files › Results and in the office.
+- Not sure who to ask? Ask **Rosa** at the front desk. She points you to the right person.
+
+Chats on this page are kept in your browser. Sign in and they follow you to every device. Each message uses one free chat, the same as in the office. Theo still works with verified holders only.
+
 ## Chat with an employee
 
 Click someone in the office (or open the **Team** tab), then press **Chat with …**. Each message uses one free chat.
 
-- Ask Hana about a document you gave her: she keeps it "on her desk" and cites pages.
+- Ask Hana about a document you gave her: she keeps it "on her desk" and cites pages. (On the chat page, anyone can read a file you attach.)
 - Ask Lucia for a recap of your task board, priorities or a meeting agenda.
 - Ask Pablo to help shape an image idea before you request it.
 - Ask Ravi or Omar quick technical questions.

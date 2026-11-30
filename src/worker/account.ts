@@ -252,6 +252,11 @@ async function pruneResults(env: Env, accountId: string) {
   )
     .bind(accountId, accountId, ACCOUNT_LIMITS.maxResults)
     .run();
+  await env.DB.prepare(
+    "DELETE FROM account_items WHERE account_id = ? AND kind = 'chat' AND deleted = 0 AND item_id NOT IN (SELECT item_id FROM account_items WHERE account_id = ? AND kind = 'chat' AND deleted = 0 ORDER BY updated_at DESC LIMIT ?)",
+  )
+    .bind(accountId, accountId, ACCOUNT_LIMITS.maxChats)
+    .run();
   await env.DB.prepare("DELETE FROM account_items WHERE account_id = ? AND deleted = 1 AND updated_at < ?").bind(accountId, Date.now() - 30 * DAY * 1000).run();
 }
 

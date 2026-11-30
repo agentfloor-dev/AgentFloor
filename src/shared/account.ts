@@ -11,12 +11,14 @@ export const ACCOUNT_LIMITS = {
   maxTotal: 8_000_000,
   /** results kept per account (older ones are dropped) */
   maxResults: 60,
+  /** chat-page conversations kept per account */
+  maxChats: 50,
   sessionDays: 60,
   emailLinkMinutes: 20,
   maxSchedules: 5,
 } as const;
 
-export const ITEM_KINDS = ["result", "project", "page"] as const;
+export const ITEM_KINDS = ["result", "project", "page", "chat"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export interface Account {

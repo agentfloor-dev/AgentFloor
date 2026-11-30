@@ -1,5 +1,6 @@
 // Your account in the browser: sign in (wallet or email link), and keep results, projects and
 // published pages in sync across devices. Results the team made on a schedule arrive here too.
+import { convs, useConversations, type Conversation } from "../chatapp/conversations";
 import { create } from "zustand";
 import { ACCOUNT_LIMITS, type Account, type Schedule, type SyncItem } from "../../shared/account";
 import { accountToken, api, ApiFailure, setAccountToken } from "../api";
@@ -60,6 +61,7 @@ function changedItems(): SyncItem[] {
   for (const r of useStore.getState().results) if (!r.sharedBy) add("result", r.id, packResult(r));
   for (const p of useProjects.getState().projects) add("project", p.id, JSON.stringify(p));
   for (const p of usePages.getState().mine) add("page", p.slug, JSON.stringify(p));
+  for (const c of useConversations.getState().list) add("chat", c.id, JSON.stringify(c));
   return out;
 }
 
@@ -117,6 +119,8 @@ async function pull() {
           const projects = [p, ...list].sort((a, b) => b.createdAt - a.createdAt).slice(0, 20);
           useProjects.setState({ projects });
           localStorage.setItem("agentfloor.projects", JSON.stringify(projects));
+        } else if (it.kind === "chat") {
+          convs.merge([JSON.parse(it.data) as Conversation]);
         } else if (it.kind === "page") {
           const p = JSON.parse(it.data) as MyPage;
           if (p.expiresAt < Date.now() / 1000) continue;
@@ -144,7 +148,7 @@ async function pull() {
 
 function startSync() {
   stopSync();
-  unsub = [useStore.subscribe((s, p) => s.results !== p.results && schedulePush()), useProjects.subscribe((s, p) => s.projects !== p.projects && schedulePush()), usePages.subscribe((s, p) => s.mine !== p.mine && schedulePush())];
+  unsub = [useStore.subscribe((s, p) => s.results !== p.results && schedulePush()), useProjects.subscribe((s, p) => s.projects !== p.projects && schedulePush()), usePages.subscribe((s, p) => s.mine !== p.mine && schedulePush()), useConversations.subscribe((s, p) => s.list !== p.list && schedulePush())];
   const tick = () => void pull().then(() => push()).catch(() => {});
   tick();
   pollTimer = window.setInterval(tick, 3 * 60_000);
