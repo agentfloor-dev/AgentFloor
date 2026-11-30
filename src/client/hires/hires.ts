@@ -104,3 +104,5 @@ export function hireDef(id: string): HireDef | undefined {
 }
 
 applyHires();
+
+if (import.meta.env.DEV) Object.assign(window, { __hires: { hiresUi, useHires, applyHires } }); // for local tests and films
