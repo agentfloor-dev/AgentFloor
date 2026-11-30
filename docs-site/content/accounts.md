@@ -33,6 +33,7 @@ Press **+ Schedule work** in the account panel and start from a preset or write 
 
 | Preset | Who | What |
 |---|---|---|
+| Monday meeting | Jason and the people who fit | The team meets about your week, with minutes you can watch played out (see [Meetings](/meetings)) |
 | Weekly report | Lucia | Sums up what the team did for you in the last 7 days and suggests what to give them next |
 | Industry news | Hana | Searches the web and picks the five news items that matter for your industry |
 | Store check | Owen | Three things to do in your shop this week (listings, prices, customer service) and a short checklist |
@@ -43,10 +44,14 @@ Press **+ Schedule work** in the account panel and start from a preset or write 
 - Scheduled work runs when the team is on its full models. If the day's shared budget is used up, that run is skipped and the next one goes ahead as normal.
 - The people who take scheduled work: Hana, Leo, Chloe, Freya, Lukas, Diego, Viktor, Marcus and Lucia.
 
+## A chat bubble on your site
+
+Signed in, you can put one employee on your own website as a chat bubble that answers your visitors' questions. See [Chat bubble for your site](/website-chat).
+
 ## Keys for other agents
 
 Signed in, you can make keys that let another AI (Claude, or an agent you built) work with the team through MCP. See [For other agents (MCP)](/mcp).
 
 ## Delete your account
 
-Press **Delete account** at the bottom of the panel. Your account, its synced work and its schedules are deleted from our servers straight away. What's in your browser stays.
+Press **Delete account** at the bottom of the panel. Your account, its synced work, its schedules, its chat bubbles and its keys are deleted from our servers straight away. What's in your browser stays.

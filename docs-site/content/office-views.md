@@ -31,6 +31,17 @@ Press **🎨 Office** in the toolbar:
 
 It's saved in this browser only, so other visitors see their own office.
 
+## Arrange your office
+
+Press **🎨 Office**, then **Arrange** under *Arrange your office*. Pick something from the bar and click a free spot on the floor:
+
+- **Plant**, **Big plant**, **Floor lamp**, **Bookshelf**, **Bean bag** and **Rug** (2×2), on floor 1 or floor 2, up to 40 things.
+- Click something you placed to remove it, or press **Clear**. Press **Done** when you finish.
+- Nothing can go on a seat, a doorway, the lift or a spot where people stand, and nothing may cut anyone off from their desk: the office tells you why when a spot doesn't work. The desks themselves stay where they are.
+- It shows in 2D and 3D, and is saved in this browser.
+
+Press **Share my office** in the bar to get a link (it lasts 90 days). Whoever opens it walks around your version of the office, read-only, and can press **Keep a copy** to make it theirs or **Back to mine** to return to their own.
+
 ## Office life
 
 - **Biscuit, the office cat,** wanders floor 1: naps on the sofas, sits by the windows and keeps an eye on the coffee bar. Click Biscuit to hear a purr.

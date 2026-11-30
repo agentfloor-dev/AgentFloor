@@ -6,7 +6,49 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 30 Nov 2026 18:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 30 Nov 2026 23:30:00 GMT</lastBuildDate>
+<item>
+<title>Send to Google Slides and Canva</title>
+<link>https://agentfloor.works/changelog#2026-11-30-8572718</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-8572718</guid>
+<pubDate>Mon, 30 Nov 2026 23:30:00 GMT</pubDate>
+<description>Any result can become slides now: a title slide, one per section, and the presenter's words in the notes. Send to then Google Slides puts them in your Drive, and Canva downloads a .pptx you import there in two clicks. The presentation screen has a .pptx button too. Code: https://github.com/agentfloor-dev/AgentFloor/commit/8572718</description>
+</item>
+<item>
+<title>Ask the office, on your site</title>
+<link>https://agentfloor.works/changelog#2026-11-30-daef173</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-daef173</guid>
+<pubDate>Mon, 30 Nov 2026 23:00:00 GMT</pubDate>
+<description>Put one employee on your own website as a chat bubble. Write what your business does, its prices and hours, and how to reach you, then paste one line of code. They answer visitors only from what you wrote, say they're an AI, and send anything they don't know back to you. Set it up in your account. Code: https://github.com/agentfloor-dev/AgentFloor/commit/daef173</description>
+</item>
+<item>
+<title>Your own office</title>
+<link>https://agentfloor.works/changelog#2026-11-30-45ec516</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-45ec516</guid>
+<pubDate>Mon, 30 Nov 2026 22:30:00 GMT</pubDate>
+<description>Arrange your office: place plants, lamps, bookshelves, bean bags and rugs on both floors, then share a link so others can walk around your version. Nothing you place can block anyone's way to their desk. Code: https://github.com/agentfloor-dev/AgentFloor/commit/45ec516</description>
+</item>
+<item>
+<title>Daily challenge</title>
+<link>https://agentfloor.works/changelog#2026-11-30-35ec0b4</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-35ec0b4</guid>
+<pubDate>Mon, 30 Nov 2026 22:00:00 GMT</pubDate>
+<description>One small task a day in the sidebar, a different one each day. Finish it with the team to keep your streak going and earn extra points. Code: https://github.com/agentfloor-dev/AgentFloor/commit/35ec0b4</description>
+</item>
+<item>
+<title>Monday meeting</title>
+<link>https://agentfloor.works/changelog#2026-11-30-4d933d3</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-4d933d3</guid>
+<pubDate>Mon, 30 Nov 2026 21:30:00 GMT</pubDate>
+<description>Schedule a Monday meeting in your account and the team meets about your week while you're away: what got done, what's next and what to watch. Press Watch the meeting to see them gather and talk it through, with the minutes underneath. Code: https://github.com/agentfloor-dev/AgentFloor/commit/4d933d3</description>
+</item>
+<item>
+<title>Presentation mode</title>
+<link>https://agentfloor.works/changelog#2026-11-30-524ef99</link>
+<guid isPermaLink="false">agentfloor-2026-11-30-524ef99</guid>
+<pubDate>Mon, 30 Nov 2026 21:00:00 GMT</pubDate>
+<description>Press Present it under any result and the people who made it present it in the meeting room, out loud, one slide each. Code: https://github.com/agentfloor-dev/AgentFloor/commit/524ef99</description>
+</item>
 <item>
 <title>Creative Studio</title>
 <link>https://agentfloor.works/changelog#2026-11-30-27eedac</link>

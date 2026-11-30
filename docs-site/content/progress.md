@@ -12,6 +12,10 @@ Click the board (or **Task board** in the toolbar) to open it full size. There y
 
 The board keeps the latest 100 cards in your browser.
 
+## Daily challenge
+
+The **Today's challenge** card in the side panel has one small task a day, a different one each day: a one-line pitch, a week of posts, a budget in five minutes, the FAQ nobody wrote, and so on. Press **Try it** to fill in the task and pick the right output, then give it to the team. When the result comes in, the challenge is done: you get 30 extra points and your streak grows by one. Miss a day and the streak starts again. It's kept in this browser.
+
 ## Office levels
 
 Using AgentFloor earns XP, and the office grows with you. Upgrades are just for fun: every feature works at every level.

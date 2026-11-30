@@ -30,6 +30,8 @@ Please don't put passwords, payment details or other sensitive personal data int
 - A web search cache for up to two days.
 - Shared pages, until they expire or you delete them.
 - Recipes you share to the gallery (name and task), until you unshare them; and hashed network IDs for reports and "used" counts.
+- Shared office layouts (where you placed decor), only when you press **Share my office**, for 90 days.
+- Chat bubbles for your site, only if you make one: what you wrote about your business, until you remove it or delete your account. Your site visitors' questions are sent to the AI providers to answer them and are not stored; only daily counts are kept, with IPs hashed. See [Chat bubble for your site](/website-chat).
 - API keys for agents (MCP), stored only as a hash, with the time they were last used, until you revoke them or delete your account.
 
 - If you verify a wallet in the Holders panel: the wallet address, its tier and balances, linked to a hashed browser ID. Deleted when you press Disconnect or after 30 days without use. The signature isn't kept.
@@ -41,7 +43,7 @@ Meeting audio, voice clips and uploaded files are **not stored**.
 An account is optional. If you [sign in](/accounts):
 
 - **We keep:** your email address or wallet address, a session for each device you sign in on (60 days), and what syncs: your last 60 results (without spreadsheets, attached files or analysis charts), your projects and your published pages.
-- **Schedules:** what you scheduled, and the results the team made from them. Scheduled work is sent to the AI providers like any other task, together with your recent results for Lucia's weekly report.
+- **Schedules:** what you scheduled, and the results the team made from them. Scheduled work is sent to the AI providers like any other task, together with your recent results for Lucia's weekly report and the Monday meeting.
 - **Sign-in emails** are sent through Resend. The link works once, for 20 minutes.
 - **Delete account** removes all of it straight away. Signing out only ends the session on that device.
 

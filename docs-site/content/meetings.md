@@ -13,6 +13,20 @@ Pick **Team meeting (watch them discuss)** as the output, write a topic (for exa
 
 A meeting uses one team task and takes about two minutes.
 
+## Presentation mode
+
+Press **▶ Present it** under a result. The people who made it walk to the meeting room and present it, one slide each, out loud in their own voices: Jason opens with the title slide, then each section is presented by the person who wrote it.
+
+- **← →** and **Space** move between slides and pause; **Esc** ends the presentation.
+- Each slide uses one read-aloud. When today's read-alouds are used, or the voices aren't available, the slides move on by themselves with the words on screen.
+- Press **⬇ .pptx** to download the slides, with what each presenter says in the notes.
+
+## The Monday meeting
+
+Signed in, choose the **Monday meeting** preset under **+ Schedule work** in your account. Every Monday morning the team meets about your week while you're away: Jason picks two or three people whose work fits, they talk through what they made for you in the last seven days, and Grace writes the minutes (last week, what was decided, next steps, and three ideas for this week).
+
+The meeting is waiting in your results when you open the office. Press **▶ Watch the meeting** to see them gather in the meeting room and talk it through in speech bubbles. It only talks about results synced to your account; if there were none that week, they talk about what you could start with.
+
 ## Talk to the team (voice meetings)
 
 Press **🎙 Talk to the team** in the toolbar (under **More** on a phone), tap the mic and say what you want to talk about.
