@@ -5,6 +5,7 @@ import { markdownToPlainText, renderMarkdown, slugify } from "../markdown";
 import type { OfficeScene } from "../office/scene";
 import type { TaskRunner } from "../orchestrator";
 import { deleteRecipe, EXAMPLE_TASKS, loadRecipes, saveRecipe, type Recipe } from "../recipes";
+import { SharedRecipes, ShareRecipeButton } from "./SharedRecipes";
 import { actions, useStore, type Tab } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { MeetingActions } from "./MeetingActions";
@@ -36,6 +37,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   }, [draft]);
   const [recipes, setRecipes] = useState<Recipe[]>(loadRecipes);
   const [showRecipes, setShowRecipes] = useState(false);
+  const [recipeTab, setRecipeTab] = useState<"mine" | "shared">("mine");
   const [naming, setNaming] = useState<string | null>(null);
   const examples = useMemo(() => [...EXAMPLE_TASKS].sort(() => Math.random() - 0.5).slice(0, 3), []);
   const left = quota ? Math.max(0, quota.limits.task - quota.used.task) : null;
@@ -217,8 +219,24 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn small ghost" onClick={() => setNaming(null)}>Cancel</button>
         </form>
       )}
-      {showRecipes && <Playbooks onRun={() => setShowRecipes(false)} />}
       {showRecipes && (
+        <div className="seg recipe-tabs" role="tablist" aria-label="Recipes">
+          <button type="button" role="tab" aria-selected={recipeTab === "mine"} aria-pressed={recipeTab === "mine"} onClick={() => setRecipeTab("mine")}>Yours and ready-made</button>
+          <button type="button" role="tab" aria-selected={recipeTab === "shared"} aria-pressed={recipeTab === "shared"} onClick={() => setRecipeTab("shared")}>Shared by visitors</button>
+        </div>
+      )}
+      {showRecipes && recipeTab === "shared" && (
+        <SharedRecipes
+          onKept={setRecipes}
+          onUse={(t) => {
+            setTask(t);
+            setShowRecipes(false);
+            run(t);
+          }}
+        />
+      )}
+      {showRecipes && recipeTab === "mine" && <Playbooks onRun={() => setShowRecipes(false)} />}
+      {showRecipes && recipeTab === "mine" && (
         <ul className="recipe-list">
           {recipes.map((r) => (
             <li key={r.id}>
@@ -236,9 +254,12 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <span>{r.task}</span>
               </button>
               {!r.builtIn && (
-                <button type="button" className="icon-btn" aria-label={`Delete recipe ${r.name}`} onClick={() => setRecipes(deleteRecipe(r.id))}>
-                  ×
-                </button>
+                <div className="sr-actions">
+                  <ShareRecipeButton r={r} onChange={setRecipes} />
+                  <button type="button" className="icon-btn" aria-label={`Delete recipe ${r.name}`} onClick={() => setRecipes(deleteRecipe(r.id))}>
+                    ×
+                  </button>
+                </div>
               )}
             </li>
           ))}

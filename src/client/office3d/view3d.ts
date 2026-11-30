@@ -62,6 +62,10 @@ export class View3D {
   private controls: OrbitControls;
   private office: Office3D;
   private people = new Map<string, Person>();
+  private lights!: { hemi: THREE.HemisphereLight; sun: THREE.DirectionalLight; hemiI: number; sunI: number; lamps: THREE.PointLight[] };
+  private nightSeen = -1;
+  private cat: THREE.Group | null = null;
+  private catParts: { body: THREE.Object3D; head: THREE.Object3D; tail: THREE.Object3D } | null = null;
   private statsSeen: unknown = undefined;
   private launchSeen: unknown = undefined;
   private launchBlink = -1;
@@ -117,8 +121,10 @@ export class View3D {
     s.background = new THREE.Color("#CFE4FF");
     s.fog = new THREE.Fog("#CFE4FF", 45, 150);
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 400);
-    s.add(new THREE.HemisphereLight("#EAF3FF", "#CDBB9A", low ? 2.2 : 1.6));
+    const hemi = new THREE.HemisphereLight("#EAF3FF", "#CDBB9A", low ? 2.2 : 1.6);
+    s.add(hemi);
     const sun = new THREE.DirectionalLight("#FFF1D8", low ? 2.4 : 3.2);
+    this.lights = { hemi, sun, hemiI: hemi.intensity, sunI: sun.intensity, lamps: [] };
     sun.position.set(GRID_W / 2 - 33, 34, 42);
     sun.target.position.set(GRID_W / 2, 0, 8);
     if (!low) {
@@ -127,7 +133,7 @@ export class View3D {
       Object.assign(sun.shadow.camera, { left: -GRID_W * 0.75, right: GRID_W * 0.75, top: 26, bottom: -26, near: 1, far: 140 });
       sun.shadow.bias = -0.0004;
       sun.shadow.normalBias = 0.03;
-      for (let x = 4; x < GRID_W; x += 8) for (let z = 4; z < GRID_H; z += 8) { const l = new THREE.PointLight("#FFF4E0", 5, 10, 2); l.position.set(x, 2.8, z); s.add(l); }
+      for (let x = 4; x < GRID_W; x += 8) for (let z = 4; z < GRID_H; z += 8) { const l = new THREE.PointLight("#FFF4E0", 5, 10, 2); l.position.set(x, 2.8, z); s.add(l); this.lights.lamps.push(l); }
     }
     s.add(sun, sun.target);
 
@@ -260,6 +266,59 @@ export class View3D {
     return { x: 5, y: 12 };
   }
 
+  /** Evenings on the visitor's clock: the sky darkens, the sun drops, the lamps warm up. */
+  private syncNight(k: number) {
+    const q = Math.round(k * 50) / 50;
+    if (q === this.nightSeen) return;
+    this.nightSeen = q;
+    const L = this.lights;
+    L.hemi.intensity = L.hemiI * (1 - 0.62 * q);
+    L.sun.intensity = L.sunI * (1 - 0.8 * q);
+    L.sun.color.set(q > 0.5 ? "#9FB4FF" : "#FFF1D8");
+    for (const l of L.lamps) { l.intensity = 5 + 9 * q; l.color.set(q > 0.3 ? "#FFC98A" : "#FFF4E0"); }
+    const sky = new THREE.Color("#CFE4FF").lerp(new THREE.Color("#141E46"), q);
+    this.scene3.background = sky;
+    if (this.scene3.fog) (this.scene3.fog as THREE.Fog).color.copy(sky);
+  }
+
+  /** Biscuit the office cat, from the 2D simulation (floor 1). */
+  private syncCat(c: { x: number; y: number; mode: string; dir: number; sofa: boolean; walkPhase: number }, t: number, floor: number) {
+    if (!this.cat) {
+      const fur = new THREE.MeshStandardMaterial({ color: "#F0A04B", roughness: 0.8 });
+      const light = new THREE.MeshStandardMaterial({ color: "#FCE7C8", roughness: 0.8 });
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), fur);
+      body.position.y = 0.14;
+      const head = new THREE.Group();
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.13), fur);
+      const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.07), light);
+      muzzle.position.set(0.07, -0.02, 0);
+      for (const s of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.06, 4), fur); ear.position.set(0, 0.08, s * 0.04); head.add(ear); }
+      head.add(skull, muzzle);
+      head.position.set(0.2, 0.24, 0);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.03), fur);
+      tail.geometry.translate(0, 0.1, 0);
+      tail.position.set(-0.17, 0.17, 0);
+      for (const [lx, lz] of [[0.11, 0.05], [0.11, -0.05], [-0.11, 0.05], [-0.11, -0.05]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.04), fur); leg.position.set(lx, 0.04, lz); g.add(leg); }
+      g.add(body, head, tail);
+      g.traverse((o) => { o.userData.pick = { kind: "cat", id: "cat" }; if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+      this.scene3.add(g);
+      this.cat = g;
+      this.catParts = { body, head, tail };
+    }
+    const g = this.cat, p = this.catParts!;
+    g.visible = floor === 1 || this.mode !== "walk";
+    g.position.set(c.x, c.sofa ? 0.42 : 0, c.y - (c.sofa ? 0.5 : 0));
+    // facing: screen-right (+1) is world +x/−z, screen-left is −x/+z
+    g.rotation.y = c.dir > 0 ? Math.PI / 4 : (5 * Math.PI) / 4;
+    const sleeping = c.mode === "sleep";
+    g.scale.set(1, sleeping ? 0.6 : 1, sleeping ? 1.3 : 1);
+    p.head.position.set(sleeping ? 0.14 : 0.2, sleeping ? 0.16 : c.mode === "walk" ? 0.24 : 0.3, 0);
+    p.body.rotation.z = c.mode === "walk" || sleeping ? 0 : 0.5;
+    p.tail.rotation.z = 0.5 + Math.sin(t * (c.mode === "purr" ? 7 : 2.2)) * 0.35;
+    if (c.mode === "walk") g.position.y += Math.abs(Math.sin(c.walkPhase)) * 0.02;
+  }
+
   private person(key: string, e: Parameters<typeof buildFigure>[0], guest: boolean) {
     let p = this.people.get(key);
     if (!p) {
@@ -338,6 +397,9 @@ export class View3D {
     // the ping-pong ball, on the same clock as the 2D table
     const ph = (st.t * 0.55) % 2, u = ph < 1 ? ph : 2 - ph;
     this.office.ball.position.set(7.15 + u * 1.7, 0.82 + Math.abs(Math.sin(u * Math.PI * 2)) * 0.28, 13.5);
+
+    this.syncNight(st.night);
+    this.syncCat(st.cat, st.t, st.floor);
 
     // staff and guests
     const seen = new Set<string>();
@@ -504,14 +566,14 @@ export class View3D {
     if (ok(this.walk.x, this.walk.z + dz)) this.walk.z += dz;
   }
 
-  private pickAt(clientX: number, clientY: number): { kind: "staff" | "guest"; id: string } | { kind: "hotspot"; id: Hotspot } | null {
+  private pickAt(clientX: number, clientY: number): { kind: "staff" | "guest" | "cat"; id: string } | { kind: "hotspot"; id: Hotspot } | null {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
-    const targets: THREE.Object3D[] = [...[...this.people.values()].filter((p) => p.fig.root.visible).map((p) => p.fig.root), ...this.office.hotspots.filter((h) => { for (let o: THREE.Object3D | null = h; o; o = o.parent) if (!o.visible) return false; return true; })];
+    const targets: THREE.Object3D[] = [...(this.cat?.visible ? [this.cat] : []), ...[...this.people.values()].filter((p) => p.fig.root.visible).map((p) => p.fig.root), ...this.office.hotspots.filter((h) => { for (let o: THREE.Object3D | null = h; o; o = o.parent) if (!o.visible) return false; return true; })];
     for (const hit of ray.intersectObjects(targets, true)) {
-      const pk = hit.object.userData.pick as { kind: "staff" | "guest"; id: string } | undefined;
+      const pk = hit.object.userData.pick as { kind: "staff" | "guest" | "cat"; id: string } | undefined;
       if (pk) return pk;
       const hs = hit.object.userData.hotspot as Hotspot | undefined;
       if (hs) return { kind: "hotspot", id: hs };
@@ -522,7 +584,8 @@ export class View3D {
   private click(clientX: number, clientY: number) {
     const hit = this.pickAt(clientX, clientY);
     if (!hit) { this.sim.pick(null); this.sim.pickGuest(null); return; }
-    if (hit.kind === "staff") this.sim.pick(hit.id as EmployeeId);
+    if (hit.kind === "cat") this.sim.petCat();
+    else if (hit.kind === "staff") this.sim.pick(hit.id as EmployeeId);
     else if (hit.id.startsWith("visitor:")) this.sim.pickVisitor(hit.id.slice(8));
     else if (hit.kind === "guest") this.sim.pickGuest(hit.id.replace(/^guest:/, ""));
     else this.sim.openHotspot(hit.id as Hotspot);

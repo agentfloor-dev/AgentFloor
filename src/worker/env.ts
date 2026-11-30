@@ -50,6 +50,7 @@ export interface Env {
   QUOTA_PUBLISH?: string;
   QUOTA_LAUNCH?: string;
   QUOTA_COMMERCE?: string;
+  QUOTA_RECIPES?: string;
   /** Email sign-in links (Resend). Without it, sign-in is by wallet only. */
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;

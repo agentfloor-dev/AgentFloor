@@ -23,6 +23,7 @@ import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/page
 import type { DebatePlan } from "../shared/debate";
 import type { LaunchRole, LaunchStartRes } from "../shared/launch";
 import type { CommerceRole, CommerceStartRes } from "../shared/commerce";
+import type { RecipePublishRes, SharedRecipe } from "../shared/recipes";
 import type { Account, Schedule, SyncItem } from "../shared/account";
 import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
@@ -241,6 +242,11 @@ export const api = {
   updatePage: (slug: string, b: { token: string; html?: string; title?: string; summary?: string; gallery?: boolean }) =>
     post<{ ok: true; url: string; gallery: boolean }>(`/api/pages/${encodeURIComponent(slug)}/update`, b),
   deletePage: (slug: string, token: string) => post<{ ok: true }>(`/api/pages/${encodeURIComponent(slug)}/delete`, { token }),
+  recipes: (sort: "top" | "new") => call<{ recipes: SharedRecipe[] }>(`/api/recipes?sort=${sort}`, { method: "GET" }),
+  publishRecipe: (b: { visitorId: string; name: string; task: string }) => postHuman<RecipePublishRes>("/api/recipes", b, "recipe"),
+  useRecipe: (id: string) => post<{ ok: true }>(`/api/recipes/${encodeURIComponent(id)}/use`, {}),
+  reportRecipe: (id: string) => post<{ ok: true }>(`/api/recipes/${encodeURIComponent(id)}/report`, {}),
+  deleteRecipe: (id: string, token: string) => call<{ ok: true }>(`/api/recipes/${encodeURIComponent(id)}`, { method: "DELETE", headers: { "X-Delete-Token": token } }),
   gallery: (before?: number) => call<{ items: GalleryItem[] }>(`/api/gallery${before ? `?before=${before}` : ""}`, { method: "GET" }),
   galleryItem: (slug: string) => call<{ item: GalleryItem; html: string }>(`/api/gallery/${encodeURIComponent(slug)}`, { method: "GET" }),
   /** One App Studio step. The reply's shape depends on the role (see src/worker/app.ts). */

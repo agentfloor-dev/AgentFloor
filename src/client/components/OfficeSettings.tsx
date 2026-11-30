@@ -5,10 +5,10 @@ import { actions } from "../store";
 /** "Make it your office": a name and a logo on the meeting room screen, and the floor's colours. */
 export function OfficeSettings() {
   const look = useOfficeLook();
-  const [d, setD] = useState<OfficeLook>({ name: look.name, logo: look.logo, theme: look.theme });
+  const [d, setD] = useState<OfficeLook>({ name: look.name, logo: look.logo, theme: look.theme, autoNight: look.autoNight, seasonal: look.seasonal });
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (look.open) setD({ name: look.name, logo: look.logo, theme: look.theme });
+    if (look.open) setD({ name: look.name, logo: look.logo, theme: look.theme, autoNight: look.autoNight, seasonal: look.seasonal });
   }, [look.open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!look.open) return null;
   const save = () => {
@@ -74,9 +74,20 @@ export function OfficeSettings() {
               ))}
             </div>
           </div>
+          <div className="av-row">
+            <span className="av-label">Office life</span>
+            <div className="office-life">
+              <label className="check small">
+                <input type="checkbox" checked={d.autoNight} onChange={(e) => setD({ ...d, autoNight: e.target.checked })} /> Evenings get dark on your clock (lamps and screens light up)
+              </label>
+              <label className="check small">
+                <input type="checkbox" checked={d.seasonal} onChange={(e) => setD({ ...d, seasonal: e.target.checked })} /> Winter decor in December (snow outside, a tree in the lobby)
+              </label>
+            </div>
+          </div>
         </div>
         <footer className="avatar-foot">
-          <button type="button" className="btn small ghost" onClick={() => setD({ name: "", logo: null, theme: "classic" })}>
+          <button type="button" className="btn small ghost" onClick={() => setD({ name: "", logo: null, theme: "classic", autoNight: true, seasonal: true })}>
             Reset
           </button>
           <button type="button" className="btn small primary" onClick={save}>

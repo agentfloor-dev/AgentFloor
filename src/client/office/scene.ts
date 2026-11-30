@@ -1,7 +1,9 @@
 // The living office: camera, render loop, characters, status bubbles, idle life and an awaitable
 // animation API used by the task orchestrator.
 import { TEAM, TEAM_BY_ID, type Employee, type EmployeeId } from "../../shared/team";
-import { backDrawables, drawGround, drawSky, frontDrawables } from "./outdoor";
+import { backDrawables, drawGround, drawSky, frontDrawables, WORLD } from "./outdoor";
+import { buildingHull, drawNight, drawSnow, drawSnowGround, drawStars, drawWinterTree, isWinterSeason, nightLevel, WINTER_TREE } from "./ambience";
+import { CAT_NAME, drawCat, OfficeCat } from "./cat";
 import {
   backWallX,
   backWallY,
@@ -323,7 +325,31 @@ export class OfficeScene {
   setLevel(level: number) {
     if (level === this.level) return;
     this.level = level;
-    setDecorBlocked(decorTiles(level));
+    this.blockDecor();
+  }
+  private blockDecor() {
+    setDecorBlocked([...decorTiles(this.level), ...(this.winter() ? [WINTER_TREE] : [])]);
+  }
+
+  // ---- office life: the cat, nights on the visitor's clock, winter decor ------------------------
+  readonly cat = new OfficeCat((a, b) => findPath(a, b));
+  private autoNight = true;
+  private seasonal = true;
+  private nightK = 0;
+  private nightCheckedAt = -1;
+  /** Night that follows your clock, and seasonal decor (both on unless switched off in "Your office"). */
+  setAmbience(autoNight: boolean, seasonal: boolean) {
+    this.autoNight = autoNight;
+    this.seasonal = seasonal;
+    this.nightCheckedAt = -1;
+    this.blockDecor();
+  }
+  private winter() {
+    return this.seasonal && isWinterSeason();
+  }
+  /** How dark it is right now (0 day … 1 night). */
+  night() {
+    return this.nightK;
   }
 
   setTrophies(n: number) {
@@ -840,7 +866,7 @@ export class OfficeScene {
         const hit = this.hitTest(p.x, p.y);
         this.hovered = hit;
         this.hoverSpot = hit ? null : this.hotspotAt(p.x, p.y);
-        cv.style.cursor = hit || this.hoverSpot ? "pointer" : "grab";
+        cv.style.cursor = hit || this.hoverSpot || this.catAt(p.x, p.y) ? "pointer" : "grab";
         return;
       }
       this.pointers.set(ev.pointerId, p);
@@ -873,6 +899,10 @@ export class OfficeScene {
         this.dragStart = null;
         cv.style.cursor = "grab";
         if (wasClick) {
+          if (this.catAt(p.x, p.y)) {
+            this.petCat();
+            return;
+          }
           const visitor = this.visitorAt(p.x, p.y);
           if (visitor) {
             this.pickVisitor(visitor.me ? "me" : visitor.id);
@@ -909,6 +939,25 @@ export class OfficeScene {
     cv.addEventListener("pointerleave", () => {
       if (this.pointers.size === 0) this.hovered = null;
     });
+  }
+
+  private catAt(px: number, py: number) {
+    if (!this.shown(this.cat.y)) return false;
+    return this.cat.hitWorld((px - this.ox) / this.scale, (py - this.oy) / this.scale);
+  }
+  /** Pet the cat (2D or 3D click): it purrs, and hearts float up. */
+  petCat() {
+    this.cat.pet(now());
+    const p = iso(this.cat.drawPos().x, this.cat.drawPos().y);
+    const tn = now();
+    ["❤️", "💛", "❤️"].forEach((text, i) => this.floaters.push({ x: p.x + (i - 1) * 9, y: p.y - 20 - (i % 2) * 5, text, born: tn, floor: 1 }));
+    this.floaters.push({ x: p.x, y: p.y - 36, text: `${CAT_NAME} purrs`, born: tn, floor: 1 });
+    for (const l of this.catListeners) l();
+  }
+  private catListeners: (() => void)[] = [];
+  onCatPetted(fn: () => void) {
+    this.catListeners.push(fn);
+    return () => { this.catListeners = this.catListeners.filter((x) => x !== fn); };
   }
 
   private charScreen(c: Char) {
@@ -1038,6 +1087,11 @@ export class OfficeScene {
   }
 
   private update(dt: number) {
+    this.cat.update(dt, now());
+    if (this.t - this.nightCheckedAt > 10 || this.nightCheckedAt < 0) {
+      this.nightCheckedAt = this.t;
+      this.nightK = this.autoNight ? nightLevel() : 0;
+    }
     const tnow = now();
     this.updateDoors(dt);
     if (this.timers.length) {
@@ -1420,6 +1474,9 @@ export class OfficeScene {
       studio: this.studio,
       launch: this.launch,
       commerce: this.commerce,
+      cat: { x: this.cat.x, y: this.cat.y, mode: this.cat.mode, dir: this.cat.dir, sofa: this.cat.sofa, walkPhase: this.cat.walkPhase },
+      night: this.nightK,
+      winter: this.winter(),
       floor: this.floor,
       lift: this.liftOpen as readonly [number, number],
       doors: this.doors as ReadonlyMap<string, number>,
@@ -1461,11 +1518,13 @@ export class OfficeScene {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawSky(ctx, this.canvas.width, this.canvas.height, this.t, this.dpr);
+    drawStars(ctx, this.canvas.width, this.canvas.height, this.t, this.nightK, this.dpr);
     ctx.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, this.dpr * this.ox, this.dpr * this.oy);
     ctx.lineJoin = "round";
 
     // the world outside: ground, then the city and trees behind the building
     drawGround(ctx, this.t);
+    if (this.winter()) drawSnowGround(ctx, WORLD);
     for (const it of this.backItems) it.draw(ctx, this.t);
 
     if (this.floor === 2) {
@@ -1484,6 +1543,35 @@ export class OfficeScene {
       ctx.restore();
     } else this.renderGround1(ctx);
     this.renderItems(ctx);
+    this.renderAmbience(ctx);
+  }
+
+  /** Night (with lamps and screens glowing) and falling snow, over the finished picture. */
+  private renderAmbience(ctx: CanvasRenderingContext2D) {
+    const W = this.canvas.width, H = this.canvas.height, k = this.dpr * this.scale;
+    const toScreen = (x: number, y: number, z = 0) => {
+      const p = iso(x, y, z);
+      const d = this.shift(y);
+      return { x: (p.x + d.x) * k + this.ox * this.dpr, y: (p.y + d.y) * k + this.oy * this.dpr };
+    };
+    if (this.nightK > 0.001) {
+      const glows: { x: number; y: number; r: number; a: number }[] = [];
+      for (const f of FURNITURE) {
+        if (!this.shown(f.y)) continue;
+        if (f.owner) {
+          const c = this.chars.get(f.owner);
+          glows.push({ ...toScreen(f.x + 0.5, f.y + 0.5, 1.0), r: 62 * k, a: c?.atHome ? (c.working ? 1.1 : 0.8) : 0.35 });
+        } else if (f.kind === "coffeeBar" || f.kind === "reception" || f.kind === "bossDesk") glows.push({ ...toScreen(f.x + f.w / 2, f.y + f.d / 2, 1.0), r: 80 * k, a: 0.8 });
+      }
+      // the floor lamps that come with the office's levels
+      if (this.floor === 1) {
+        if (this.level >= 2) glows.push({ ...toScreen(4.5, 12.5, 1.6), r: 120 * k, a: 1 });
+        if (this.level >= 4) glows.push({ ...toScreen(9.5, 15.5, 1.6), r: 120 * k, a: 1 });
+        if (this.winter()) glows.push({ ...toScreen(WINTER_TREE.x + 0.5, WINTER_TREE.y + 0.5, 0.9), r: 90 * k, a: 1.2 });
+      }
+      drawNight(ctx, W, H, this.nightK, glows);
+    }
+    if (this.winter()) drawSnow(ctx, W, H, this.t, this.dpr, buildingHull(toScreen, this.floor === 2 ? 2.3 + UP_H : 2.3));
   }
 
   /** Floor 1's slab, floors, back walls and everything on them. */
@@ -1622,6 +1710,11 @@ export class OfficeScene {
     if (this.floor === 1) items.push(...this.guests.items(ctx, this.t, now(), this.guestSelected));
     items.push(...this.visitors.items(ctx, this.t, now(), on));
     if (this.floor === 1) items.push(...decorItems(ctx, this.level, this.t, this.trophies));
+    if (on(this.cat.y)) {
+      const cp = this.cat.drawPos();
+      items.push({ k: cp.x + cp.y + 0.02 + (this.cat.sofa ? 1.2 : 0), draw: () => drawCat(ctx, this.cat, this.t) });
+    }
+    if (this.floor === 1 && this.winter()) items.push({ k: WINTER_TREE.x + WINTER_TREE.y + 1, draw: () => drawWinterTree(ctx, this.t) });
     items.sort((a, b) => a.k - b.k);
     if (this.floor === 2) {
       const d = this.shift(FLOOR2_Y);

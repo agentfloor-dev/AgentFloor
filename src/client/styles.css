@@ -2438,6 +2438,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 
 /* ---- Your office ------------------------------------------------------------------------- */
 .office-modal { width: min(560px, 100%); }
+.office-life { display: grid; gap: 6px; }
 .office-body { display: grid; gap: 14px; }
 .logo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .logo-preview { width: 56px; height: 56px; object-fit: contain; border: 1px solid var(--line, #e3e8f2); border-radius: 10px; background: #fff; }
@@ -2559,3 +2560,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .playbook-go { display: flex; gap: 6px; padding: 0 10px 10px; }
 .playbook-go input { flex: 1; min-width: 0; font: 14px Inter, sans-serif; padding: 8px 10px; border: 1px solid var(--line, #E3E8F2); border-radius: 8px; }
 .send-menu { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex-basis: 100%; }
+
+/* shared recipes */
+.recipe-tabs { margin-top: 10px; display: flex; }
+.recipe-tabs button { flex: 1; }
+.recipe-tabs button[aria-pressed="true"], .shared-recipes .seg button[aria-pressed="true"] { background: var(--blue-soft, #EEF2FF); color: var(--blue-dark, #1E3FAE); font-weight: 600; }
+.shared-recipes { margin-top: 10px; }
+.sr-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sr-actions { display: flex; align-items: center; gap: 2px; padding-right: 6px; flex: none; }
+.sr-share { padding: 4px 8px; }
+.recipe-run em { font-style: normal; }

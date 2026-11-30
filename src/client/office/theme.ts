@@ -22,15 +22,25 @@ export interface OfficeLook {
   /** PNG data URL, at most 512 px */
   logo: string | null;
   theme: OfficeTheme;
+  /** evenings get dark on your clock */
+  autoNight: boolean;
+  /** winter decor in December */
+  seasonal: boolean;
 }
 
 const KEY = "agentfloor.office";
 const load = (): OfficeLook => {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<OfficeLook>;
-    return { name: typeof o.name === "string" ? o.name.slice(0, 28) : "", logo: typeof o.logo === "string" && o.logo.startsWith("data:image/") ? o.logo : null, theme: THEMES.some((t) => t.id === o.theme) ? (o.theme as OfficeTheme) : "classic" };
+    return {
+      name: typeof o.name === "string" ? o.name.slice(0, 28) : "",
+      logo: typeof o.logo === "string" && o.logo.startsWith("data:image/") ? o.logo : null,
+      theme: THEMES.some((t) => t.id === o.theme) ? (o.theme as OfficeTheme) : "classic",
+      autoNight: o.autoNight !== false,
+      seasonal: o.seasonal !== false,
+    };
   } catch {
-    return { name: "", logo: null, theme: "classic" };
+    return { name: "", logo: null, theme: "classic", autoNight: true, seasonal: true };
   }
 };
 

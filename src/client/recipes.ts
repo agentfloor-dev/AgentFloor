@@ -3,6 +3,8 @@ export interface Recipe {
   name: string;
   task: string;
   builtIn?: boolean;
+  /** shared in the public gallery: its id there and the token that deletes it */
+  shared?: { id: string; token: string };
 }
 
 const KEY = "agentfloor.recipes";
@@ -57,6 +59,21 @@ export function saveRecipe(name: string, task: string): Recipe[] {
   const r: Recipe = { id: crypto.randomUUID(), name: name.trim().slice(0, 60) || task.slice(0, 40), task: task.slice(0, 4000) };
   localStorage.setItem(KEY, JSON.stringify([r, ...saved].slice(0, 50)));
   return loadRecipes();
+}
+
+/** Remember that one of your recipes is in the public gallery (or isn't any more). */
+export function markShared(id: string, shared: Recipe["shared"] | null): Recipe[] {
+  const saved = loadRecipes()
+    .filter((r) => !r.builtIn)
+    .map((r) => (r.id === id ? { ...r, shared: shared ?? undefined } : r));
+  localStorage.setItem(KEY, JSON.stringify(saved));
+  return loadRecipes();
+}
+
+/** Keep a shared recipe from the gallery in your own list. */
+export function keepRecipe(name: string, task: string): Recipe[] {
+  if (loadRecipes().some((r) => r.task === task)) return loadRecipes();
+  return saveRecipe(name, task);
 }
 
 export function deleteRecipe(id: string): Recipe[] {

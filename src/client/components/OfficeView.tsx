@@ -129,6 +129,11 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   useEffect(() => {
     scene?.setOfficeLook(look.name, look.logo, look.theme);
   }, [scene, look.name, look.logo, look.theme]);
+  useEffect(() => {
+    scene?.setAmbience(look.autoNight, look.seasonal);
+  }, [scene, look.autoNight, look.seasonal]);
+  // the office cat: in 3D the hearts are a toast
+  useEffect(() => scene?.onCatPetted(() => useStore.getState().view === "3d" && actions.toast("Biscuit purrs.")), [scene]);
 
   // your avatar on the floor, and everyone else's (presence)
   const avatar = useAvatar((st) => st.spec);
