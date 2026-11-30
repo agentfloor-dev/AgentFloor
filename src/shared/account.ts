@@ -55,13 +55,19 @@ export const syncPushSchema = z.object({
 
 // ---- scheduled work ---------------------------------------------------------------------------------
 
-export const SCHEDULE_KINDS = ["task", "weekly"] as const;
+export const SCHEDULE_KINDS = ["task", "weekly", "meeting"] as const;
 export type ScheduleKind = (typeof SCHEDULE_KINDS)[number];
 export const CADENCES = ["daily", "weekdays", "weekly"] as const;
 export type Cadence = (typeof CADENCES)[number];
 
 /** Who can work on a schedule: people whose work fits one well-written report. */
-export const SCHEDULE_PEOPLE: EmployeeId[] = ["hana", "leo", "chloe", "freya", "lukas", "diego", "viktor", "marcus", "owen", "lucia"];
+export const SCHEDULE_PEOPLE: EmployeeId[] = ["hana", "leo", "chloe", "freya", "lukas", "diego", "viktor", "marcus", "owen", "lucia", "jason"];
+
+/** A meeting the team held while you were away, to watch in the meeting room. */
+export interface MeetingReplay {
+  people: EmployeeId[];
+  lines: { id: EmployeeId; text: string }[];
+}
 
 export interface Schedule {
   id: string;

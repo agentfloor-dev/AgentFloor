@@ -43,6 +43,7 @@ export type ResultExtra =
     }
   | { kind: "launch"; product: string; sections: LaunchSection[] }
   | { kind: "commerce"; shop: string; sections: CommerceSection[]; facts?: string }
+  | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
   | { kind: "creative"; idea: string; sections: CreativeSection[]; thumbnail?: import("../shared/images").GeneratedImage; thumbnailNote?: string };
 
 /** A launch kit from Launch Studio: one section per specialist. */
