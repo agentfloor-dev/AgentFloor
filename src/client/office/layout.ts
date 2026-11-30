@@ -131,7 +131,7 @@ export const PARTITIONS: Partition[] = [
   // Floor 2: three rooms of the same size along the front, glass with a door on their entrance side,
   // solid walls between them: Commerce Desk (by the lift), Creative Studio, Onchain Desk
   { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: CREATIVE_X, doors: [1, 9], tint: "#A7F3D0", material: "glass" },
-  { axis: "y", at: FLOOR2_Y + ROOMS_Y, from: CREATIVE_X, to: ONCHAIN_X, doors: [11], tint: "#DDD6FE", material: "glass" },
+  { axis: "y", at: FLOOR2_Y + ROOMS_Y, from: CREATIVE_X, to: ONCHAIN_X, doors: [18], tint: "#DDD6FE", material: "glass" },
   { axis: "y", at: FLOOR2_Y + ROOMS_Y, from: ONCHAIN_X, to: TERRACE_X, doors: [21], tint: "#6EE7B7", material: "glass" },
   { axis: "x", at: CREATIVE_X, from: FLOOR2_Y + ROOMS_Y, to: FLOOR2_Y + 16, doors: [], tint: "#DDD6FE", material: "wall" },
   { axis: "x", at: ONCHAIN_X, from: FLOOR2_Y + ROOMS_Y, to: FLOOR2_Y + 16, doors: [], tint: "#6EE7B7", material: "wall" },
@@ -227,15 +227,16 @@ const UP_LOCAL: Furniture[] = [
   ]),
   { kind: "printer", x: 9, y: 15, w: 1, d: 1 }, // the shipping-label printer
   { kind: "cabinet", x: 9, y: 13, w: 1, d: 1 },
-  // Creative Studio: one shared desk, a green screen on the west wall, the podcast booth in the far corner
+  // Creative Studio: one shared desk; the podcast booth in the back-left corner (its foam walls against the
+  // room's walls, open towards the desk), the green screen on the west wall
   ...[12, 13, 14, 15, 16].flatMap((x) => [
     { kind: "desk" as const, x, y: 12, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 12: "dante", 14: "hazel", 16: "soren" } as Record<number, EmployeeId>)[x] },
     // the free end (x 16) is kept for the next hire
     { kind: "desk" as const, x, y: 13, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 12: "valentina", 14: "kwame" } as Record<number, EmployeeId>)[x] },
   ]),
-  { kind: "podcastBooth", x: 18, y: 14, w: 2, d: 2 },
-  { kind: "greenScreen", x: 10, y: 11, w: 1, d: 2 },
-  { kind: "plant", x: 19, y: 10, w: 1, d: 1 },
+  { kind: "podcastBooth", x: 10, y: 9, w: 2, d: 2 },
+  { kind: "greenScreen", x: 10, y: 12, w: 1, d: 2 },
+  { kind: "plant", x: 19, y: 15, w: 1, d: 1 },
   // Onchain Desk: one long shared desk, three people a side
   ...[22, 23, 24, 25, 26, 27, 28].flatMap((x) => [
     { kind: "desk" as const, x, y: 12, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 22: "nadia", 25: "viktor", 28: "felipe" } as Record<number, EmployeeId>)[x] },

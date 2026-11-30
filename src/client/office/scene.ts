@@ -1774,7 +1774,14 @@ export class OfficeScene {
       if (c.ride || !on(c.y)) continue;
       // someone sitting ON furniture (the sofa) is drawn after it, not behind it
       const onFurniture = c.sitting && (c.sitOffset.x !== 0 || c.sitOffset.y !== 0);
-      items.push({ k: c.x + c.y + 0.01 + (onFurniture ? 1.2 : 0), draw: () => this.drawChar(c) });
+      // someone on a sofa is drawn just after the sofa piece they sit on, however long it is
+      let k = c.x + c.y + 0.01;
+      if (onFurniture) {
+        const tx = Math.floor(c.x + c.sitOffset.x), ty = Math.floor(c.y + c.sitOffset.y);
+        const f = FURNITURE.find((g) => tx >= g.x && tx < g.x + g.w && ty >= g.y && ty < g.y + g.d);
+        k = f ? f.x + f.w - 0.5 + f.y + f.d - 0.5 + 0.05 : k + 1.2;
+      }
+      items.push({ k, draw: () => this.drawChar(c) });
     }
     if (this.floor === 1) items.push(...this.guests.items(ctx, this.t, now(), this.guestSelected));
     items.push(...this.visitors.items(ctx, this.t, now(), on));
