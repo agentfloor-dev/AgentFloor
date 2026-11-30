@@ -23,13 +23,13 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative";
 
 export function zoneAt(x: number, y: number): ZoneId {
   if (y >= FLOOR2_Y) {
     const ly = y - FLOOR2_Y;
     if (x >= TERRACE_X) return "terrace";
-    if (x >= 15 && ly >= 9) return "meeting";
+    if (x >= 15 && ly >= 9) return "creative";
     if (ly >= COMMERCE_Y) return "commerce";
     return "upper";
   }
@@ -66,6 +66,8 @@ export const LIFT_DOOR = { y0: 10.05, y1: 10.95 } as const;
 export const LAUNCH_SCREEN = { x0: 11.2, x1: 15.4, z0: 0.95, z1: 2.1 };
 /** The Commerce Desk screen, hung on its glass wall facing the desk (x tiles, floor-2 row y, z height). */
 export const COMMERCE_SCREEN = { x0: 4.2, x1: 8.8, y: COMMERCE_Y, z0: 0.95, z1: 2.05 };
+/** The Creative Studio screen, on its glass by the door, facing the desk (x tiles, floor-2 row y, z height). */
+export const CREATIVE_SCREEN = { x0: 19.2, x1: 23.6, y: 9, z0: 0.95, z1: 2.05 };
 
 /** Windows in the back walls: along y = 0 (x ranges) and along x = 0 (y ranges). */
 export const NORTH_WINDOWS: [number, number][] = [
@@ -112,8 +114,9 @@ export const PARTITIONS: Partition[] = [
   { axis: "x", at: STUDIO_X, from: 0, to: 16, doors: [7], tint: "#7DD3C0", material: "glass" },
   // Floor 2: glass out to the roof terrace (one door), and the Launch room
   { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + 16, doors: [FLOOR2_Y + 6], tint: "#A5D8FF", material: "glass" },
-  { axis: "y", at: FLOOR2_Y + 9, from: 15, to: 24, doors: [18], tint: "#FBCFE8", material: "glass" },
-  { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#FBCFE8", material: "glass" },
+  // Creative Studio's violet glass (the old Launch room)
+  { axis: "y", at: FLOOR2_Y + 9, from: 15, to: 24, doors: [18], tint: "#DDD6FE", material: "glass" },
+  { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#DDD6FE", material: "glass" },
   // Floor 2: Commerce Desk's mint glass, one door by the lift and one by the Launch room
   { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: 15, doors: [1, 12], tint: "#A7F3D0", material: "glass" },
 ];
@@ -169,7 +172,9 @@ export type FurnitureKind =
   | "reception"
   | "cabinet"
   | "printer"
-  | "beanbag";
+  | "beanbag"
+  | "podcastBooth"
+  | "greenScreen";
 
 export interface Furniture {
   kind: FurnitureKind;
@@ -189,12 +194,10 @@ export interface Furniture {
 
 /** Floor 2 furniture, written in floor-2 rows and moved into its own rows below. */
 const UP_LOCAL: Furniture[] = [
-  // Launch Studio: two shared desks, four people each, face to face
-  ...[6, 7, 8, 9, 10].flatMap((x) => [
-    { kind: "desk" as const, x, y: 3, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 7: "marcus", 9: "sienna" } as Record<number, EmployeeId>)[x] },
-    { kind: "desk" as const, x, y: 4, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 7: "hugo", 9: "freya" } as Record<number, EmployeeId>)[x] },
-    { kind: "desk" as const, x, y: 8, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 7: "rafael", 9: "oscar" } as Record<number, EmployeeId>)[x] },
-    { kind: "desk" as const, x, y: 9, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 7: "camille", 9: "jonas" } as Record<number, EmployeeId>)[x] },
+  // Launch Studio: one long shared desk, four people a side, face to face
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((x) => [
+    { kind: "desk" as const, x, y: 3, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 2: "rafael", 4: "oscar", 7: "marcus", 9: "sienna" } as Record<number, EmployeeId>)[x] },
+    { kind: "desk" as const, x, y: 4, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 2: "camille", 4: "jonas", 7: "hugo", 9: "freya" } as Record<number, EmployeeId>)[x] },
   ]),
   // Commerce Desk: one long shared desk, three people a side, face to face
   ...[3, 4, 5, 6, 7, 8, 9].flatMap((x) => [
@@ -209,9 +212,15 @@ const UP_LOCAL: Furniture[] = [
   { kind: "sofa", x: 15, y: 4, w: 3, d: 1 },
   { kind: "coffeeTable", x: 15, y: 6, w: 3, d: 1 },
   { kind: "cabinet", x: 23, y: 0, w: 1, d: 1 },
-  // the Launch room
-  { kind: "meetingTable", x: 18, y: 11, w: 3, d: 2 },
-  { kind: "plant", x: 22, y: 15, w: 1, d: 1 },
+  // Creative Studio (what was the Launch room): one shared desk, a podcast booth and a green screen
+  ...[17, 18, 19, 20, 21, 22].flatMap((x) => [
+    { kind: "desk" as const, x, y: 12, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 18: "dante", 20: "hazel", 22: "soren" } as Record<number, EmployeeId>)[x] },
+    // the free end (x 22) is kept for the next hire
+    { kind: "desk" as const, x, y: 13, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 18: "valentina", 20: "kwame" } as Record<number, EmployeeId>)[x] },
+  ]),
+  { kind: "podcastBooth", x: 15, y: 9, w: 2, d: 2 },
+  { kind: "greenScreen", x: 15, y: 13, w: 1, d: 2 },
+  { kind: "plant", x: 23, y: 15, w: 1, d: 1 },
   // plants around the floor
   { kind: "bigPlant", x: 0, y: 0, w: 1, d: 1 },
   { kind: "plant", x: 11, y: 0, w: 1, d: 1 },
@@ -239,17 +248,7 @@ const UP_LOCAL: Furniture[] = [
 const UPSTAIRS: Furniture[] = UP_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR2_Y }));
 /** A spot on floor 2, given in floor-2 rows. */
 const up = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR2_Y });
-/** Chairs around the Launch room table (drawn like the meeting room's). */
-export const UP_MEETING_SEATS: Spot[] = ([
-  { x: 18, y: 10, facing: "+y" },
-  { x: 19, y: 10, facing: "+y" },
-  { x: 20, y: 10, facing: "+y" },
-  { x: 18, y: 13, facing: "-y" },
-  { x: 19, y: 13, facing: "-y" },
-  { x: 20, y: 13, facing: "-y" },
-  { x: 17, y: 11, facing: "+x" },
-  { x: 21, y: 12, facing: "-x" },
-] as Spot[]).map(up);
+
 
 export const FURNITURE: Furniture[] = [
   // Open space — row 1 faces the back wall, row 2 faces the viewer.
@@ -390,10 +389,15 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   sienna: up({ x: 9, y: 2, facing: "+y" }),
   hugo: up({ x: 7, y: 5, facing: "-y" }),
   freya: up({ x: 9, y: 5, facing: "-y" }),
-  rafael: up({ x: 7, y: 7, facing: "+y" }),
-  oscar: up({ x: 9, y: 7, facing: "+y" }),
-  camille: up({ x: 7, y: 10, facing: "-y" }),
-  jonas: up({ x: 9, y: 10, facing: "-y" }),
+  rafael: up({ x: 2, y: 2, facing: "+y" }),
+  oscar: up({ x: 4, y: 2, facing: "+y" }),
+  camille: up({ x: 2, y: 5, facing: "-y" }),
+  jonas: up({ x: 4, y: 5, facing: "-y" }),
+  dante: up({ x: 18, y: 11, facing: "+y" }),
+  hazel: up({ x: 20, y: 11, facing: "+y" }),
+  soren: up({ x: 22, y: 11, facing: "+y" }),
+  valentina: up({ x: 18, y: 14, facing: "-y" }),
+  kwame: up({ x: 20, y: 14, facing: "-y" }),
   owen: up({ x: 4, y: 12, facing: "+y" }),
   margot: up({ x: 6, y: 12, facing: "+y" }),
   arjun: up({ x: 8, y: 12, facing: "+y" }),
@@ -469,6 +473,12 @@ export const MEETING_STANDS: Spot[] = [
   { x: 10, y: 4, facing: "-x" },
   { x: 10, y: 5, facing: "-x" },
   { x: 11, y: 5, facing: "-x" },
+  // with Creative Studio (48 people) a few more between the desks
+  { x: 9, y: 2, facing: "-x" },
+  { x: 9, y: 3, facing: "-x" },
+  { x: 11, y: 3, facing: "-x" },
+  { x: 11, y: 4, facing: "-x" },
+  { x: 12, y: 5, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [

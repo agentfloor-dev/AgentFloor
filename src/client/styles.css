@@ -2613,3 +2613,6 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .agent-keys code { font-size: 12px; background: #F1F5F9; padding: 1px 5px; border-radius: 6px; }
 .key-fresh { display: grid; gap: 8px; }
 .key-fresh code.key { display: block; padding: 8px 10px; word-break: break-all; font-size: 12.5px; background: #fff; }
+.creative-thumb { margin: 0 0 10px; }
+.creative-thumb img { width: 100%; border-radius: 12px; display: block; }
+.creative-thumb figcaption { margin-top: 4px; }

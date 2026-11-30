@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMERCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
 import { FLOOR2_Y, floorOf, LIFT, LIFT_UP } from "../../shared/grid";
 import {
   BOSS_VISITOR_SPOTS,
@@ -107,6 +107,15 @@ describe("office layout & pathfinding", () => {
     for (let i = 1; i < COMMERCE_IDS.length; i++) {
       const p = findPath(HOME_SEATS[COMMERCE_IDS[i - 1]], visitSpotFor(COMMERCE_IDS[i]))!;
       expect(p, `${COMMERCE_IDS[i - 1]} → ${COMMERCE_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR2_Y)).toBe(true);
+    }
+    // Creative Studio: Dante is briefed, the kit goes round the studio desk, Dante comes down
+    const toDante = findPath(HOME_SEATS.jason, visitSpotFor("dante"))!;
+    expect(toDante).not.toBeNull();
+    expect(findPath(HOME_SEATS.dante, visitSpotFor("jason"))).not.toBeNull();
+    for (let i = 1; i < CREATIVE_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[CREATIVE_IDS[i - 1]], visitSpotFor(CREATIVE_IDS[i]))!;
+      expect(p, `${CREATIVE_IDS[i - 1]} → ${CREATIVE_IDS[i]}`).not.toBeNull();
       expect(p.every((t) => t.y >= FLOOR2_Y)).toBe(true);
     }
     // Launch Studio and Commerce Desk visit each other without the lift

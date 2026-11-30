@@ -44,13 +44,18 @@ export type EmployeeId =
   | "elif"
   | "sven"
   | "beatriz"
+  | "dante"
+  | "hazel"
+  | "soren"
+  | "valentina"
+  | "kwame"
   | "rosa"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -75,6 +80,8 @@ export interface Employee {
   launch?: boolean;
   /** Member of Commerce Desk, on floor 2. */
   commerce?: boolean;
+  /** Member of Creative Studio, on floor 2. */
+  creative?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -803,6 +810,93 @@ export const TEAM: Employee[] = [
     hairStyle: "curly",
     skin: "#C99470",
   },
+
+  // ---- Creative Studio: floor 2, turns one idea into a video ------------------------------------
+  {
+    id: "dante",
+    name: "Dante",
+    role: "Creative Director",
+    bio: "Runs Creative Studio from the old Launch room. Can tell in two seconds whether a video will be watched to the end, and usually says so.",
+    room: "creative",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    creative: true,
+    skills: "Video and content concepts: the idea, the hook for the first two seconds, the story beats, the format for each platform (Reels, TikTok, Shorts, YouTube, podcasts) and the call to action. Leads Creative Studio; full video kits come from the Video kit output.",
+    workingStatus: "Finding the hook…",
+    shirt: "#DC2626",
+    hair: "#141414",
+    hairStyle: "short",
+    skin: "#A86B47",
+  },
+  {
+    id: "hazel",
+    name: "Hazel",
+    role: "Scriptwriter",
+    bio: "Writes the way people talk, then cuts it in half. Reads every script out loud with a stopwatch.",
+    room: "creative",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    creative: true,
+    skills: "Scripts for short videos, YouTube and podcasts: voice-over and dialogue with timing, on-screen text, captions, and versions for different lengths.",
+    workingStatus: "Timing the script…",
+    shirt: "#F59E0B",
+    hair: "#B5651D",
+    hairStyle: "bun",
+    skin: "#F4D6C0",
+  },
+  {
+    id: "soren",
+    name: "Soren",
+    role: "Motion Designer",
+    bio: "Thinks in frames. Draws the storyboard before the coffee is ready and has strong opinions about transitions.",
+    room: "creative",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    creative: true,
+    skills: "Storyboards and shot lists: shot by shot with timing, camera and motion, on-screen text, transitions, b-roll ideas and an edit plan anyone can follow.",
+    workingStatus: "Sketching the storyboard…",
+    shirt: "#7C3AED",
+    hair: "#E3C58F",
+    hairStyle: "spiky",
+    skin: "#F3D9C4",
+  },
+  {
+    id: "valentina",
+    name: "Valentina",
+    role: "Thumbnail & Cover Designer",
+    bio: "Knows a thumbnail has half a second to work. Tries ten versions, keeps the one you can read from across the room.",
+    room: "creative",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    creative: true,
+    skills: "Thumbnails, covers and title cards: concepts with the text, the composition and the colours, and a brief for Pablo to paint.",
+    workingStatus: "Sketching thumbnails…",
+    shirt: "#DB2777",
+    hair: "#3B2416",
+    hairStyle: "long",
+    skin: "#D9A87E",
+  },
+  {
+    id: "kwame",
+    name: "Kwame",
+    role: "Podcast & Audio Producer",
+    bio: "Hears what's missing before anyone else does. Has a favourite microphone and a playlist for every mood.",
+    room: "creative",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    creative: true,
+    skills: "Podcasts and audio: episode outlines, cold opens, interview questions, music and sound direction, and audio versions of a video.",
+    workingStatus: "Setting the levels…",
+    shirt: "#059669",
+    hair: "#141414",
+    hairStyle: "curly",
+    skin: "#7A4B2E",
+  },
   {
     id: "rosa",
     name: "Rosa",
@@ -858,6 +952,8 @@ export const STUDIO_IDS: EmployeeId[] = ["clara", "henrik", "aiko", "mateo", "fe
 export const LAUNCH_IDS: EmployeeId[] = ["marcus", "sienna", "hugo", "freya", "rafael", "oscar", "camille", "jonas"];
 /** Commerce Desk (floor 2), in the order the store kit moves through it. */
 export const COMMERCE_IDS: EmployeeId[] = ["owen", "margot", "arjun", "elif", "sven", "beatriz"];
+/** Creative Studio (floor 2), in the order the video kit moves through it. */
+export const CREATIVE_IDS: EmployeeId[] = ["dante", "hazel", "soren", "valentina", "kwame"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

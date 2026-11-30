@@ -42,7 +42,8 @@ export type ResultExtra =
       remixOf?: string;
     }
   | { kind: "launch"; product: string; sections: LaunchSection[] }
-  | { kind: "commerce"; shop: string; sections: CommerceSection[]; facts?: string };
+  | { kind: "commerce"; shop: string; sections: CommerceSection[]; facts?: string }
+  | { kind: "creative"; idea: string; sections: CreativeSection[]; thumbnail?: import("../shared/images").GeneratedImage; thumbnailNote?: string };
 
 /** A launch kit from Launch Studio: one section per specialist. */
 export interface LaunchSection {
@@ -60,6 +61,14 @@ export interface CommerceSection {
   markdown: string;
 }
 
+/** A video kit from Creative Studio: one section per specialist. */
+export interface CreativeSection {
+  role: import("../shared/creative").CreativeRole;
+  who: EmployeeId;
+  title: string;
+  markdown: string;
+}
+
 /** A result that is online at pages.agentfloor.works. */
 export interface PublishedPage {
   slug: string;
@@ -72,7 +81,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;

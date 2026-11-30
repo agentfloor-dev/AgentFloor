@@ -1,7 +1,7 @@
 // The App Studio screen on the east wing's back wall: which of the ten is working on the app right
 // now, the bugs and security findings so far, and the tech lead's verdict. One drawing routine,
 // used on the 2D wall and as the 3D wall texture.
-import { COMMERCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 
 export interface StudioState {
   /** The app being built, or null while the studio waits for one. */
@@ -55,6 +55,16 @@ export const COMMERCE_BOARD: BoardStyle = {
   waiting: "Waiting for a shop to help",
   delivered: "The store kit is ready",
   counters: [["PRODUCTS", (s) => s.bugs], ["REPLIES", (s) => s.security]],
+  verdict: false,
+};
+export const CREATIVE_BOARD: BoardStyle = {
+  title: "CREATIVE STUDIO",
+  accent: "#DDD6FE",
+  ids: CREATIVE_IDS,
+  idle: "Pick Output: Video kit in the composer",
+  waiting: "Waiting for an idea to film",
+  delivered: "The video kit is ready",
+  counters: [["SCENES", (s) => s.bugs], ["THUMBNAILS", (s) => s.security]],
   verdict: false,
 };
 

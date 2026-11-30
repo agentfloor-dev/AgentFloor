@@ -177,6 +177,26 @@ const PERSONAL: Partial<Record<EmployeeId, Exchange[]>> = {
     { open: "Twelve reviews say the box is too small.", reply: "That's a pattern." },
     { open: "One-star reviews are free advice.", reply: "Very expensive free advice.", laugh: true },
   ],
+  dante: [
+    { open: "If it doesn't land in two seconds, it doesn't land.", reply: "You say that about lunch too.", laugh: true },
+    { open: "Start with the ending. Then cut to it.", reply: "Very mysterious." },
+  ],
+  hazel: [
+    { open: "I cut the script in half. It's better.", reply: "It always is." },
+    { open: "Nobody talks like that. Read it out loud.", reply: "Out loud? In the office?", laugh: true },
+  ],
+  soren: [
+    { open: "That transition is doing a lot of work.", reply: "Too much?" },
+    { open: "Frame six is my favourite frame.", reply: "You have a favourite frame?", laugh: true },
+  ],
+  valentina: [
+    { open: "Can you read the title from across the room?", reply: "I can read it from floor 1.", laugh: true },
+    { open: "Big face, three words, one colour.", reply: "The thumbnail rule." },
+  ],
+  kwame: [
+    { open: "The booth is the quietest place in the building.", reply: "Can I nap in it?", laugh: true },
+    { open: "Music drops here. Trust me.", reply: "I always do." },
+  ],
   ingrid: [
     { open: "Actually, that fun fact is only half true.", reply: "Of course you checked.", laugh: true },
     { open: "I found the original source from 1998.", reply: "Ingrid, that's dedication." },

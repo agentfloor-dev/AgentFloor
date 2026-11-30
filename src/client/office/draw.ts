@@ -259,6 +259,7 @@ const SCREEN: Partial<Record<string, ScreenKind>> = {
   clara: "text", henrik: "chart", aiko: "canvas", mateo: "code", felix: "code", priya: "chart", zoe: "code", kofi: "code", bruno: "code", ada: "code",
   marcus: "chart", sienna: "canvas", hugo: "text", freya: "canvas", rafael: "chart", oscar: "text", camille: "text", jonas: "chart",
   owen: "chart", margot: "text", arjun: "chart", elif: "text", sven: "chart", beatriz: "text",
+  dante: "canvas", hazel: "text", soren: "canvas", valentina: "canvas", kwame: "chart",
 };
 const CODE_COLORS = ["#C792EA", "#82AAFF", "#C3E88D", "#FFCB6B", "#F78C6C", "#89DDFF"];
 
@@ -823,6 +824,50 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
       box(ctx, f.x + 0.15, f.y + 0.2, 0, 0.7, 0.6, 0.55, { top: "#CBD5E1", left: "#94A3B8", right: "#64748B" });
       box(ctx, f.x + 0.2, f.y + 0.25, 0.55, 0.6, 0.5, 0.25, { top: "#F1F5F9", left: "#E2E8F0", right: "#CBD5E1" });
       box(ctx, f.x + 0.3, f.y + 0.35, 0.8, 0.4, 0.3, 0.02, { top: "#FFFFFF", left: "#F1F5F9", right: "#E2E8F0" });
+      return;
+    }
+    case "podcastBooth": {
+      // a padded corner booth: foam walls, a little desk with two mics and an ON AIR light
+      const wall = { top: "#475569", left: "#334155", right: "#1E293B" };
+      box(ctx, f.x + 0.05, f.y + 0.05, 0, f.w - 0.1, f.d - 0.1, 0.04, { top: "#1E293B", left: "#0F172A", right: "#0F172A" });
+      box(ctx, f.x + 0.05, f.y + 0.05, 0.04, f.w - 0.1, 0.12, 1.55, wall);
+      box(ctx, f.x + 0.05, f.y + 0.05, 0.04, 0.12, f.d - 0.1, 1.55, wall);
+      // foam squares on both walls
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+        box(ctx, f.x + 0.25 + i * 0.42, f.y + 0.17, 0.3 + j * 0.42, 0.3, 0.03, 0.3, { top: "#64748B", left: "#526174", right: "#3E4A5C" });
+        box(ctx, f.x + 0.17, f.y + 0.25 + i * 0.42, 0.3 + j * 0.42, 0.03, 0.3, 0.3, { top: "#64748B", left: "#526174", right: "#3E4A5C" });
+      }
+      // ON AIR
+      box(ctx, f.x + 0.75, f.y + 0.18, 1.66, 0.5, 0.04, 0.16, { top: "#7F1D1D", left: "#991B1B", right: "#7F1D1D" });
+      circle(ctx, f.x + 1.0, f.y + 0.22, 1.74, 2.4, Math.floor(t * 1.2) % 2 ? "#F87171" : "#EF4444");
+      // desk, mics on arms, a mug
+      box(ctx, f.x + 0.55, f.y + 0.6, 0, 1.1, 0.7, 0.5, { top: "#A0714C", left: "#8B5E3C", right: "#7A5134" });
+      for (const mx of [0.75, 1.4]) {
+        box(ctx, f.x + mx, f.y + 0.8, 0.5, 0.03, 0.03, 0.3, { top: "#1F2937", left: "#111827", right: "#111827" });
+        box(ctx, f.x + mx - 0.04, f.y + 0.76, 0.8, 0.1, 0.1, 0.18, { top: "#374151", left: "#111827", right: "#1F2937" });
+      }
+      box(ctx, f.x + 1.05, f.y + 0.95, 0.5, 0.1, 0.1, 0.1, { top: "#F8FAFC", left: "#E2E8F0", right: "#CBD5E1" });
+      return;
+    }
+    case "greenScreen": {
+      // a green backdrop on stands along the glass, and a ring light on a tripod
+      box(ctx, f.x + 0.06, f.y + 0.05, 0, 0.05, 0.05, 1.95, { top: "#94A3B8", left: "#64748B", right: "#475569" });
+      box(ctx, f.x + 0.06, f.y + f.d - 0.1, 0, 0.05, 0.05, 1.95, { top: "#94A3B8", left: "#64748B", right: "#475569" });
+      box(ctx, f.x + 0.1, f.y + 0.1, 0.02, 0.05, f.d - 0.2, 1.82, { top: "#22C55E", left: "#16A34A", right: "#22C55E" });
+      box(ctx, f.x + 0.06, f.y + 0.05, 1.9, 0.08, f.d - 0.1, 0.06, { top: "#1F2937", left: "#111827", right: "#111827" });
+      // the ring light
+      const rx = f.x + 0.72, ry = f.y + f.d * 0.55;
+      box(ctx, rx, ry, 0, 0.03, 0.03, 1.35, { top: "#CBD5E1", left: "#94A3B8", right: "#94A3B8" });
+      const c = iso(rx + 0.015, ry + 0.015, 1.55);
+      ctx.save();
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = "#FFF7E0";
+      ctx.shadowColor = "rgba(255,240,190,0.9)";
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, 7, 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
       return;
     }
   }

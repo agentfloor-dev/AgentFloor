@@ -39,7 +39,7 @@ import {
   STRETCH_SPOTS,
   STUDIO_SCREEN,
   COMMERCE_SCREEN,
-  UP_MEETING_SEATS,
+  CREATIVE_SCREEN,
   DOORS,
   type Door,
   NORTH_WINDOWS,
@@ -56,7 +56,7 @@ import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { DayStats } from "./statsboard";
-import { COMMERCE_BOARD, drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
+import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
 import { FLOOR2_Y, floorOf, LIFT, LIFT_UP, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
 import { drawFloor1Facade, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
@@ -117,6 +117,11 @@ const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
   elif: ["💬", "🤝", "✅"],
   sven: ["📦", "🚚", "🏷️"],
   beatriz: ["⭐", "💬", "📊"],
+  dante: ["🎬", "💡", "🎯"],
+  hazel: ["✍️", "⏱️", "💬"],
+  soren: ["🎞️", "✏️", "✨"],
+  valentina: ["🖼️", "🎨", "✨"],
+  kwame: ["🎙️", "🎧", "🎵"],
 };
 
 function inPolygon(p: Pt, poly: Pt[]): boolean {
@@ -212,9 +217,9 @@ export class OfficeScene {
   private studio: StudioState = STUDIO_IDLE;
   private launch: StudioState = STUDIO_IDLE;
   private commerce: StudioState = STUDIO_IDLE;
-  /** the Commerce Desk screen, drawn once per change and then copied in tile slices */
-  private commerceCanvas: HTMLCanvasElement | null = null;
-  private commerceDrawn: { s: StudioState; blink: number } | null = null;
+  private creative: StudioState = STUDIO_IDLE;
+  /** the screens hung on floor 2's glass (Commerce Desk, Creative Studio): drawn once per change, copied in tile slices */
+  private glassCanvas = new Map<string, { canvas: HTMLCanvasElement; drawn: { s: StudioState; blink: number } | null }>();
   /** Which floor the 2D view shows. */
   private floor: FloorId = 1;
   private floorListeners = new Set<(f: FloorId) => void>();
@@ -471,25 +476,33 @@ export class OfficeScene {
   setCommerce(patch: Partial<StudioState> | null) {
     this.commerce = patch ? { ...this.commerce, ...patch } : STUDIO_IDLE;
   }
-  /** The Commerce Desk screen as a picture (2x for sharpness), redrawn only when it changes. */
-  private commerceScreen() {
-    const S = COMMERCE_SCREEN;
+  /** The Creative Studio screen on floor 2. */
+  setCreative(patch: Partial<StudioState> | null) {
+    this.creative = patch ? { ...this.creative, ...patch } : STUDIO_IDLE;
+  }
+  /** A glass screen as a picture (2x for sharpness), redrawn only when it changes. */
+  private glassScreen(key: "commerce" | "creative") {
+    const S = key === "commerce" ? COMMERCE_SCREEN : CREATIVE_SCREEN;
+    const board = key === "commerce" ? COMMERCE_BOARD : CREATIVE_BOARD;
     const w = (S.x1 - S.x0) * 32, h = (S.z1 - S.z0) * 40;
-    const s = this.commerce;
-    const blink = s.step >= 1 && s.step <= COMMERCE_BOARD.ids.length ? Math.floor(this.t * 2) % 2 : -1;
-    if (!this.commerceCanvas) {
-      this.commerceCanvas = document.createElement("canvas");
-      this.commerceCanvas.width = Math.round(w * 2);
-      this.commerceCanvas.height = Math.round(h * 2);
+    const s = this[key];
+    const blink = s.step >= 1 && s.step <= board.ids.length ? Math.floor(this.t * 2) % 2 : -1;
+    let slot = this.glassCanvas.get(key);
+    if (!slot) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * 2);
+      canvas.height = Math.round(h * 2);
+      slot = { canvas, drawn: null };
+      this.glassCanvas.set(key, slot);
     }
-    if (this.commerceDrawn?.s !== s || this.commerceDrawn.blink !== blink) {
-      const g = this.commerceCanvas.getContext("2d")!;
+    if (slot.drawn?.s !== s || slot.drawn.blink !== blink) {
+      const g = slot.canvas.getContext("2d")!;
       g.setTransform(2, 0, 0, 2, 0, 0);
       g.clearRect(0, 0, w, h);
-      drawStudioScreen(g, w, h, s, this.t, COMMERCE_BOARD);
-      this.commerceDrawn = { s, blink };
+      drawStudioScreen(g, w, h, s, this.t, board);
+      slot.drawn = { s, blink };
     }
-    return { img: this.commerceCanvas, w, h };
+    return { img: slot.canvas, w, h };
   }
 
   /** The App Studio screen: who is working on the app, bugs, security findings, the verdict. */
@@ -1492,6 +1505,7 @@ export class OfficeScene {
       studio: this.studio,
       launch: this.launch,
       commerce: this.commerce,
+      creative: this.creative,
       cat: { x: this.cat.x, y: this.cat.y, mode: this.cat.mode, dir: this.cat.dir, sofa: this.cat.sofa, walkPhase: this.cat.walkPhase },
       night: this.nightK,
       winter: this.winter(),
@@ -1667,7 +1681,6 @@ export class OfficeScene {
         .filter(([id]) => !STANDS_AT_HOME[id as EmployeeId])
         .map(([, s]) => s),
       ...MEETING_SEATS,
-      ...UP_MEETING_SEATS,
     ];
     for (const s of chairSpots) {
       if (!on(s.y)) continue;
@@ -1695,14 +1708,15 @@ export class OfficeScene {
         }
         else if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
         else items.push({ k, draw: () => glassSegment(ctx, p.axis, p.at, i, p.tint) });
-        // the Commerce Desk screen hangs on its glass, one tile-wide slice per segment (so the people
-        // on either side of the glass overlap it the right way)
-        const CS = COMMERCE_SCREEN;
-        if (p.axis === "y" && p.at === FLOOR2_Y + CS.y && i + 1 > CS.x0 && i < CS.x1) {
+        // the Commerce Desk and Creative Studio screens hang on their glass, one tile-wide slice per
+        // segment (so the people on either side of the glass overlap them the right way)
+        for (const key of ["commerce", "creative"] as const) {
+          const CS = key === "commerce" ? COMMERCE_SCREEN : CREATIVE_SCREEN;
+          if (!(p.axis === "y" && p.at === FLOOR2_Y + CS.y && i + 1 > CS.x0 && i < CS.x1)) continue;
           items.push({
             k: k + 0.02,
             draw: () => {
-              const { img, w, h } = this.commerceScreen();
+              const { img, w, h } = this.glassScreen(key);
               const o = iso(CS.x0, p.at + 0.03, CS.z1);
               const a = (Math.max(i, CS.x0) - CS.x0) * 32, b = (Math.min(i + 1, CS.x1) - CS.x0) * 32;
               ctx.save();

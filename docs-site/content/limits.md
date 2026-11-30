@@ -13,6 +13,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Pages published (and their updates) | 5 |
 | Launch kits from Launch Studio | 1 |
 | Store kits from Commerce Desk | 1 |
+| Video kits from Creative Studio | 1 |
 | Share links | 20 |
 | Voice messages (speak a task) | 20 |
 | Project plans from Jason | 6 |
@@ -22,7 +23,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Agents (MCP)** use the allowance of the account their key belongs to. See [For other agents](/mcp).
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
-- **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images, websites, App Studio builds, launch kits and store kits. See [Holder perks](/holders).
+- **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images, websites, App Studio builds, launch kits, store kits and video kits. See [Holder perks](/holders).
 
 ## Light mode
 

@@ -91,6 +91,7 @@ export function runComposer(task: string): boolean {
   else if (out === "debate") void docs.debate(text);
   else if (out === "launch") void docs.launch(text);
   else if (out === "commerce") void docs.commerce(text);
+  else if (out === "creative") void docs.creative(text);
   else void tasks.run(text);
   return true;
 }

@@ -20,8 +20,8 @@ export type AiMode = "normal" | "fallback" | "demo";
 export interface QuotaInfo {
   day: string;
   resetsAt: string;
-  used: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number };
-  limits: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number };
+  used: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number };
+  limits: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number };
   mode: AiMode;
   /** Owner mode: no daily limits. */
   owner?: boolean;

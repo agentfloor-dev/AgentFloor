@@ -23,6 +23,7 @@ import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/page
 import type { DebatePlan } from "../shared/debate";
 import type { LaunchRole, LaunchStartRes } from "../shared/launch";
 import type { CommerceRole, CommerceStartRes } from "../shared/commerce";
+import type { CreativeRole, CreativeStartRes } from "../shared/creative";
 import type { RecipePublishRes, SharedRecipe } from "../shared/recipes";
 import type { Account, Schedule, SyncItem } from "../shared/account";
 import type { EmployeeId } from "../shared/team";
@@ -235,6 +236,8 @@ export const api = {
 
   launchStart: (b: { visitorId: string; task: string }) => postHuman<LaunchStartRes>("/api/launch/start", b, "launch"),
   launchStep: (role: LaunchRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/launch/${role}`, b),
+  creativeStart: (b: { visitorId: string; task: string }) => postHuman<CreativeStartRes>("/api/creative/start", b, "creative"),
+  creativeStep: (role: CreativeRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/creative/${role}`, b),
   commerceStart: (b: { visitorId: string; task: string }) => postHuman<CommerceStartRes>("/api/commerce/start", b, "commerce"),
   commerceStep: (role: CommerceRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/commerce/${role}`, b),
 

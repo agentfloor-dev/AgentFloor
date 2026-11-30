@@ -56,11 +56,13 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   // Commerce Desk also takes a product or review spreadsheet
   const commerceMode = outputKind === "commerce" && (!attachment || attachment.kind === "sheet");
   const comLeft = quota ? Math.max(0, (quota.limits.commerce ?? 1) - (quota.used.commerce ?? 0)) : null;
+  const creativeMode = outputKind === "creative" && !attachment;
+  const crLeft = quota ? Math.max(0, (quota.limits.creative ?? 1) - (quota.used.creative ?? 0)) : null;
   const canRun =
     !!runner &&
     !running &&
     !meetingOpen &&
-    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : left !== 0) &&
+    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : left !== 0) &&
     (task.trim().length >= 3 || !!attachment);
   const run = (text = task) => {
     if (!runner || running || meetingOpen) return;
@@ -69,7 +71,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -89,6 +91,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
                   : outputKind === "launch"
                     ? "What are you launching? e.g. “A weekend croissant box from our bakery in Portland, pre-order online, pick up Saturday”"
+                  : outputKind === "creative"
+                    ? "What's the video about? e.g. “A 30-second reel showing how we hand-pour our soy candles, for Instagram”"
                   : outputKind === "commerce"
                     ? "What do you sell? e.g. “Handmade soy candles in six scents, sold on Instagram and one marketplace, shipped from home”"
                   : outputKind === "debate"
@@ -133,6 +137,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="app">App (App Studio)</option>
                 <option value="launch">Launch kit (Launch Studio)</option>
                 <option value="commerce">Store kit (Commerce Desk)</option>
+                <option value="creative">Video kit (Creative Studio)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
               </select>
@@ -182,7 +187,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
           </button>
         )}
       </div>
@@ -199,6 +204,14 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
             : appLeft > 0
               ? `${appLeft} of ${quota!.limits.app ?? 1} App Studio build${(quota!.limits.app ?? 1) > 1 ? "s" : ""} left today. Ten engineers, a few minutes: you get a clickable prototype, the full code and a spec.`
               : "Today's App Studio build is used. The studio opens again tomorrow!"}
+        </p>
+      ) : creativeMode && crLeft !== null ? (
+        <p className="muted small">
+          {quota?.owner
+            ? "👑 Owner mode: unlimited video kits."
+            : crLeft > 0
+              ? `${crLeft} video kit${crLeft > 1 ? "s" : ""} left today. Five people write the concept, a timed script, the storyboard, the thumbnail (painted by Pablo, using one of today's images) and the audio.`
+              : "Today's video kit is used. Creative Studio opens again tomorrow!"}
         </p>
       ) : commerceMode && comLeft !== null ? (
         <p className="muted small">

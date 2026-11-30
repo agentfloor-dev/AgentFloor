@@ -84,6 +84,18 @@ Six people who help you sell online. See [Commerce Desk](/commerce-desk). They s
 | **Sven** | Inventory & Ops Planner | Stock plans, reorder points and packing and shipping checklists. |
 | **Beatriz** | Reviews & Insights Analyst | Review themes, what to fix first and replies to reviews. |
 
+## Creative Studio (floor 2)
+
+Five people who turn one idea into a video. See [Creative Studio](/creative-studio). They work in the old meeting room on floor 2, behind the violet glass.
+
+| | Role | Good for |
+|---|---|---|
+| **Dante** | Creative Director | Video concepts, hooks and the format for each platform. |
+| **Hazel** | Scriptwriter | Timed scripts, voice-overs and captions. |
+| **Soren** | Motion Designer | Storyboards, shot lists and edit plans. |
+| **Valentina** | Thumbnail & Cover Designer | Thumbnail concepts and covers (Pablo paints them). |
+| **Kwame** | Podcast & Audio Producer | Podcasts, music direction and audio versions. |
+
 ## Office
 
 | | Role | Good for |

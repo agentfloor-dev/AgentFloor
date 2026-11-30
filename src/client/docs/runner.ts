@@ -1,14 +1,15 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { COMMERCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { COMMERCE_SECTIONS, productFacts } from "../../shared/commerce";
+import { CREATIVE_SECTIONS, imageBrief, tables as creativeTables } from "../../shared/creative";
 import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
 import { nextSpeakers, voiceMeetUi } from "../voicemeet";
-import { actions, titleOf, useStore, type CommerceSection, type LaunchSection, type Result } from "../store";
+import { actions, titleOf, useStore, type CommerceSection, type CreativeSection, type LaunchSection, type Result } from "../store";
 import { documentText, type Attachment, type Cell } from "./attach";
 import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
 import { applyTranslations, batches, extractUnits, fileKind, translatedName } from "./translate";
@@ -946,6 +947,92 @@ ${credit}`,
     } catch (err) {
       this.fail(err);
       this.scene.setLaunch(null);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Creative Studio (floor 2): Jason takes the lift up to brief Dante, the kit goes round the studio
+  // desk (concept → script → storyboard → thumbnail → audio), Pablo paints the thumbnail from
+  // Valentina's brief, and Dante brings it all down to Jason.
+
+  async creative(task: string, context?: string) {
+    const token = await this.begin(task, "creative", `Video kit: ${task}`, undefined, (visitorId, t) => api.creativeStart({ visitorId, task: t }));
+    if (!token) return;
+    const ctx = withProfile(context, 9000);
+    const sections: CreativeSection[] = [];
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    let thumbnail: GeneratedImage | undefined;
+    let thumbnailNote: string | undefined;
+    try {
+      const short = task.split("\n")[0].slice(0, 60);
+      this.scene.setCreative({ project: short, step: 0, who: null, label: "", bugs: 0, security: 0, verdict: null });
+      actions.log("Jason took the lift to floor 2 to brief Creative Studio.", JASON);
+      this.follow(JASON, 2);
+      await this.brief("dante", "turn this idea into a video with Creative Studio");
+      for (let i = 0; i < CREATIVE_SECTIONS.length; i++) {
+        const sec = CREATIVE_SECTIONS[i];
+        if (i > 0) await this.handOff(CREATIVE_SECTIONS[i - 1].who, sec.who, `${CREATIVE_SECTIONS[i - 1].title}: done`);
+        this.scene.setCreative({ step: CREATIVE_IDS.indexOf(sec.who) + 1, who: sec.who, label: sec.status[0] });
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        let k = 0;
+        this.work(sec.who, sec.status[0]);
+        window.clearInterval(timer);
+        timer = window.setInterval(() => {
+          k = Math.min(sec.status.length - 1, k + 1);
+          this.work(sec.who, sec.status[k]);
+          this.scene.setCreative({ label: sec.status[k] });
+        }, 6000);
+        const brief = sections.map((x) => x.markdown).join("\n\n").slice(-40_000);
+        const call = () => api.creativeStep(sec.role, { token, task, context: ctx, brief });
+        let res;
+        try {
+          res = await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+          res = await call();
+        } finally {
+          window.clearInterval(timer);
+        }
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: res.markdown });
+        if (sec.role === "storyboard") this.scene.setCreative({ bugs: creativeTables(res.markdown)[0]?.rows.length ?? 0 });
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+        // Pablo paints the thumbnail Valentina chose (it uses one of today's images)
+        if (sec.role === "thumbnail") {
+          const brief = imageBrief(res.markdown);
+          const left = imagesLeft();
+          if (!brief) thumbnailNote = "Valentina's concepts are below; there was no brief for Pablo this time.";
+          else if (left === 0) thumbnailNote = "Today's images are used, so Pablo didn't paint the thumbnail. Valentina's brief is below: paste it into Image (Pablo) tomorrow.";
+          else {
+            actions.log("Valentina handed her thumbnail brief to Pablo.", sec.who);
+            this.scene.setStatus("valentina", "Briefing Pablo…", "work");
+            const out = await paint(`${brief} 16:9 YouTube-style thumbnail illustration, bold and clear, no text.`, "landscape", "fast");
+            if (out.ok) {
+              thumbnail = out.image;
+              this.scene.setCreative({ security: 1 });
+              actions.log("Pablo painted the thumbnail.", sec.who);
+            } else thumbnailNote = out.reason === "refused" ? `Pablo didn't paint this one: ${out.message ?? "it didn't pass the image check"}` : `Pablo couldn't paint the thumbnail this time (${out.message ?? "try again later"}).`;
+          }
+        }
+      }
+      this.scene.setWorking("kwame", false);
+      await this.handOff("kwame", "dante", "Audio is in");
+      this.scene.setStatus("dante", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 2) this.follow("dante", 1);
+      await this.report("dante");
+      this.scene.setCreative({ step: CREATIVE_IDS.length + 1, who: null, label: "" });
+      const md = `# Video kit: ${short}\n\n*Made by Creative Studio on floor 2: Dante (concept), Hazel (script), Soren (storyboard), Valentina (thumbnail${thumbnail ? ", painted by Pablo" : ""}) and Kwame (audio). AI-generated: check names, facts and claims before you publish.*\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
+      this.finish({ title: `Video kit: ${short}`, markdown: md, task, mode, extra: { kind: "creative", idea: short, sections, thumbnail, thumbnailNote } }, [...CREATIVE_IDS]);
+      window.setTimeout(() => this.scene.setCreative(null), 60_000);
+    } catch (err) {
+      this.fail(err);
+      this.scene.setCreative(null);
     } finally {
       window.clearInterval(timer);
       this.end();

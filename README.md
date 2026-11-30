@@ -22,6 +22,7 @@
 - **Images and websites.** Pablo paints images. Ravi builds a one-page website from a plan by Jason, Kenji and Leo. You get a live preview, up to three change requests and a `.zip` to put it online anywhere.
 - **Launch kits from Launch Studio (floor 2).** Eight people on the second floor write a launch kit: Marcus (plan), Sienna (brand), Hugo (SEO), Freya (a 30-day social calendar), Rafael (ads), Oscar (emails), Camille (press release) and Jonas (metrics). Jason takes the lift up to brief them.
 - **Store kits from Commerce Desk (floor 2).** Six people help you sell online: Owen (store plan), Margot (product listings), Arjun (prices and promos), Elif (replies to buyers and a returns policy), Sven (stock and shipping) and Beatriz (reviews). Attach a product or review spreadsheet and the margins, stock cover and ratings are worked out by code first.
+- **Video kits from Creative Studio (floor 2).** Five people turn one idea into a video: Dante (concept and hook), Hazel (timed script), Soren (storyboard), Valentina (thumbnail, painted by Pablo) and Kwame (audio). You get captions as an .srt file and the storyboard as a spreadsheet.
 - **Hire your own.** Design up to three AI employees (name, role, skills, look). They get a desk in the business wing, Jason brings them into tasks that fit, and you can chat with them.
 - **Voice meetings.** Press Talk to the team, speak, and the people Jason picks answer out loud in their own voices; Grace writes the minutes.
 - **Office life.** Biscuit the office cat, evenings that follow your clock, and winter decor in December.
@@ -77,7 +78,7 @@
 | **Grace** | Meeting Notetaker | **Viktor** | Chain Analyst (Robinhood Chain) |
 | **Rosa** | Receptionist | **Theo** | Senior Strategist (verified $AGFL holders) |
 
-Plus three divisions: **App Studio** (ten engineers in the east wing), **Launch Studio** (eight people on floor 2) and **Commerce Desk** (floor 2): **Owen** (Commerce Lead), **Margot** (Product Listing Writer), **Arjun** (Pricing & Promo Analyst), **Elif** (Customer Support Lead), **Sven** (Inventory & Ops Planner) and **Beatriz** (Reviews & Insights Analyst).
+Plus four divisions: **App Studio** (ten engineers in the east wing), **Launch Studio** (eight people on floor 2), **Creative Studio** (floor 2): **Dante**, **Hazel**, **Soren**, **Valentina** and **Kwame**; and **Commerce Desk** (floor 2): **Owen** (Commerce Lead), **Margot** (Product Listing Writer), **Arjun** (Pricing & Promo Analyst), **Elif** (Customer Support Lead), **Sven** (Inventory & Ops Planner) and **Beatriz** (Reviews & Insights Analyst).
 
 Every employee is an AI (see [/ai](https://agentfloor.works/ai)). Answers follow the language you write in.
 

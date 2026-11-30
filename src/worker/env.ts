@@ -51,6 +51,7 @@ export interface Env {
   QUOTA_LAUNCH?: string;
   QUOTA_COMMERCE?: string;
   QUOTA_RECIPES?: string;
+  QUOTA_CREATIVE?: string;
   /** Email sign-in links (Resend). Without it, sign-in is by wallet only. */
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;
@@ -58,6 +59,7 @@ export interface Env {
   SCHEDULER?: DurableObjectNamespace;
   LAUNCH_GLOBAL_PER_DAY?: string;
   COMMERCE_GLOBAL_PER_DAY?: string;
+  CREATIVE_GLOBAL_PER_DAY?: string;
   PUBLISH_GLOBAL_PER_DAY?: string;
   /** Where published pages are served (a different origin from the app). Dev: http://pages.localhost:<port>. */
   PAGES_ORIGIN?: string;

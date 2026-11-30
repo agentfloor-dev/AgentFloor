@@ -443,6 +443,31 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#F5F3FF", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontLeft: "sketchbook", frontRight: "mug" } },
     habits: { coffee: 0.2, sofa: 0.15, chat: 0.3, stretch: 0.05, desk: 0.3, quirks: ["Reading a one-star review twice", "Sorting reviews into themes", "Writing a reply to a review"], idle: [30, 70], visit: "Sharing what buyers said with" },
   },
+  dante: {
+    look: { jacket: "#111827", beard: "#141414", beardStyle: "trim", pants: "#1F2937", shoes: "#111827", build: "broad" },
+    desk: { top: "#FEF2F2", monitors: 2, keyboard: "normal", props: { backLeft: "photo", frontLeft: "sketchbook", frontRight: "bigMug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.35, stretch: 0.1, desk: 0.1, quirks: ["Watching the first two seconds again", "Cutting a scene that drags", "Pinning a reference to the wall"], idle: [22, 55], visit: "Pitching a hook to" },
+  },
+  hazel: {
+    look: { glasses: "round", scarf: "#7C3AED", pants: "#334155", shoes: "#7C2D12", build: "slim" },
+    desk: { top: "#FFFBEB", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.2, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.3, quirks: ["Reading a line out loud", "Timing a script with a stopwatch", "Cutting ten words"], idle: [30, 70], visit: "Reading a line to" },
+  },
+  soren: {
+    look: { hoodie: true, headwear: "headphones", headwearColor: "#111827", pants: "#1E293B", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#F5F3FF", monitors: 2, tablet: true, keyboard: "rgb", props: { backLeft: "swatches", frontRight: "energy" } },
+    habits: { coffee: 0.2, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.4, quirks: ["Drawing frame six", "Trying a new transition", "Scrubbing the timeline"], idle: [35, 80], visit: "Showing a frame to" },
+  },
+  valentina: {
+    look: { earrings: "#FFB020", pants: "#1F2937", shoes: "#DB2777", build: "slim" },
+    desk: { top: "#FDF2F8", monitors: 2, tablet: true, keyboard: "compact", props: { backLeft: "swatches", frontLeft: "sketchbook", frontRight: "mug" } },
+    habits: { coffee: 0.25, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.2, quirks: ["Making the title bigger", "Squinting at a thumbnail from afar", "Trying one more colour"], idle: [25, 60], visit: "Showing a thumbnail to" },
+  },
+  kwame: {
+    look: { headwear: "headphones", headwearColor: "#F97316", beard: "#141414", beardStyle: "full", pants: "#27303F", shoes: "#111827", build: "regular" },
+    desk: { top: "#ECFDF5", monitors: 1, laptop: true, keyboard: "normal", props: { backLeft: "clock", frontLeft: "phone", frontRight: "bigMug" } },
+    habits: { coffee: 0.25, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.25, quirks: ["Checking the levels", "Picking the intro music", "Testing the booth mic"], idle: [30, 70], visit: "Playing a clip for" },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },
