@@ -13,6 +13,7 @@ import { levelFor } from "../progress/xp";
 import { AppExtras } from "./AppExtras";
 import { LaunchExtras } from "./LaunchExtras";
 import { CommerceExtras } from "./CommerceExtras";
+import { OnchainExtras } from "./OnchainExtras";
 import { CreativeExtras } from "./CreativeExtras";
 import { ReplayExtras } from "./ReplayExtras";
 import { SiteExtras } from "./SiteExtras";
@@ -76,6 +77,8 @@ export function DocExtras({ r }: { r: Result }) {
       return <LaunchExtras r={r} kit={ex} />;
     case "commerce":
       return <CommerceExtras r={r} kit={ex} />;
+    case "onchain":
+      return <OnchainExtras r={r} kit={ex} />;
     case "replay":
       return <ReplayExtras replay={ex} />;
     case "creative":

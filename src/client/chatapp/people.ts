@@ -11,11 +11,12 @@ export function peopleGroups(hired: EmployeeId[] = []): PeopleGroup[] {
   const staff = TEAM.filter((e) => !(HIRE_IDS as readonly string[]).includes(e.id));
   const groups: PeopleGroup[] = [
     { title: "Front office", people: staff.filter((e) => e.id === "jason" || e.id === "rosa") },
-    { title: "Business wing", people: staff.filter((e) => !e.studio && !e.launch && !e.commerce && !e.creative && e.id !== "jason" && e.id !== "rosa") },
+    { title: "Business wing", people: staff.filter((e) => !e.studio && !e.launch && !e.commerce && !e.creative && !e.onchain && e.id !== "jason" && e.id !== "rosa") },
     { title: "App Studio", people: staff.filter((e) => e.studio) },
     { title: "Launch Studio", people: staff.filter((e) => e.launch) },
     { title: "Commerce Desk", people: staff.filter((e) => e.commerce) },
     { title: "Creative Studio", people: staff.filter((e) => e.creative) },
+    { title: "Onchain Desk", people: staff.filter((e) => e.onchain) },
     { title: "Your hires", people: hired.map((id) => TEAM_BY_ID[id]).filter(Boolean) },
   ];
   return groups.filter((g) => g.people.length);

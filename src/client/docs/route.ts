@@ -92,6 +92,7 @@ export function runComposer(task: string): boolean {
   else if (out === "launch") void docs.launch(text);
   else if (out === "commerce") void docs.commerce(text);
   else if (out === "creative") void docs.creative(text);
+  else if (out === "onchain") void docs.onchain(text);
   else void tasks.run(text);
   return true;
 }

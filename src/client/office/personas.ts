@@ -468,6 +468,31 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#ECFDF5", monitors: 1, laptop: true, keyboard: "normal", props: { backLeft: "clock", frontLeft: "phone", frontRight: "bigMug" } },
     habits: { coffee: 0.25, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.25, quirks: ["Checking the levels", "Picking the intro music", "Testing the booth mic"], idle: [30, 70], visit: "Playing a clip for" },
   },
+  nadia: {
+    look: { glasses: "square", earrings: "#E5E7EB", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#ECFDF5", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.25, sofa: 0.1, chat: 0.25, stretch: 0.1, desk: 0.3, quirks: ["Reading a contract line by line", "Circling a function", "Checking who the owner is"], idle: [30, 70], visit: "Showing a contract to" },
+  },
+  felipe: {
+    look: { beard: "#2B1D14", beardStyle: "trim", pants: "#27303F", shoes: "#7C2D12", build: "regular" },
+    desk: { top: "#FFF7ED", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontLeft: "calculator", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.2, quirks: ["Drawing a vesting chart", "Adding up the allocation", "Checking the unlock dates"], idle: [30, 65], visit: "Walking a supply table past" },
+  },
+  ines: {
+    look: { earrings: "#FFB020", pants: "#1E293B", shoes: "#4C1D95", build: "slim" },
+    desk: { top: "#F5F3FF", monitors: 2, keyboard: "compact", props: { backLeft: "chart", frontLeft: "phone", frontRight: "bigMug" } },
+    habits: { coffee: 0.25, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.2, quirks: ["Following a whale", "Sorting the holders", "Labelling a wallet"], idle: [25, 60], visit: "Showing a holder chart to" },
+  },
+  tobias: {
+    look: { pants: "#1F2937", shoes: "#111827", build: "broad" },
+    desk: { top: "#FEF2F2", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.25, sofa: 0.1, chat: 0.25, stretch: 0.15, desk: 0.25, quirks: ["Revoking an old approval", "Spotting a phishing link", "Checking a token's real address"], idle: [30, 70], visit: "Warning about a scam to" },
+  },
+  mei: {
+    look: { glasses: "round", pants: "#1E293B", shoes: "#0EA5E9", build: "slim" },
+    desk: { top: "#F0F9FF", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "books", frontLeft: "sketchbook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.2, quirks: ["Updating the glossary", "Rewriting a sentence simpler", "Reading a FAQ out loud"], idle: [25, 60], visit: "Asking a question for the FAQ to" },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

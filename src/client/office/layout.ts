@@ -23,12 +23,13 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain";
 
 export function zoneAt(x: number, y: number): ZoneId {
   if (y >= FLOOR2_Y) {
     const ly = y - FLOOR2_Y;
     if (x >= TERRACE_X) return "terrace";
+    if (x >= ONCHAIN_X && ly < ONCHAIN_Y) return "onchain";
     if (x >= 15 && ly >= 9) return "creative";
     if (ly >= COMMERCE_Y) return "commerce";
     return "upper";
@@ -45,6 +46,9 @@ export function zoneAt(x: number, y: number): ZoneId {
 export const STUDIO_X = 30;
 /** Floor 2: the roof terrace starts at this x (the interior is west of it). */
 export const TERRACE_X = 24;
+/** Floor 2: Onchain Desk, a small glass room in the north-east corner (x from here, floor-2 rows above ONCHAIN_Y). */
+export const ONCHAIN_X = 18;
+export const ONCHAIN_Y = 6;
 /** Floor 2: Commerce Desk, behind the mint glass, from this row (floor-2 rows) to the front, west of the Launch room. */
 export const COMMERCE_Y = 11;
 /** Floor 2 windows (its own back walls, in floor-2 rows: y on that floor). */
@@ -117,6 +121,9 @@ export const PARTITIONS: Partition[] = [
   // Creative Studio's violet glass (the old Launch room)
   { axis: "y", at: FLOOR2_Y + 9, from: 15, to: 24, doors: [18], tint: "#DDD6FE", material: "glass" },
   { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#DDD6FE", material: "glass" },
+  // Floor 2: Onchain Desk's green glass in the north-east corner, one door on the lounge side
+  { axis: "x", at: ONCHAIN_X, from: FLOOR2_Y, to: FLOOR2_Y + ONCHAIN_Y, doors: [FLOOR2_Y + 5], tint: "#6EE7B7", material: "glass" },
+  { axis: "y", at: FLOOR2_Y + ONCHAIN_Y, from: ONCHAIN_X, to: TERRACE_X, doors: [], tint: "#6EE7B7", material: "glass" },
   // Floor 2: Commerce Desk's mint glass, one door by the lift and one by the Launch room
   { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: 15, doors: [1, 12], tint: "#A7F3D0", material: "glass" },
 ];
@@ -207,11 +214,16 @@ const UP_LOCAL: Furniture[] = [
   { kind: "printer", x: 11, y: 15, w: 1, d: 1 }, // the shipping-label printer
   { kind: "cabinet", x: 14, y: 15, w: 1, d: 1 },
   { kind: "bigPlant", x: 14, y: 12, w: 1, d: 1 },
-  // pantry and a lounge corner
-  { kind: "coffeeBar", x: 19, y: 1, w: 2, d: 1 },
+  // pantry and a lounge corner (the coffee bar moved next to the sofa when Onchain Desk took the corner)
+  { kind: "coffeeBar", x: 16, y: 1, w: 2, d: 1 },
   { kind: "sofa", x: 15, y: 4, w: 3, d: 1 },
   { kind: "coffeeTable", x: 15, y: 6, w: 3, d: 1 },
-  { kind: "cabinet", x: 23, y: 0, w: 1, d: 1 },
+  // Onchain Desk: one shared desk, three people a side, face to face, in the glass corner room
+  ...[19, 20, 21, 22, 23].flatMap((x) => [
+    { kind: "desk" as const, x, y: 2, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 19: "nadia", 21: "viktor", 23: "felipe" } as Record<number, EmployeeId>)[x] },
+    { kind: "desk" as const, x, y: 3, w: 1, d: 1, seatSide: "+y" as const, joined: true, owner: ({ 19: "ines", 21: "tobias", 23: "mei" } as Record<number, EmployeeId>)[x] },
+  ]),
+  { kind: "cabinet", x: 23, y: 5, w: 1, d: 1 },
   // Creative Studio (what was the Launch room): one shared desk, a podcast booth and a green screen
   ...[17, 18, 19, 20, 21, 22].flatMap((x) => [
     { kind: "desk" as const, x, y: 12, w: 1, d: 1, seatSide: "-y" as const, joined: true, owner: ({ 18: "dante", 20: "hazel", 22: "soren" } as Record<number, EmployeeId>)[x] },
@@ -256,7 +268,7 @@ export const FURNITURE: Furniture[] = [
   { kind: "desk", x: 10, y: 2, w: 1, d: 1, seatSide: "+y", owner: "hana" },
   { kind: "desk", x: 12, y: 2, w: 1, d: 1, seatSide: "+y", owner: "leo" },
   { kind: "desk", x: 14, y: 2, w: 1, d: 1, seatSide: "+y", owner: "elena" },
-  { kind: "desk", x: 16, y: 2, w: 1, d: 1, seatSide: "+y", owner: "viktor" },
+  { kind: "desk", x: 16, y: 2, w: 1, d: 1, seatSide: "+y" }, // Viktor's old desk (he leads Onchain Desk on floor 2 now)
   { kind: "desk", x: 10, y: 7, w: 1, d: 1, seatSide: "-y", owner: "kenji" },
   { kind: "desk", x: 12, y: 7, w: 1, d: 1, seatSide: "-y", owner: "pablo" },
   { kind: "desk", x: 14, y: 7, w: 1, d: 1, seatSide: "-y", owner: "chloe" },
@@ -360,7 +372,6 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   hana: { x: 10, y: 3, facing: "-y" },
   leo: { x: 12, y: 3, facing: "-y" },
   elena: { x: 14, y: 3, facing: "-y" },
-  viktor: { x: 16, y: 3, facing: "-y" },
   kenji: { x: 10, y: 6, facing: "+y" },
   pablo: { x: 12, y: 6, facing: "+y" },
   chloe: { x: 14, y: 6, facing: "+y" },
@@ -398,6 +409,12 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   soren: up({ x: 22, y: 11, facing: "+y" }),
   valentina: up({ x: 18, y: 14, facing: "-y" }),
   kwame: up({ x: 20, y: 14, facing: "-y" }),
+  viktor: up({ x: 21, y: 1, facing: "+y" }),
+  nadia: up({ x: 19, y: 1, facing: "+y" }),
+  felipe: up({ x: 23, y: 1, facing: "+y" }),
+  ines: up({ x: 19, y: 4, facing: "-y" }),
+  tobias: up({ x: 21, y: 4, facing: "-y" }),
+  mei: up({ x: 23, y: 4, facing: "-y" }),
   owen: up({ x: 4, y: 12, facing: "+y" }),
   margot: up({ x: 6, y: 12, facing: "+y" }),
   arjun: up({ x: 8, y: 12, facing: "+y" }),
@@ -479,6 +496,15 @@ export const MEETING_STANDS: Spot[] = [
   { x: 11, y: 3, facing: "-x" },
   { x: 11, y: 4, facing: "-x" },
   { x: 12, y: 5, facing: "-x" },
+  // with Onchain Desk (54 people) a few more in the aisle
+  { x: 12, y: 4, facing: "-x" },
+  { x: 13, y: 4, facing: "-x" },
+  { x: 13, y: 5, facing: "-x" },
+  { x: 14, y: 4, facing: "-x" },
+  { x: 14, y: 5, facing: "-x" },
+  { x: 15, y: 4, facing: "-x" },
+  { x: 16, y: 4, facing: "-x" },
+  { x: 16, y: 5, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [
@@ -512,8 +538,8 @@ export const COFFEE_SPOTS: Spot[] = [
   { x: 35, y: 14, facing: "+y" },
   { x: 36, y: 14, facing: "+y" },
   // floor 2 pantry
-  up({ x: 19, y: 2, facing: "-y" }),
-  up({ x: 20, y: 2, facing: "-y" }),
+  up({ x: 16, y: 2, facing: "-y" }),
+  up({ x: 17, y: 2, facing: "-y" }),
 ];
 
 /** Extra places to hang out when the whole team takes a break (sofa and coffee bar fill first). */
@@ -546,6 +572,10 @@ export const BREAK_SPOTS: Spot[] = [
   up({ x: 36, y: 10, facing: "-x" }),
   up({ x: 29, y: 14, facing: "-y" }),
   up({ x: 12, y: 12, facing: "-y" }),
+  // the corridor outside Onchain Desk
+  up({ x: 20, y: 7, facing: "-y" }),
+  up({ x: 22, y: 7, facing: "-y" }),
+  up({ x: 19, y: 8, facing: "+x" }),
 ];
 
 export const STRETCH_SPOTS: Tile[] = [

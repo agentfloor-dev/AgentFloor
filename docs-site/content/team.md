@@ -1,6 +1,6 @@
 # Meet the team
 
-Every employee is an AI with their own skills, personality, desk and habits. You can chat with all of them except Rosa.
+Every employee is an AI with their own skills, personality, desk and habits. You can chat with all of them, in the office or on the [chat page](/chat).
 
 ## Management
 
@@ -36,7 +36,6 @@ Every employee is an AI with their own skills, personality, desk and habits. You
 | **Pablo** | Visual Artist | AI-generated images: illustrations, posters, social posts, slide art. |
 | **Yuna** | Video Producer | Video scripts, shot-by-shot storyboards, captions and subtitles (she doesn't render video). |
 | **Ravi** | Web Developer | One-page websites, and HTML/CSS reviews. |
-| **Viktor** | Chain Analyst | Reads Robinhood Chain live: explains transactions, shows what's in a wallet and red-flag checks token contracts. Read-only facts, never financial advice. |
 | **Omar** | Developer | Code, technical explanations, formulas, automation, code reviews and fixes. |
 
 ## App Studio (east wing)
@@ -95,6 +94,19 @@ Five people who turn one idea into a video. See [Creative Studio](/creative-stud
 | **Soren** | Motion Designer | Storyboards, shot lists and edit plans. |
 | **Valentina** | Thumbnail & Cover Designer | Thumbnail concepts and covers (Pablo paints them). |
 | **Kwame** | Podcast & Audio Producer | Podcasts, music direction and audio versions. |
+
+## Onchain Desk (floor 2)
+
+Six people who read the chain for you, on ten chains. See [Onchain Desk](/onchain). They work in the green glass room in the north-east corner of floor 2.
+
+| | Role | Good for |
+|---|---|---|
+| **Viktor** | Chain Analyst (lead) | What a token, wallet or transaction is, the key facts and the red flags. |
+| **Nadia** | Contract Reviewer | Owner powers, taxes, upgrades and what the verified source shows. Not an audit. |
+| **Ines** | Onchain Data Analyst | Holders, concentration, pools, liquidity and token flows. |
+| **Felipe** | Tokenomics Designer | Supply, allocation and vesting tables with formulas. |
+| **Tobias** | Wallet Safety | Risky approvals, scam signs and safe habits. |
+| **Mei** | Web3 Docs Writer | Plain summaries, FAQs, READMEs and transparency notes. |
 
 ## Office
 

@@ -28,6 +28,7 @@
 - **Office life.** Biscuit the office cat, evenings that follow your clock, and winter decor in December.
 - **Shared recipes.** Share a recipe to the public gallery (checked first, no links) and use other people's in one click.
 - **Browser extension.** Send any page or selection to the team from the right-click menu: summarise, reply, fact-check, translate or ask.
+- **Onchain Desk (floor 2).** Six people read any of ten chains (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis, Robinhood Chain, Solana): Viktor (overview), Nadia (contract review), Ines (holders and liquidity), Felipe (tokenomics), Tobias (wallet safety) and Mei (docs). Read-only, no seed phrases, no buy or sell calls.
 - **A chat page.** `agentfloor.works/chat`: everyone on the team in a chat app, by division, with recent chats, file attachments, voice input, and a hand-off to the office for whole tasks.
 - **Presentation mode.** Press Present it under a result and the people who made it present it in the meeting room, out loud, one slide each.
 - **The Monday meeting.** A weekly schedule where the team meets about your week while you're away; watch it played out, with Grace's minutes.
@@ -38,7 +39,6 @@
 - **For other agents (MCP).** `https://agentfloor.works/mcp` lets another AI list the team, ask one employee or give Jason a whole task, with an API key from your account.
 - **Apps from App Studio.** Ten engineers in the east wing build an app from one idea: Clara (product), Henrik (architecture), Aiko (design), Mateo (frontend), Felix (backend), Priya (database), Zoe (QA), Kofi (security), Bruno (DevOps) and Ada (tech lead review). You get a clickable prototype, the full project as a `.zip` (Hono + SQLite backend, schema, tests, Dockerfile, CI) and a spec document.
 - **Meetings.** Record a meeting or upload the audio. Grace writes minutes from your template, and the action items can go straight to the team.
-- **Onchain, read-only.** Paste a Robinhood Chain transaction, wallet or token address and Viktor explains it in plain words, with a red-flag check for token contracts (never financial advice).
 - **Specialists on call.**
   - Amara for contracts and policies (general information, not legal advice)
   - Diego for sales emails and proposals
@@ -82,10 +82,10 @@
 | **Omar** | Developer | **Chloe** | Marketer |
 | **Diego** | Sales Rep | **Amara** | Legal Assistant |
 | **Yuna** | Video Producer | **Elena** | Translator |
-| **Grace** | Meeting Notetaker | **Viktor** | Chain Analyst (Robinhood Chain) |
+| **Grace** | Meeting Notetaker | **Viktor** | Chain Analyst (leads Onchain Desk) |
 | **Rosa** | Receptionist | **Theo** | Senior Strategist (verified $AGFL holders) |
 
-Plus four divisions: **App Studio** (ten engineers in the east wing), **Launch Studio** (eight people on floor 2), **Creative Studio** (floor 2): **Dante**, **Hazel**, **Soren**, **Valentina** and **Kwame**; and **Commerce Desk** (floor 2): **Owen** (Commerce Lead), **Margot** (Product Listing Writer), **Arjun** (Pricing & Promo Analyst), **Elif** (Customer Support Lead), **Sven** (Inventory & Ops Planner) and **Beatriz** (Reviews & Insights Analyst).
+Plus five divisions: **App Studio** (ten engineers in the east wing), **Launch Studio** (eight people on floor 2), **Creative Studio** (floor 2): **Dante**, **Hazel**, **Soren**, **Valentina** and **Kwame**; and **Commerce Desk** (floor 2): **Owen** (Commerce Lead), **Margot** (Product Listing Writer), **Arjun** (Pricing & Promo Analyst), **Elif** (Customer Support Lead), **Sven** (Inventory & Ops Planner) and **Beatriz** (Reviews & Insights Analyst); and **Onchain Desk** (floor 2): **Viktor** (lead), **Nadia** (Contract Reviewer), **Ines** (Onchain Data Analyst), **Felipe** (Tokenomics Designer), **Tobias** (Wallet Safety) and **Mei** (Web3 Docs Writer).
 
 Every employee is an AI (see [/ai](https://agentfloor.works/ai)). Answers follow the language you write in.
 

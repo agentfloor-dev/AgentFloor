@@ -197,6 +197,26 @@ const PERSONAL: Partial<Record<EmployeeId, Exchange[]>> = {
     { open: "The booth is the quietest place in the building.", reply: "Can I nap in it?", laugh: true },
     { open: "Music drops here. Trust me.", reply: "I always do." },
   ],
+  nadia: [
+    { open: "This contract has a function called 'rescueTokens'.", reply: "Rescue from whom?", laugh: true },
+    { open: "Renounced, verified, no mint. I like this one.", reply: "Rare praise from you." },
+  ],
+  felipe: [
+    { open: "If the unlock schedule needs a diagram, it needs two.", reply: "Draw them both." },
+    { open: "Ten percent to 'marketing'. Marketing what?", reply: "Exactly the question.", laugh: true },
+  ],
+  ines: [
+    { open: "Top wallet is the pool. Second is a locker. Third... a whale.", reply: "There's always a whale.", laugh: true },
+    { open: "Found where the tokens went.", reply: "Show me the chart." },
+  ],
+  tobias: [
+    { open: "Someone asked me for their seed phrase back.", reply: "Their own?", laugh: true },
+    { open: "Unlimited approval to a contract from 2021. Revoke it.", reply: "Doing it now." },
+  ],
+  mei: [
+    { open: "I wrote 'gas' and then explained gas.", reply: "Every time.", laugh: true },
+    { open: "The FAQ is done. Question one: what is this?", reply: "Best first question." },
+  ],
   ingrid: [
     { open: "Actually, that fun fact is only half true.", reply: "Of course you checked.", laugh: true },
     { open: "I found the original source from 1998.", reply: "Ingrid, that's dedication." },

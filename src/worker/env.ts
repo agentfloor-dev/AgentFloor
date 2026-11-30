@@ -30,6 +30,11 @@ export interface Env {
   RH_RPC_URL?: string;
   /** Alchemy key (secret): faster Robinhood Chain RPC with batches and token balances. */
   ALCHEMY_API_KEY?: string;
+  /** optional: a private Solana RPC (or a Helius key) for Onchain Desk */
+  SOLANA_RPC_URL?: string;
+  HELIUS_API_KEY?: string;
+  ONCHAIN_GLOBAL_PER_DAY?: string;
+  QUOTA_ONCHAIN?: string;
   RH_EXPLORER_URL?: string;
   /** Public Turnstile site key (wrangler var; .dev.vars uses Cloudflare's test key). */
   TURNSTILE_SITE_KEY?: string;

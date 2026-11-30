@@ -51,6 +51,7 @@
     "QUOTA_LAUNCH": "1",
     "QUOTA_COMMERCE": "1",
     "QUOTA_CREATIVE": "1",
+    "QUOTA_ONCHAIN": "1",
     "PAGES_ORIGIN": "https://pages.agentfloor.works",
     "APP_GLOBAL_PER_DAY": "15",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGT1JD1OqesNVbqO",

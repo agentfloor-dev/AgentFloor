@@ -59,11 +59,13 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   const comLeft = quota ? Math.max(0, (quota.limits.commerce ?? 1) - (quota.used.commerce ?? 0)) : null;
   const creativeMode = outputKind === "creative" && !attachment;
   const crLeft = quota ? Math.max(0, (quota.limits.creative ?? 1) - (quota.used.creative ?? 0)) : null;
+  const onchainMode = outputKind === "onchain" && !attachment;
+  const ocLeft = quota ? Math.max(0, (quota.limits.onchain ?? 1) - (quota.used.onchain ?? 0)) : null;
   const canRun =
     !!runner &&
     !running &&
     !meetingOpen &&
-    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : left !== 0) &&
+    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : onchainMode ? ocLeft !== 0 : left !== 0) &&
     (task.trim().length >= 3 || !!attachment);
   const run = (text = task) => {
     if (!runner || running || meetingOpen) return;
@@ -72,7 +74,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -92,6 +94,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
                   : outputKind === "launch"
                     ? "What are you launching? e.g. “A weekend croissant box from our bakery in Portland, pre-order online, pick up Saturday”"
+                  : outputKind === "onchain"
+                    ? "Paste a token, wallet or transaction on any chain, and what you want to know. e.g. “Is this token on Base safe to hold? 0x…”"
                   : outputKind === "creative"
                     ? "What's the video about? e.g. “A 30-second reel showing how we hand-pour our soy candles, for Instagram”"
                   : outputKind === "commerce"
@@ -139,6 +143,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="launch">Launch kit (Launch Studio)</option>
                 <option value="commerce">Store kit (Commerce Desk)</option>
                 <option value="creative">Video kit (Creative Studio)</option>
+                <option value="onchain">Chain kit (Onchain Desk)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
               </select>
@@ -188,7 +193,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
           </button>
         )}
       </div>

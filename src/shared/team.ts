@@ -49,13 +49,18 @@ export type EmployeeId =
   | "soren"
   | "valentina"
   | "kwame"
+  | "nadia"
+  | "felipe"
+  | "ines"
+  | "tobias"
+  | "mei"
   | "rosa"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -82,6 +87,8 @@ export interface Employee {
   commerce?: boolean;
   /** Member of Creative Studio, on floor 2. */
   creative?: boolean;
+  /** Member of Onchain Desk, on floor 2 (Viktor leads it). */
+  onchain?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -367,12 +374,13 @@ export const TEAM: Employee[] = [
     id: "viktor",
     name: "Viktor",
     role: "Chain Analyst",
-    bio: "Reads blockchains like other people read the news. Calm, precise and allergic to hype: he explains what's on the chain and never tells anyone what to buy.",
-    room: "open",
+    bio: "Reads blockchains like other people read the news. Calm, precise and allergic to hype: he leads Onchain Desk on floor 2 and never tells anyone what to buy.",
+    room: "onchain",
     tier: "staff",
     delegatable: true,
     chattable: true,
-    skills: "Reads Robinhood Chain live: explains transactions in plain words, shows what's in a wallet, and red-flag checks token contracts (owner powers, minting, upgradeability, liquidity, holder spread). Read-only facts, never financial advice.",
+    onchain: true,
+    skills: "Reads the chain live, on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis, Robinhood Chain and Solana: explains transactions in plain words, shows what's in a wallet, and red-flag checks tokens (owner powers, minting, taxes, liquidity, holder spread). Leads Onchain Desk. Read-only facts, never financial advice.",
     workingStatus: "⛓️ Reading the chain…",
     shirt: "#0F766E",
     hair: "#3B2A1E",
@@ -897,6 +905,92 @@ export const TEAM: Employee[] = [
     hairStyle: "curly",
     skin: "#7A4B2E",
   },
+  // ---- Onchain Desk: floor 2, reads any chain for visitors (Viktor leads it) ------------------------
+  {
+    id: "nadia",
+    name: "Nadia",
+    role: "Contract Reviewer",
+    bio: "Reads smart contracts the way an editor reads a draft: line by line, pencil ready. Will tell you what the owner can do before you ask.",
+    room: "onchain",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    onchain: true,
+    skills: "Smart contract review in plain words: owner powers, minting, pausing, blacklists, taxes, upgradeable proxies, renounced ownership and what the verified source shows. Not a formal audit, and she says so.",
+    workingStatus: "Reading the contract…",
+    shirt: "#0F766E",
+    hair: "#1F1A17",
+    hairStyle: "long",
+    skin: "#C68B65",
+  },
+  {
+    id: "felipe",
+    name: "Felipe",
+    role: "Tokenomics Designer",
+    bio: "Thinks in supply schedules and draws vesting charts on napkins. Allergic to promises: a token plan should explain itself.",
+    room: "onchain",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    onchain: true,
+    skills: "Tokenomics: supply, allocation, vesting and unlock schedules, treasury and fee flows, with every figure as a formula in a spreadsheet. Explains what a design means for holders. Never predicts prices.",
+    workingStatus: "Building the supply table…",
+    shirt: "#B45309",
+    hair: "#2B1D14",
+    hairStyle: "curly",
+    skin: "#D9A077",
+  },
+  {
+    id: "ines",
+    name: "Ines",
+    role: "Onchain Data Analyst",
+    bio: "Follows the money, literally. Turns a wall of transactions into one clear chart and a sentence that explains it.",
+    room: "onchain",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    onchain: true,
+    skills: "Onchain data: holder spread and concentration, who the biggest holders are (pools, lockers, team), liquidity and pools, and how tokens moved, from live chain data.",
+    workingStatus: "Mapping the holders…",
+    shirt: "#7C3AED",
+    hair: "#5A3A22",
+    hairStyle: "bob",
+    skin: "#F1C9A5",
+  },
+  {
+    id: "tobias",
+    name: "Tobias",
+    role: "Wallet Safety",
+    bio: "Has seen every scam twice. Patient with beginners, never with phishing links.",
+    room: "onchain",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    onchain: true,
+    skills: "Wallet safety: risky token approvals and how to revoke them, phishing and drainer signs, fake tokens and copycat addresses, seed phrase hygiene and safe habits. He never asks for a seed phrase or private key.",
+    workingStatus: "Checking the approvals…",
+    shirt: "#DC2626",
+    hair: "#E5C07B",
+    hairStyle: "short",
+    skin: "#F3D2B8",
+  },
+  {
+    id: "mei",
+    name: "Mei",
+    role: "Web3 Docs Writer",
+    bio: "Explains wallets to her grandmother and smart contracts to developers, and both understand. Keeps a glossary nobody else is allowed to edit.",
+    room: "onchain",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    onchain: true,
+    skills: "Web3 writing: plain-language summaries, token and project FAQs, contract READMEs, integration guides and transparency pages that say clearly what a token is and isn't.",
+    workingStatus: "Writing it in plain words…",
+    shirt: "#0EA5E9",
+    hair: "#121212",
+    hairStyle: "bun",
+    skin: "#EBC39F",
+  },
   {
     id: "rosa",
     name: "Rosa",
@@ -954,6 +1048,7 @@ export const LAUNCH_IDS: EmployeeId[] = ["marcus", "sienna", "hugo", "freya", "r
 export const COMMERCE_IDS: EmployeeId[] = ["owen", "margot", "arjun", "elif", "sven", "beatriz"];
 /** Creative Studio (floor 2), in the order the video kit moves through it. */
 export const CREATIVE_IDS: EmployeeId[] = ["dante", "hazel", "soren", "valentina", "kwame"];
+export const ONCHAIN_IDS: EmployeeId[] = ["viktor", "nadia", "ines", "felipe", "tobias", "mei"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

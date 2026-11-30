@@ -57,6 +57,10 @@ An account is optional. If you [sign in](/accounts):
 - **Your business** is saved in your browser and sent to the AI providers with each task and chat. Switch it off or clear it any time.
 - In a **shared office** (an invite link), the people in the room see your avatar, what your team is working on and the results you create there, and the titles in the shared queue, live and never stored. Untick **Share my results** to keep yours private.
 
+## Onchain lookups
+
+When you paste an address or a transaction for Onchain Desk, only that address or transaction is looked up on public chain services: each chain's public RPC, GoPlus Security, DexScreener and Blockscout. Your message isn't sent to them.
+
 ## Seen by other visitors
 
 If you step into the office with an avatar, people who have the office open at the same time see your avatar, the name you chose and where it stands. This is sent live and never stored. See [2D, 3D and visitors](/office-views).

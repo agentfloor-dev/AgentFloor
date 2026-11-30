@@ -44,6 +44,7 @@ export type ResultExtra =
   | { kind: "launch"; product: string; sections: LaunchSection[] }
   | { kind: "commerce"; shop: string; sections: CommerceSection[]; facts?: string }
   | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
+  | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
   | { kind: "creative"; idea: string; sections: CreativeSection[]; thumbnail?: import("../shared/images").GeneratedImage; thumbnailNote?: string };
 
 /** A launch kit from Launch Studio: one section per specialist. */
@@ -63,6 +64,13 @@ export interface CommerceSection {
 }
 
 /** A video kit from Creative Studio: one section per specialist. */
+/** A chain kit from Onchain Desk: one section per person, written from chain data read by code. */
+export interface OnchainSection {
+  role: import("../shared/onchain").OnchainRole;
+  who: EmployeeId;
+  title: string;
+  markdown: string;
+}
 export interface CreativeSection {
   role: import("../shared/creative").CreativeRole;
   who: EmployeeId;
@@ -82,7 +90,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;

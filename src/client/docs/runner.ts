@@ -1,7 +1,8 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { COMMERCE_SECTIONS, productFacts } from "../../shared/commerce";
 import { CREATIVE_SECTIONS, imageBrief, tables as creativeTables } from "../../shared/creative";
 import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
@@ -9,7 +10,7 @@ import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
 import { nextSpeakers, voiceMeetUi } from "../voicemeet";
-import { actions, titleOf, useStore, type CommerceSection, type CreativeSection, type LaunchSection, type Result } from "../store";
+import { actions, titleOf, useStore, type CommerceSection, type CreativeSection, type LaunchSection, type OnchainSection, type Result } from "../store";
 import { documentText, type Attachment, type Cell } from "./attach";
 import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
 import { applyTranslations, batches, extractUnits, fileKind, translatedName } from "./translate";
@@ -1033,6 +1034,70 @@ ${credit}`,
     } catch (err) {
       this.fail(err);
       this.scene.setCreative(null);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Onchain Desk (floor 2): the chain is read once by code when the job starts; Jason takes the lift
+  // up to brief Viktor, the kit goes round the desk (overview → contract → holders → tokenomics →
+  // safety → FAQ), and Viktor brings it down to Jason.
+
+  async onchain(task: string, context?: string) {
+    let started: OnchainStartRes | null = null;
+    const token = await this.begin(task, "onchain", `Chain kit: ${task}`, undefined, async (visitorId, t) => (started = await api.onchainStart({ visitorId, task: t, context: context?.slice(0, 10_000) })));
+    if (!token || !started) return;
+    const start = started as OnchainStartRes;
+    const ctx = withProfile(context, 9000);
+    const sections: OnchainSection[] = [];
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    try {
+      const short = task.split("\n")[0].slice(0, 60);
+      actions.log(start.items ? `Onchain Desk read ${start.items} item${start.items > 1 ? "s" : ""} from the chain (${start.chains.join(", ") || "nothing found"}).` : "No address or transaction in the request, so Onchain Desk works from the brief.", "viktor");
+      actions.log("Jason took the lift to floor 2 to brief Onchain Desk.", JASON);
+      this.follow(JASON, 2);
+      await this.brief("viktor", "read the chain for this with Onchain Desk");
+      for (let i = 0; i < ONCHAIN_SECTIONS.length; i++) {
+        const sec = ONCHAIN_SECTIONS[i];
+        if (i > 0) await this.handOff(ONCHAIN_SECTIONS[i - 1].who, sec.who, `${ONCHAIN_SECTIONS[i - 1].title}: done`);
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        let k = 0;
+        this.work(sec.who, sec.status[0]);
+        window.clearInterval(timer);
+        timer = window.setInterval(() => {
+          k = Math.min(sec.status.length - 1, k + 1);
+          this.work(sec.who, sec.status[k]);
+        }, 6000);
+        const brief = sections.map((x) => x.markdown).join("\n\n").slice(-40_000);
+        const call = () => api.onchainStep(sec.role, { token, task, context: ctx, facts: start.facts || undefined, brief });
+        let res;
+        try {
+          res = await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+          res = await call();
+        } finally {
+          window.clearInterval(timer);
+        }
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: res.markdown });
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+      }
+      this.scene.setWorking("mei", false);
+      await this.handOff("mei", "viktor", "FAQ is done");
+      this.scene.setStatus("viktor", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 2) this.follow("viktor", 1);
+      await this.report("viktor");
+      const read = start.items ? `Chain data read ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC from ${start.chains.join(", ")}. ` : "";
+      const md = `# Chain kit: ${short}\n\n*Made by Onchain Desk on floor 2: Viktor (overview), Nadia (contract), Ines (holders), Felipe (tokenomics), Tobias (safety) and Mei (summary). ${read}Read-only, not an audit and not financial advice: check anything important yourself.*\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
+      this.finish({ title: `Chain kit: ${short}`, markdown: md, task, mode, extra: { kind: "onchain", subject: short, sections, facts: start.facts || undefined, chains: start.chains } }, [...ONCHAIN_IDS]);
+    } catch (err) {
+      this.fail(err);
     } finally {
       window.clearInterval(timer);
       this.end();
