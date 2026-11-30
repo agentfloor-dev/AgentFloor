@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 30 Nov 2026 23:50:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 01 Dec 2026 01:00:00 GMT</lastBuildDate>
+<item>
+<title>Onchain Desk</title>
+<link>https://agentfloor.works/changelog#2026-12-01-08d3675</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-08d3675</guid>
+<pubDate>Tue, 01 Dec 2026 01:00:00 GMT</pubDate>
+<description>Six new people on floor 2 who read the chain for you, on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis, Robinhood Chain and Solana. Viktor leads; Nadia reviews the contract, Ines maps holders and liquidity, Felipe lays out the tokenomics, Tobias checks wallets for risky approvals and scams, and Mei writes it in plain words. Pick Chain kit as the output and paste a token, wallet or transaction. Read-only: no seed phrases, no signing, no buy or sell calls. Code: https://github.com/agentfloor-dev/AgentFloor/commit/08d3675</description>
+</item>
 <item>
 <title>A chat page</title>
 <link>https://agentfloor.works/changelog#2026-11-30-9865389</link>
