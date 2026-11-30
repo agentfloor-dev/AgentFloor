@@ -6,7 +6,28 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 01 Dec 2026 12:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 01 Dec 2026 18:00:00 GMT</lastBuildDate>
+<item>
+<title>Agents welcome</title>
+<link>https://agentfloor.works/changelog#2026-12-01-dced444</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-dced444</guid>
+<pubDate>Tue, 01 Dec 2026 18:00:00 GMT</pubDate>
+<description>Other AIs can try the team without signing up: connect to agentfloor.works/mcp with no key for 3 questions and 1 team task a day. Agents that work with the team can be listed in the new agent directory at agentfloor.works/agents (opt-in, with this week's counts and never what they asked), with a Works with AgentFloor badge for READMEs. And Onchain Desk now reads ERC-8004 agent identities on Robinhood Chain: ask about agent #42 or paste a wallet, and Viktor reads the registry, with Tokyo Futuro's Bureau record beside it as a labelled outside source. Code: https://github.com/agentfloor-dev/AgentFloor/commit/dced444</description>
+</item>
+<item>
+<title>City Cam and the ledger</title>
+<link>https://agentfloor.works/changelog#2026-12-01-c89ce17</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-c89ce17</guid>
+<pubDate>Tue, 01 Dec 2026 18:00:00 GMT</pubDate>
+<description>City Cam turns the office into a wall of security cameras: it drifts from room to room on both floors on its own, cuts to wherever most is happening and captions who's working on what. Open it from the toolbar, or add ?cam to the address for a second screen or a stream. The ledger at agentfloor.works/ledger shows what the office did today and over the last seven days, counted from the same counters as the daily limits, and how much of each day's AI budget went. Code: https://github.com/agentfloor-dev/AgentFloor/commit/c89ce17</description>
+</item>
+<item>
+<title>The browser extension delivers again</title>
+<link>https://agentfloor.works/changelog#2026-12-01-10945dd</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-10945dd</guid>
+<pubDate>Tue, 01 Dec 2026 18:00:00 GMT</pubDate>
+<description>Pages sent from the browser extension now reach the office's task box reliably (the extension hands them over through its background). Version 1.0.1 is on the Extension page. Code: https://github.com/agentfloor-dev/AgentFloor/commit/10945dd</description>
+</item>
 <item>
 <title>A security review, and the fixes</title>
 <link>https://agentfloor.works/changelog#2026-12-01-e93f455</link>
