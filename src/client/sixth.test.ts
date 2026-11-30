@@ -93,3 +93,19 @@ describe("presentation mode", () => {
     expect(s[1].bullets).toEqual(["one", "two"]);
   });
 });
+
+import { challengeFor, CHALLENGES, streakOf } from "./challenges";
+
+describe("daily challenge", () => {
+  it("is the same for everyone on the same day and changes every day", () => {
+    expect(challengeFor("2026-12-01")).toBe(challengeFor("2026-12-01"));
+    expect(challengeFor("2026-12-01")).not.toBe(challengeFor("2026-12-02"));
+    expect(CHALLENGES.length).toBeGreaterThanOrEqual(30);
+  });
+  it("counts days in a row", () => {
+    expect(streakOf(["2026-11-28", "2026-11-29", "2026-11-30"], "2026-11-30")).toBe(3);
+    expect(streakOf(["2026-11-28", "2026-11-29"], "2026-11-30")).toBe(2);
+    expect(streakOf(["2026-11-27", "2026-11-29"], "2026-11-30")).toBe(1);
+    expect(streakOf(["2026-11-25"], "2026-11-30")).toBe(0);
+  });
+});

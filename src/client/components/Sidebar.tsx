@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { DailyChallenge } from "./DailyChallenge";
 import { LIMITS } from "../../shared/api";
 import { TEAM, type EmployeeId } from "../../shared/team";
 import { markdownToPlainText, renderMarkdown, slugify } from "../markdown";
@@ -289,6 +290,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           ))}
         </ul>
       )}
+      {!showRecipes && <DailyChallenge />}
       {!task && !showRecipes && (
         <div className="examples">
           {examples.map((ex) => (
