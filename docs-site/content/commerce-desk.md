@@ -23,7 +23,7 @@ Watch it happen: Jason takes the **lift** up to brief Owen, the kit goes round t
 
 ## Bring your products
 
-Attach a spreadsheet with one product (or one review) per row. Commerce Desk recognises columns such as **Product**, **Price**, **Cost**, **Stock**, **Sold** (per month), **Rating** and **Review**, in English or Indonesian (Produk, Harga, Modal, Stok, Terjual, Ulasan…).
+Attach a spreadsheet with one product (or one review) per row. Commerce Desk recognises columns such as **Product**, **Price**, **Cost**, **Stock**, **Sold** (per month), **Rating** and **Review**.
 
 The figures are **worked out by code in your browser** before anyone writes: profit and margin per product, stock cover in days, the average rating and how the ratings are spread. The team writes from those numbers and doesn't recalculate them. They are listed at the end of the kit, so you can check them.
 

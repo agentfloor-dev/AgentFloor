@@ -81,11 +81,11 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
             : imageMode
               ? "Describe the image… e.g. “A cozy bakery storefront at sunrise, watercolor style”"
               : siteMode
-                ? "Describe the website… e.g. “A one-page site for my coffee shop in Bandung with menu, hours and contact”"
+                ? "Describe the website… e.g. “A one-page site for my coffee shop in Lisbon with menu, hours and contact”"
                 : appMode
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
                   : outputKind === "launch"
-                    ? "What are you launching? e.g. “A weekend croissant box from our bakery in Bandung, pre-order online, pick up Saturday”"
+                    ? "What are you launching? e.g. “A weekend croissant box from our bakery in Portland, pre-order online, pick up Saturday”"
                   : outputKind === "commerce"
                     ? "What do you sell? e.g. “Handmade soy candles in six scents, sold on Instagram and one marketplace, shipped from home”"
                   : outputKind === "debate"

@@ -7,7 +7,7 @@ export const PROFILE_FIELDS = [
   { key: "audience", label: "Your customers", placeholder: "Office workers nearby and young families on weekends", max: 300 },
   { key: "offer", label: "Products or services", placeholder: "Sourdough loaves, croissants, celebration cakes, catering for small events", max: 400 },
   { key: "tone", label: "Tone of voice", placeholder: "Warm, friendly and a little playful. No jargon.", max: 200 },
-  { key: "location", label: "Where you are", placeholder: "Bandung, Indonesia. Prices in rupiah.", max: 120 },
+  { key: "location", label: "Where you are", placeholder: "Austin, USA. Prices in US dollars.", max: 120 },
   { key: "notes", label: "Anything else the team should know", placeholder: "We open at 7, closed on Mondays. Brand colours: warm orange and cream.", max: 500 },
 ] as const;
 export type ProfileKey = (typeof PROFILE_FIELDS)[number]["key"];

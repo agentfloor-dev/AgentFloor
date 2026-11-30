@@ -42,17 +42,17 @@ export interface CommerceStartRes {
 type Cell = string | number | Date | null | undefined;
 
 const COLS = {
-  name: /^(product|product name|item|item name|name|title|sku|produk|nama|nama produk|barang|nama barang)$/i,
-  price: /^(price|selling price|sale price|retail price|harga|harga jual)\b/i,
-  cost: /^(cost|unit cost|cogs|cost price|buy price|modal|hpp|harga modal|harga beli)\b/i,
-  stock: /^(stock|in stock|stock qty|qty|quantity|inventory|on hand|stok|jumlah stok|sisa stok)\b/i,
-  sold: /^(sold|units sold|sales|monthly sales|sold per month|terjual|penjualan|qty sold)\b/i,
-  rating: /^(rating|stars|score|bintang|nilai)\b/i,
-  review: /^(review|reviews|comment|feedback|ulasan|komentar|review text)\b/i,
+  name: /^(product|product name|item|item name|name|title|sku)$/i,
+  price: /^(price|selling price|sale price|retail price)\b/i,
+  cost: /^(cost|unit cost|cogs|cost price|buy price)\b/i,
+  stock: /^(stock|in stock|stock qty|qty|quantity|inventory|on hand)\b/i,
+  sold: /^(sold|units sold|sales|monthly sales|sold per month|qty sold)\b/i,
+  rating: /^(rating|stars|score)\b/i,
+  review: /^(review|reviews|comment|feedback|review text)\b/i,
 } as const;
 type Col = keyof typeof COLS;
 
-/** A number from a cell: "Rp 25.000", "$12.50", "1,200", "4,5" all work. */
+/** A number from a cell: "$12.50", "€1.234,50", "1,200", "4,5" all work. */
 export function cellNumber(v: Cell): number | null {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   if (v == null || v instanceof Date) return null;

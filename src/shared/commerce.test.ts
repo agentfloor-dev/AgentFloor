@@ -10,7 +10,7 @@ describe("Commerce Desk", () => {
   });
 
   it("reads numbers the way shops write them", () => {
-    expect(cellNumber("Rp 25.000")).toBe(25000);
+    expect(cellNumber("€25.000")).toBe(25000);
     expect(cellNumber("$12.50")).toBe(12.5);
     expect(cellNumber("1,200")).toBe(1200);
     expect(cellNumber("4,5")).toBe(4.5);
@@ -24,18 +24,18 @@ describe("Commerce Desk", () => {
   it("works out margins and stock cover by code", () => {
     const f = productFacts(
       [
-        ["Produk", "Harga", "Modal", "Stok", "Terjual"],
-        ["Lilin Vanilla", "Rp 120.000", "Rp 45.000", 30, 60],
-        ["Lilin Kopi", "Rp 100.000", "Rp 85.000", 200, 40],
+        ["Product", "Price", "Cost", "Stock", "Sold"],
+        ["Vanilla Candle", "$120.00", "$45.00", 30, 60],
+        ["Coffee Candle", "$100.00", "$85.00", 200, 40],
         ["", "", "", "", ""],
       ],
       "candles.xlsx",
     );
     expect(f.products).toBe(2);
-    expect(f.columns).toMatchObject({ name: "Produk", price: "Harga", cost: "Modal", stock: "Stok", sold: "Terjual" });
+    expect(f.columns).toMatchObject({ name: "Product", price: "Price", cost: "Cost", stock: "Stock", sold: "Sold" });
     expect(f.markdown).toContain("candles.xlsx");
-    expect(f.markdown).toContain("| Lilin Vanilla | 120,000 | 45,000 | 75,000 | 62.5% | 30 | 60 | 15 |");
-    expect(f.markdown).toContain("| Lilin Kopi | 100,000 | 85,000 | 15,000 | 15% | 200 | 40 | 150 |");
+    expect(f.markdown).toContain("| Vanilla Candle | 120 | 45 | 75 | 62.5% | 30 | 60 | 15 |");
+    expect(f.markdown).toContain("| Coffee Candle | 100 | 85 | 15 | 15% | 200 | 40 | 150 |");
     expect(f.markdown).toContain("Average margin 38.8%");
     expect(f.markdown).toContain("1 product has a margin under 20%");
     expect(f.markdown).toContain("Nothing is under 14 days");

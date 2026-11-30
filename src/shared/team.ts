@@ -723,7 +723,7 @@ export const TEAM: Employee[] = [
     delegatable: true,
     chattable: true,
     commerce: true,
-    skills: "Product listings: titles for marketplaces (Shopee, Tokopedia, Amazon, Etsy, Shopify), descriptions, key benefit bullets, specs tables, the words buyers search for, and photo shot lists.",
+    skills: "Product listings: titles for marketplaces and shops (Amazon, Etsy, eBay, Shopify and others), descriptions, key benefit bullets, specs tables, the words buyers search for, and photo shot lists.",
     workingStatus: "Writing the listings…",
     shirt: "#DB2777",
     hair: "#B5651D",

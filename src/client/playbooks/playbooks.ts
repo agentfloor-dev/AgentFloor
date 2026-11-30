@@ -24,7 +24,7 @@ export const PLAYBOOKS: Playbook[] = [
     id: "shop",
     name: "Open an online shop",
     blurb: "Commerce Desk sets up the store, Ravi builds the shop's website, then Launch Studio plans the launch.",
-    placeholder: "What do you sell? e.g. hand-made candles from Bali",
+    placeholder: "What do you sell? e.g. hand-made soy candles",
     steps: [
       { kind: "commerce", label: "Store kit (Commerce Desk)", prompt: "Set up an online shop for {idea}: the store plan, listings, prices, customer replies, stock and reviews." },
       { kind: "site", label: "Website (Ravi)", prompt: "A one-page online shop website for {idea}: products, how to order, delivery, about us and contact. Use the store kit above." },
@@ -45,7 +45,7 @@ export const PLAYBOOKS: Playbook[] = [
     id: "content",
     name: "A month of content",
     blurb: "Chloe sets the strategy, then Launch Studio fills a month of posts, ads and emails.",
-    placeholder: "Your business or brand, e.g. a coffee shop in Bandung",
+    placeholder: "Your business or brand, e.g. a coffee shop in Lisbon",
     steps: [
       { kind: "task", label: "Content strategy (the team)", prompt: "Write a content strategy for {idea}: audience, three content pillars, tone of voice, the platforms that matter and why, and what success looks like in a month." },
       { kind: "launch", label: "Launch kit (Launch Studio)", prompt: "A month of content for {idea}, following the content strategy above." },
@@ -65,7 +65,7 @@ export const PLAYBOOKS: Playbook[] = [
     id: "event",
     name: "Plan an event",
     blurb: "The team plans it, Ravi builds the event page, and Launch Studio fills the room.",
-    placeholder: "The event, e.g. a weekend food market in Jakarta",
+    placeholder: "The event, e.g. a weekend food market in Austin",
     steps: [
       { kind: "task", label: "Event plan (the team)", prompt: "Plan {idea}: the goal, the programme, a timeline from now to the day, a budget table with assumptions, suppliers to find and a checklist." },
       { kind: "site", label: "Event page (Ravi)", prompt: "A one-page website for {idea}: what it is, the programme, date and place, tickets or sign-up, and FAQ. Use the plan above." },
