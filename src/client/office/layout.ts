@@ -128,12 +128,12 @@ export const PARTITIONS: Partition[] = [
   { axis: "x", at: TERRACE_X, from: FLOOR2_Y + ONCHAIN_Y, to: FLOOR2_Y + 16, doors: [], tint: "#6EE7B7", material: "wall" },
   // Creative Studio's violet glass (the old Launch room)
   { axis: "y", at: FLOOR2_Y + 9, from: 15, to: 24, doors: [18], tint: "#DDD6FE", material: "glass" },
-  { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#DDD6FE", material: "glass" },
+  { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#DDD6FE", material: "wall" }, // a solid wall to Commerce Desk
   // Floor 2: Onchain Desk's green glass, next to Creative Studio, one door from the terrace corridor
   { axis: "y", at: FLOOR2_Y + ONCHAIN_Y, from: ONCHAIN_X, to: TERRACE_X, doors: [27], tint: "#6EE7B7", material: "glass" },
   { axis: "x", at: ONCHAIN_X, from: FLOOR2_Y + ONCHAIN_Y, to: FLOOR2_Y + 16, doors: [], tint: "#6EE7B7", material: "wall" }, // a solid wall to Creative Studio
-  // Floor 2: Commerce Desk's mint glass, one door by the lift and one by the Launch room
-  { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: 15, doors: [1, 12], tint: "#A7F3D0", material: "glass" },
+  // Floor 2: Commerce Desk's wall to Launch Studio, one door by the lift and one by the Launch room
+  { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: 15, doors: [1, 12], tint: "#A7F3D0", material: "wall" },
 ];
 
 /**
