@@ -81,10 +81,10 @@ export function drawUpperStatic(ctx: CanvasRenderingContext2D, theme: OfficeThem
   // deck boards on the terrace
   for (let y = 0; y < GRID_H; y += 0.5) flatRect(ctx, TERRACE_X + 0.05, y + 0.46, GRID_W - TERRACE_X - 0.1, 0.03, "rgba(70,40,10,0.10)", 0.004);
   // rugs: the lounge corner, the terrace sofas, the lift lobby
-  flatRect(ctx, 14.6, 3.7, 3.8, 3.6, "#C2693A");
-  flatRect(ctx, 14.8, 3.9, 3.4, 3.2, "#E9C58F");
-  flatRect(ctx, 26.7, 2.7, 5.6, 3.6, "#2F6F62");
-  flatRect(ctx, 26.9, 2.9, 5.2, 3.2, "#EAD9BC");
+  flatRect(ctx, 14.6, 0.1, 3.8, 3.0, "#C2693A");
+  flatRect(ctx, 14.8, 0.3, 3.4, 2.6, "#E9C58F");
+  flatRect(ctx, 31.7, 2.7, 4.6, 3.6, "#2F6F62");
+  flatRect(ctx, 31.9, 2.9, 4.2, 3.2, "#EAD9BC");
   flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(47,91,234,0.18)");
   // Commerce Desk's rug under the long desk
   flatRect(ctx, 2.55, 11.75, 7.9, 3.9, "rgba(5,150,105,0.12)");

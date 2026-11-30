@@ -740,6 +740,15 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
       for (let i = 0; i < f.w; i++) box(ctx, f.x + 0.3 + i * 0.95, f.y + 0.35, 0.32, 0.55, 0.5, 0.06, tone(shade(base, 0.08)));
       return;
     }
+    case "sofaSide": {
+      // the same sofa turned: it runs along y, its back on the west side, people sit facing +x
+      const base = "#5B7FD6";
+      box(ctx, f.x + 0.15, f.y + 0.05, 0, 0.8, f.d - 0.1, 0.32, tone(base));
+      box(ctx, f.x + 0.1, f.y + 0.05, 0.32, 0.22, f.d - 0.1, 0.42, tone(shade(base, -0.05)));
+      box(ctx, f.x + 0.15, f.y + f.d - 0.25, 0.32, 0.8, 0.2, 0.22, tone(shade(base, -0.08)));
+      for (let i = 0; i < f.d; i++) box(ctx, f.x + 0.35, f.y + 0.3 + i * 0.95, 0.32, 0.5, 0.55, 0.06, tone(shade(base, 0.08)));
+      return;
+    }
     case "coffeeTable": {
       legs(ctx, f.x + 0.4, f.y + 0.25, f.w - 0.8, 0.5, 0.3);
       box(ctx, f.x + 0.35, f.y + 0.2, 0.3, f.w - 0.7, 0.6, 0.05, { top: "#D6B48A", left: "#C29D72", right: "#AD8A61" });

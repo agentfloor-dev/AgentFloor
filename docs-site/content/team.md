@@ -97,7 +97,7 @@ Five people who turn one idea into a video. See [Creative Studio](/creative-stud
 
 ## Onchain Desk (floor 2)
 
-Six people who read the chain for you, on ten chains. See [Onchain Desk](/onchain). They work in the green glass room in the north-east corner of floor 2.
+Six people who read the chain for you, on ten chains. See [Onchain Desk](/onchain). They work on floor 2, next to Creative Studio, where the roof terrace used to begin.
 
 | | Role | Good for |
 |---|---|---|
