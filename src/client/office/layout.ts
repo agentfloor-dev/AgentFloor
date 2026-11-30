@@ -121,7 +121,11 @@ export const PARTITIONS: Partition[] = [
   // App Studio: glass towards the business wing, one door just north of the Holder Lounge (the lounge side stays closed)
   { axis: "x", at: STUDIO_X, from: 0, to: 16, doors: [7], tint: "#7DD3C0", material: "glass" },
   // Floor 2: glass out to the roof terrace (one door), and the Launch room
-  { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + 16, doors: [FLOOR2_Y + 4], tint: "#A5D8FF", material: "glass" },
+  { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + ONCHAIN_Y, doors: [FLOOR2_Y + 4], tint: "#A5D8FF", material: "glass" },
+  // Onchain Desk's front: a solid wall instead of the glass front
+  { axis: "y", at: FLOOR2_Y + 16, from: ONCHAIN_X, to: TERRACE_X, doors: [], tint: "#6EE7B7", material: "wall" },
+  // Onchain Desk's side to the terrace: a solid wall
+  { axis: "x", at: TERRACE_X, from: FLOOR2_Y + ONCHAIN_Y, to: FLOOR2_Y + 16, doors: [], tint: "#6EE7B7", material: "wall" },
   // Creative Studio's violet glass (the old Launch room)
   { axis: "y", at: FLOOR2_Y + 9, from: 15, to: 24, doors: [18], tint: "#DDD6FE", material: "glass" },
   { axis: "x", at: 15, from: FLOOR2_Y + 9, to: FLOOR2_Y + 16, doors: [], tint: "#DDD6FE", material: "glass" },
