@@ -253,6 +253,9 @@ export const api = {
   apiKeys: () => call<{ keys: { id: string; name: string; hint: string; createdAt: number; lastUsed: number | null }[] }>("/api/keys", { method: "GET" }),
   createApiKey: (name: string) => post<{ key: string; id: string }>("/api/keys", { name }),
   revokeApiKey: (id: string) => post<{ ok: true }>(`/api/keys/${encodeURIComponent(id)}/revoke`, {}),
+  myListing: () => call<{ listing: import("../shared/directory").MyListing; hidden: boolean }>("/api/agents/me", { method: "GET" }),
+  saveListing: (b: import("../shared/directory").ListingInput) =>
+    call<{ ok: true }>("/api/agents/me", { method: "PUT", body: JSON.stringify(b), headers: { "Content-Type": "application/json" } }),
   widgets: () => call<{ widgets: import("../shared/widget").WidgetView[] }>("/api/widget", { method: "GET" }),
   createWidget: (b: import("../shared/widget").WidgetInput) => post<{ id: string }>("/api/widget", b),
   updateWidget: (id: string, b: import("../shared/widget").WidgetInput) =>

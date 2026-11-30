@@ -32,6 +32,7 @@ import { humanError, verifyHuman } from "./human";
 import { randomId, sha256Hex } from "./token";
 import { ensureWidgetSchema } from "./widgets";
 import { ensureKeySchema } from "./apikeys";
+import { ensureDirectorySchema } from "./directory";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -213,9 +214,10 @@ accountRoutes.post("/signout", async (c) => {
 accountRoutes.post("/delete", async (c) => {
   const acc = await accountFrom(c);
   if (!acc) return c.json<ApiError>({ error: "Not signed in.", code: "token" }, 401);
-  await Promise.all([ensureKeySchema(c.env.DB), ensureWidgetSchema(c.env.DB)]);
+  await Promise.all([ensureKeySchema(c.env.DB), ensureWidgetSchema(c.env.DB), ensureDirectorySchema(c.env.DB)]);
   await c.env.DB.batch([
     c.env.DB.prepare("DELETE FROM api_keys WHERE account_id = ?").bind(acc.id),
+    c.env.DB.prepare("DELETE FROM agent_listings WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM widgets WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM account_items WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM schedules WHERE account_id = ?").bind(acc.id),

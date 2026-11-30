@@ -46,5 +46,5 @@ export const ONCHAIN_CHAINS = ["Ethereum", "Base", "Arbitrum", "Optimism", "Poly
 
 /** Does a request look like it's for Onchain Desk (an address, a hash, or chain words)? */
 export function looksOnchain(text: string): boolean {
-  return /\b0x[a-fA-F0-9]{40}\b|\b0x[a-fA-F0-9]{64}\b/.test(text) || /\b(token|tokenomics|smart contract|wallet|airdrop|rug ?pull|honeypot|approvals?|on-?chain|blockchain|vesting|liquidity pool)\b/i.test(text);
+  return /\b0x[a-fA-F0-9]{40}\b|\b0x[a-fA-F0-9]{64}\b/.test(text) || /\b(token|tokenomics|smart contract|wallet|airdrop|rug ?pull|honeypot|approvals?|on-?chain|blockchain|vesting|liquidity pool|erc-?8004|agent id)\b/i.test(text) || /\bagent\s+#\d/i.test(text);
 }

@@ -39,3 +39,16 @@
 .ledger-foot { color: #64748b; font-size: 13px; margin-top: 18px; line-height: 1.6; }
 .ledger-foot a { color: #2f5bea; }
 @media (max-width: 560px) { .ledger h1 { font-size: 28px; } .ledger section { padding: 16px; } .ledger-tile b { font-size: 22px; } }
+.agents-code { display: flex; align-items: center; gap: 10px; background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; margin: 12px 0 8px; }
+.agents-code code { flex: 1; overflow-x: auto; white-space: nowrap; font: 13px ui-monospace, "SF Mono", Menlo, monospace; }
+.agents-code .btn { flex: none; }
+.ledger code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.92em; }
+.agents-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.agents-card { border: 1px solid #e3e8f2; border-radius: 12px; padding: 12px 14px; }
+.agents-card p { margin: 6px 0 0; color: #334155; line-height: 1.5; }
+.agents-name a, .agents-name b { font-weight: 700; color: #0f172a; font-size: 16px; }
+.agents-name a { color: #2f5bea; }
+.agents-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-top: 8px; font-size: 14px; }
+.agents-meta a { color: #2f5bea; font-size: 13px; }
+.agents-code .btn { background: #fff; color: #0f172a; border: 0; font-weight: 600; }
+.ledger-main a:not(.btn) { color: #2f5bea; }

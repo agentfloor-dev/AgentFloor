@@ -3,6 +3,7 @@
 // Robinhood Chain keeps its own, richer module (chain.ts). Nothing here signs or sends anything, and
 // no key is needed (a private RPC or explorer can be added through env later).
 import type { Env } from "./env";
+import { agentIdsHeld, agentRecord, findAgentIds } from "./agentid";
 import { big, decodeString, explainTx as rhTx, formatUnits, inspectAddress as rhAddress } from "./chain";
 
 const UA = "AgentFloor/1.0 (+https://agentfloor.works)";
@@ -409,7 +410,8 @@ export const itemCount = (f: Found) => f.evmHashes.length + f.evmAddresses.lengt
 /** Look everything up and return a data block for a prompt (empty when nothing was pasted). */
 export async function onchainContext(env: Env, text: string, max = 3): Promise<{ block: string; items: number; chains: string[] }> {
   const f = findItems(text, max);
-  if (!itemCount(f)) return { block: "", items: 0, chains: [] };
+  const agentIds = findAgentIds(text, Math.max(0, max - itemCount(f)) || 1).slice(0, max);
+  if (!itemCount(f) && !agentIds.length) return { block: "", items: 0, chains: [] };
   const hint = chainsMentioned(text);
   const official = env.AGFL_ADDRESS?.trim() || undefined;
   const jobs: Promise<unknown>[] = [
@@ -426,10 +428,16 @@ export async function onchainContext(env: Env, text: string, max = 3): Promise<{
       const contract = places.find((p) => p.code);
       const picks = contract ? [contract] : places.slice(0, 3);
       return Promise.all(
-        picks.map(async (p) => (p.chain.key === "robinhood" ? { ...(await rhAddress(env, a, official)), chain: "Robinhood Chain" } : evmAddress(p.chain, a, p))),
+        picks.map(async (p) => {
+          if (p.chain.key !== "robinhood") return evmAddress(p.chain, a, p);
+          // on Robinhood Chain, a wallet may also be an AI agent's: say how many ERC-8004 ids it holds
+          const [report, ids] = await Promise.all([rhAddress(env, a, official), p.code ? Promise.resolve(null) : agentIdsHeld(env, a).catch(() => null)]);
+          return { ...report, chain: "Robinhood Chain", ...(ids ? { erc8004AgentIdsHeld: ids } : {}) };
+        }),
       ).then((r) => (r.length === 1 ? r[0] : { kind: "multi-chain wallet", address: a, onChains: places.map((p) => p.chain.name), details: r }));
     }),
     ...f.solAddresses.map((a) => solAddress(env, a)),
+    ...agentIds.map((id) => agentRecord(env, id)),
   ];
   const results = await Promise.allSettled(jobs);
   const data = results.map((r) => (r.status === "fulfilled" ? r.value : { kind: "error", error: (r.reason as Error).message }));
@@ -438,6 +446,6 @@ export async function onchainContext(env: Env, text: string, max = 3): Promise<{
   return {
     items: data.length,
     chains,
-    block: `<chain_data read_at="${new Date().toISOString()}" chains_read="${CHAIN_NAMES.join(", ")}" sources="public RPCs for each chain; GoPlus Security (risk flags, holders, approvals); DexScreener (pools and liquidity); Blockscout where available" note="token names and symbols can be copied by anyone; wallet token lists may include spam airdrops; risk flags come from automated checks and can miss things">\n${json}\n</chain_data>`,
+    block: `<chain_data read_at="${new Date().toISOString()}" chains_read="${CHAIN_NAMES.join(", ")}" sources="public RPCs for each chain; GoPlus Security (risk flags, holders, approvals); DexScreener (pools and liquidity); Blockscout where available; the ERC-8004 identity registry on Robinhood Chain; Tokyo Futuro's public Bureau for agent ids (an outside record, labelled)" note="token names and symbols can be copied by anyone; wallet token lists may include spam airdrops; risk flags come from automated checks and can miss things">\n${json}\n</chain_data>`,
   };
 }

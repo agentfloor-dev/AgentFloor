@@ -1,12 +1,14 @@
 // AgentFloor for other agents: a Model Context Protocol server (Streamable HTTP, stateless, JSON replies)
 // at /mcp. Another AI can list the team, ask one employee, or give Jason a whole task; the team works
-// on the server and the result comes back as Markdown. A key from the account panel is required, and
-// each call uses that account's own daily allowance.
+// on the server and the result comes back as Markdown. With a key from the account panel, each call
+// uses that account's daily allowance. Without one, an agent gets a small free trial per network per
+// day (a few questions and one team task), inside a daily ceiling for all trials together.
 import { Hono } from "hono";
 import { LIMITS } from "../shared/api";
 import { DELEGATABLE_IDS, HOLDER_ONLY_IDS, TEAM, TEAM_BY_ID, type EmployeeId } from "../shared/team";
 import type { Env } from "./env";
 import { keys } from "./http";
+import { MCP_TRIAL } from "../shared/directory";
 import { accountForKey } from "./apikeys";
 import { callLLM, DemoModeError, type LlmMessage } from "./llm";
 import { decideFromJsonText, decideFromToolCalls } from "./manager";
@@ -30,7 +32,7 @@ const TOOLS = [
   {
     name: "ask_employee",
     title: "Ask one employee",
-    description: "Ask one AgentFloor employee to do something in their area (a quick answer, a draft, a review). Use list_team for the ids. Uses one chat message from the account's daily allowance.",
+    description: "Ask one AgentFloor employee to do something in their area (a quick answer, a draft, a review). Use list_team for the ids. Uses one chat message from the account's daily allowance (or one of the free trial's 3 questions a day without a key).",
     inputSchema: {
       type: "object",
       properties: {
@@ -45,7 +47,7 @@ const TOOLS = [
   {
     name: "run_team_task",
     title: "Give the team a task",
-    description: "Give Jason, the manager, a whole task. He picks the right people, they work in parallel, and he merges their work into one finished deliverable (Markdown). Takes about a minute. Uses one team task from the account's daily allowance.",
+    description: "Give Jason, the manager, a whole task. He picks the right people, they work in parallel, and he merges their work into one finished deliverable (Markdown). Takes about a minute. Uses one team task from the account's daily allowance (or the free trial's 1 task a day without a key).",
     inputSchema: {
       type: "object",
       properties: {
@@ -128,10 +130,30 @@ async function teamTask(env: Env, task: string, context: string): Promise<string
   return reports.join("\n\n");
 }
 
-async function callTool(env: Env, accountId: string, ipKey: string, name: string, args: Record<string, unknown>) {
+const TRIAL_USED =
+  "That's today's free trial from your network (3 questions and 1 team task a day). For more, make a free API key: sign in at agentfloor.works, open your account and press Make a key, then send it as Authorization: Bearer <key>.";
+
+/** Take one trial use, each count only while it's under its limit; nothing is kept when one is full. */
+async function trialTake(env: Env, kind: "chat" | "task", ipKey: string): Promise<boolean> {
+  const day = new Date().toISOString().slice(0, 10);
+  const counters: [string, string, number][] = [
+    [`mcp:trial:${ipKey.slice(3, 19)}`, kind, kind === "chat" ? MCP_TRIAL.ask : MCP_TRIAL.task],
+    ["global", "mcptrial", MCP_TRIAL.allPerDay],
+  ];
+  const sql = "INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1 WHERE count < ?";
+  const res = await env.DB.batch(counters.map(([k, kd, limit]) => env.DB.prepare(sql).bind(k, day, kd, limit)));
+  const ok = res.map((r) => (r.meta.changes ?? 0) === 1);
+  if (ok.every(Boolean)) return true;
+  const back = "UPDATE usage_daily SET count = MAX(count - 1, 0) WHERE key = ? AND day = ? AND kind = ?";
+  for (let i = 0; i < counters.length; i++) if (ok[i]) await env.DB.prepare(back).bind(counters[i][0], day, counters[i][1]).run();
+  return false;
+}
+
+async function callTool(env: Env, accountId: string | null, ipKey: string, name: string, args: Record<string, unknown>) {
   // the account's own count, and the caller's real network like everywhere else (so many accounts on one
-  // machine share one network allowance)
+  // machine share one network allowance); without a key, the trial's own small counts
   const visitorKey = `mcp:${accountId}`;
+  const take = async (kind: "chat" | "task") => (accountId ? consume(env, kind, visitorKey, ipKey) : trialTake(env, kind, ipKey));
   if (name === "list_team") {
     const list = TEAM.filter((e) => CALLABLE.includes(e.id)).map((e) => ({ id: e.id, name: e.name, role: e.role, good_at: e.skills }));
     return { ...text(list.map((e) => `- ${e.name} (id ${e.id}, ${e.role}): ${e.good_at}`).join("\n")), structuredContent: { team: list } };
@@ -141,19 +163,19 @@ async function callTool(env: Env, accountId: string, ipKey: string, name: string
     const request = str(args.request, LIMITS.taskChars);
     if (!CALLABLE.includes(id) || !TEAM_BY_ID[id]) return text("Unknown employee_id. Call list_team for the ids.", true);
     if (request.length < 3) return text("Say what you need in request.", true);
-    if (!(await consume(env, "chat", visitorKey, ipKey))) return text("This account has used today's chat messages. They reset at midnight UTC.", true);
+    if (!(await take("chat"))) return text(accountId ? "This account has used today's chat messages. They reset at midnight UTC." : TRIAL_USED, true);
     return text(await askEmployee(env, id, request, str(args.context, LIMITS.contextChars)));
   }
   if (name === "run_team_task") {
     const task = str(args.task, LIMITS.taskChars);
     if (task.length < 3) return text("Describe the task in task.", true);
-    if (!(await consume(env, "task", visitorKey, ipKey))) return text("This account has used today's team tasks. They reset at midnight UTC.", true);
+    if (!(await take("task"))) return text(accountId ? "This account has used today's team tasks. They reset at midnight UTC." : TRIAL_USED, true);
     return text(await teamTask(env, task, str(args.context, LIMITS.contextChars)));
   }
   return null;
 }
 
-async function handle(env: Env, accountId: string, ipKey: string, m: Rpc) {
+async function handle(env: Env, accountId: string | null, ipKey: string, m: Rpc) {
   const isNote = m.id === undefined || m.id === null;
   switch (m.method) {
     case "initialize":
@@ -161,7 +183,7 @@ async function handle(env: Env, accountId: string, ipKey: string, m: Rpc) {
         protocolVersion: typeof m.params?.protocolVersion === "string" ? m.params.protocolVersion : PROTOCOL,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "agentfloor", title: "AgentFloor", version: "1.0.0" },
-        instructions: "AgentFloor is an office of AI employees. Use list_team to see who is there, ask_employee for one person's work, and run_team_task to give the manager a whole task. Results are Markdown. Everything the team writes is AI-generated: check facts, numbers and claims.",
+        instructions: `AgentFloor is an office of AI employees. Use list_team to see who is there, ask_employee for one person's work, and run_team_task to give the manager a whole task. Results are Markdown. Everything the team writes is AI-generated: check facts, numbers and claims.${accountId ? "" : " You're on the free trial (no key): 3 questions and 1 team task a day from your network. A free API key from agentfloor.works gives more."}`,
       });
     case "ping":
       return ok(m.id, {});
@@ -190,11 +212,13 @@ mcpRoutes.delete("/", (c) => c.body(null, 204));
 
 mcpRoutes.post("/", async (c) => {
   const key = c.req.header("Authorization")?.replace(/^Bearer\s+/i, "").trim();
-  const who = await accountForKey(c.env, key);
-  if (!who) {
+  // no key at all: the free trial; a key that doesn't work: say so
+  const who = key ? await accountForKey(c.env, key) : null;
+  if (key && !who) {
     c.header("WWW-Authenticate", 'Bearer realm="agentfloor", error="invalid_token"');
-    return c.json(err(null, -32001, "A valid AgentFloor API key is required: sign in at agentfloor.works, open your account and make a key, then send it as Authorization: Bearer <key>."), 401);
+    return c.json(err(null, -32001, "That API key doesn't work: make a new one at agentfloor.works (open your account), and send it as Authorization: Bearer <key>. Or leave the key out for the free trial."), 401);
   }
+  const accountId = who?.accountId ?? null;
   let body: Rpc | Rpc[];
   try {
     body = await c.req.json();
@@ -212,11 +236,11 @@ mcpRoutes.post("/", async (c) => {
         out.push(err(m.id, -32000, "Send one tools/call at a time."));
         continue;
       }
-      const r = await handle(c.env, who.accountId, ipKey, m);
+      const r = await handle(c.env, accountId, ipKey, m);
       if (r) out.push(r);
     }
     return out.length ? c.json(out) : c.body(null, 202);
   }
-  const res = await handle(c.env, who.accountId, ipKey, body);
+  const res = await handle(c.env, accountId, ipKey, body);
   return res ? c.json(res) : c.body(null, 202);
 });

@@ -21,3 +21,14 @@ export function LedgerPage() {
     </Suspense>
   );
 }
+
+const AgentsApp = lazy(() => import("../ledger/AgentsApp").then((m) => ({ default: m.AgentsApp })));
+
+/** The agent directory, loaded only on /agents. */
+export function AgentsPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the directory…</div>}>
+      <AgentsApp />
+    </Suspense>
+  );
+}

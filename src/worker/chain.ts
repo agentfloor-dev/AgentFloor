@@ -147,6 +147,8 @@ export function formatUnits(v: bigint, decimals: number, maxFrac = 6): string {
 
 /** eth_call; null when the call itself failed (network, rate limit), "0x" when the contract has no such function. */
 const call = (env: Env, to: string, data: string) => rpc<string>(env, "eth_call", [{ to, data }, "latest"]).catch((e: Error) => (/execution reverted|revert/i.test(e.message) ? "0x" : null));
+/** The same eth_call on Robinhood Chain, for other readers (the ERC-8004 registry). */
+export const rhCall = call;
 
 export interface TokenMeta {
   address: string;

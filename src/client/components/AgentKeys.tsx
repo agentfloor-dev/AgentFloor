@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiFailure } from "../api";
 import { actions } from "../store";
+import { DIRECTORY_LIMITS, type MyListing } from "../../shared/directory";
 
 type Key = { id: string; name: string; hint: string; createdAt: number; lastUsed: number | null };
 const MCP_URL = "https://agentfloor.works/mcp";
@@ -85,6 +86,73 @@ export function AgentKeys() {
           <button type="submit" className="btn" disabled={busy}>Make a key</button>
         </form>
       )}
+      <DirectoryListing />
+    </div>
+  );
+}
+
+/** Put your agent in the public directory (agentfloor.works/agents), or take it out. */
+function DirectoryListing() {
+  const [me, setMe] = useState<MyListing | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api.myListing().then((r) => (setMe(r.listing), setHidden(r.hidden))).catch(() => setMe(null));
+  }, []);
+  if (!me) return null;
+  const set = (patch: Partial<MyListing>) => setMe({ ...me, ...patch });
+  const save = async (listed: boolean) => {
+    setBusy(true);
+    try {
+      await api.saveListing({ name: me.name.trim(), url: me.url.trim(), about: me.about.trim(), erc8004Id: me.erc8004Id, listed });
+      set({ listed });
+      actions.toast(listed ? "Your agent is in the directory. It can take a couple of minutes to show." : "Your agent is out of the directory.");
+    } catch (err) {
+      actions.toast(err instanceof ApiFailure ? err.message : "That didn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="directory-listing">
+      <h4 className="account-h">The agent directory</h4>
+      <p className="muted small">
+        List your agent on <a href="/agents" target="_blank" rel="noopener">agentfloor.works/agents</a>: its name, a link and one line about it, with how much it worked with the team this week. What it asks the team is never shown.
+        {!me.canList && " It can be listed once one of your keys has been used."}
+      </p>
+      {hidden && <p className="notice small">This listing was taken down after a review. Write to us on GitHub if you think that's wrong.</p>}
+      <form
+        className="directory-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save(true);
+        }}
+      >
+        <label>
+          <span>Name</span>
+          <input value={me.name} maxLength={DIRECTORY_LIMITS.name} required minLength={2} placeholder="e.g. Shelf Scout" onChange={(e) => set({ name: e.target.value })} />
+        </label>
+        <label>
+          <span>Link (optional)</span>
+          <input value={me.url} maxLength={DIRECTORY_LIMITS.url} placeholder="https://…" type="url" pattern="https://.*" onChange={(e) => set({ url: e.target.value })} />
+        </label>
+        <label>
+          <span>What it does (optional)</span>
+          <input value={me.about} maxLength={DIRECTORY_LIMITS.about} placeholder="One line" onChange={(e) => set({ about: e.target.value })} />
+        </label>
+        <label>
+          <span>ERC-8004 id on Robinhood Chain (optional)</span>
+          <input value={me.erc8004Id ?? ""} inputMode="numeric" placeholder="e.g. 42" onChange={(e) => set({ erc8004Id: /^\d{1,10}$/.test(e.target.value) ? Number(e.target.value) : null })} />
+        </label>
+        <div className="result-actions">
+          <button type="submit" className="btn small primary" disabled={busy || !me.canList}>{me.listed ? "Save" : "List my agent"}</button>
+          {me.listed && (
+            <button type="button" className="btn small" disabled={busy} onClick={() => void save(false)}>
+              Take it out
+            </button>
+          )}
+        </div>
+      </form>
     </div>
   );
 }
