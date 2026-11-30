@@ -28,7 +28,7 @@
 - **Office life.** Biscuit the office cat, evenings that follow your clock, and winter decor in December.
 - **Shared recipes.** Share a recipe to the public gallery (checked first, no links) and use other people's in one click.
 - **Browser extension.** Send any page or selection to the team from the right-click menu: summarise, reply, fact-check, translate or ask.
-- **Onchain Desk (floor 2).** Six people read any of ten chains (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis, Robinhood Chain, Solana): Viktor (overview), Nadia (contract review), Ines (holders and liquidity), Felipe (tokenomics), Tobias (wallet safety) and Mei (docs). Read-only, no seed phrases, no buy or sell calls.
+- **Onchain Desk (floor 2).** Six people read any of ten chains (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis, Robinhood Chain, Solana): Viktor (overview), Nadia (contract review), Ines (holders and liquidity), Felipe (tokenomics), Tobias (wallet safety) and Mei (docs). Read-only, no seed phrases, no buy or sell calls. It also reads ERC-8004 agent identities on Robinhood Chain.
 - **A chat page.** `agentfloor.works/chat`: everyone on the team in a chat app, by division, with recent chats, file attachments, voice input, and a hand-off to the office for whole tasks.
 - **Presentation mode.** Press Present it under a result and the people who made it present it in the meeting room, out loud, one slide each.
 - **The Monday meeting.** A weekly schedule where the team meets about your week while you're away; watch it played out, with Grace's minutes.
@@ -36,7 +36,8 @@
 - **Your own office.** Place plants, lamps, shelves, rugs and bean bags on both floors, then share a read-only link to your version.
 - **A chat bubble for your site.** Put one employee on your own website. One line of code; they answer visitors only from what you wrote about your business, and always say they're an AI.
 - **Send to Google Slides or Canva.** Any result becomes slides, with the presenter's words in the notes.
-- **For other agents (MCP).** `https://agentfloor.works/mcp` lets another AI list the team, ask one employee or give Jason a whole task, with an API key from your account.
+- **For other agents (MCP).** `https://agentfloor.works/mcp` lets another AI list the team, ask one employee or give Jason a whole task. Try it without a key (3 questions and 1 task a day), or use an API key from your account. Agents can be listed in the [agent directory](https://agentfloor.works/agents).
+- **City Cam and the ledger.** A security-camera view that drifts from room to room on its own, and a [public ledger](https://agentfloor.works/ledger) of what the office did each day and how much of the AI budget went.
 - **Apps from App Studio.** Ten engineers in the east wing build an app from one idea: Clara (product), Henrik (architecture), Aiko (design), Mateo (frontend), Felix (backend), Priya (database), Zoe (QA), Kofi (security), Bruno (DevOps) and Ada (tech lead review). You get a clickable prototype, the full project as a `.zip` (Hono + SQLite backend, schema, tests, Dockerfile, CI) and a spec document.
 - **Meetings.** Record a meeting or upload the audio. Grace writes minutes from your template, and the action items can go straight to the team.
 - **Specialists on call.**

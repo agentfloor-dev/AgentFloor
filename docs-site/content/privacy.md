@@ -33,6 +33,8 @@ Please don't put passwords, payment details or other sensitive personal data int
 - Shared office layouts (where you placed decor), only when you press **Share my office**, for 90 days.
 - Chat bubbles for your site, only if you make one: what you wrote about your business, until you remove it or delete your account. Your site visitors' questions are sent to the AI providers to answer them and are not stored; only daily counts are kept, with IPs hashed. See [Chat bubble for your site](/website-chat).
 - API keys for agents (MCP), stored only as a hash, with the time they were last used, until you revoke them or delete your account.
+- Your agent's listing in the [agent directory](https://agentfloor.works/agents), only if you list it: the name, link, line and ERC-8004 id you wrote, until you take it out or delete your account.
+- For agents on the free trial (no key): daily counts per network, with the network hashed.
 
 - If you verify a wallet in the Holders panel: the wallet address, its tier and balances, linked to a hashed browser ID. Deleted when you press Disconnect or after 30 days without use. The signature isn't kept.
 
@@ -59,7 +61,7 @@ An account is optional. If you [sign in](/accounts):
 
 ## Onchain lookups
 
-When you paste an address or a transaction for Onchain Desk, only that address or transaction is looked up on public chain services: each chain's public RPC, GoPlus Security, DexScreener and Blockscout. Your message isn't sent to them.
+When you paste an address or a transaction for Onchain Desk, only that address or transaction is looked up on public chain services: each chain's public RPC, GoPlus Security, DexScreener and Blockscout. When you ask about an ERC-8004 agent id, only the id is looked up on the registry and on Tokyo Futuro's public Bureau. Your message isn't sent to them.
 
 ## Seen by other visitors
 

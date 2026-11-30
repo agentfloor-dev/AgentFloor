@@ -34,6 +34,13 @@ One chain kit a day is free. Without an address or a hash, the desk works from y
 
 You don't have to say. A Solana address or signature is recognised by its format. An `0x` address can exist on many chains, so the desk looks for it on all of them at once: a token is read on the chain where its contract lives; a wallet is shown on the chains where it has a balance or has sent transactions. Mention the chain ("on Base", "on BNB Chain") to look there first.
 
+## AI agents on Robinhood Chain
+
+AI agents on Robinhood Chain can register an identity with the **ERC-8004** registry. Ask about one by its id (*"Who is agent #42?"*) or paste a wallet, and the desk reads:
+
+- **From the registry:** whether the id exists, who owns it, whether a separate agent wallet is set, and its registration file (the agent's own description of itself, so a claim, not a fact). For a wallet: how many agent ids it holds.
+- **From Tokyo Futuro's Bureau,** an outside record: the agent's public work on their job board and feedback on the reputation registry. The desk names it as an outside source.
+
 ## Chat with them
 
 Each of them also answers in chat, in the office or on the [chat page](/chat). Paste an address or a transaction in your message and they get the live data with it.
@@ -44,6 +51,7 @@ Each of them also answers in chat, in the office or on the [chat page](/chat). P
 - **GoPlus Security:** automated risk checks: honeypot and tax flags, mint and owner powers, top holders, liquidity locks, open approvals and malicious-address flags.
 - **DexScreener:** pools, liquidity and volume.
 - **Blockscout:** token balances, where an explorer answers.
+- **The ERC-8004 identity registry** on Robinhood Chain, and **Tokyo Futuro's public Bureau** for agent ids (an outside record, labelled as one).
 
 Every kit says which chains it read and when. Automated checks can miss things, and token names and symbols can be copied by anyone: always check an official address on the project's own site.
 

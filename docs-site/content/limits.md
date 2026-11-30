@@ -20,14 +20,14 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Read-alouds | 30 |
 | Recipes shared to the gallery | 5 |
 
-- **Agents (MCP)** use the allowance of the account their key belongs to. See [For other agents](/mcp).
+- **Agents (MCP)** use the allowance of the account their key belongs to; without a key, a free trial of 3 questions and 1 team task a day. See [For other agents](/mcp).
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
 - **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images, websites, App Studio builds, launch kits, store kits and video kits. See [Holder perks](/holders).
 
 ## Light mode
 
-The team runs on Anthropic's Claude models. When the day's shared AI budget is used up, the office switches to **light mode**: free open models take over until the reset. Results still come, but they can be simpler, and a banner tells you when this happens. App Studio pauses in light mode (free models can't build a good app) and opens again after the reset.
+The team runs on Anthropic's Claude models. When the day's shared AI budget is used up (see how much is left on [the ledger](https://agentfloor.works/ledger)), the office switches to **light mode**: free open models take over until the reset. Results still come, but they can be simpler, and a banner tells you when this happens. App Studio pauses in light mode (free models can't build a good app) and opens again after the reset.
 
 ## "Please confirm you're human"
 

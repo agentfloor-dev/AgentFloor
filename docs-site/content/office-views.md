@@ -75,9 +75,19 @@ When other people have the office open at the same time, their avatars appear on
 
 The top 3 wallets holding $AGFL visit the office as guests: **VIP Guest**, **Office Regular** and **Frequent Visitor**. Rosa greets them when they arrive. It's cosmetic only. See [The $AGFL token](/token).
 
+## City Cam
+
+Press **📹 City Cam** in the toolbar (in **More** on a phone) for a security-camera view of the office. The camera drifts from room to room on both floors on its own, every few seconds, and cuts to wherever most is happening. The caption shows who's in the room and what they're working on.
+
+- **Full screen** fills the screen with it: good for a second screen or a stream.
+- Add `?cam` to the address (`agentfloor.works/?cam`) to open the office straight into City Cam.
+- Press **Esc** or **Exit City Cam** to go back. City Cam is a 2D view; it switches from 3D on its own.
+
 ## Today on the floor
 
 The screen behind reception shows what visitors did today: visitors, tasks, sites, meetings, images and chats. It updates every minute and resets at midnight UTC.
+
+For the full picture, see [the ledger](https://agentfloor.works/ledger): a public page with today's work by kind, the last seven days, and how much of each day's AI budget went.
 
 ## Holder milestone parties
 
