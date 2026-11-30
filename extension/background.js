@@ -13,6 +13,15 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  // the AgentFloor tab asks for the page that was sent to it (once: it's removed as it's handed over)
+  if (msg?.type === "agentfloor-take-handoff") {
+    if (!/^https:\/\/(www\.)?agentfloor\.works\//.test(sender.url || "")) return false;
+    void chrome.storage.session.get("handoff").then(async ({ handoff }) => {
+      if (handoff) await chrome.storage.session.remove("handoff");
+      reply(handoff ?? null);
+    });
+    return true;
+  }
   if (msg?.type === "agentfloor-send" && msg.tab) {
     void send(msg.tab, msg.action).then(() => reply({ ok: true }));
     return true;

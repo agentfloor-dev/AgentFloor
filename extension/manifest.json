@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AgentFloor: Send to the team",
   "short_name": "AgentFloor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Send any page or selection to your AgentFloor team: summarise it, reply to it, fact-check it or ask anything.",
   "homepage_url": "https://agentfloor.works",
   "icons": {
