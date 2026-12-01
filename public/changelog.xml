@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 01 Dec 2026 23:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 02 Dec 2026 01:22:00 GMT</lastBuildDate>
+<item>
+<title>Paparazzi joins as a partner</title>
+<link>https://agentfloor.works/changelog#2026-12-02-a87423f</link>
+<guid isPermaLink="false">agentfloor-2026-12-02-a87423f</guid>
+<pubDate>Wed, 02 Dec 2026 01:22:00 GMT</pubDate>
+<description>AgentFloor and Paparazzi, the Robinhood Chain newsroom, now give each other's holders perks. A wallet that holds at least 0.1% of the $PAPA supply (1,000,000 PAPA) gets the Holder tier in the office: 2× daily limits, the Holder Lounge and a Paparazzi Partner badge in the Holders panel. Partner perks don't stack with $AGFL tiers; you get whichever is higher. The other way round, wallets with 0.1% of $AGFL get Snapper perks on paparazzi.fun. Verifying is free: you sign a message, never a transaction.</description>
+</item>
 <item>
 <title>Onchain Desk builds the case</title>
 <link>https://agentfloor.works/changelog#2026-12-01-07c51c2</link>
