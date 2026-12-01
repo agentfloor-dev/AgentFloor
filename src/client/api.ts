@@ -22,7 +22,7 @@ import type { AppRole, AppStartRes } from "../shared/app";
 import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/pages";
 import type { DebatePlan } from "../shared/debate";
 import type { LaunchRole, LaunchStartRes } from "../shared/launch";
-import type { CommerceRole, CommerceStartRes } from "../shared/commerce";
+import type { CommerceLanguage, CommerceReplyRes, CommerceReviewsRes, CommerceRole, CommerceStartRes, ReviewItem } from "../shared/commerce";
 import type { CreativeRole, CreativeStartRes, CreativeVoiceRes, VoiceoverVoice } from "../shared/creative";
 import type { RecipePublishRes, SharedRecipe } from "../shared/recipes";
 import type { Account, Schedule, SyncItem } from "../shared/account";
@@ -249,6 +249,11 @@ export const api = {
   creativeRedo: (b: { token: string; role: CreativeRole; task: string; brief: string; current: string; change: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/creative/redo", b),
   commerceStart: (b: { visitorId: string; task: string }) => postHuman<CommerceStartRes>("/api/commerce/start", b, "commerce"),
   commerceStep: (role: CommerceRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/commerce/${role}`, b),
+  commerceReply: (b: { visitorId: string; message: string; shop: string; policies: string }) => postHuman<CommerceReplyRes>("/api/commerce/reply", b, "chat"),
+  commerceReviews: (b: { token: string; shop: string; themes?: string[]; sample?: string[]; reviews: ReviewItem[] }) => post<CommerceReviewsRes>("/api/commerce/review-read", b),
+  commerceTranslate: (b: { token: string; language: CommerceLanguage; shop: string; listing: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/translate", b),
+  commerceRedo: (b: { token: string; role: CommerceRole; task: string; facts?: string; brief: string; current: string; change: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/redo", b),
+  commerceCompare: (b: { token: string; shop: string; figures: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/compare", b),
 
   publishPage: (b: PagePublishReq) => postHuman<PagePublishRes>("/api/pages", b, "publish"),
   updatePage: (slug: string, b: { token: string; html?: string; title?: string; summary?: string; gallery?: boolean }) =>

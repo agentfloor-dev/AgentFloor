@@ -3,7 +3,7 @@ import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
 import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
-import { COMMERCE_SECTIONS, productFacts } from "../../shared/commerce";
+import { COMMERCE_REVIEW_BATCH, COMMERCE_REVIEW_MAX, COMMERCE_SECTIONS, listingProducts, productFacts, weekCompare, type CommerceLanguage, type CommerceRole, type ProductRow, type ReviewItem } from "../../shared/commerce";
 import { CREATIVE_SECTIONS, framesBrief, imageBrief, tables as creativeTables, type CreativeRole } from "../../shared/creative";
 import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
 import { api, ApiFailure } from "../api";
@@ -50,6 +50,21 @@ function withProfile(context: string | undefined, max: number): string | undefin
 function creativeKitMarkdown(idea: string, sections: CreativeSection[], painted: boolean, note = ""): string {
   return `# Video kit: ${idea}\n\n*Made by Creative Studio on floor 2: Dante (concept), Hazel (script), Soren (storyboard), Valentina (thumbnail${painted ? ", painted by Pablo" : ""}) and Kwame (audio). AI-generated: check names, facts and claims before you publish.*${note ? `\n\n> ${note}` : ""}\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
 }
+
+/** The whole store kit as one document (the appendix of figures from the visitor's sheet stays at the end). */
+function commerceKitMarkdown(shop: string, sections: CommerceSection[], sheetNote: string, appendix: string, note = ""): string {
+  return `# Store kit: ${shop}\n\n*Made by Commerce Desk on floor 2: Owen (plan), Margot (listings), Arjun (prices), Elif (replies), Sven (stock) and Beatriz (reviews).${sheetNote} AI-generated: check prices, policies and any claims before you publish.*${note ? `\n\n> ${note}` : ""}\n\n${sections.map((x) => x.markdown).join("\n\n")}${appendix}`;
+}
+
+/** Who follows when a store-kit section changes: their sections depend on it. */
+const COMMERCE_FOLLOW: Record<CommerceRole, CommerceRole[]> = {
+  plan: ["listing", "pricing", "support", "stock"],
+  listing: ["support"],
+  pricing: ["plan", "support"],
+  support: [],
+  stock: ["support"],
+  reviews: [],
+};
 
 export class DocRunner {
   private involved = new Set<EmployeeId>();
@@ -1253,8 +1268,8 @@ ${credit}`,
       if (this.scene.getFloor() === 2) this.follow("owen", 1);
       await this.report("owen");
       this.scene.setCommerce({ step: COMMERCE_IDS.length + 1, who: null, label: "" });
-      const md = `# Store kit: ${short}\n\n*Made by Commerce Desk on floor 2: Owen (plan), Margot (listings), Arjun (prices), Elif (replies), Sven (stock) and Beatriz (reviews).${facts ? ` Figures from ${sheet!.name} were calculated by code.` : ""} AI-generated: check prices, policies and any claims before you publish.*\n\n${sections.map((x) => x.markdown).join("\n\n")}${facts ? `\n\n## Appendix: figures from ${sheet!.name}\n\n${facts.markdown.replace(/^Figures calculated by code[^\n]*\n\n/, "")}` : ""}`;
-      this.finish({ title: `Store kit: ${short}`, markdown: md, task, mode, extra: { kind: "commerce", shop: short, sections, facts: facts?.markdown || undefined } }, [...COMMERCE_IDS]);
+      const md = commerceKitMarkdown(short, sections, facts ? ` Figures from ${sheet!.name} were calculated by code.` : "", facts ? `\n\n## Appendix: figures from ${sheet!.name}\n\n${facts.markdown.replace(/^Figures calculated by code[^\n]*\n\n/, "")}` : "");
+      this.finish({ title: `Store kit: ${short}`, markdown: md, task, mode, extra: { kind: "commerce", shop: short, sections, facts: facts?.markdown || undefined, items: facts?.items.length ? facts.items : undefined, reviews: facts?.reviewList.length ? facts.reviewList : undefined } }, [...COMMERCE_IDS]);
       window.setTimeout(() => this.scene.setCommerce(null), 60_000);
     } catch (err) {
       this.fail(err);
@@ -1263,6 +1278,204 @@ ${credit}`,
       window.clearInterval(timer);
       this.end();
     }
+  }
+
+  /** Show a result that a job changed in place. */
+  private show(resultId: string) {
+    useStore.setState({ currentResultId: resultId, tab: "result", sheetOpen: true });
+  }
+
+  /**
+   * Change one part of a store kit (a team task). The section's owner rewrites it; the people whose
+   * sections depend on it follow (a new price: Owen's plan and Elif's replies agree with it).
+   */
+  async commerceChange(resultId: string, role: CommerceRole, change: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "commerce") return;
+    const kit = r.extra;
+    const sec0 = COMMERCE_SECTIONS.find((x) => x.role === role)!;
+    const token = await this.begin(`change the ${sec0.title.toLowerCase()} of “${kit.shop}”: ${change}`, "doc", `Store kit: change ${sec0.title.toLowerCase()}`);
+    if (!token) return;
+    try {
+      const sections = kit.sections.map((x) => ({ ...x }));
+      const chain: { role: CommerceRole; change: string }[] = [{ role, change }];
+      for (const f of COMMERCE_FOLLOW[role]) {
+        if (sections.some((x) => x.role === f)) chain.push({ role: f, change: `${sec0.title} changed (${change.slice(0, 300)}). Update your section so it agrees with the new ${sec0.title.toLowerCase()} in the brief. Change only what has to change and keep the rest as it is.` });
+      }
+      this.follow(JASON, 2);
+      await this.brief(sec0.who, `change the ${sec0.title.toLowerCase()}`);
+      let mode: Result["mode"] = r.mode;
+      for (let i = 0; i < chain.length; i++) {
+        const step = chain[i];
+        const sec = COMMERCE_SECTIONS.find((x) => x.role === step.role)!;
+        if (i > 0) await this.handOff(COMMERCE_SECTIONS.find((x) => x.role === chain[i - 1].role)!.who, sec.who, "Changed: your turn");
+        this.work(sec.who, sec.status[0]);
+        this.scene.setCommerce({ project: kit.shop.slice(0, 60), step: COMMERCE_IDS.indexOf(sec.who) + 1, who: sec.who, label: sec.status[0] });
+        const idx = sections.findIndex((x) => x.role === step.role);
+        const brief = sections.filter((x) => x.role !== step.role).map((x) => x.markdown).join("\n\n").slice(-40_000);
+        const res = await api.commerceRedo({ token, role: step.role, task: r.task.slice(0, 4000).padEnd(3, "."), facts: kit.facts, brief, current: sections[idx].markdown.slice(0, 14_000), change: step.change });
+        actions.noteMode(res.mode);
+        if (res.mode !== "normal") mode = res.mode;
+        sections[idx] = { ...sections[idx], markdown: res.markdown };
+        actions.log(`${name(sec.who)} changed: ${sec.title}.`, sec.who);
+      }
+      const base = r.title.replace(/\s*\(changed(?: \d+)?\)$/, "");
+      const appendix = /\n\n## Appendix: figures from [\s\S]*$/.exec(r.markdown)?.[0] ?? "";
+      const sheetNote = /( Figures from .+? were calculated by code\.)/.exec(r.markdown)?.[1] ?? "";
+      const followers = chain.slice(1).map((c) => name(COMMERCE_SECTIONS.find((x) => x.role === c.role)!.who));
+      const note = `Changed: ${change.slice(0, 200)}${followers.length ? ` (${followers.join(", ")} updated their parts to match)` : ""}`;
+      const id = actions.addResult({
+        title: `${base} (changed)`,
+        markdown: commerceKitMarkdown(kit.shop, sections, sheetNote, appendix, note),
+        task: `Change: ${change}`,
+        mode,
+        extra: { ...kit, sections, reviewRead: role === "reviews" ? undefined : kit.reviewRead, translations: role === "listing" ? undefined : kit.translations },
+      }).id;
+      await this.report(sec0.who);
+      this.complete(id, [JASON, ...new Set(chain.map((c) => COMMERCE_SECTIONS.find((x) => x.role === c.role)!.who))]);
+      this.scene.setStatus(JASON, "Done! The new version of the kit is ready", "work", 4000);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.setTimeout(() => this.scene.setCommerce(null), 20_000);
+      this.end();
+    }
+  }
+
+  /**
+   * Beatriz reads the reviews (a team task): she picks the themes once, then tags and answers every
+   * review, 30 at a time. The ratings and the theme counts are counted by code in the dashboard.
+   */
+  async commerceReviews(resultId: string, reviews?: ReviewItem[]) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "commerce") return;
+    const all = (reviews ?? r.extra.reviews ?? []).slice();
+    const texted = all.filter((x) => x.text.length > 2).sort((a, b) => (a.stars ?? 3) - (b.stars ?? 3)).slice(0, COMMERCE_REVIEW_MAX);
+    if (!texted.length) {
+      actions.toast("Beatriz needs reviews with some text. Paste them in or attach a sheet with a Review column.");
+      return;
+    }
+    const shop = r.extra.shop;
+    const token = await this.begin(`read the reviews of “${shop}”`, "doc", `Reviews: ${shop}`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("beatriz", `read ${texted.length} reviews and answer them`);
+      const sample = texted.map((x) => `${x.stars != null ? `(${x.stars}★) ` : ""}${x.text}`.slice(0, 200));
+      let themes: { name: string; tone: "good" | "bad" | "mixed" }[] = [];
+      const items: { stars: number | null; text: string; themes: number[]; reply: string }[] = [];
+      for (let i = 0; i < texted.length; i += COMMERCE_REVIEW_BATCH) {
+        const batch = texted.slice(i, i + COMMERCE_REVIEW_BATCH);
+        this.work("beatriz", i === 0 ? "Finding the patterns…" : `Answering reviews ${i + 1}–${i + batch.length}…`);
+        const res = await api.commerceReviews({ token, shop, themes: themes.length ? themes.map((t) => t.name) : undefined, sample: themes.length ? undefined : sample, reviews: batch });
+        actions.noteMode(res.mode);
+        if (!themes.length) themes = res.themes;
+        batch.forEach((rv, k) => items.push({ ...rv, themes: res.items[k]?.themes ?? [], reply: res.items[k]?.reply ?? "" }));
+        actions.log(`Beatriz read ${Math.min(texted.length, i + batch.length)} of ${texted.length} reviews.`, "beatriz");
+      }
+      const cur = useStore.getState().results.find((x) => x.id === resultId);
+      if (cur?.extra?.kind === "commerce") actions.updateExtra(resultId, { ...cur.extra, reviews: all, reviewRead: { themes, items } });
+      await this.report("beatriz");
+      this.complete(resultId, [JASON, "beatriz"]);
+      this.scene.setStatus(JASON, "Done! Beatriz's review dashboard is ready", "work", 4000);
+      this.show(resultId);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Margot writes the listings for buyers in other languages (a team task, up to three languages). */
+  async commerceTranslate(resultId: string, languages: CommerceLanguage[]) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "commerce") return;
+    const listing = r.extra.sections.find((x) => x.role === "listing");
+    if (!listing || !languages.length) return;
+    const langs = languages.slice(0, 3);
+    const shop = r.extra.shop;
+    const token = await this.begin(`listings for “${shop}” in ${langs.join(", ")}`, "doc", `Listings in ${langs.join(", ")}`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("margot", `write the listings in ${langs.join(", ")}`);
+      const done: { language: CommerceLanguage; markdown: string }[] = [];
+      for (const language of langs) {
+        this.work("margot", `Writing for ${language} buyers…`);
+        const res = await api.commerceTranslate({ token, language, shop, listing: listing.markdown.slice(0, 14_000) });
+        actions.noteMode(res.mode);
+        done.push({ language, markdown: res.markdown });
+        actions.log(`Margot wrote the listings in ${language}.`, "margot");
+      }
+      const cur = useStore.getState().results.find((x) => x.id === resultId);
+      if (cur?.extra?.kind === "commerce") {
+        const keep = (cur.extra.translations ?? []).filter((t) => !langs.includes(t.language));
+        actions.updateExtra(resultId, { ...cur.extra, translations: [...keep, ...done].slice(-8) });
+      }
+      await this.report("margot");
+      this.complete(resultId, [JASON, "margot"]);
+      this.scene.setStatus(JASON, "Done! The listings are ready in more languages", "work", 4000);
+      this.show(resultId);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** This week vs last week (a team task): two product sheets compared by code, read by Owen. */
+  async commerceCompare(resultId: string, before: { name: string; rows: ProductRow[] }, now: { name: string; rows: ProductRow[] }) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "commerce") return;
+    const shop = r.extra.shop;
+    const cmp = weekCompare(before.rows, now.rows);
+    const token = await this.begin(`compare this week with last week for “${shop}”`, "data", `Week vs week: ${shop}`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("owen", "read this week against last week");
+      this.work("owen", "Comparing the two weeks…");
+      const brief = r.extra.sections.filter((x) => x.role === "plan" || x.role === "pricing" || x.role === "stock").map((x) => x.markdown).join("\n\n").slice(0, 20_000);
+      const res = await api.commerceCompare({ token, shop, figures: `Before: ${before.name}. Now: ${now.name}.\n\n${cmp.markdown}`.slice(0, 12_000), brief });
+      actions.noteMode(res.mode);
+      const cur = useStore.getState().results.find((x) => x.id === resultId);
+      // next time, this sheet is "last week"
+      if (cur?.extra?.kind === "commerce") actions.updateExtra(resultId, { ...cur.extra, items: now.rows });
+      await this.report("owen");
+      this.finish(
+        {
+          title: `This week vs last week: ${shop}`,
+          markdown: `# This week vs last week: ${shop}\n\n*Compared by code from ${before.name} (before) and ${now.name} (now); Owen's read of it below. AI-generated: check before you act on it.*\n\n${res.markdown}\n\n## The figures\n\n${cmp.markdown}`,
+          task: `Compare ${before.name} with ${now.name}`,
+          mode: res.mode,
+        },
+        ["owen"],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Pablo paints a lifestyle shot of Margot's first product (one of today's images). */
+  async commerceLifestyle(resultId: string, productName?: string): Promise<string | null> {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "commerce") return "This isn't a store kit.";
+    const listing = r.extra.sections.find((x) => x.role === "listing");
+    const products = listing ? listingProducts(listing.markdown) : [];
+    const p = products.find((x) => x.name === productName) ?? products[0];
+    if (!p) return "Margot's listings have no products to paint.";
+    if (imagesLeft() === 0) return "Today's images are used. Pablo can paint it tomorrow.";
+    this.scene.setStatus("margot", "Briefing Pablo on the shot…", "work", 6000);
+    this.scene.setStatus("pablo", "Painting a lifestyle shot…", "work", 30000);
+    const out = await paint(`Lifestyle product photo for an online shop: ${p.title}. ${p.description.slice(0, 400)} The product in use in a natural, tidy setting that suits it, soft daylight, shallow depth of field, realistic photo, no text, no logos, no watermarks.`, "square", "fast");
+    if (!out.ok) return out.reason === "refused" ? `Pablo didn't paint this one: ${out.message ?? "it didn't pass the image check"}` : out.message ?? "Pablo couldn't paint it this time.";
+    const cur = useStore.getState().results.find((x) => x.id === resultId);
+    if (cur?.extra?.kind === "commerce") actions.updateExtra(resultId, { ...cur.extra, lifestyle: out.image });
+    this.scene.setStatus("pablo", "Shot done!", "work", 3000);
+    actions.log(`Pablo painted a lifestyle shot of ${p.name} from Margot's listing.`, "margot");
+    return null;
   }
 
   /** Ask Mateo to change an app's prototype (same session, max APP_LIMITS.revisions). */

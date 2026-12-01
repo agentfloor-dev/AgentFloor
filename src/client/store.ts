@@ -42,7 +42,22 @@ export type ResultExtra =
       remixOf?: string;
     }
   | { kind: "launch"; product: string; sections: LaunchSection[] }
-  | { kind: "commerce"; shop: string; sections: CommerceSection[]; facts?: string }
+  | {
+      kind: "commerce";
+      shop: string;
+      sections: CommerceSection[];
+      facts?: string;
+      /** the product rows from the visitor's sheet (restock plan, week-on-week) */
+      items?: import("../shared/commerce").ProductRow[];
+      /** the reviews from the visitor's sheet, or pasted in later (Beatriz's dashboard) */
+      reviews?: import("../shared/commerce").ReviewItem[];
+      /** Beatriz's read of the reviews: themes, and per review its themes and a reply */
+      reviewRead?: { themes: { name: string; tone: "good" | "bad" | "mixed" }[]; items: { stars: number | null; text: string; themes: number[]; reply: string }[] };
+      /** Margot's listings in other languages */
+      translations?: { language: import("../shared/commerce").CommerceLanguage; markdown: string }[];
+      /** a lifestyle shot Pablo painted from Margot's listing */
+      lifestyle?: import("../shared/images").GeneratedImage;
+    }
   | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
   | {

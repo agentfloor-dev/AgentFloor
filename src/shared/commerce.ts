@@ -5,7 +5,7 @@ import { z } from "zod";
 import { visitorIdSchema } from "./api";
 import type { EmployeeId } from "./team";
 
-export const COMMERCE_LIMITS = { steps: 10, ttlSeconds: 3 * 3600, maxBrief: 50_000, maxSection: 14_000, maxFacts: 12_000 } as const;
+export const COMMERCE_LIMITS = { steps: 10, ttlSeconds: 3 * 3600, maxBrief: 50_000, maxSection: 14_000, maxFacts: 12_000, reviews: 300 } as const;
 
 export const COMMERCE_ROLES = ["plan", "listing", "pricing", "support", "stock", "reviews"] as const;
 export type CommerceRole = (typeof COMMERCE_ROLES)[number];
@@ -78,6 +78,23 @@ export interface ProductFacts {
   columns: Partial<Record<Col, string>>;
   products: number;
   reviews: number;
+  /** the product rows as numbers (for the restock plan and week-on-week) */
+  items: ProductRow[];
+  /** the reviews (for Beatriz's dashboard), in sheet order, at most COMMERCE_LIMITS.reviews */
+  reviewList: ReviewItem[];
+}
+
+export interface ProductRow {
+  name: string;
+  price: number | null;
+  cost: number | null;
+  stock: number | null;
+  sold: number | null;
+  rating?: number | null;
+}
+export interface ReviewItem {
+  stars: number | null;
+  text: string;
 }
 
 /**
@@ -167,6 +184,507 @@ export function productFacts(rows: Cell[][], source = "your spreadsheet"): Produ
     }
   }
 
+  const reviewList = body
+    .map((r) => ({ stars: cellNumber(get(r, "rating")), text: clean(get(r, "review")).slice(0, 600) }))
+    .filter((x) => (x.stars != null && x.stars >= 0 && x.stars <= 5) || x.text.length > 2)
+    .slice(0, COMMERCE_LIMITS.reviews);
   const markdown = out.length ? `Figures calculated by code from ${source.slice(0, 80)}. Use them as they are; do not recalculate or invent other figures.\n\n${out.join("\n")}`.slice(0, COMMERCE_LIMITS.maxFacts) : "";
-  return { markdown, columns, products: items.length, reviews: Math.max(ratings.length, texts.length) };
+  return {
+    markdown,
+    columns,
+    products: items.length,
+    reviews: Math.max(ratings.length, texts.length),
+    items: items.slice(0, 200).map(({ name, price, cost, stock, sold }) => ({ name, price, cost, stock, sold })),
+    reviewList: idx.rating == null && idx.review == null ? [] : reviewList,
+  };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Margot's listings, read back out of her section (marketplace files, listing images, translations).
+
+export interface ListingProduct {
+  name: string;
+  title: string;
+  description: string;
+  bullets: string[];
+  specs: [string, string][];
+  searchWords: string[];
+}
+
+const plain = (s: string) =>
+  s
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/^\*+|\*+$/g, "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .trim();
+
+/** Rows of the first Markdown table in md (the header row becomes columns). */
+export function mdTable(md: string): { columns: string[]; rows: string[][] } | null {
+  const lines = md.split("\n");
+  const start = lines.findIndex((l, i) => /^\s*\|.*\|\s*$/.test(l) && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1] ?? ""));
+  if (start < 0) return null;
+  const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => plain(c));
+  const rows: string[][] = [];
+  for (let i = start + 2; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows.push(cells(lines[i]));
+  return rows.length ? { columns: cells(lines[start]), rows } : null;
+}
+
+const LABEL = /^\s*(?:[-*]\s+)?(?:\*\*|__)?([A-Za-z][A-Za-z /-]{1,30}?)\s*(?::\s*(?:\*\*|__)|(?:\*\*|__)\s*:|:)\s*(.*)$/;
+
+/** A labelled part of a product block: "**Title:** text" on one line, or the label with the text below it. */
+function part(block: string, label: RegExp): string {
+  const lines = block.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const m = LABEL.exec(lines[i]);
+    if (!m || !label.test(m[1].trim())) continue;
+    if (m[2].trim()) return m[2].trim();
+    const out: string[] = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const l = lines[j];
+      if (/^\s*#{1,6}\s/.test(l) || /^\s*(?:\*\*|__)[^*_]{2,30}?:?\s*(?:\*\*|__)\s*:?\s*$/.test(l) || /^\s*(?:\*\*|__)[^*_]{2,30}:(?:\*\*|__)/.test(l)) break;
+      if (!l.trim()) {
+        if (out.length) break;
+        continue;
+      }
+      out.push(l);
+    }
+    return out.join("\n").trim();
+  }
+  return "";
+}
+
+const listItems = (md: string) =>
+  md
+    .split("\n")
+    .map((l) => /^\s*(?:[-*+•]|\d+[.)])\s+(.+)$/.exec(l)?.[1])
+    .filter((x): x is string => !!x)
+    .map(plain)
+    .filter(Boolean);
+
+/** Each product in Margot's section: title, description, bullets, specs and search words. */
+export function listingProducts(md: string): ListingProduct[] {
+  const out: ListingProduct[] = [];
+  for (const raw of md.split(/^###\s+/m).slice(1)) {
+    const [head, ...rest] = raw.split("\n");
+    const name = plain(head.replace(/^\d+[.)]\s*/, "").replace(/^product\s*\d*\s*[:—–-]\s*/i, ""));
+    if (!name || /shot list|photos?\b|photography/i.test(name)) continue;
+    const block = rest.join("\n");
+    const title = plain(part(block, /^(marketplace |product |listing )?title$/i).split("\n")[0] ?? "");
+    const description = plain(part(block, /^(short |product )?description$/i).replace(/\n+/g, " "));
+    const b = part(block, /^((benefit|key) )?(bullets?|benefits|bullet points)$/i);
+    const bullets = (b ? listItems(b) : listItems(block.split(/\n\s*\|/)[0])).slice(0, 7);
+    const specT = mdTable(part(block, /^(specs|specifications|spec table)$/i) || block);
+    const specs = (specT?.rows ?? []).filter((r) => r.length >= 2 && r[0] && r[1]).map((r) => [r[0], r[1]] as [string, string]).slice(0, 12);
+    const sw = plain(part(block, /^(search words|keywords|search terms|tags)$/i));
+    const searchWords = [...new Set(sw.split(/[,;\n·]/).map((w) => w.replace(/^[\s\-*"'“”]+|[\s"'“”.]+$/g, "").trim().toLowerCase()).filter((w) => w && w.length <= 60))].slice(0, 20);
+    if (!title && !description && !bullets.length) continue;
+    out.push({ name, title: title || name, description, bullets, specs, searchWords });
+  }
+  return out.slice(0, 10);
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** The best match for a product name in a list of names (exact, then one containing the other). */
+export function matchName<T>(name: string, list: T[], key: (x: T) => string): T | undefined {
+  const n = norm(name);
+  if (!n) return undefined;
+  return list.find((x) => norm(key(x)) === n) ?? list.find((x) => { const k = norm(key(x)); return !!k && (k.includes(n) || n.includes(k)); });
+}
+
+/** Prices (and costs) per product from the first table of Arjun's section that has a Price column. */
+export function pricesFrom(md: string): { name: string; price: number | null; cost: number | null }[] {
+  const t = mdTable(md);
+  if (!t) return [];
+  const col = (re: RegExp) => t.columns.findIndex((c) => re.test(c));
+  const p = col(/^(recommended )?price\b/i), c = col(/^(unit )?cost\b/i), n = col(/^(product|item|name)/i);
+  if (p < 0) return [];
+  return t.rows.map((r) => ({ name: r[n < 0 ? 0 : n] ?? "", price: cellNumber(r[p]), cost: c < 0 ? null : cellNumber(r[c]) })).filter((x) => x.name);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Marketplace files: Margot's listings in the columns each marketplace's importer reads.
+
+export const MARKETS = [
+  { id: "shopify", label: "Shopify", file: "shopify-products.csv", note: "Shopify's product CSV (Products → Import). Products come in as drafts: add photos, check them, then publish." },
+  { id: "etsy", label: "Etsy", file: "etsy-listings.csv", note: "Etsy's listing columns, as in Etsy's own listings download, for bulk-listing tools. Titles up to 140 characters, 13 tags of up to 20 characters." },
+  { id: "woocommerce", label: "WooCommerce", file: "woocommerce-products.csv", note: "For WooCommerce's product importer (Products → Import). Products come in as drafts." },
+  { id: "amazon", label: "Amazon", file: "amazon-listing-fields.csv", note: "Amazon has a different inventory file for each category: copy these columns into your category's template in Seller Central." },
+] as const;
+export type MarketId = (typeof MARKETS)[number]["id"];
+
+export interface MarketRow {
+  product: ListingProduct;
+  price: number | null;
+  cost: number | null;
+  stock: number | null;
+}
+
+/** A CSV file (RFC 4180, CRLF). Text that a spreadsheet would run as a formula loses its leading = + @. */
+export function toCsv(rows: (string | number | null | undefined)[][], bom = false): string {
+  const esc = (v: string | number | null | undefined) => {
+    if (v == null) return "";
+    const s = typeof v === "number" ? String(v) : v.replace(/^[=+@\t\r]+/, "");
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return `${bom ? "\uFEFF" : ""}${rows.map((r) => r.map(esc).join(",")).join("\r\n")}\r\n`;
+}
+
+const html = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const handleOf = (s: string) => norm(s).replace(/\s+/g, "-").slice(0, 60).replace(/-+$/, "") || "product";
+const money = (n: number | null) => (n == null ? "" : n.toFixed(2));
+
+export function marketplaceCsv(market: MarketId, rows: MarketRow[], opts: { vendor?: string; currency?: string } = {}): string {
+  const vendor = (opts.vendor ?? "").slice(0, 80);
+  const body = (p: ListingProduct) => `${p.description ? `<p>${html(p.description)}</p>` : ""}${p.bullets.length ? `<ul>${p.bullets.map((b) => `<li>${html(b)}</li>`).join("")}</ul>` : ""}`;
+  const sku = (p: ListingProduct, i: number) => `${handleOf(p.name).toUpperCase().slice(0, 30)}-${i + 1}`;
+  switch (market) {
+    case "shopify":
+      return toCsv([
+        ["Title", "URL handle", "Description", "Vendor", "Type", "Tags", "Published on online store", "Status", "SKU", "Price", "Cost per item", "Inventory quantity", "Requires shipping", "SEO title", "SEO description"],
+        ...rows.map((r, i) => [r.product.title, handleOf(r.product.name), body(r.product), vendor, "", r.product.searchWords.join(", "), "false", "draft", sku(r.product, i), money(r.price), money(r.cost), r.stock ?? "", "true", r.product.title.slice(0, 70), r.product.description.slice(0, 160)]),
+      ]);
+    case "etsy":
+      return toCsv([
+        ["TITLE", "DESCRIPTION", "PRICE", "CURRENCY_CODE", "QUANTITY", "TAGS", "MATERIALS", "SKU"],
+        ...rows.map((r, i) => [
+          r.product.title.slice(0, 140),
+          [r.product.description, ...r.product.bullets.map((b) => `• ${b}`)].filter(Boolean).join("\n"),
+          money(r.price),
+          (opts.currency || "USD").toUpperCase().slice(0, 3),
+          r.stock ?? 1,
+          r.product.searchWords.filter((w) => w.length <= 20).slice(0, 13).join(","),
+          (r.product.specs.find(([k]) => /material/i.test(k))?.[1] ?? "").replace(/\[[^\]]*\]/g, "").trim(),
+          sku(r.product, i),
+        ]),
+      ]);
+    case "woocommerce":
+      return toCsv([
+        ["Type", "SKU", "Name", "Published", "Is featured?", "Visibility in catalog", "Short description", "Description", "Tax status", "In stock?", "Stock", "Regular price", "Tags"],
+        ...rows.map((r, i) => [
+          "simple",
+          sku(r.product, i),
+          r.product.title,
+          -1,
+          0,
+          "visible",
+          r.product.bullets.length ? `<ul>${r.product.bullets.map((b) => `<li>${html(b)}</li>`).join("")}</ul>` : "",
+          r.product.description ? `<p>${html(r.product.description)}</p>` : "",
+          "taxable",
+          r.stock == null || r.stock > 0 ? 1 : 0,
+          r.stock ?? "",
+          money(r.price),
+          r.product.searchWords.join(", "),
+        ]),
+      ]);
+    case "amazon":
+      return toCsv([
+        ["item_sku", "item_name", "brand_name", "product_description", "bullet_point1", "bullet_point2", "bullet_point3", "bullet_point4", "bullet_point5", "generic_keywords", "standard_price", "quantity"],
+        ...rows.map((r, i) => [sku(r.product, i), r.product.title.slice(0, 200), vendor, r.product.description, ...[0, 1, 2, 3, 4].map((k) => r.product.bullets[k] ?? ""), r.product.searchWords.join(" ").slice(0, 250), money(r.price), r.stock ?? ""]),
+      ]);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Arjun's price and promo calculator (all maths in code).
+
+/** Typical fees (US, late 2026). They change and differ by plan and country: the visitor can edit them. */
+export const MARKET_FEES = [
+  { id: "own", label: "Own shop (card payments)", pct: 2.9, fixed: 0.3 },
+  { id: "shopify", label: "Shopify Payments (Basic plan)", pct: 2.9, fixed: 0.3 },
+  { id: "etsy", label: "Etsy (transaction, payment, listing)", pct: 9.5, fixed: 0.45 },
+  { id: "amazon", label: "Amazon (referral fee, most categories)", pct: 15, fixed: 0 },
+  { id: "ebay", label: "eBay (most categories)", pct: 13.6, fixed: 0.4 },
+  { id: "custom", label: "Custom", pct: 0, fixed: 0 },
+] as const;
+
+export interface PriceInput {
+  price: number;
+  cost: number;
+  feePct: number;
+  feeFixed: number;
+  /** shipping and packing the shop pays per order */
+  shipping: number;
+  discountPct: number;
+  /** a one-off spend to win back (ads, a photo shoot) */
+  fixedSpend: number;
+  targetMargin: number;
+}
+
+export interface PriceOut {
+  salePrice: number;
+  fees: number;
+  profit: number;
+  margin: number;
+  /** without the discount */
+  profitFull: number;
+  marginFull: number;
+  /** how many times as many sales the discount needs to make the same profit (null: no discount, or no profit) */
+  salesNeeded: number | null;
+  /** units to win back the one-off spend */
+  breakEven: number | null;
+  /** the list price that gives the target margin after fees and shipping (null: not reachable) */
+  priceForTarget: number | null;
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export function priceMaths(i: PriceInput): PriceOut {
+  const at = (price: number) => {
+    const fees = price > 0 ? (price * i.feePct) / 100 + i.feeFixed : 0;
+    const profit = price - i.cost - fees - i.shipping;
+    return { fees, profit, margin: price > 0 ? profit / price : 0 };
+  };
+  const salePrice = Math.max(0, i.price * (1 - i.discountPct / 100));
+  const sale = at(salePrice), full = at(i.price);
+  const denom = 1 - i.feePct / 100 - i.targetMargin / 100;
+  const target = denom > 0 ? (i.cost + i.shipping + i.feeFixed) / denom : null;
+  return {
+    salePrice: r2(salePrice),
+    fees: r2(sale.fees),
+    profit: r2(sale.profit),
+    margin: sale.margin,
+    profitFull: r2(full.profit),
+    marginFull: full.margin,
+    salesNeeded: i.discountPct > 0 && sale.profit > 0 && full.profit > 0 ? full.profit / sale.profit : null,
+    breakEven: i.fixedSpend > 0 && sale.profit > 0 ? Math.ceil(i.fixedSpend / sale.profit) : null,
+    priceForTarget: target != null && Number.isFinite(target) && target > 0 ? Math.ceil(target * 100) / 100 : null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sven's restock plan: when to reorder each product and how many, from stock and monthly sales.
+
+export interface RestockLine {
+  name: string;
+  stock: number | null;
+  sold: number | null;
+  /** days the stock lasts at this pace */
+  daysLeft: number | null;
+  reorderPoint: number | null;
+  /** YYYY-MM-DD: order by this day (today when it's already due) */
+  orderBy: string | null;
+  qty: number | null;
+  status: "now" | "soon" | "ok" | "unknown";
+}
+
+export interface RestockSettings {
+  /** days from ordering to having the stock */
+  leadDays: number;
+  /** extra days of stock kept in case */
+  safetyDays: number;
+  /** days of sales each order should cover */
+  coverDays: number;
+}
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+export function restockPlan(items: { name: string; stock: number | null; sold: number | null }[], s: RestockSettings, today = new Date()): RestockLine[] {
+  const day0 = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  const lines = items.map((p): RestockLine & { wait: number } => {
+    const daily = p.sold != null && p.sold > 0 ? p.sold / 30 : 0;
+    if (!daily || p.stock == null) return { name: p.name, stock: p.stock, sold: p.sold, daysLeft: null, reorderPoint: null, orderBy: null, qty: null, status: "unknown", wait: Infinity };
+    const reorderPoint = Math.ceil(daily * (s.leadDays + s.safetyDays));
+    const wait = Math.floor((p.stock - reorderPoint) / daily);
+    const by = new Date(day0.getTime() + Math.max(0, wait) * 86_400_000);
+    return {
+      name: p.name,
+      stock: p.stock,
+      sold: p.sold,
+      daysLeft: Math.floor(p.stock / daily),
+      reorderPoint,
+      orderBy: isoDay(by),
+      qty: Math.ceil(daily * s.coverDays),
+      status: wait <= 0 ? "now" : wait <= 14 ? "soon" : "ok",
+      wait,
+    };
+  });
+  return lines.sort((a, b) => a.wait - b.wait).map(({ wait: _w, ...l }) => l);
+}
+
+/** Stock and monthly sales per product from Sven's stock table (when there was no spreadsheet). */
+export function stockFrom(md: string): ProductRow[] {
+  const t = mdTable(md);
+  if (!t) return [];
+  const col = (re: RegExp) => t.columns.findIndex((c) => re.test(c));
+  const n = col(/^(product|item|name)/i), st = col(/^(current )?stock\b|on hand/i), so = col(/sold|sales/i);
+  if (st < 0 && so < 0) return [];
+  return t.rows.map((r) => ({ name: r[n < 0 ? 0 : n] ?? "", price: null, cost: null, stock: st < 0 ? null : cellNumber(r[st]), sold: so < 0 ? null : cellNumber(r[so]) })).filter((x) => x.name);
+}
+
+/** A calendar file (.ics) of all-day reminders, each with an alert at 9:00 that morning. */
+export function icsCalendar(events: { date: string; title: string; description?: string; uid: string }[], stamp = new Date()): string {
+  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const fold = (l: string) => {
+    const out: string[] = [];
+    for (let i = 0; i < l.length; i += i ? 73 : 74) out.push((i ? " " : "") + l.slice(i, i + (i ? 73 : 74)));
+    return out.join("\r\n");
+  };
+  const ymd = (d: string) => d.replace(/-/g, "");
+  const next = (d: string) => isoDay(new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000));
+  const ts = stamp.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AgentFloor//Commerce Desk//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  for (const e of events) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) continue;
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${e.uid.replace(/[^\w.@-]/g, "")}@agentfloor.works`,
+      `DTSTAMP:${ts}`,
+      `DTSTART;VALUE=DATE:${ymd(e.date)}`,
+      `DTEND;VALUE=DATE:${ymd(next(e.date))}`,
+      `SUMMARY:${esc(e.title)}`,
+      ...(e.description ? [`DESCRIPTION:${esc(e.description)}`] : []),
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${esc(e.title)}`,
+      "TRIGGER:PT9H",
+      "END:VALARM",
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  return `${lines.map(fold).join("\r\n")}\r\n`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Beatriz's review dashboard: the spread is counted here; the themes and replies come from her.
+
+export const COMMERCE_REVIEW_BATCH = 30;
+/** reviews read in one dashboard (four batches) */
+export const COMMERCE_REVIEW_MAX = 120;
+
+export function ratingSpread(reviews: ReviewItem[]): { count: number; avg: number | null; buckets: { stars: number; n: number }[] } {
+  const r = reviews.map((x) => x.stars).filter((n): n is number => n != null && n >= 0 && n <= 5);
+  return {
+    count: r.length,
+    avg: r.length ? r.reduce((a, b) => a + b, 0) / r.length : null,
+    buckets: [5, 4, 3, 2, 1].map((stars) => ({ stars, n: r.filter((x) => Math.min(5, Math.max(1, Math.round(x))) === stars).length })),
+  };
+}
+
+/** Reviews pasted as text, one per line; a line may start with a rating ("4★", "4/5", "★★★★", "4 stars", "4 -"). */
+export function parseReviewsText(text: string): ReviewItem[] {
+  const out: ReviewItem[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const l = raw.trim();
+    if (!l) continue;
+    let m = /^([1-5](?:[.,]\d)?)\s*(?:★|stars?\b|\/\s*5)\s*[-–—:|)]?\s*(.*)$/i.exec(l);
+    if (!m) m = /^([1-5])\s*[-–—:|)]\s+(.*)$/.exec(l);
+    const stars = /^(★+)☆*\s*[-–—:|]?\s*(.*)$/.exec(l);
+    if (m) out.push({ stars: Number(m[1].replace(",", ".")), text: m[2].trim().slice(0, 600) });
+    else if (stars) out.push({ stars: stars[1].length, text: stars[2].trim().slice(0, 600) });
+    else out.push({ stars: null, text: l.slice(0, 600) });
+  }
+  return out.filter((x) => x.text.length > 2 || x.stars != null).slice(0, COMMERCE_LIMITS.reviews);
+}
+
+// ---------------------------------------------------------------------------------------------
+// This week vs last week: two product sheets, compared by code.
+
+export interface WeekLine {
+  name: string;
+  soldBefore: number | null;
+  soldNow: number | null;
+  stockBefore: number | null;
+  stockNow: number | null;
+  priceBefore: number | null;
+  priceNow: number | null;
+  status: "both" | "new" | "gone";
+}
+
+export function weekCompare(before: ProductRow[], now: ProductRow[]): { lines: WeekLine[]; markdown: string } {
+  const lines: WeekLine[] = [];
+  const used = new Set<ProductRow>();
+  for (const p of now) {
+    const b = matchName(p.name, before.filter((x) => !used.has(x)), (x) => x.name);
+    if (b) used.add(b);
+    lines.push({ name: p.name, soldBefore: b?.sold ?? null, soldNow: p.sold, stockBefore: b?.stock ?? null, stockNow: p.stock, priceBefore: b?.price ?? null, priceNow: p.price, status: b ? "both" : "new" });
+  }
+  for (const b of before) if (!used.has(b)) lines.push({ name: b.name, soldBefore: b.sold, soldNow: null, stockBefore: b.stock, stockNow: null, priceBefore: b.price, priceNow: null, status: "gone" });
+  const f = (n: number | null, d = 0) => (n == null ? "" : fmt(n, d));
+  const change = (a: number | null, b: number | null) => (a == null || b == null ? "" : a === 0 ? (b === 0 ? "0%" : "new") : `${b >= a ? "+" : ""}${fmt(((b - a) / a) * 100, 0)}%`);
+  const md = [
+    "| Product | Sold before | Sold now | Change | Stock before | Stock now | Price before | Price now |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...lines.slice(0, 60).map((l) => `| ${l.name.slice(0, 60)}${l.status === "new" ? " (new)" : l.status === "gone" ? " (not in the new sheet)" : ""} | ${f(l.soldBefore)} | ${f(l.soldNow)} | ${change(l.soldBefore, l.soldNow)} | ${f(l.stockBefore)} | ${f(l.stockNow)} | ${f(l.priceBefore, 2)} | ${f(l.priceNow, 2)} |`),
+  ];
+  const sum = (k: "soldBefore" | "soldNow") => lines.reduce((a, l) => a + (l[k] ?? 0), 0);
+  const notes: string[] = [];
+  if (lines.some((l) => l.soldBefore != null) && lines.some((l) => l.soldNow != null)) notes.push(`Total sold: ${fmt(sum("soldBefore"))} before, ${fmt(sum("soldNow"))} now (${change(sum("soldBefore"), sum("soldNow")) || "no change"}).`);
+  const moved = lines.filter((l) => l.status === "both" && l.soldBefore != null && l.soldNow != null).sort((a, b) => (b.soldNow! - b.soldBefore!) - (a.soldNow! - a.soldBefore!));
+  if (moved.length && moved[0].soldNow! > moved[0].soldBefore!) notes.push(`Biggest rise: ${moved[0].name} (${fmt(moved[0].soldBefore!)} → ${fmt(moved[0].soldNow!)}).`);
+  const last = moved[moved.length - 1];
+  if (last && last.soldNow! < last.soldBefore!) notes.push(`Biggest fall: ${last.name} (${fmt(last.soldBefore!)} → ${fmt(last.soldNow!)}).`);
+  const priced = lines.filter((l) => l.priceBefore != null && l.priceNow != null && Math.abs(l.priceNow - l.priceBefore) > 0.004);
+  if (priced.length) notes.push(`Price changed: ${priced.slice(0, 8).map((l) => `${l.name} ${fmt(l.priceBefore!, 2)} → ${fmt(l.priceNow!, 2)}`).join("; ")}.`);
+  const nw = lines.filter((l) => l.status === "new"), gone = lines.filter((l) => l.status === "gone");
+  if (nw.length) notes.push(`New this time: ${nw.slice(0, 8).map((l) => l.name).join(", ")}.`);
+  if (gone.length) notes.push(`Not in the new sheet: ${gone.slice(0, 8).map((l) => l.name).join(", ")}.`);
+  return { lines, markdown: `${md.join("\n")}${notes.length ? `\n\n${notes.map((n) => `- ${n}`).join("\n")}` : ""}` };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Requests for the desk's new jobs.
+
+export const COMMERCE_LANGUAGES = ["English", "Spanish", "German", "French", "Italian", "Portuguese", "Dutch", "Polish", "Swedish", "Turkish", "Arabic", "Japanese", "Korean", "Chinese (Simplified)"] as const;
+export type CommerceLanguage = (typeof COMMERCE_LANGUAGES)[number];
+
+const tokenField = z.string().min(10).max(300);
+
+/** Elif answers one buyer message (one of today's chats). */
+export const commerceReplySchema = z.object({
+  visitorId: visitorIdSchema,
+  message: z.string().trim().min(3).max(3000),
+  shop: z.string().max(200).default(""),
+  /** Elif's replies, the returns policy and FAQ, and the listings, from the kit */
+  policies: z.string().max(14_000).default(""),
+});
+export interface CommerceReplyRes {
+  reply: string;
+  /** what the shop should check or fill in before sending */
+  check: string[];
+  mode: import("./api").AiMode;
+  quota?: import("./api").QuotaInfo;
+}
+
+export const commerceReviewsSchema = z.object({
+  token: tokenField,
+  shop: z.string().max(200).default(""),
+  /** the themes from the first batch; without them Beatriz picks the themes from `sample` */
+  themes: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
+  sample: z.array(z.string().max(220)).max(COMMERCE_REVIEW_MAX).optional(),
+  reviews: z.array(z.object({ stars: z.number().min(0).max(5).nullable(), text: z.string().max(600) })).min(1).max(COMMERCE_REVIEW_BATCH),
+});
+export interface CommerceReviewsRes {
+  themes: { name: string; tone: "good" | "bad" | "mixed" }[];
+  /** one per review sent, in order: the themes it touches (indexes into themes) and a reply */
+  items: { themes: number[]; reply: string }[];
+  mode: import("./api").AiMode;
+}
+
+export const commerceTranslateSchema = z.object({
+  token: tokenField,
+  language: z.enum(COMMERCE_LANGUAGES),
+  shop: z.string().max(200).default(""),
+  listing: z.string().min(20).max(COMMERCE_LIMITS.maxSection),
+});
+
+export const commerceRedoSchema = z.object({
+  token: tokenField,
+  role: z.enum(COMMERCE_ROLES),
+  task: z.string().trim().min(3).max(4000),
+  facts: z.string().max(COMMERCE_LIMITS.maxFacts).optional(),
+  brief: z.string().max(COMMERCE_LIMITS.maxBrief).default(""),
+  current: z.string().min(1).max(COMMERCE_LIMITS.maxSection),
+  change: z.string().trim().min(3).max(1500),
+});
+
+export const commerceCompareSchema = z.object({
+  token: tokenField,
+  shop: z.string().max(200).default(""),
+  /** the comparison table and notes, worked out by code */
+  figures: z.string().min(10).max(COMMERCE_LIMITS.maxFacts),
+  /** the store kit (plan, prices, stock) for context */
+  brief: z.string().max(20_000).default(""),
+});

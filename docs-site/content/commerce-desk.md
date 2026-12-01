@@ -34,6 +34,26 @@ The figures are **worked out by code in your browser** before anyone writes: pro
 - **🌐 Build the shop's website**: Ravi builds a site from the kit.
 - **🚀 Launch it**: Launch Studio writes the launch kit for the shop.
 
+## The desk's tools
+
+Under every store kit, the desk turns the kit into things you can upload, send and use.
+
+| Tool | Who | What you get | Uses |
+|---|---|---|---|
+| **Marketplace files** | Margot | Her listings as CSV files in the columns each marketplace reads: **Shopify** and **WooCommerce** (their product importers; products come in as drafts), **Etsy** (Etsy's listing columns, for bulk-listing tools; 13 tags of up to 20 characters) and **Amazon** (the fields to copy into your category's inventory file). Prices come from Arjun's table, stock from your sheet. | Nothing |
+| **Listing images** | Margot | Add a product photo and get four 2000 × 2000 images: the **main image** on pure white, a **feature card** with three benefits, a **size card** from the specs and a **promo card** from Arjun's bundle or free-shipping line. Pick the colours and change the words. The photo stays in your browser. | Nothing |
+| **Lifestyle shot** | Pablo | An idea shot of the product in use, painted from Margot's listing (a product like yours, not your exact one). | One image |
+| **Price and promo calculator** | Arjun | Price, cost, marketplace fees (typical rates for your own shop, Shopify, Etsy, Amazon and eBay, which you can edit), shipping and a discount: the profit and margin, how many more sales a discount needs to earn the same, the break-even on a one-off spend, and the price for a target margin. Worked out by code as you type. | Nothing |
+| **Answer a buyer** | Elif | Paste what a buyer wrote; Elif replies in their language, following the kit's policies, and says what to check before you send. **Saved replies (.csv)** puts all her replies in one file for your help desk. | One chat message |
+| **Restock plan** | Sven | From your sheet (or Sven's stock table): when each product needs ordering and how many, from lead time, safety days and the days each order should cover (edit any number). **Reminders (.ics)** puts the dates in Google Calendar, Apple Calendar or Outlook, and the **purchase order** (.docx or .xlsx) lists what's due, ready for your supplier. | Nothing |
+| **Review dashboard** | Beatriz | The ratings, counted by code. Then Beatriz reads up to 120 reviews: the themes buyers talk about (how many reviews touch each one) and a reply to every review. Download the **chart** (.png) and the **reviews with replies** (.csv). Reviews come from your sheet, or paste them in, one per line. | One team task |
+| **Other languages** | Margot | Her listings for buyers in up to three languages at a time (Spanish, German, French, Japanese and more), written as a local copywriter would, with the search words buyers there type. The marketplace files can use them. | One team task |
+
+## Changes
+
+- **Change one part.** Pick a section, say what should change, and its owner rewrites it. The parts that depend on it follow: a new price, and Owen's plan and Elif's replies agree with it; a new plan, and the listings, prices, replies and stock follow. You get a new version of the kit. One team task.
+- **This week vs last week.** Add two product sheets (Product, Price, Stock, Sold). The kit's own sheet counts as last week. Code compares them product by product, and Owen says what changed, three things to do this week and what to watch. Next time, this week's sheet becomes last week's. One team task.
+
 ## On a schedule
 
 With an account, you can ask **Owen** for a **weekly store check**: three things to do that week and a short checklist. See [Accounts and schedules](/accounts).
