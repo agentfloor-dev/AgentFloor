@@ -8,6 +8,13 @@
 <language>en</language>
 <lastBuildDate>Tue, 01 Dec 2026 23:00:00 GMT</lastBuildDate>
 <item>
+<title>Launch Studio ships the launch</title>
+<link>https://agentfloor.works/changelog#2026-12-01-aa71ae2</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-aa71ae2</guid>
+<pubDate>Wed, 02 Dec 2026 00:30:00 GMT</pubDate>
+<description>Eight new tools under every launch kit, so the studio makes the launch itself. Ravi builds a landing page from the kit. Marcus and Freya put the milestones and posts on real dates, as a calendar file and a Buffer upload. Pablo paints a picture for any post, and the studio makes tagline cards in the brand's colours and fonts. Rafael shows each ad as it will look, with the character limits checked, and a file for Google Ads Editor. Oscar's emails come as HTML ready for Mailchimp or Brevo, with a subject line check. Camille puts together a press kit. Jonas gives every channel a tracking link and reads your weekly numbers. And Sienna makes a brand kit: change the tagline, and the posts, ads and emails follow. Code: https://github.com/agentfloor-dev/AgentFloor/commit/aa71ae2</description>
+</item>
+<item>
 <title>One account, email and wallet</title>
 <link>https://agentfloor.works/changelog#2026-12-01-5a27ae5</link>
 <guid isPermaLink="false">agentfloor-2026-12-01-5a27ae5</guid>
