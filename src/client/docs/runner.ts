@@ -12,7 +12,7 @@ import type { OfficeScene } from "../office/scene";
 import { nextSpeakers, voiceMeetUi } from "../voicemeet";
 import { actions, titleOf, useStore, type CommerceSection, type CreativeSection, type LaunchSection, type OnchainSection, type Result } from "../store";
 import { documentText, type Attachment, type Cell } from "./attach";
-import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
+import { ALL_SHEETS, executePlan, profileTable, resultsText, buildTable, stackSheets } from "./sheet";
 import { applyTranslations, batches, extractUnits, fileKind, translatedName } from "./translate";
 import { buildWorkbook } from "./workbook";
 import { IMAGE_STYLES, withStyle, type GeneratedImage, type ImageQuality, type ImageSize, type ImageStyle } from "../../shared/images";
@@ -182,7 +182,12 @@ export class DocRunner {
   // Sofia: analyse a spreadsheet
 
   async analyze(att: Extract<Attachment, { kind: "sheet" }>, sheetIndex: number, question: string) {
-    const sheet = att.sheets[sheetIndex] ?? att.sheets[0];
+    let sheet = att.sheets[sheetIndex] ?? att.sheets[0];
+    if (sheetIndex === ALL_SHEETS) {
+      const stacked = stackSheets(att.sheets);
+      if (!stacked.ok) return actions.toast(stacked.reason);
+      sheet = { name: `All sheets (${stacked.used.join(", ")})`, rows: stacked.rows };
+    }
     const token = await this.begin(`analyse ${att.name}: ${question}`, "data", `Analyse ${att.name}: ${question}`);
     if (!token) return;
     try {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ChartConfiguration } from "chart.js";
 import { LANGUAGES, type ChartSpec, type DeckSpec, type QueryResult, type Slide } from "../../shared/docs";
 import { THEMES, buildDeck } from "../docs/deck";
 import { tablesToXlsx } from "../docs/workbook";
@@ -183,27 +184,7 @@ function ChartView({ spec, res }: { spec: ChartSpec; res: QueryResult }) {
     let cancelled = false;
     void import("chart.js/auto").then(({ default: Chart }) => {
       if (cancelled || !ref.current) return;
-      const rows = res.rows.slice(0, 40);
-      chart = new Chart(ref.current, {
-        type: spec.type as "bar" | "line" | "pie",
-        data: {
-          labels: rows.map((r) => String(r[xi] ?? "")),
-          datasets: yis.map((yi, k) => ({
-            label: res.columns[yi],
-            data: rows.map((r) => (typeof r[yi] === "number" ? (r[yi] as number) : 0)),
-            backgroundColor: spec.type === "pie" ? rows.map((_, i) => PALETTE[i % PALETTE.length]) : PALETTE[k % PALETTE.length],
-            borderColor: PALETTE[k % PALETTE.length],
-            borderWidth: spec.type === "line" ? 2 : 0,
-            tension: 0.25,
-          })),
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: yis.length > 1 || spec.type === "pie" }, title: { display: false } },
-          scales: spec.type === "pie" ? {} : { y: { beginAtZero: true } },
-        },
-      });
+      chart = new Chart(ref.current, chartConfig(spec, res, xi, yis));
     });
     return () => {
       cancelled = true;
@@ -211,11 +192,21 @@ function ChartView({ spec, res }: { spec: ChartSpec; res: QueryResult }) {
     };
   }, [spec, res, usable, xi, yis.join(",")]);
   if (!usable) return null;
+  const savePng = async () => {
+    const box = ref.current?.parentElement;
+    try {
+      const png = await chartPng(chartConfig(spec, res, xi, yis), spec.title, box?.clientWidth || 640, box?.clientHeight || 220);
+      downloadBlob(png, `${slugify(spec.title) || "chart"}.png`);
+    } catch (err) {
+      console.error(err);
+      actions.toast("That chart couldn't be saved. Please try again.");
+    }
+  };
   return (
     <figure className="chart-card">
       <figcaption>
         <b>{spec.title}</b>
-        <button type="button" className="btn ghost small" onClick={() => ref.current && downloadBlob(dataUrlBlob(ref.current.toDataURL("image/png")), `${slugify(spec.title)}.png`)}>
+        <button type="button" className="btn ghost small" title="Download this chart as a PNG" onClick={() => void savePng()}>
           PNG
         </button>
       </figcaption>
@@ -226,12 +217,66 @@ function ChartView({ spec, res }: { spec: ChartSpec; res: QueryResult }) {
   );
 }
 
-function dataUrlBlob(url: string): Blob {
-  const [head, data] = url.split(",");
-  const bin = atob(data);
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: head.match(/:(.*?);/)?.[1] ?? "image/png" });
+/** One chart's Chart.js setup, shared by the card on screen and the PNG download. */
+function chartConfig(spec: ChartSpec, res: QueryResult, xi: number, yis: number[]): ChartConfiguration<"bar" | "line" | "pie"> {
+  const rows = res.rows.slice(0, 40);
+  return {
+    type: spec.type as "bar" | "line" | "pie",
+    data: {
+      labels: rows.map((r) => String(r[xi] ?? "")),
+      datasets: yis.map((yi, k) => ({
+        label: res.columns[yi],
+        data: rows.map((r) => (typeof r[yi] === "number" ? (r[yi] as number) : 0)),
+        backgroundColor: spec.type === "pie" ? rows.map((_, i) => PALETTE[i % PALETTE.length]) : PALETTE[k % PALETTE.length],
+        borderColor: PALETTE[k % PALETTE.length],
+        borderWidth: spec.type === "line" ? 2 : 0,
+        tension: 0.25,
+      })),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: yis.length > 1 || spec.type === "pie" }, title: { display: false } },
+      scales: spec.type === "pie" ? {} : { y: { beginAtZero: true } },
+    },
+  };
+}
+
+/** Draw a chart again off screen at 2x, on white with its title on top, and return it as a PNG. */
+async function chartPng(cfg: ChartConfiguration<"bar" | "line" | "pie">, title: string, width: number, height: number): Promise<Blob> {
+  const { default: Chart } = await import("chart.js/auto");
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(320, Math.round(width));
+  canvas.height = Math.max(220, Math.round(height)) + 40; // room for the title
+  const chart = new Chart(canvas, {
+    ...cfg,
+    options: {
+      ...cfg.options,
+      responsive: false,
+      animation: false,
+      devicePixelRatio: 2,
+      layout: { padding: 12 },
+      plugins: { ...cfg.options?.plugins, title: { display: true, text: title, color: "#1F2937", font: { size: 15, weight: "bold" } } },
+    },
+    plugins: [
+      {
+        id: "whiteBackground",
+        beforeDraw: (c) => {
+          const ctx = c.ctx;
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-over";
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.restore();
+        },
+      },
+    ],
+  });
+  try {
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG export failed"))), "image/png"));
+  } finally {
+    chart.destroy();
+  }
 }
 
 function ImagesExtras({ images, title, request }: { images: GeneratedImage[]; title: string; request?: Extract<NonNullable<Result["extra"]>, { kind: "images" }>["request"] }) {

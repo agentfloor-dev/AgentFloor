@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { LANGUAGES } from "../../shared/docs";
 import type { EmployeeId } from "../../shared/team";
 import { AttachError, describe, IMAGE_EXTS, readAttachment, readImageAttachment } from "../docs/attach";
+import { ALL_SHEETS, stackSheets } from "../docs/sheet";
 import { services } from "../services";
 import { actions, useStore, type DocAction } from "../store";
 
@@ -69,6 +70,7 @@ export function AttachmentChip() {
   const action = useStore((s) => s.docAction);
   const langs = useStore((s) => s.docLangs);
   const sheet = useStore((s) => s.docSheet);
+  const stacked = useMemo(() => (att?.kind === "sheet" && att.sheets.length > 1 ? stackSheets(att.sheets) : null), [att]);
   if (!att) return null;
   if (att.kind === "image") {
     return (
@@ -124,10 +126,21 @@ export function AttachmentChip() {
         {att.kind === "sheet" && att.sheets.length > 1 && current === "analyze" && (
           <label>
             <span className="sr-only">Sheet</span>
-            <select value={sheet} onChange={(e) => useStore.setState({ docSheet: Number(e.target.value) })}>
+            <select
+              value={sheet}
+              title={stacked && !stacked.ok ? `All sheets together is off. ${stacked.reason}` : undefined}
+              onChange={(e) => useStore.setState({ docSheet: Number(e.target.value) })}
+            >
               {att.sheets.map((s, i) => (
                 <option key={s.name} value={i}>Sheet: {s.name}</option>
               ))}
+              <option
+                value={ALL_SHEETS}
+                disabled={!stacked?.ok}
+                title={stacked?.ok ? `Stacks ${stacked.used.join(", ")} into one table` : stacked?.reason}
+              >
+                {stacked?.ok && stacked.skipped.length ? `All sheets together (${stacked.used.length} of ${att.sheets.length})` : "All sheets together"}
+              </option>
             </select>
           </label>
         )}

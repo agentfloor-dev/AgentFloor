@@ -1,5 +1,5 @@
 // Spreadsheet → typed table → profile; and the deterministic executor for Sofia's analysis plans.
-import type { AnalysisPlan, ColumnProfile, ColumnType, Op, QueryResult, SheetProfile } from "../../shared/docs";
+import { DOC_LIMITS, type AnalysisPlan, type ColumnProfile, type ColumnType, type Op, type QueryResult, type SheetProfile } from "../../shared/docs";
 import type { Cell } from "./attach";
 
 export type Value = number | string | Date | null;
@@ -62,10 +62,10 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 // ---------------------------------------------------------------------------------------------
 // Table building
 
-export function buildTable(raw: Cell[][]): Table {
+/** The non-empty rows, which of them is the header (first row where most cells are non-numeric text) and the column names. */
+function readHeader(raw: Cell[][]): { rows: Cell[][]; h: number; columns: string[] } {
   const rows = raw.filter((r) => r.some((c) => c !== null && String(c).trim() !== ""));
-  if (!rows.length) return { columns: [], types: {}, rows: [] };
-  // header = first row where most cells are non-numeric text
+  if (!rows.length) return { rows, h: 0, columns: [] };
   let h = 0;
   for (let i = 0; i < Math.min(5, rows.length); i++) {
     const r = rows[i];
@@ -84,6 +84,12 @@ export function buildTable(raw: Cell[][]): Table {
     if (n > 1) name = `${name} (${n})`;
     return name;
   });
+  return { rows, h, columns };
+}
+
+export function buildTable(raw: Cell[][]): Table {
+  const { rows, h, columns } = readHeader(raw);
+  if (!rows.length) return { columns: [], types: {}, rows: [] };
   const body = rows.slice(h + 1);
   const types: Record<string, ColumnType> = {};
   columns.forEach((c, i) => {
@@ -112,6 +118,49 @@ export function buildTable(raw: Cell[][]): Table {
     return o;
   });
   return { columns, types, rows: data };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Several sheets as one table
+
+/** The sheet picker's value for "All sheets together". */
+export const ALL_SHEETS = -1;
+
+export type Stacked =
+  | { ok: true; rows: Cell[][]; used: string[]; skipped: string[] }
+  | { ok: false; reason: string };
+
+/**
+ * Stack the rows of every sheet whose columns match the first sheet's (same header names, any order,
+ * case ignored) into one raw table with a "Sheet" column in front. Needs at least two matching sheets
+ * and keeps the usual row limit for the stacked table.
+ */
+export function stackSheets(sheets: { name: string; rows: Cell[][] }[], maxRows: number = DOC_LIMITS.sheetRows): Stacked {
+  const heads = sheets.map((s) => readHeader(s.rows));
+  const first = heads[0];
+  if (!first?.columns.length) return { ok: false, reason: "The sheets need the same columns to be mixed." };
+  const key = (c: string) => c.toLowerCase();
+  const want = first.columns.map(key);
+  const out: Cell[][] = [["Sheet", ...first.columns]];
+  const used: string[] = [];
+  const skipped: string[] = [];
+  sheets.forEach((s, i) => {
+    const { rows, h, columns } = heads[i];
+    const have = columns.map(key);
+    const same = have.length === want.length && want.every((c) => have.includes(c));
+    if (!same) {
+      skipped.push(s.name);
+      return;
+    }
+    used.push(s.name);
+    const idx = want.map((c) => have.indexOf(c));
+    for (const r of rows.slice(h + 1)) out.push([s.name, ...idx.map((j) => r[j] ?? null)]);
+  });
+  if (used.length < 2) return { ok: false, reason: "The sheets need the same columns to be mixed." };
+  if (out.length - 1 > maxRows) {
+    return { ok: false, reason: `Together these sheets have ${(out.length - 1).toLocaleString()} rows. The free limit is ${maxRows.toLocaleString()} rows.` };
+  }
+  return { ok: true, rows: out, used, skipped };
 }
 
 export function profileTable(t: Table, file: string, sheet: string): SheetProfile {
