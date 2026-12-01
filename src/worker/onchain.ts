@@ -93,7 +93,7 @@ export async function tokenBurns(c: Context<{ Bindings: Env }>): Promise<Respons
   if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) return c.json<ApiError>({ error: "The token isn't live yet.", code: "upstream" }, 503);
   const fromBlock = Number((c.env as Env & { AGFL_START_BLOCK?: string }).AGFL_START_BLOCK) || AGFL_LAUNCH_BLOCK;
   const a = address.toLowerCase();
-  return burnResponse(c, `/api/token/burns?v=2&a=${a}&from=${fromBlock}`, "robinhood", a, { fromBlock });
+  return burnResponse(c, `/api/token/burns?v=3&a=${a}&from=${fromBlock}`, "robinhood", a, { fromBlock });
 }
 
 type Read = NonNullable<Awaited<ReturnType<typeof evmToken>>>;

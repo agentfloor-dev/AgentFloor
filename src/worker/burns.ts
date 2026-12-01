@@ -95,6 +95,33 @@ async function blockTimes(c: EvmChain, blocks: number[]): Promise<Map<number, nu
   return out;
 }
 
+/** Burn transfers through Alchemy's transfer index (any range, with timestamps), or null when it can't be read in full. */
+async function alchemyBurns(url: string, token: string, from: number, decimals: number): Promise<{ t: number; amount: number }[] | null> {
+  const out: { t: number; amount: number }[] = [];
+  for (const to of BURN_ADDRESSES) {
+    let pageKey: string | undefined;
+    for (let page = 0; page < 5; page++) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "alchemy_getAssetTransfers", params: [{ fromBlock: hex(from), toBlock: "latest", toAddress: to, contractAddresses: [token], category: ["erc20"], withMetadata: true, excludeZeroValue: true, maxCount: "0x3e8", ...(pageKey ? { pageKey } : {}) }] }),
+        signal: AbortSignal.timeout(15_000),
+      }).catch(() => null);
+      const j = res?.ok ? ((await res.json().catch(() => null)) as { result?: { transfers?: { rawContract?: { value?: string }; metadata?: { blockTimestamp?: string } }[]; pageKey?: string } } | null) : null;
+      if (!j?.result) return null;
+      for (const x of j.result.transfers ?? []) {
+        const t = Date.parse(x.metadata?.blockTimestamp ?? "");
+        if (!Number.isFinite(t) || !x.rawContract?.value) return null;
+        out.push({ t: Math.floor(t / 1000), amount: toTokens(big(x.rawContract.value), decimals) });
+      }
+      pageKey = j.result.pageKey;
+      if (!pageKey) break;
+      if (page === 4) return null; // too many to count here; never show a partial history as the whole
+    }
+  }
+  return out;
+}
+
 /**
  * The burn report for a token: what the burn addresses hold now and, when the whole window can be read,
  * the burns per UTC day over the last `days` days (default 30) or since `fromBlock`.
@@ -129,6 +156,15 @@ export async function burnReport(env: Env, chainKey: string, token: string, opts
         if (start && c !== pub && (!logs || (!logs.length && burned > 0))) logs = (await burnLogs(c, a, from, latest.n)) ?? logs;
         // a burn balance with no burn since launch can't be right: say the history is unknown instead
         if (logs && !logs.length && burned > 0 && opts.fromBlock !== undefined) logs = null;
+        // still nothing: Alchemy's transfer index answers any range, with timestamps
+        if (start && (!logs || (!logs.length && burned > 0)) && /alchemy\.com/.test(own)) {
+          const entries = await alchemyBurns(own, a, from, dec);
+          if (entries && (entries.length || !burned)) {
+            historyFrom = new Date(start.t * 1000).toISOString().slice(0, 10);
+            byDay = burnDays(entries);
+            logs = null; // the history is done
+          }
+        }
         const times = logs ? await blockTimes(c, logs.map((l) => Number(big(l.blockNumber)))) : null;
         if (start && logs && times) {
           historyFrom = new Date(start.t * 1000).toISOString().slice(0, 10);
