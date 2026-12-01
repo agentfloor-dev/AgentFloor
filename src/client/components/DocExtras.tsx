@@ -68,7 +68,7 @@ export function DocExtras({ r }: { r: Result }) {
     case "deck":
       return <DeckExtras r={r} spec={ex.spec} images={ex.images ?? {}} />;
     case "images":
-      return <ImagesExtras images={ex.images} title={r.title} />;
+      return <ImagesExtras images={ex.images} title={r.title} request={ex.request} />;
     case "site":
       return <SiteExtras r={r} site={ex} />;
     case "app":
@@ -234,8 +234,9 @@ function dataUrlBlob(url: string): Blob {
   return new Blob([arr], { type: head.match(/:(.*?);/)?.[1] ?? "image/png" });
 }
 
-function ImagesExtras({ images, title }: { images: GeneratedImage[]; title: string }) {
+function ImagesExtras({ images, title, request }: { images: GeneratedImage[]; title: string; request?: Extract<NonNullable<Result["extra"]>, { kind: "images" }>["request"] }) {
   const level = useProgress((s) => levelFor(s.p.xp));
+  const running = useStore((s) => s.running);
   return (
     <div className="doc-extras image-results">
       {images.map((img, i) => (
@@ -264,6 +265,17 @@ function ImagesExtras({ images, title }: { images: GeneratedImage[]; title: stri
               >
                 🖼️ Frame on office wall{level < 5 ? " (Lv 5)" : ""}
               </button>
+              {request && (
+                <button
+                  type="button"
+                  className="btn small"
+                  disabled={running}
+                  title="Pablo paints the same request again: a new take (uses one image)"
+                  onClick={() => void services.docs?.image(request.prompt, request.size, request.quality, request.style)}
+                >
+                  Another one
+                </button>
+              )}
               <details className="prompt-details">
                 <summary className="muted small">Prompt</summary>
                 <p className="small">{img.prompt}</p>
@@ -373,6 +385,52 @@ function SlideThumb({ s, n, t, image }: { s: Slide; n: number; t: (typeof THEMES
 }
 
 /** "Translate" for any text result: pick up to 3 languages, Elena does the rest. */
+const REVISE_PRESETS = ["Make it shorter", "Add more detail", "Make it friendlier", "Make it more formal", "Turn it into bullet points", "Fix the grammar and spelling"];
+
+/** "Revise this": a change in plain words, for results that are a document (kits and apps have their own tools). */
+export function ReviseResult({ r }: { r: Result }) {
+  const [open, setOpen] = useState(false);
+  const [change, setChange] = useState("");
+  const running = useStore((s) => s.running);
+  if (r.extra) return null;
+  const go = (text: string) => {
+    const t = text.trim();
+    if (t.length < 3) return;
+    setOpen(false);
+    setChange("");
+    void services.docs?.reviseResult(r.id, t);
+    actions.toast("Leo is revising it. The new version shows up as a new result.");
+  };
+  return (
+    <div className="translate-result">
+      <button type="button" className="btn small" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        Revise…
+      </button>
+      {open && (
+        <div className="lang-picker revise-picker">
+          {REVISE_PRESETS.map((p) => (
+            <button key={p} type="button" className="chip" disabled={running} onClick={() => go(p)}>
+              {p}
+            </button>
+          ))}
+          <form
+            className="revise-own"
+            onSubmit={(e) => {
+              e.preventDefault();
+              go(change);
+            }}
+          >
+            <input value={change} maxLength={800} placeholder="Or say what to change" aria-label="What to change" onChange={(e) => setChange(e.target.value)} />
+            <button type="submit" className="btn small primary" disabled={running || change.trim().length < 3}>
+              Revise
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TranslateResult({ r }: { r: Result }) {
   const [open, setOpen] = useState(false);
   const [langs, setLangs] = useState<string[]>([]);

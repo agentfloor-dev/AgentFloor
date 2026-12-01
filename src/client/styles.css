@@ -2695,3 +2695,17 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .directory-form input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; }
 .directory-form label { display: grid; gap: 3px; }
 .directory-form label span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.revise-picker { align-items: center; }
+.revise-picker .chip { cursor: pointer; font: inherit; }
+.revise-own { display: flex; gap: 8px; flex: 1 1 100%; margin-top: 4px; }
+.revise-own input { flex: 1; min-width: 0; font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; }
+/* Jason's plan, waiting for an OK */
+.plan-review { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 45; width: min(560px, calc(100% - 28px)); max-height: calc(100% - 110px); overflow: auto; padding: 16px 18px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); }
+.plan-review header { display: flex; gap: 10px; align-items: flex-start; }
+.plan-review header p { margin: 2px 0 0; }
+.plan-review ol { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.plan-review li { border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.plan-who { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.plan-who .link-btn { margin-left: auto; }
+.plan-review textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; resize: vertical; }
+.check-plan { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }

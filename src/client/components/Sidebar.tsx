@@ -10,7 +10,9 @@ import { SharedRecipes, ShareRecipeButton } from "./SharedRecipes";
 import { actions, useStore, type Tab } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { MeetingActions } from "./MeetingActions";
-import { DocExtras, TranslateResult } from "./DocExtras";
+import { DocExtras, ReviseResult, TranslateResult } from "./DocExtras";
+import { authorOf, startThreadAbout } from "../chatapp/conversations";
+import { planUi, usePlan } from "../plan";
 import { AttachmentChip, AttachButton } from "./Attachment";
 import { VoiceButton } from "./VoiceButton";
 import { ResultExtras } from "./ResultExtras";
@@ -18,7 +20,7 @@ import { ProfileHint } from "./ProfilePanel";
 import { downloadPdf, downloadWord } from "../export/branded";
 import { runComposer } from "../docs/route";
 import { services } from "../services";
-import { IMAGE_SIZES, type ImageQuality, type ImageSize } from "../../shared/images";
+import { IMAGE_SIZES, IMAGE_STYLES, type ImageQuality, type ImageSize, type ImageStyle } from "../../shared/images";
 import { useShares } from "../share/share";
 import { PLAYBOOKS, runPlaybook, usePlaybook } from "../playbooks/playbooks";
 import { filesUi } from "../files/ui";
@@ -48,6 +50,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   const outputKind = useStore((s) => s.outputKind);
   const imageSize = useStore((s) => s.imageSize);
   const imageQuality = useStore((s) => s.imageQuality);
+  const imageStyle = useStore((s) => s.imageStyle);
+  const checkPlan = usePlan((s) => s.on);
   const imageMode = outputKind === "image" && !attachment;
   const imgLeft = quota ? Math.max(0, quota.limits.image - quota.used.image) : null;
   const siteMode = outputKind === "site" && !attachment;
@@ -74,7 +78,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -135,6 +139,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
               <select value={outputKind} onChange={(e) => useStore.setState({ outputKind: e.target.value as typeof outputKind })} title="What should the team deliver?">
                 <option value="auto">Output: auto</option>
                 <option value="text">Document</option>
+                <option value="research">Deep research (Hana)</option>
                 <option value="sheet">Spreadsheet (.xlsx)</option>
                 <option value="slides">Slides (.pptx)</option>
                 <option value="image">Image (Pablo)</option>
@@ -169,6 +174,14 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 </select>
               </label>
               <label className="output-select">
+                <span className="sr-only">Image style</span>
+                <select value={imageStyle} onChange={(e) => useStore.setState({ imageStyle: e.target.value as ImageStyle })} title="Style">
+                  {(Object.keys(IMAGE_STYLES) as ImageStyle[]).map((k) => (
+                    <option key={k} value={k}>{IMAGE_STYLES[k].label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="output-select">
                 <span className="sr-only">Image quality</span>
                 <select value={imageQuality} onChange={(e) => useStore.setState({ imageQuality: e.target.value as ImageQuality })} title="Quality">
                   <option value="fast">Fast</option>
@@ -176,6 +189,11 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 </select>
               </label>
             </>
+          )}
+          {outputKind === "auto" && !attachment && (
+            <label className="check-plan small" title="Jason shows you who does what before the team starts, and you can change it">
+              <input type="checkbox" checked={checkPlan} onChange={(e) => planUi.setOn(e.target.checked)} /> Check Jason's plan first
+            </label>
           )}
           <button type="button" className="btn ghost small" aria-expanded={showRecipes} onClick={() => setShowRecipes((v) => !v)}>
             Recipes
@@ -453,6 +471,18 @@ export function ResultPanel() {
       {r.meeting && <MeetingActions r={{ ...r, meeting: r.meeting }} />}
       <DocExtras r={r} />
       <div className="result-actions">
+        <button
+          type="button"
+          className="btn small"
+          title="Keep talking about this result, on the chat page, with the person who made it"
+          onClick={() => {
+            const id = startThreadAbout(authorOf(r.extra?.kind, !!r.meeting), r.title, r.markdown);
+            window.open(`/chat?c=${encodeURIComponent(id)}`, "_blank", "noopener");
+          }}
+        >
+          Continue in chat
+        </button>
+        <ReviseResult r={r} />
         <TranslateResult r={r} />
         {r.meeting && (
           <button

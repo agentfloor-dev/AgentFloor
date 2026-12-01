@@ -1,4 +1,5 @@
 // Runs a team task in the browser so every step can be animated in the office.
+import { planUi, usePlan } from "./plan";
 import { hireDef, hireDefs } from "./hires/hires";
 import { currentProfileBlock } from "./profile/profile";
 import { LIMITS, type AiMode, type Delegation, type Round } from "../shared/api";
@@ -155,10 +156,26 @@ export class TaskRunner {
           break;
         }
         // the worker only knows your hires' slots by number ("Hire 1"): show their names
-        actions.log(`Jason: ${res.note.replace(/\bHire ([123])\b/g, (m, n) => hireDefs().find((h) => h.id === `hire${n}`)?.name ?? m)}`, JASON);
-        const reports = await this.delegateRound(res.delegations, token, task, signal, rounds.length === 0, involved);
+        const note = res.note.replace(/\bHire ([123])\b/g, (m, n) => hireDefs().find((h) => h.id === `hire${n}`)?.name ?? m);
+        actions.log(`Jason: ${note}`, JASON);
+        let delegations = res.delegations;
+        // "Check Jason's plan first": the first plan waits for the visitor's OK (and their edits)
+        if (rounds.length === 0 && usePlan.getState().on) {
+          this.scene.setStatus(JASON, "Waiting for your OK on the plan", "wait");
+          const ok = await planUi.review(note, delegations, signal);
+          if (!ok) {
+            abort.abort();
+            actions.log("You cancelled the task at the plan.", JASON);
+            this.scene.setStatus(JASON, "No problem, maybe next time", "wait", 4000);
+            return;
+          }
+          if (JSON.stringify(ok) !== JSON.stringify(delegations)) actions.log("You changed Jason's plan.", JASON);
+          delegations = ok;
+          this.scene.setStatus(JASON, "Plan approved, briefing the team", "work");
+        }
+        const reports = await this.delegateRound(delegations, token, task, signal, rounds.length === 0, involved);
         if (signal.aborted) break;
-        rounds.push({ delegations: res.delegations.map((d, j) => ({ ...d, report: reports[j] })) });
+        rounds.push({ delegations: delegations.map((d, j) => ({ ...d, report: reports[j] })) });
         this.scene.setStatus(JASON, "Reviewing reports…", "work");
         this.scene.setWorking(JASON, true);
       }

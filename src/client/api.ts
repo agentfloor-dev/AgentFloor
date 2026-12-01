@@ -199,6 +199,8 @@ export const api = {
   readDoc: (b: { token: string; task: string; name: string; document: string }) => post<TextRes>("/api/docs/read", b),
   translate: (b: { token: string; target: string; items: string[][] }) => post<{ items: string[][]; mode: TextRes["mode"] }>("/api/docs/translate", b),
   translateText: (b: { token: string; target: string; markdown: string }) => post<TextRes>("/api/docs/translate-text", b),
+  reviseText: (b: { token: string; markdown: string; change: string }) => post<TextRes>("/api/docs/revise-text", b),
+  deepResearch: (b: { token: string; task: string; context?: string }) => post<TextRes>("/api/research", b),
 
   generateImage: (b: { visitorId: string; prompt: string; size: ImageSize; quality: ImageQuality }, signal?: AbortSignal) =>
     postHuman<ImageRes>("/api/image/generate", b, "image", signal),

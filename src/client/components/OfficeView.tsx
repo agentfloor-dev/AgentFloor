@@ -30,6 +30,7 @@ import { actions, useStore } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { leaveOwnerMode, ownerToken } from "../api";
 import { CityCam } from "./CityCam";
+import { PlanReview } from "./PlanReview";
 import { cityCam, useCityCam } from "../office/citycam";
 
 function setView(v: "2d" | "3d") {
@@ -339,6 +340,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       </div>
       {scene && <OfficeToolbar scene={scene} />}
       {scene && camOn && view === "2d" && <CityCam scene={scene} />}
+      <PlanReview />
       <VoiceMeeting />
       <Presentation />
       <ArrangeBar />

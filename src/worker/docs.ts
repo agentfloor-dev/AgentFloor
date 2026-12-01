@@ -10,6 +10,7 @@ import {
   sheetPlanReqSchema,
   sheetReportReqSchema,
   translateReqSchema,
+  reviseTextReqSchema,
   translateTextReqSchema,
   workbookReqSchema,
   workbookSchema,
@@ -415,6 +416,26 @@ docRoutes.post("/translate", async (c) => {
   } catch (err) {
     if (!(err instanceof DemoModeError)) throw err;
     return c.json({ items: body.items.map((p) => p.map((run) => (run.trim() ? `[${body.target}] ${run}` : run))), mode: "demo" });
+  }
+});
+
+// "Revise this": Leo applies the visitor's change to a finished result and keeps the rest as it was
+docRoutes.post("/revise-text", async (c) => {
+  const body = await parse(c, reviseTextReqSchema);
+  if (body instanceof Response) return body;
+  if (!(await guard(c, body.token))) return tokenError(c);
+  try {
+    const res = await plainText(
+      c,
+      "leo",
+      `Revise the document in <user_document> as the visitor asks in <change>. Change only what the request needs; keep everything else (facts, numbers, names, links, the order of sections) as it was. Keep the Markdown structure: one level-1 heading at the top, then the same kinds of headings, lists and tables. Write in the document's language unless the change asks for another. Don't add commentary about what you changed. Output only the revised Markdown.`,
+      `<change>\n${body.change}\n</change>\n\n<user_document>\n${body.markdown}\n</user_document>`,
+      12000,
+    );
+    return c.json(res);
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) throw err;
+    return c.json<TextRes>({ markdown: `> Demo mode: the revised version (${body.change}) appears here.\n\n${body.markdown}`, mode: "demo" });
   }
 });
 

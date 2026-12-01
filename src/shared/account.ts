@@ -58,7 +58,7 @@ export const syncPushSchema = z.object({
 
 // ---- scheduled work ---------------------------------------------------------------------------------
 
-export const SCHEDULE_KINDS = ["task", "weekly", "meeting"] as const;
+export const SCHEDULE_KINDS = ["task", "weekly", "meeting", "brief"] as const;
 export type ScheduleKind = (typeof SCHEDULE_KINDS)[number];
 export const CADENCES = ["daily", "weekdays", "weekly"] as const;
 export type Cadence = (typeof CADENCES)[number];
@@ -117,4 +117,18 @@ export function nextRunAfter(from: number, cadence: Cadence, hour: number, day: 
     d.setUTCDate(d.getUTCDate() + 1);
   }
   return from + 86400;
+}
+
+/** What else runs in the next `seconds` after `from`: active schedules (not `skipId`), soonest first. */
+export function dueWithin(
+  list: Pick<Schedule, "id" | "title" | "who" | "cadence" | "hour" | "day" | "active">[],
+  from: number,
+  seconds: number,
+  skipId?: string,
+): { title: string; who: EmployeeId; at: number }[] {
+  return list
+    .filter((s) => s.active && s.id !== skipId)
+    .map((s) => ({ title: s.title, who: s.who, at: nextRunAfter(from - 1, s.cadence, s.hour, s.day) }))
+    .filter((s) => s.at < from + seconds)
+    .sort((a, b) => a.at - b.at);
 }

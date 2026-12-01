@@ -6,6 +6,7 @@ import { Hono, type Context } from "hono";
 import type { ApiError } from "../shared/api";
 import {
   ACCOUNT_LIMITS,
+  dueWithin,
   emailSignInSchema,
   emailVerifySchema,
   nextRunAfter,
@@ -376,10 +377,10 @@ accountRoutes.post("/schedules/:id/run", async (c) => {
 
 const today = () => new Date().toUTCString().slice(0, 16);
 
-/** This week's results in the account, as short lines (without the schedule's own past results). */
-async function recentLines(env: Env, row: ScheduleRow, t: number): Promise<string[]> {
+/** The last `days` days of results in the account, as short lines (without the schedule's own past results). */
+async function recentLines(env: Env, row: ScheduleRow, t: number, days = 7): Promise<string[]> {
   const recent = await env.DB.prepare("SELECT data FROM account_items WHERE account_id = ? AND kind = 'result' AND deleted = 0 AND updated_at > ? ORDER BY updated_at DESC LIMIT 25")
-    .bind(row.account_id, (t - 7 * DAY) * 1000)
+    .bind(row.account_id, (t - days * DAY) * 1000)
     .all<{ data: string }>();
   return (recent.results ?? [])
     .map((r) => {
@@ -459,6 +460,15 @@ export async function runSchedule(env: Env, row: ScheduleRow): Promise<{ ok: tru
       title = `Weekly report: ${today()}`;
       const lines = await recentLines(env, row, t);
       user = `<results_this_week>\n${lines.join("\n") || "(no results this week)"}\n</results_this_week>\n\n${row.prompt ? `<note>\n${row.prompt}\n</note>\n\n` : ""}Write this week's report for the visitor: a level-1 heading "${title}", then ## What the team did (grouped, specific), ## What stands out, ## Suggested next steps (three to five concrete tasks they could give the team next week). If there were no results, say so warmly and suggest three good first tasks. Under 400 words.`;
+    } else if (row.kind === "brief") {
+      title = `Daily brief: ${today()}`;
+      const lines = await recentLines(env, row, t, 1);
+      const others = await env.DB.prepare("SELECT * FROM schedules WHERE account_id = ? AND active = 1 AND id != ?").bind(row.account_id, row.id).all<ScheduleRow>();
+      const soon = dueWithin((others.results ?? []).map(sview), t, DAY).map((s) => {
+        const h = Math.max(0, Math.round((s.at - t) / 3600));
+        return `- ${s.title} (${TEAM_BY_ID[s.who]?.name ?? "the team"}), ${new Date(s.at * 1000).toISOString().slice(11, 16)} UTC, ${h ? `in about ${h} hour${h === 1 ? "" : "s"}` : "now"}`;
+      });
+      user = `<results_last_24_hours>\n${lines.join("\n") || "(no results in the last 24 hours)"}\n</results_last_24_hours>\n\n<scheduled_today>\n${soon.join("\n") || "(nothing else scheduled today)"}\n</scheduled_today>\n\n${row.prompt ? `<note>\n${row.prompt}\n</note>\n\n` : ""}Write this morning's brief for the visitor: a level-1 heading "${title}", then ## Yesterday (what the team made for them, specific, one line each), ## Today (what else runs today, with when: say "in about N hours" rather than UTC times), ## Suggestions (three short, concrete things they could give the team today). Never invent results or schedules that aren't listed. If nothing happened yesterday, say so warmly in one line and keep the whole brief short. Under 250 words.`;
     } else {
       title = `${row.title}: ${today()}`;
       let web = "";
@@ -475,10 +485,11 @@ export async function runSchedule(env: Env, row: ScheduleRow): Promise<{ ok: tru
       reasoning: false,
       build: () => ({ messages: [{ role: "system", content: `${staffSystemPrompt(row.who)}\nYou work for this visitor on a schedule, from the office, while they're away.` }, { role: "user", content: user }] }),
     });
-    const markdown = `${r.content.trim()}\n\n*${row.kind === "weekly" ? "Weekly report" : "Scheduled"} by ${e.name} (${e.role}), ${today()}.*`;
+    const label = row.kind === "weekly" ? "Weekly report" : row.kind === "brief" ? "Daily brief" : null;
+    const markdown = `${r.content.trim()}\n\n*${label ?? "Scheduled"} by ${e.name} (${e.role}), ${today()}.*`;
     const id = `sched-${row.id}-${t}`;
     const now = Date.now();
-    const data = JSON.stringify({ id, title, markdown, task: row.kind === "weekly" ? "Weekly report" : row.prompt, createdAt: now, mode: r.mode, scheduled: { id: row.id, title: row.title, who: row.who } });
+    const data = JSON.stringify({ id, title, markdown, task: label ?? row.prompt, createdAt: now, mode: r.mode, scheduled: { id: row.id, title: row.title, who: row.who } });
     await env.DB.batch([
       // only while the account still exists (it may have been deleted while the team was working)
       env.DB.prepare("INSERT INTO account_items (account_id, kind, item_id, updated_at, deleted, data, bytes) SELECT ?, 'result', ?, ?, 0, ?, ? WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)").bind(row.account_id, id, now, data, data.length, row.account_id),

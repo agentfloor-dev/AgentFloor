@@ -156,8 +156,12 @@ export function ChatApp() {
     startAccount();
     void api.quota(useStore.getState().visitorId).then(actions.setQuota).catch(() => undefined);
     // /chat?with=lukas opens a chat with someone
-    const w = new URLSearchParams(location.search).get("with");
+    const qs = new URLSearchParams(location.search);
+    const w = qs.get("with");
     if (w && (w === "team" || TEAM_BY_ID[w as EmployeeId])) convs.open(w as ChatWho);
+    // /chat?c=<id> opens a thread (e.g. one started with "Continue in chat" on a result)
+    const c = convs.get(qs.get("c"));
+    if (c) convs.open(c.who, c.id);
   }, []);
 
   const conv = convs.get(activeId);

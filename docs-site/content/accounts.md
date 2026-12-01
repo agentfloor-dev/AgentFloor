@@ -40,6 +40,7 @@ Press **+ Schedule work** in the account panel and start from a preset or write 
 |---|---|---|
 | Monday meeting | Jason and the people who fit | The team meets about your week, with minutes you can watch played out (see [Meetings](/meetings)) |
 | Weekly report | Lucia | Sums up what the team did for you in the last 7 days and suggests what to give them next |
+| Daily brief | Lucia | Every morning: what the team made for you in the last 24 hours, what else runs today, and three suggestions |
 | Industry news | Hana | Searches the web and picks the five news items that matter for your industry |
 | Store check | Owen | Three things to do in your shop this week (listings, prices, customer service) and a short checklist |
 | Post ideas | Freya | Three ready-to-post social media ideas, with the copy |

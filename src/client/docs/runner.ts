@@ -15,7 +15,7 @@ import { documentText, type Attachment, type Cell } from "./attach";
 import { executePlan, profileTable, resultsText, buildTable } from "./sheet";
 import { applyTranslations, batches, extractUnits, fileKind, translatedName } from "./translate";
 import { buildWorkbook } from "./workbook";
-import type { GeneratedImage, ImageQuality, ImageSize } from "../../shared/images";
+import { IMAGE_STYLES, withStyle, type GeneratedImage, type ImageQuality, type ImageSize, type ImageStyle } from "../../shared/images";
 import { imagesLeft, paint } from "../images/pablo";
 import { board } from "../board/board";
 import { award } from "../progress/progress";
@@ -1342,7 +1342,7 @@ ${credit}`,
     return true;
   }
 
-  async image(prompt: string, size: ImageSize, quality: ImageQuality) {
+  async image(prompt: string, size: ImageSize, quality: ImageQuality, style: ImageStyle = "auto") {
     if (!this.lock()) return;
     actions.log(`You asked Pablo for an image: “${prompt.length > 80 ? `${prompt.slice(0, 79)}…` : prompt}”`, "pablo");
     this.job = { card: board.add(`Image: ${prompt}`, "doc", { who: "pablo", col: "doing" }), xp: "image", done: false };
@@ -1352,7 +1352,7 @@ ${credit}`,
       this.work("pablo", "Sketching…");
       await sleep(900);
       this.work("pablo", quality === "high" ? "Painting carefully…" : "Drawing…");
-      const out = await paint(prompt, size, quality);
+      const out = await paint(withStyle(prompt, style), size, quality);
       this.scene.setWorking("pablo", false);
       if (!out.ok) {
         this.scene.setStatus("pablo", out.reason === "refused" ? "Can't draw that one" : "Couldn't finish", "wait", 5000);
@@ -1365,10 +1365,10 @@ ${credit}`,
       this.scene.cheer(["pablo"]);
       const res = actions.addResult({
         title: `Image: ${prompt.length > 60 ? `${prompt.slice(0, 59)}…` : prompt}`,
-        markdown: `# Pablo's image\n\n**Your request:** ${prompt}\n\n*AI-generated image by Pablo (${out.image.width}×${out.image.height}).*`,
+        markdown: `# Pablo's image\n\n**Your request:** ${prompt}${style !== "auto" ? `\n\n**Style:** ${IMAGE_STYLES[style].label}` : ""}\n\n*AI-generated image by Pablo (${out.image.width}×${out.image.height}).*`,
         task: prompt,
         mode: "normal",
-        extra: { kind: "images", images: [out.image] },
+        extra: { kind: "images", images: [out.image], request: { prompt, size, quality, style } },
       });
       this.complete(res.id, ["pablo"]);
       actions.log("Pablo finished your image.", "pablo");
@@ -1524,6 +1524,65 @@ ${credit}`,
   }
 
   /** Translate an existing result (Markdown) into one or more languages. */
+  /** Deep research: Hana searches in two rounds and writes a long, cited report with a source table. */
+  async research(task: string, context?: string) {
+    const token = await this.begin(task, "doc", `Deep research: ${task}`);
+    if (!token) return;
+    try {
+      await this.brief("hana", "dig deep on this one");
+      this.work("hana", "Searching the web…");
+      const t1 = window.setTimeout(() => this.work("hana", "Reading the sources…"), 9000);
+      const t2 = window.setTimeout(() => this.work("hana", "Searching for what's missing…"), 20000);
+      const t3 = window.setTimeout(() => this.work("hana", "Writing the report…"), 34000);
+      let res;
+      try {
+        res = await api.deepResearch({ token, task, context: withProfile(context, 12000) });
+      } finally {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+        window.clearTimeout(t3);
+      }
+      const id = actions.addResult({ title: titleOf(res.markdown, task), markdown: res.markdown, task, mode: res.mode }).id;
+      await this.report("hana");
+      this.complete(id, [JASON, "hana"]);
+      this.scene.setStatus(JASON, "Done! Hana's report is ready", "work", 4000);
+      this.scene.cheer([JASON, "hana"]);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** "Revise this": Leo applies a change in plain words to a finished result; the new version is a new result. */
+  async reviseResult(resultId: string, change: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r) return;
+    const token = await this.begin(`revise “${r.title}”: ${change}`, "doc", `Revise “${r.title}”`);
+    if (!token) return;
+    try {
+      await this.brief("leo", `revise “${r.title}”`);
+      this.work("leo", "Revising…");
+      const res = await api.reviseText({ token, markdown: r.markdown.slice(0, 30000), change: change.slice(0, 800) });
+      const base = r.title.replace(/\s*\(revised(?: \d+)?\)$/, "");
+      const n = useStore.getState().results.filter((x) => x.title.startsWith(base) && /\(revised(?: \d+)?\)$/.test(x.title)).length;
+      const id = actions.addResult({
+        title: `${base} (revised${n ? ` ${n + 1}` : ""})`,
+        markdown: res.markdown,
+        task: `Revise: ${change}`,
+        mode: res.mode,
+        ...(r.meeting ? { meeting: r.meeting } : {}),
+      }).id;
+      await this.report("leo");
+      this.complete(id, [JASON, "leo"]);
+      this.scene.setStatus(JASON, "Done! The new version is ready", "work", 4000);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
   async translateResult(resultId: string, langs: string[]) {
     const r = useStore.getState().results.find((x) => x.id === resultId);
     if (!r) return;

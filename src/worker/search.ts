@@ -10,6 +10,8 @@ export interface WebResult {
 }
 
 export const MAX_SEARCHES_PER_TASK = 5; // Hana researches, Ingrid fact-checks
+/** Deep research: two rounds of searches in one task. */
+export const DEEP_SEARCHES_PER_TASK = 8;
 
 const month = () => new Date().toISOString().slice(0, 7);
 
@@ -20,9 +22,9 @@ export async function searchAvailable(env: Env): Promise<boolean> {
 }
 
 /** Reserve up to `wanted` searches for this task; returns how many may run. */
-export async function reserveSearches(env: Env, taskId: string, wanted: number): Promise<number> {
+export async function reserveSearches(env: Env, taskId: string, wanted: number, cap = MAX_SEARCHES_PER_TASK): Promise<number> {
   const row = await env.DB.prepare("SELECT used FROM task_searches WHERE task_id = ?").bind(taskId).first<{ used: number }>();
-  const allowed = Math.max(0, Math.min(wanted, MAX_SEARCHES_PER_TASK - (row?.used ?? 0)));
+  const allowed = Math.max(0, Math.min(wanted, cap - (row?.used ?? 0)));
   if (allowed > 0) {
     await env.DB.prepare(
       "INSERT INTO task_searches (task_id, used) VALUES (?, ?) ON CONFLICT(task_id) DO UPDATE SET used = used + excluded.used",

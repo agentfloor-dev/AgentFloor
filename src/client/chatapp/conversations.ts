@@ -97,6 +97,39 @@ function persist() {
 }
 useConversations.subscribe((s, p) => s.list !== p.list && persist());
 
+/** Who to talk to about a result: the person (or desk lead) who made it, else the whole team. */
+export function authorOf(extraKind: string | undefined, meeting: boolean): ChatWho {
+  if (meeting) return "grace";
+  const by: Record<string, EmployeeId> = { site: "ravi", app: "mateo", launch: "marcus", commerce: "owen", creative: "dante", onchain: "viktor", images: "pablo", analysis: "sofia", workbook: "sofia", deck: "kenji", replay: "grace" };
+  return (extraKind && by[extraKind]) || "team";
+}
+
+/**
+ * "Continue in chat": a new thread about a result, with the result attached as its document, saved
+ * straight away so the chat page (opened next) has it. Returns the thread id.
+ */
+export function startThreadAbout(who: ChatWho, title: string, markdown: string): string {
+  const now = Date.now();
+  const id = `c${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const name = title.slice(0, 120);
+  const conv: Conversation = {
+    id,
+    who,
+    title: `About: ${title}`.slice(0, CONV_LIMITS.title),
+    messages: [{ role: "assistant", content: `I have "${name}" open. What would you like to talk about? Ask a question, or tell me what to change.`, at: now }],
+    createdAt: now,
+    updatedAt: now,
+    doc: { name, text: markdown.slice(0, CONV_LIMITS.docChars) },
+  };
+  convs.upsert(conv);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(useConversations.getState().list));
+  } catch {
+    /* the debounced save tries again */
+  }
+  return id;
+}
+
 export const convs = {
   get: (id: string | null) => useConversations.getState().list.find((c) => c.id === id) ?? null,
   /** Start (or continue) a thread with someone. */

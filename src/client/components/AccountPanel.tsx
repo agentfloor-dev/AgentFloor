@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SCHEDULE_PEOPLE, type Cadence, type Schedule } from "../../shared/account";
+import { SCHEDULE_PEOPLE, type Cadence, type Schedule, type ScheduleKind } from "../../shared/account";
 import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { accountUi, useAccount } from "../account/account";
 import { AgentKeys } from "./AgentKeys";
@@ -27,9 +27,10 @@ const when = (s: Schedule) => {
   return s.cadence === "daily" ? `Every day at ${h}` : s.cadence === "weekdays" ? `Weekdays at ${h}` : `Every ${DAYS[l.day]} at ${h}`;
 };
 
-const PRESETS: { label: string; kind: "task" | "weekly" | "meeting"; title: string; who: EmployeeId; prompt: string; cadence: Cadence; day: number; hour: number; web: boolean }[] = [
+const PRESETS: { label: string; kind: ScheduleKind; title: string; who: EmployeeId; prompt: string; cadence: Cadence; day: number; hour: number; web: boolean }[] = [
   { label: "Monday meeting", kind: "meeting", title: "Monday meeting", who: "jason", prompt: "", cadence: "weekly", day: 1, hour: 9, web: false },
   { label: "Weekly report from Lucia", kind: "weekly", title: "Weekly report", who: "lucia", prompt: "", cadence: "weekly", day: 1, hour: 8, web: false },
+  { label: "Daily brief from Lucia", kind: "brief", title: "Daily brief", who: "lucia", prompt: "", cadence: "daily", day: 1, hour: 7, web: false },
   { label: "Industry news from Hana", kind: "task", title: "Industry news", who: "hana", prompt: "Summarize the most important news this week for my industry: [your industry]. Five items, why each matters, and one thing I should do about it.", cadence: "weekly", day: 1, hour: 8, web: true },
   { label: "Store check from Owen", kind: "task", title: "Weekly store check", who: "owen", prompt: "A weekly check for my online shop: [what you sell, where you sell it]. Three things to do this week (one for listings, one for prices or promos, one for customer service), each with why and how, and a five-point checklist.", cadence: "weekly", day: 1, hour: 9, web: false },
   { label: "Post ideas from Freya", kind: "task", title: "Post ideas", who: "freya", prompt: "Give me three ready-to-post social media ideas for today, with the copy for each.", cadence: "weekdays", day: 1, hour: 9, web: false },
@@ -78,6 +79,7 @@ function ScheduleForm({ onDone }: { onDone: () => void }) {
         </>
       )}
       {f.kind === "weekly" && <p className="muted small">Lucia sums up what the team did for you this week and suggests what to give them next.</p>}
+      {f.kind === "brief" && <p className="muted small">Each morning Lucia writes a short brief: what the team made for you yesterday, what else runs today, and three suggestions.</p>}
       {f.kind === "meeting" && <p className="muted small">Jason holds a short meeting about your week with the people who fit it, and Grace writes the minutes. Watch it in the meeting room the next time you open the office.</p>}
       <div className="sched-when">
         <select value={f.cadence} onChange={(e) => set({ cadence: e.target.value as Cadence })} aria-label="How often">

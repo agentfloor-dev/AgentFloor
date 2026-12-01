@@ -83,7 +83,7 @@ export function runComposer(task: string): boolean {
     return true;
   }
   const out = s.outputKind === "auto" ? detectOutput(text) : s.outputKind;
-  if (out === "image") void docs.image(text, s.imageSize, s.imageQuality);
+  if (out === "image") void docs.image(text, s.imageSize, s.imageQuality, s.imageStyle);
   else if (out === "sheet") void docs.workbook(text);
   else if (out === "slides") void docs.deck(text);
   else if (out === "site") void docs.site(text);
@@ -93,6 +93,7 @@ export function runComposer(task: string): boolean {
   else if (out === "commerce") void docs.commerce(text);
   else if (out === "creative") void docs.creative(text);
   else if (out === "onchain") void docs.onchain(text);
+  else if (out === "research") void docs.research(text);
   else void tasks.run(text);
   return true;
 }

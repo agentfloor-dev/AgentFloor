@@ -9,7 +9,7 @@ import type { AnalysisPlan, DeckSpec, QueryResult, SheetProfile, WorkbookSpec } 
 import type { Attachment } from "./docs/attach";
 import type { Table } from "./docs/sheet";
 import type { WorkbookIssue } from "./docs/workbook";
-import type { GeneratedImage, ImageQuality, ImageSize } from "../shared/images";
+import type { GeneratedImage, ImageQuality, ImageSize, ImageStyle } from "../shared/images";
 import type { SitePlan } from "../shared/site";
 import type { AppArch, AppDesign, AppFile, AppQa, AppReview, AppSecurity, AppSpec } from "../shared/app";
 
@@ -19,7 +19,7 @@ export type ResultExtra =
   | { kind: "deck"; spec: DeckSpec; images?: Record<number, GeneratedImage> }
   | { kind: "files"; files: { blob: Blob; filename: string; label: string }[] }
   | { kind: "doc"; name: string; text: string }
-  | { kind: "images"; images: GeneratedImage[] }
+  | { kind: "images"; images: GeneratedImage[]; request?: { prompt: string; size: ImageSize; quality: ImageQuality; style: ImageStyle } }
   | { kind: "site"; html: string; hero?: GeneratedImage; plan: SitePlan; token: string; revisions: number; fixes: string[]; published?: PublishedPage; remixOf?: string }
   | {
       kind: "app";
@@ -90,7 +90,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;
@@ -191,6 +191,7 @@ interface State {
   remixOf: string | null;
   imageSize: ImageSize;
   imageQuality: ImageQuality;
+  imageStyle: ImageStyle;
   /** A document Hana keeps on her desk for follow-up chat. */
   hanaDoc: { name: string; text: string } | null;
   /** a web page sent from the browser extension: goes with the next task as context */
@@ -231,6 +232,7 @@ export const useStore = create<State>(() => ({
   remixOf: null,
   imageSize: "square",
   imageQuality: "fast",
+  imageStyle: "auto",
   hanaDoc: null,
   webPage: null,
 }));

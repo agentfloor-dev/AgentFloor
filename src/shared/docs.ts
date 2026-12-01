@@ -188,6 +188,8 @@ export const translateReqSchema = z.object({
   /** Each item is one paragraph, split into its formatting runs. */
   items: z.array(z.array(z.string().max(4000)).min(1).max(60)).min(1).max(DOC_LIMITS.translateBatchItems),
 });
+/** "Revise this": a change in plain words, applied to a finished result. */
+export const reviseTextReqSchema = z.object({ token, markdown: z.string().min(1).max(30000), change: z.string().trim().min(3).max(800) });
 export const translateTextReqSchema = z.object({ token, target: z.string().min(2).max(40), markdown: z.string().min(1).max(30000) });
 
 export interface TextRes {
