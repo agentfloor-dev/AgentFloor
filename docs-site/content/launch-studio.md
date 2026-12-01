@@ -20,8 +20,26 @@ Watch it happen: Jason takes the **lift** up to brief Marcus, the kit moves desk
 ## What you get
 
 - **The launch kit** as the result, one section per person, consistent with each other (same name, audience, tagline and dates). Download it as **PDF** or **Word** like any result.
-- **The social calendar as a spreadsheet** (.xlsx).
 - Every section builds on what you tell the team. Numbers you didn't give are marked as assumptions or placeholders to fill in.
+
+## The studio's tools
+
+Under every launch kit, the studio turns the kit into the launch itself.
+
+| Tool | Who | What you get | Uses |
+|---|---|---|---|
+| **Landing page** | Sienna, Hugo → Ravi | A page built from the kit: Sienna's tagline, colours and fonts, Hugo's page title and description (shown as a search result, with their lengths checked), a sign-up form, benefits and an FAQ. Publish it like any website. | One website |
+| **Launch calendar** | Marcus, Freya | Pick the launch day: Marcus's milestones and Freya's posts on real dates as a calendar file (.ics, for Google Calendar, Apple Calendar or Outlook), the posts as a **Buffer** bulk-upload file (.csv), and the social calendar as a spreadsheet. | Nothing |
+| **Images for the posts** | Freya, Pablo | Pablo paints a picture for any of Freya's posts. Cards with a tagline or a hook, in the brand's colours and fonts, in 1:1, 4:5 and 9:16, three layouts, with or without Pablo's picture. | One image per picture |
+| **Ads as they will look** | Rafael | Each ad as a Google search result or a social feed card, with the platform's character limits checked by code, and a file for **Google Ads Editor** (.csv). | Nothing |
+| **Emails ready to send** | Oscar | Each email as HTML for Mailchimp, Brevo or any email tool, previewed on a desktop and a phone, plus plain text. Each subject line gets a score and notes: length on phones, preview text, capitals, spammy words. | Nothing |
+| **Press kit** | Camille | The press release on a letterhead (.docx), a one-page media kit (.docx) and a pitch tracker (.xlsx) with the kinds of outlets she suggests. | Nothing |
+| **Links you can track** | Jonas | A UTM link for every channel, built by code with one naming rule (.csv), and a sheet for the weekly numbers with Jonas's metrics and targets (.xlsx). Paste this week's numbers, or add the filled-in sheet, and Jonas reads them against the targets and says what to do next. | One team task to read the numbers |
+| **Brand kit** | Sienna, Pablo | Sienna's colours, fonts, voice and tagline on one sheet (.png), and a moodboard painted by Pablo. | One image for the moodboard |
+
+## Change one part
+
+Pick a section, say what should change, and its owner rewrites it. The parts that depend on it follow: a new tagline or voice, and Freya's posts, Rafael's ads and Oscar's emails follow; a new plan, and the posts, ads, emails and metrics follow. You get a new version of the kit. One team task.
 
 ## Good to know
 

@@ -41,7 +41,15 @@ export type ResultExtra =
       /** built as a remix of this gallery page */
       remixOf?: string;
     }
-  | { kind: "launch"; product: string; sections: LaunchSection[] }
+  | {
+      kind: "launch";
+      product: string;
+      sections: LaunchSection[];
+      /** Pablo's images for Freya's posts, by post day */
+      postImages?: Record<string, import("../shared/images").GeneratedImage>;
+      /** Pablo's moodboard from Sienna's brand */
+      moodboard?: import("../shared/images").GeneratedImage;
+    }
   | {
       kind: "commerce";
       shop: string;

@@ -5,7 +5,7 @@ import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_B
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { COMMERCE_REVIEW_BATCH, COMMERCE_REVIEW_MAX, COMMERCE_SECTIONS, listingProducts, productFacts, weekCompare, type CommerceLanguage, type CommerceRole, type ProductRow, type ReviewItem } from "../../shared/commerce";
 import { CREATIVE_SECTIONS, framesBrief, imageBrief, tables as creativeTables, type CreativeRole } from "../../shared/creative";
-import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
+import { brandOf, firstTable, LAUNCH_SECTIONS, postsOf, type LaunchRole } from "../../shared/launch";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
@@ -55,6 +55,23 @@ function creativeKitMarkdown(idea: string, sections: CreativeSection[], painted:
 function commerceKitMarkdown(shop: string, sections: CommerceSection[], sheetNote: string, appendix: string, note = ""): string {
   return `# Store kit: ${shop}\n\n*Made by Commerce Desk on floor 2: Owen (plan), Margot (listings), Arjun (prices), Elif (replies), Sven (stock) and Beatriz (reviews).${sheetNote} AI-generated: check prices, policies and any claims before you publish.*${note ? `\n\n> ${note}` : ""}\n\n${sections.map((x) => x.markdown).join("\n\n")}${appendix}`;
 }
+
+/** The whole launch kit as one document. */
+function launchKitMarkdown(product: string, sections: LaunchSection[], note = ""): string {
+  return `# Launch kit: ${product}\n\n*Made by Launch Studio on floor 2: Marcus (plan), Sienna (brand), Hugo (SEO), Freya (social), Rafael (ads), Oscar (email), Camille (PR) and Jonas (metrics). AI-generated: check names, dates and any claims before you publish.*${note ? `\n\n> ${note}` : ""}\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
+}
+
+/** Who follows when a launch-kit section changes. */
+const LAUNCH_FOLLOW: Record<LaunchRole, LaunchRole[]> = {
+  plan: ["social", "ads", "email", "metrics"],
+  brand: ["social", "ads", "email"],
+  seo: [],
+  social: [],
+  ads: [],
+  email: [],
+  pr: [],
+  metrics: [],
+};
 
 /** Who follows when a store-kit section changes: their sections depend on it. */
 const COMMERCE_FOLLOW: Record<CommerceRole, CommerceRole[]> = {
@@ -967,7 +984,7 @@ ${credit}`,
       if (this.scene.getFloor() === 2) this.follow("marcus", 1);
       await this.report("marcus");
       this.scene.setLaunch({ step: LAUNCH_IDS.length + 1, who: null, label: "" });
-      const md = `# Launch kit: ${short}\n\n*Made by Launch Studio on floor 2: Marcus (plan), Sienna (brand), Hugo (SEO), Freya (social), Rafael (ads), Oscar (email), Camille (PR) and Jonas (metrics). AI-generated: check names, dates and any claims before you publish.*\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
+      const md = launchKitMarkdown(short, sections);
       this.finish({ title: `Launch kit: ${short}`, markdown: md, task, mode, extra: { kind: "launch", product: short, sections } }, [...LAUNCH_IDS]);
       window.setTimeout(() => this.scene.setLaunch(null), 60_000);
     } catch (err) {
@@ -1475,6 +1492,125 @@ ${credit}`,
     if (cur?.extra?.kind === "commerce") actions.updateExtra(resultId, { ...cur.extra, lifestyle: out.image });
     this.scene.setStatus("pablo", "Shot done!", "work", 3000);
     actions.log(`Pablo painted a lifestyle shot of ${p.name} from Margot's listing.`, "margot");
+    return null;
+  }
+
+  /** Change one part of a launch kit (a team task); the sections that depend on it follow. */
+  async launchChange(resultId: string, role: LaunchRole, change: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "launch") return;
+    const kit = r.extra;
+    const sec0 = LAUNCH_SECTIONS.find((x) => x.role === role)!;
+    const token = await this.begin(`change the ${sec0.title.toLowerCase()} of “${kit.product}”: ${change}`, "doc", `Launch kit: change ${sec0.title.toLowerCase()}`);
+    if (!token) return;
+    try {
+      const sections = kit.sections.map((x) => ({ ...x }));
+      const chain: { role: LaunchRole; change: string }[] = [{ role, change }];
+      for (const f of LAUNCH_FOLLOW[role]) {
+        if (sections.some((x) => x.role === f)) chain.push({ role: f, change: `${sec0.title} changed (${change.slice(0, 300)}). Update your section so it agrees with the new ${sec0.title.toLowerCase()} in the brief (tagline, dates, channels, voice). Change only what has to change and keep the rest as it is.` });
+      }
+      this.follow(JASON, 2);
+      await this.brief(sec0.who, `change the ${sec0.title.toLowerCase()}`);
+      let mode: Result["mode"] = r.mode;
+      for (let i = 0; i < chain.length; i++) {
+        const step = chain[i];
+        const sec = LAUNCH_SECTIONS.find((x) => x.role === step.role)!;
+        if (i > 0) await this.handOff(LAUNCH_SECTIONS.find((x) => x.role === chain[i - 1].role)!.who, sec.who, "Changed: your turn");
+        this.work(sec.who, sec.status[0]);
+        this.scene.setLaunch({ project: kit.product.slice(0, 60), step: LAUNCH_IDS.indexOf(sec.who) + 1, who: sec.who, label: sec.status[0] });
+        const idx = sections.findIndex((x) => x.role === step.role);
+        const brief = sections.filter((x) => x.role !== step.role).map((x) => x.markdown).join("\n\n").slice(-50_000);
+        const res = await api.launchRedo({ token, role: step.role, task: r.task.slice(0, 4000).padEnd(3, "."), brief, current: sections[idx].markdown.slice(0, 14_000), change: step.change });
+        actions.noteMode(res.mode);
+        if (res.mode !== "normal") mode = res.mode;
+        sections[idx] = { ...sections[idx], markdown: res.markdown };
+        actions.log(`${name(sec.who)} changed: ${sec.title}.`, sec.who);
+      }
+      const base = r.title.replace(/\s*\(changed(?: \d+)?\)$/, "");
+      const followers = chain.slice(1).map((c) => name(LAUNCH_SECTIONS.find((x) => x.role === c.role)!.who));
+      const note = `Changed: ${change.slice(0, 200)}${followers.length ? ` (${followers.join(", ")} updated their parts to match)` : ""}`;
+      const keepImages = role !== "social" && role !== "brand" && role !== "plan";
+      const id = actions.addResult({
+        title: `${base} (changed)`,
+        markdown: launchKitMarkdown(kit.product, sections, note),
+        task: `Change: ${change}`,
+        mode,
+        extra: { ...kit, sections, postImages: keepImages ? kit.postImages : undefined, moodboard: role === "brand" ? undefined : kit.moodboard },
+      }).id;
+      await this.report(sec0.who);
+      this.complete(id, [JASON, ...new Set(chain.map((c) => LAUNCH_SECTIONS.find((x) => x.role === c.role)!.who))]);
+      this.scene.setStatus(JASON, "Done! The new version of the kit is ready", "work", 4000);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.setTimeout(() => this.scene.setLaunch(null), 20_000);
+      this.end();
+    }
+  }
+
+  /** Jonas reads the week's numbers against the kit's targets (a team task); a new result. */
+  async launchReview(resultId: string, numbers: string, source: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "launch") return;
+    const kit = r.extra;
+    const token = await this.begin(`read this week's numbers for “${kit.product}”`, "data", `Launch numbers: ${kit.product}`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("jonas", "read this week's launch numbers");
+      this.work("jonas", "Reading the numbers…");
+      const brief = kit.sections.filter((x) => x.role === "plan" || x.role === "metrics").map((x) => x.markdown).join("\n\n").slice(0, 20_000);
+      const res = await api.launchReview({ token, product: kit.product.slice(0, 200), numbers: numbers.slice(0, 12_000), brief });
+      actions.noteMode(res.mode);
+      await this.report("jonas");
+      this.finish(
+        { title: `This week's numbers: ${kit.product}`, markdown: `# This week's numbers: ${kit.product}\n\n*Jonas (Launch Studio) read ${source} against the targets in the launch kit. AI-generated: check before you act on it.*\n\n${res.markdown}`, task: `Numbers from ${source}`, mode: res.mode },
+        ["jonas"],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Pablo paints for Launch Studio (one of today's images): a post's picture, or Sienna's moodboard. */
+  async launchPaint(resultId: string, what: { day: number } | "moodboard"): Promise<string | null> {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "launch") return "This isn't a launch kit.";
+    const kit = r.extra;
+    if (imagesLeft() === 0) return "Today's images are used. Pablo can paint more tomorrow.";
+    const brandMd = kit.sections.find((x) => x.role === "brand")?.markdown ?? "";
+    const b = brandOf(brandMd, kit.product);
+    const look = `Brand colours ${b.colours.map((c) => c.hex).join(", ") || "of your choice"}; ${b.voice.length ? `the mood is ${b.voice.join(", ")}` : "clean and modern"}.`;
+    let prompt: string;
+    let size: ImageSize = "square";
+    if (what === "moodboard") {
+      prompt = `A brand moodboard for ${kit.product}: a tidy collage of six to eight photos, textures and colour swatches that capture the brand. ${b.positioning.slice(0, 300)} ${look} No text, no logos, no words.`;
+      size = "landscape";
+      this.scene.setStatus("sienna", "Briefing Pablo on the moodboard…", "work", 6000);
+    } else {
+      const post = postsOf(kit.sections.find((x) => x.role === "social")?.markdown ?? "").find((p) => p.day === what.day);
+      if (!post) return "That post isn't in Freya's calendar.";
+      prompt = `A social media image for ${kit.product}, for this ${post.platform || "social"} post: "${(post.hook || post.copy).slice(0, 240)}". ${look} Eye-catching, uncluttered, room for a caption. No text, no logos, no words.`;
+      size = /story|reel|tiktok|short/i.test(`${post.format} ${post.platform}`) ? "portrait" : "square";
+      this.scene.setStatus("freya", "Briefing Pablo on a post…", "work", 6000);
+    }
+    this.scene.setStatus("pablo", what === "moodboard" ? "Painting a moodboard…" : "Painting a post…", "work", 30000);
+    const out = await paint(prompt, size, "fast");
+    if (!out.ok) return out.reason === "refused" ? `Pablo didn't paint this one: ${out.message ?? "it didn't pass the image check"}` : out.message ?? "Pablo couldn't paint it this time.";
+    const cur = useStore.getState().results.find((x) => x.id === resultId);
+    if (cur?.extra?.kind === "launch") {
+      if (what === "moodboard") actions.updateExtra(resultId, { ...cur.extra, moodboard: out.image });
+      else {
+        // keep the newest four post images (they are stored with the result)
+        const all = { ...(cur.extra.postImages ?? {}), [String(what.day)]: out.image };
+        const keys = Object.keys(all).slice(-4);
+        actions.updateExtra(resultId, { ...cur.extra, postImages: Object.fromEntries(keys.map((k) => [k, all[k]])) });
+      }
+    }
+    this.scene.setStatus("pablo", "Done!", "work", 3000);
+    actions.log(what === "moodboard" ? "Pablo painted Sienna's moodboard." : `Pablo painted the image for Freya's day ${what.day} post.`, what === "moodboard" ? "sienna" : "freya");
     return null;
   }
 

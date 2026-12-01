@@ -247,6 +247,8 @@ export const api = {
 
   launchStart: (b: { visitorId: string; task: string }) => postHuman<LaunchStartRes>("/api/launch/start", b, "launch"),
   launchStep: (role: LaunchRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/launch/${role}`, b),
+  launchRedo: (b: { token: string; role: LaunchRole; task: string; brief: string; current: string; change: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/launch/redo", b),
+  launchReview: (b: { token: string; product: string; numbers: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/launch/review", b),
   onchainStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/onchain").OnchainStartRes>("/api/onchain/start", b, "onchain"),
   onchainStep: (role: import("../shared/onchain").OnchainRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) =>
     post<{ markdown: string; mode: TextRes["mode"] }>(`/api/onchain/${role}`, b),
