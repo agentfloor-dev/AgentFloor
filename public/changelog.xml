@@ -6,7 +6,28 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 01 Dec 2026 18:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 01 Dec 2026 22:00:00 GMT</lastBuildDate>
+<item>
+<title>The core team levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-01-5aebe9b</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-5aebe9b</guid>
+<pubDate>Tue, 01 Dec 2026 22:00:00 GMT</pubDate>
+<description>Eight new skills on floor 1. Ask for changes now has quick presets (shorter, friendlier, bullet points and more), and Leo revises a document in one step. Continue in chat opens a chat with whoever made a result, the result attached. Tick Check Jason's plan first to see who does what before the team starts, and change it. Pablo gets nine styles and an Another one button. Hana does deep research: two rounds of searches, a long cited report, a source table and what she couldn't confirm. And Lucia sends a daily brief every morning, as a schedule. Code: https://github.com/agentfloor-dev/AgentFloor/commit/5aebe9b</description>
+</item>
+<item>
+<title>Sofia: charts to keep</title>
+<link>https://agentfloor.works/changelog#2026-12-01-8ec5f24</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-8ec5f24</guid>
+<pubDate>Tue, 01 Dec 2026 22:00:00 GMT</pubDate>
+<description>Download any of Sofia's charts as a PNG, on a white background with its title. And analyse every sheet of a workbook together, when the sheets share their columns. Code: https://github.com/agentfloor-dev/AgentFloor/commit/8ec5f24</description>
+</item>
+<item>
+<title>Grace: longer meetings</title>
+<link>https://agentfloor.works/changelog#2026-12-01-d9d92f9</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-d9d92f9</guid>
+<pubDate>Tue, 01 Dec 2026 22:00:00 GMT</pubDate>
+<description>Verified holders can record longer meetings: 30 minutes for Holders and 45 for Supporters (15 for everyone else). And each action item Grace finds can go to the team on its own, with one press. Code: https://github.com/agentfloor-dev/AgentFloor/commit/d9d92f9</description>
+</item>
 <item>
 <title>Agents welcome</title>
 <link>https://agentfloor.works/changelog#2026-12-01-dced444</link>
