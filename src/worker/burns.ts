@@ -100,9 +100,11 @@ async function blockTimes(c: EvmChain, blocks: number[]): Promise<Map<number, nu
  * the burns per UTC day over the last `days` days (default 30) or since `fromBlock`.
  */
 export async function burnReport(env: Env, chainKey: string, token: string, opts: { fromBlock?: number; days?: number } = {}): Promise<BurnReport> {
-  void env;
-  const c = evmChain(chainKey);
-  if (!c) throw new BurnInputError("Unknown chain.", 400);
+  const pub = evmChain(chainKey);
+  if (!pub) throw new BurnInputError("Unknown chain.", 400);
+  // Robinhood Chain: the office's own RPC (Alchemy or RH_RPC_URL) first; the public node refuses many server calls
+  const own = pub.key === "robinhood" ? env.RH_RPC_URL || (env.ALCHEMY_API_KEY ? `https://robinhood-mainnet.g.alchemy.com/v2/${env.ALCHEMY_API_KEY}` : "") : "";
+  const c: EvmChain = own ? { ...pub, rpc: own } : pub;
   if (!/^0x[a-fA-F0-9]{40}$/.test(token)) throw new BurnInputError("Paste a token address (0x followed by 40 hex characters).", 400);
   const a = token.toLowerCase();
   const balanceOf = (holder: string) => evmCall(c, a, `0x70a08231${holder.toLowerCase().replace(/^0x/, "").padStart(64, "0")}`);
@@ -122,7 +124,8 @@ export async function burnReport(env: Env, chainKey: string, token: string, opts
       const from = opts.fromBlock !== undefined ? Math.max(0, Math.min(latest.n, Math.floor(opts.fromBlock))) : await blockDaysAgo(c, latest, Math.max(1, Math.min(365, opts.days ?? 30)));
       if (from !== null) {
         const start = opts.fromBlock !== undefined ? await blockTime(c, from) : { n: from, t: latest.t - Math.max(1, Math.min(365, opts.days ?? 30)) * 86400 };
-        const logs = start ? await burnLogs(c, a, from, latest.n) : null;
+        // private RPCs often cap log ranges harder than the public node: try both
+        const logs = start ? ((await burnLogs(c, a, from, latest.n)) ?? (c !== pub ? await burnLogs(pub, a, from, latest.n) : null)) : null;
         const times = logs ? await blockTimes(c, logs.map((l) => Number(big(l.blockNumber)))) : null;
         if (start && logs && times) {
           historyFrom = new Date(start.t * 1000).toISOString().slice(0, 10);
