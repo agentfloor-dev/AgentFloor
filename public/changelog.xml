@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 01 Dec 2026 22:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 01 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+<title>Creative Studio makes the video</title>
+<link>https://agentfloor.works/changelog#2026-12-01-1f6b7b6</link>
+<guid isPermaLink="false">agentfloor-2026-12-01-1f6b7b6</guid>
+<pubDate>Tue, 01 Dec 2026 23:00:00 GMT</pubDate>
+<description>Eight new skills on floor 2: the studio now makes the media, not only the plan. Hazel reads the script aloud in a voice you pick, as an MP3 or a timed voice track. Valentina puts her three title takes on Pablo's thumbnail, in 16:9 and 9:16. Pablo paints six key frames from Soren's storyboard. The studio cuts a draft video in your browser from the frames, the on-screen text, captions and the voice-over. Dante scores his hooks and names the winner, and makes 15, 30 and 60 second or YouTube cuts. Kwame records the podcast cold open in two voices. And you can change one part of a kit: the rest follows. Code: https://github.com/agentfloor-dev/AgentFloor/commit/1f6b7b6</description>
+</item>
 <item>
 <title>The core team levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-01-5aebe9b</link>
