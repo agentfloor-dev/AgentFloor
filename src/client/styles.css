@@ -2722,3 +2722,5 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .plan-who .link-btn { margin-left: auto; }
 .plan-review textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; resize: vertical; }
 .check-plan { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
+.revise-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.revise-chips .chip { cursor: pointer; font: inherit; }

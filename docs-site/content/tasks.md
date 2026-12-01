@@ -9,6 +9,14 @@
 
 You can follow every step in the office and in the **Activity** tab, and press **Cancel** at any time.
 
+## Check Jason's plan first
+
+Tick **Check Jason's plan first** under the task box, and a team task stops after Jason's plan: who he picked and what each person will do. Change any instruction, press **Leave out** to drop someone, then **Go ahead**, or **Cancel the task**. The setting is remembered in this browser. A cancelled task still counts as one of the day's tasks.
+
+## Deep research
+
+Pick **Deep research (Hana)** as the output for questions that need more than a quick search. Hana searches in two rounds (the second goes after what the first left open, up to eight searches in all), then writes a long report: the main findings in short, every claim cited like **[2]**, a **Sources** table that says what each source supports, and **What we couldn't confirm**. It takes about a minute and uses one task.
+
 ## Speak instead of typing
 
 Press the **🎙** button in the corner of the task box, say what you need (up to a minute) and press **Stop**. Your words appear in the box as text, so you can check them before you press **Give to Jason**. Your browser asks for microphone access the first time. The recording is turned into text and then discarded.
@@ -70,7 +78,8 @@ Each step uses that step's own allowance (a task, a website, an app or a launch 
 
 Each result shows who worked on it. Under every result:
 
-- **✏️ Ask for changes:** tell Jason what to change ("shorter, friendlier, add a pricing table"). The team reworks it and the revised version arrives as a new result. Uses one task.
+- **✏️ Ask for changes:** pick a quick change (shorter, more detail, friendlier, more formal, bullet points, fix the grammar) or say it in your own words. For a document, Leo revises it in one step; for a kit, Jason's team reworks it. The revised version arrives as a new result, and the original stays. Uses one task.
+- **Continue in chat:** opens the chat page in a new tab, with the person who made the result and the result attached, so you can ask about it or talk through changes.
 - **📣 Content kit:** Chloe and Pablo turn the result into an X thread, a LinkedIn post, an Instagram caption and an image to go with it. Uses one task and one image.
 - **PDF** and **Word:** download the result with your logo and business name in the header (from **🎨 Office** and **Your business**) and the date and page numbers in the footer. The Word file stays editable.
 - **🔊 Read aloud:** hear the start of the result. In chat, every reply has a 🔊 button too, and each employee has their own voice.

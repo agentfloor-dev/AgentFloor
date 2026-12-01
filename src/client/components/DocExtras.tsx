@@ -430,52 +430,6 @@ function SlideThumb({ s, n, t, image }: { s: Slide; n: number; t: (typeof THEMES
 }
 
 /** "Translate" for any text result: pick up to 3 languages, Elena does the rest. */
-const REVISE_PRESETS = ["Make it shorter", "Add more detail", "Make it friendlier", "Make it more formal", "Turn it into bullet points", "Fix the grammar and spelling"];
-
-/** "Revise this": a change in plain words, for results that are a document (kits and apps have their own tools). */
-export function ReviseResult({ r }: { r: Result }) {
-  const [open, setOpen] = useState(false);
-  const [change, setChange] = useState("");
-  const running = useStore((s) => s.running);
-  if (r.extra) return null;
-  const go = (text: string) => {
-    const t = text.trim();
-    if (t.length < 3) return;
-    setOpen(false);
-    setChange("");
-    void services.docs?.reviseResult(r.id, t);
-    actions.toast("Leo is revising it. The new version shows up as a new result.");
-  };
-  return (
-    <div className="translate-result">
-      <button type="button" className="btn small" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        Revise…
-      </button>
-      {open && (
-        <div className="lang-picker revise-picker">
-          {REVISE_PRESETS.map((p) => (
-            <button key={p} type="button" className="chip" disabled={running} onClick={() => go(p)}>
-              {p}
-            </button>
-          ))}
-          <form
-            className="revise-own"
-            onSubmit={(e) => {
-              e.preventDefault();
-              go(change);
-            }}
-          >
-            <input value={change} maxLength={800} placeholder="Or say what to change" aria-label="What to change" onChange={(e) => setChange(e.target.value)} />
-            <button type="submit" className="btn small primary" disabled={running || change.trim().length < 3}>
-              Revise
-            </button>
-          </form>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function TranslateResult({ r }: { r: Result }) {
   const [open, setOpen] = useState(false);
   const [langs, setLangs] = useState<string[]>([]);

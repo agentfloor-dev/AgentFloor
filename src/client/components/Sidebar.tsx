@@ -10,7 +10,7 @@ import { SharedRecipes, ShareRecipeButton } from "./SharedRecipes";
 import { actions, useStore, type Tab } from "../store";
 import { Avatar, StatusDot } from "./bits";
 import { MeetingActions } from "./MeetingActions";
-import { DocExtras, ReviseResult, TranslateResult } from "./DocExtras";
+import { DocExtras, TranslateResult } from "./DocExtras";
 import { authorOf, startThreadAbout } from "../chatapp/conversations";
 import { planUi, usePlan } from "../plan";
 import { AttachmentChip, AttachButton } from "./Attachment";
@@ -482,7 +482,6 @@ export function ResultPanel() {
         >
           Continue in chat
         </button>
-        <ReviseResult r={r} />
         <TranslateResult r={r} />
         {r.meeting && (
           <button

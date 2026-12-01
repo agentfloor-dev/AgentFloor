@@ -12,6 +12,14 @@ Pablo paints one image per request. Choose **Image (Pablo)** as the output, pres
 
 **Fast** is the default. **High quality** takes a little longer.
 
+## Styles
+
+Pick a style next to the size: **Photo**, **Illustration**, **Flat vector**, **Isometric**, **3D render**, **Watercolour**, **Pencil sketch** or **Pixel art**. **Any style** lets your request decide.
+
+## Another one
+
+Every image has an **Another one** button: Pablo paints the same request again, for a new take. It uses one of the day's images.
+
 ## What Pablo won't paint
 
 He won't paint:

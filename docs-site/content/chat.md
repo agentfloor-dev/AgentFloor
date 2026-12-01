@@ -9,6 +9,7 @@ Open **[agentfloor.works/chat](https://agentfloor.works/chat)** (or press **💬
 - **In the middle:** the conversation. Attach a PDF, Word, Excel, CSV or text file and whoever you're talking to reads it with you. Or press the mic and say it.
 - **Under each answer:** **Copy**, **Read aloud** (in their voice) and **Save to Files**, which keeps it in Files › Results and in the office.
 - Not sure who to ask? Ask **Rosa** at the front desk. She points you to the right person.
+- **From a result:** press **Continue in chat** under any result in the office, and a new chat opens with whoever made it, the result attached.
 
 Chats on this page are kept in your browser. Sign in and they follow you to every device. Each message uses one free chat, the same as in the office. Theo still works with verified holders only.
 

@@ -13,6 +13,8 @@ function asContext(tag: string, r: Result, note: string): string {
   return `<${tag} title="${r.title.replace(/"/g, "'")}">\n${body}\n</${tag}>\n\n${note}`;
 }
 
+const REVISE_PRESETS = ["Make it shorter", "Add more detail", "Make it friendlier", "Make it more formal", "Turn it into bullet points", "Fix the grammar and spelling"];
+
 /** Follow-ups on a result: ask for changes, make a content kit, hear it read out loud. */
 export function ResultExtras({ r }: { r: Result }) {
   const running = useStore((s) => s.running);
@@ -25,9 +27,18 @@ export function ResultExtras({ r }: { r: Result }) {
   const key = `result:${r.id}`;
   const voice = r.markdown.includes("Handled by Lucia") ? "lucia" : "jason";
 
-  const revise = () => {
-    const f = feedback.trim();
+  // a plain document: Leo revises it in one step (quick); a kit or anything with extras goes to the whole team
+  const quick = !r.extra;
+  const revise = (text = feedback) => {
+    const f = text.trim();
     if (f.length < 3 || busy) return;
+    if (quick && services.docs) {
+      void services.docs.reviseResult(r.id, f.slice(0, 800));
+      actions.toast("Leo is on it. The new version shows up as a new result.");
+      setRevising(false);
+      setFeedback("");
+      return;
+    }
     const note = `The visitor asked for changes to the previous result above: "${f}". Rework it: keep what works, change what was asked, and deliver the complete revised version (not only the changes). Start with a level-1 heading: the original title followed by "(revised)". End with one short italic line crediting who revised it.`;
     void services.tasks!.run(`Revise "${r.title}": ${f}`.slice(0, 3900), asContext("previous_result", r, note));
     setRevising(false);
@@ -46,7 +57,7 @@ export function ResultExtras({ r }: { r: Result }) {
     <div className="result-extras">
       <div className="result-actions">
         {!isSite && (
-          <button type="button" className={`btn small ${revising ? "primary" : ""}`} disabled={busy} onClick={() => setRevising((v) => !v)} title="Tell Jason what to change and the team reworks it">
+          <button type="button" className={`btn small ${revising ? "primary" : ""}`} disabled={busy} onClick={() => setRevising((v) => !v)} title={quick ? "Shorter, friendlier, as bullets, or in your own words: Leo revises it" : "Tell Jason what to change and the team reworks it"}>
             ✏️ Ask for changes
           </button>
         )}
@@ -67,8 +78,17 @@ export function ResultExtras({ r }: { r: Result }) {
       </div>
       {revising && (
         <div className="revise-box">
+          {quick && (
+            <div className="revise-chips">
+              {REVISE_PRESETS.map((p) => (
+                <button key={p} type="button" className="chip" disabled={busy} onClick={() => revise(p)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+          )}
           <label htmlFor="revise-text" className="small muted">
-            What should the team change?
+            {quick ? "Or say what to change" : "What should the team change?"}
           </label>
           <textarea
             id="revise-text"
@@ -86,8 +106,8 @@ export function ResultExtras({ r }: { r: Result }) {
           />
           <div className="revise-row">
             <span className="small muted">Uses one task. The revised version arrives as a new result.</span>
-            <button type="button" className="btn small primary" disabled={busy || feedback.trim().length < 3} onClick={revise}>
-              Send to Jason
+            <button type="button" className="btn small primary" disabled={busy || feedback.trim().length < 3} onClick={() => revise()}>
+              {quick ? "Revise" : "Send to Jason"}
             </button>
           </div>
         </div>
