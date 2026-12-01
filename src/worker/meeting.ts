@@ -3,7 +3,9 @@ import type { ApiError } from "../shared/api";
 import {
   MEETING_LIMITS,
   followUpEmailSchema,
+  meetingMaxSeconds,
   meetingStartSchema,
+  meetingUploadBytes,
   minutesReqSchema,
   minutesSchema,
   suggestNamesSchema,
@@ -23,6 +25,8 @@ import { addSpend, consume, currentMode, quotaInfo, refund, utcDay } from "./quo
 import { demoTranscript, transcribe } from "./stt";
 import { randomId, signToken, verifyToken } from "./token";
 import { humanError, verifyHuman } from "./human";
+import { holderTier } from "./holder";
+import { isOwnerRequest } from "./owner";
 
 export const meetingRoutes = new Hono<{ Bindings: Env }>();
 
@@ -52,6 +56,25 @@ async function useMeetingStep(c: C, token: string): Promise<SessionRow | null> {
     .first<SessionRow>();
 }
 
+/** Longest recording for this visitor, from the server's own holder data (the owner gets the longest). */
+async function allowedSeconds(env: Env, visitorKey: string): Promise<number> {
+  return meetingMaxSeconds(isOwnerRequest() ? 2 : await holderTier(env, visitorKey));
+}
+
+/**
+ * The length fixed for this meeting at /start. Falls back to working it out again when the stored
+ * value can't be read (a database without the max_seconds column yet).
+ */
+async function sessionSeconds(env: Env, session: SessionRow): Promise<number> {
+  const row = await env.DB.prepare("SELECT max_seconds FROM meeting_sessions WHERE id = ?")
+    .bind(session.id)
+    .first<{ max_seconds: number }>()
+    .catch(() => null);
+  const stored = Number(row?.max_seconds);
+  if (stored >= MEETING_LIMITS.maxSeconds) return Math.min(stored, meetingMaxSeconds(2));
+  return allowedSeconds(env, session.visitor_key);
+}
+
 const isDemo = (env: Env) => env.MOCK_AI === "1" || (!env.DEEPGRAM_API_KEY && !env.OPENROUTER_API_KEY);
 
 meetingRoutes.post("/start", async (c) => {
@@ -67,12 +90,22 @@ meetingRoutes.post("/start", async (c) => {
   }
   const id = randomId();
   const expiresAt = Math.floor(Date.now() / 1000) + TTL_SECONDS;
+  const maxSeconds = await allowedSeconds(c.env, visitorKey);
+  const day = utcDay();
   await c.env.DB.prepare(
-    "INSERT INTO meeting_sessions (id, visitor_key, ip_key, day, steps_used, max_steps, expires_at) VALUES (?, ?, ?, ?, 0, ?, ?)",
+    "INSERT INTO meeting_sessions (id, visitor_key, ip_key, day, steps_used, max_steps, expires_at, max_seconds) VALUES (?, ?, ?, ?, 0, ?, ?, ?)",
   )
-    .bind(id, visitorKey, ipKey, utcDay(), MAX_STEPS, expiresAt)
-    .run();
-  return c.json<MeetingStartRes>({ token: await signToken(secret(c.env), id, expiresAt) });
+    .bind(id, visitorKey, ipKey, day, MAX_STEPS, expiresAt, maxSeconds)
+    .run()
+    // a database without the max_seconds column yet (migration 0010): /transcribe works the length out again
+    .catch(() =>
+      c.env.DB.prepare(
+        "INSERT INTO meeting_sessions (id, visitor_key, ip_key, day, steps_used, max_steps, expires_at) VALUES (?, ?, ?, ?, 0, ?, ?)",
+      )
+        .bind(id, visitorKey, ipKey, day, MAX_STEPS, expiresAt)
+        .run(),
+    );
+  return c.json<MeetingStartRes>({ token: await signToken(secret(c.env), id, expiresAt), maxMinutes: maxSeconds / 60 });
 });
 
 meetingRoutes.post("/transcribe", async (c) => {
@@ -80,16 +113,22 @@ meetingRoutes.post("/transcribe", async (c) => {
   const session = await useMeetingStep(c, token);
   if (!session) return tokenError(c, "meeting");
 
+  // the length (and so the upload size) was fixed for this meeting by the server, never by the client
+  const maxSeconds = await sessionSeconds(c.env, session);
+  const maxBytes = meetingUploadBytes(maxSeconds);
   const size = Number(c.req.header("Content-Length") ?? "0");
-  if (size > MEETING_LIMITS.maxUploadBytes) {
-    return c.json<ApiError>({ error: "That recording is too large (max 25 MB). Try MP3 or M4A.", code: "invalid" }, 413);
+  if (size > maxBytes) {
+    return c.json<ApiError>(
+      { error: `That recording is too large (max ${Math.round(maxBytes / 1024 / 1024)} MB). Try MP3 or M4A.`, code: "invalid" },
+      413,
+    );
   }
   const contentType = (c.req.header("Content-Type") ?? "").split(";")[0].trim();
   if (!/^(audio|video)\//.test(contentType) && contentType !== "application/octet-stream") {
     return c.json<ApiError>({ error: "Please upload an audio or video file.", code: "invalid" }, 415);
   }
   const audio = await c.req.arrayBuffer();
-  if (audio.byteLength === 0 || audio.byteLength > MEETING_LIMITS.maxUploadBytes) {
+  if (audio.byteLength === 0 || audio.byteLength > maxBytes) {
     return c.json<ApiError>({ error: "The recording is empty or too large.", code: "invalid" }, 400);
   }
 
@@ -109,9 +148,9 @@ meetingRoutes.post("/transcribe", async (c) => {
     } else {
       const { transcript, cost } = await transcribe(c.env, audio, contentType);
       await addSpend(c.env.DB, cost);
-      if (transcript.duration > MEETING_LIMITS.maxSeconds + 45) {
+      if (transcript.duration > maxSeconds + 45) {
         await endSession(false); // the provider has charged for it
-        return c.json<ApiError>({ error: "Recordings can be at most 15 minutes long.", code: "invalid" }, 400);
+        return c.json<ApiError>({ error: `Recordings can be at most ${maxSeconds / 60} minutes long.`, code: "invalid" }, 400);
       }
       if (!transcript.segments.some((s) => s.text.trim())) throw new Error("no speech detected");
       result = { transcript };

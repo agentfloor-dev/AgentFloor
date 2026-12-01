@@ -6,6 +6,7 @@ import { actionItemsXlsx, transcriptToText } from "../meeting/outputs";
 import { getFile } from "../meeting/templates";
 import { services } from "../services";
 import { actions, useStore, type Result } from "../store";
+import type { ActionItem } from "../../shared/meeting";
 import { board } from "../board/board";
 
 export function MeetingActions({ r }: { r: Result & { meeting: NonNullable<Result["meeting"]> } }) {
@@ -48,15 +49,20 @@ export function MeetingActions({ r }: { r: Result & { meeting: NonNullable<Resul
     }
   };
 
-  const startTeam = () => {
-    const chosen = aiItems.filter((_, i) => picked.has(i));
+  const canGive = !running && tasksLeft > 0;
+
+  /** One team task for these items, with the minutes as context. */
+  const giveToTeam = (chosen: ActionItem[]) => {
     if (!chosen.length || !services.tasks) return;
-    const task = `Work on these action items from our meeting "${mt.info.title}":\n${chosen
+    const head = chosen.length === 1 ? "Work on this action item" : "Work on these action items";
+    const task = `${head} from our meeting "${mt.info.title}":\n${chosen
       .map((a, i) => `${i + 1}. ${a.aiTask}${a.due && a.due !== "Not set" ? ` (needed by ${a.due})` : ""}`)
       .join("\n")}`.slice(0, 3900);
     setShowTeam(false);
     void services.tasks.run(task, r.markdown, { source: "meeting" });
   };
+
+  const startTeam = () => giveToTeam(aiItems.filter((_, i) => picked.has(i)));
 
   return (
     <div className="meeting-actions">
@@ -113,7 +119,7 @@ export function MeetingActions({ r }: { r: Result & { meeting: NonNullable<Resul
               {aiItems.length > 0 ? (
                 <ul className="offer-list">
                   {aiItems.map((a, i) => (
-                    <li key={i}>
+                    <li key={i} className="offer-item">
                       <label>
                         <input
                           type="checkbox"
@@ -131,6 +137,15 @@ export function MeetingActions({ r }: { r: Result & { meeting: NonNullable<Resul
                           {a.task} <em className="muted small">({a.owner}{a.due && a.due !== "Not set" ? `, ${a.due}` : ""})</em>
                         </span>
                       </label>
+                      <button
+                        type="button"
+                        className="btn small"
+                        disabled={!canGive}
+                        title={running ? "The team is busy with a task." : tasksLeft <= 0 ? "No team tasks left today." : "Start a team task for just this item."}
+                        onClick={() => giveToTeam([a])}
+                      >
+                        Give to the team
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -158,7 +173,7 @@ export function MeetingActions({ r }: { r: Result & { meeting: NonNullable<Resul
                 </>
               )}
               <div className="result-actions">
-                <button type="button" className="btn small primary" disabled={running || picked.size === 0 || tasksLeft <= 0} onClick={startTeam}>
+                <button type="button" className="btn small primary" disabled={!canGive || picked.size === 0} onClick={startTeam}>
                   Start team work ({picked.size})
                 </button>
                 <span className="muted small">Uses 1 team task{tasksLeft <= 0 ? ": none left today" : ""}.</span>

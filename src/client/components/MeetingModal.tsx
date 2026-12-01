@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { clock, MEETING_LIMITS, parseTextTemplate, speakerName, type MinutesTemplate } from "../../shared/meeting";
+import { clock, MEETING_MINUTES, meetingSecondsFrom, parseTextTemplate, speakerName, type MinutesTemplate } from "../../shared/meeting";
 import { downloadBlob, isTaggedDocx, sampleTemplateDocx, sectionsFromDocx } from "../meeting/docx";
 import type { MeetingRunner } from "../meeting/flow";
 import { MeetingRecorder } from "../meeting/recorder";
@@ -115,6 +115,13 @@ function setMeeting(p: Partial<MeetingState>) {
 function Setup({ m, runner }: { m: MeetingState; runner: MeetingRunner }) {
   const quota = useStore((s) => s.quota);
   const left = quota ? Math.max(0, quota.limits.meeting - quota.used.meeting) : null;
+  const mins = meetingSecondsFrom(quota?.meetingMinutes) / 60;
+  const longer =
+    mins < MEETING_MINUTES[1]
+      ? ` Holders get ${MEETING_MINUTES[1]} min, Supporters ${MEETING_MINUTES[2]}.`
+      : mins < MEETING_MINUTES[2]
+        ? ` Supporters get ${MEETING_MINUTES[2]} min.`
+        : "";
   const [templates, setTemplates] = useState<MinutesTemplate[]>(loadTemplates);
   const [consent, setConsent] = useState(false);
   const [manage, setManage] = useState(false);
@@ -193,7 +200,7 @@ function Setup({ m, runner }: { m: MeetingState; runner: MeetingRunner }) {
 
       <div className="modal-actions">
         <span className="muted small">
-          {left === null ? "" : left > 0 ? `${left} free meeting (up to ${MEETING_LIMITS.maxSeconds / 60} min) left today` : "No free meetings left today."}
+          {left === null ? "" : left > 0 ? `${left} free meeting (up to ${mins} min) left today.${longer}` : "No free meetings left today."}
         </span>
         <input
           ref={fileRef}
@@ -218,13 +225,15 @@ function Setup({ m, runner }: { m: MeetingState; runner: MeetingRunner }) {
 }
 
 function Recording({ m, runner }: { m: MeetingState; runner: MeetingRunner }) {
-  const remaining = MEETING_LIMITS.maxSeconds - m.elapsed;
+  const quota = useStore((s) => s.quota);
+  const max = m.maxSeconds ?? meetingSecondsFrom(quota?.meetingMinutes);
+  const remaining = max - m.elapsed;
   const bars = 24;
   return (
     <div className="recording">
       <div className={`rec-dot ${m.paused ? "paused" : ""}`} aria-hidden="true" />
       <p className="rec-time" aria-live="off">
-        {clock(m.elapsed)} <span className="muted">/ {clock(MEETING_LIMITS.maxSeconds)}</span>
+        {clock(m.elapsed)} <span className="muted">/ {clock(max)}</span>
       </p>
       <div className="meter" aria-hidden="true">
         {Array.from({ length: bars }, (_, i) => (

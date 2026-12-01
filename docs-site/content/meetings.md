@@ -42,7 +42,7 @@ A voice meeting uses one team task, one voice message each time you speak, and a
 
 - **Record** with your microphone, or your microphone plus a Meet, Zoom or Teams tab (tab audio needs Chrome or Edge).
 - **Upload** an audio or video file.
-- Up to **15 minutes / 25 MB** per meeting.
+- Up to **15 minutes / 25 MB** per meeting. Verified $AGFL holders record longer: **30 minutes / 50 MB** (Holder) or **45 minutes / 75 MB** (Supporter). See [Holder perks](/holders).
 
 Tell everyone in the meeting that you are recording, and get their consent where the law requires it. That is your responsibility.
 
@@ -59,6 +59,6 @@ Tell everyone in the meeting that you are recording, and get their consent where
 
 - Editable minutes, with downloads as **.docx**, the **transcript (.txt)** and **action items (.xlsx)**.
 - A **follow-up email** drafted by Leo.
-- **Team work on action items:** pick the items the AI team can do and they start right away. Items for people can go onto the task board.
+- **Team work on action items:** pick the items the AI team can do and they start right away, or press **Give to the team** on one item to start a task for just that one. Each start uses one team task. Items for people can go onto the task board.
 
 The audio is never stored. If a recording is silent or can't be transcribed, the meeting isn't counted against your daily limit.

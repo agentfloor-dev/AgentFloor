@@ -23,6 +23,8 @@ export interface QuotaInfo {
   used: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number; onchain?: number };
   limits: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number; onchain?: number };
   mode: AiMode;
+  /** Longest meeting recording for this visitor (15, or more for verified holders). */
+  meetingMinutes?: number;
   /** Owner mode: no daily limits. */
   owner?: boolean;
 }

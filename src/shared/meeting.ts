@@ -1,11 +1,16 @@
 // Meetings: transcripts, minutes templates and minutes — shared by browser and worker.
 import { z } from "zod";
 import { visitorIdSchema } from "./api";
+import type { HolderTier } from "./holder";
 
 export const MEETING_LIMITS = {
+  /** for everyone; verified $AGFL holders get longer (meetingMaxSeconds) */
   maxSeconds: 15 * 60,
+  /** per maxSeconds of recording; longer meetings get proportionally more (meetingUploadBytes) */
   maxUploadBytes: 25 * 1024 * 1024,
-  transcriptChars: 60_000,
+  /** the largest upload any meeting may send (Workers take up to 100 MB per request) */
+  maxUploadBytesCap: 75 * 1024 * 1024,
+  transcriptChars: 120_000,
   minutesChars: 30_000,
   sections: 20,
 } as const;
@@ -198,6 +203,8 @@ export const followUpEmailSchema = z.object({
 
 export interface MeetingStartRes {
   token: string;
+  /** the longest recording this meeting may have, decided by the server */
+  maxMinutes: number;
 }
 
 export interface TranscribeRes {
@@ -212,6 +219,27 @@ export interface MinutesRes {
 
 // ---------------------------------------------------------------------------------------------
 // Helpers
+
+/** Longest meeting per holder tier, in minutes: everyone 15, Holder 30, Supporter 45. */
+export const MEETING_MINUTES: Record<HolderTier, number> = { 0: 15, 1: 30, 2: 45 };
+
+/** Longest recording (seconds) for a holder tier. Anything unknown counts as no tier. */
+export function meetingMaxSeconds(tier: number): number {
+  const t: HolderTier = tier === 2 ? 2 : tier === 1 ? 1 : 0;
+  return MEETING_MINUTES[t] * 60;
+}
+
+/** Upload size allowed for a recording of up to `maxSeconds`: 25 MB per 15 minutes, at most 75 MB. */
+export function meetingUploadBytes(maxSeconds: number): number {
+  const s = Math.max(MEETING_LIMITS.maxSeconds, Number.isFinite(maxSeconds) ? maxSeconds : 0);
+  return Math.min(MEETING_LIMITS.maxUploadBytesCap, Math.round((MEETING_LIMITS.maxUploadBytes * s) / MEETING_LIMITS.maxSeconds));
+}
+
+/** The client's limit from the quota info (server-decided), kept within the known tiers. */
+export function meetingSecondsFrom(minutes: number | undefined): number {
+  const m = Number.isFinite(minutes) ? (minutes as number) : MEETING_MINUTES[0];
+  return Math.min(MEETING_MINUTES[2], Math.max(MEETING_MINUTES[0], Math.round(m))) * 60;
+}
 
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));

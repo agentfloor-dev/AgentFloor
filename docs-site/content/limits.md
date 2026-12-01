@@ -6,7 +6,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 |---|---|
 | Team tasks (including document jobs and folder checks) | 10 |
 | Chat messages | 50 |
-| Meeting recordings | 3 |
+| Meeting recordings (up to 15 min each) | 3 |
 | Images from Pablo | 5 |
 | Websites from Ravi (3 changes each) | 3 |
 | App Studio builds (2 changes each) | 1 |
@@ -23,7 +23,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Agents (MCP)** use the allowance of the account their key belongs to; without a key, a free trial of 3 questions and 1 team task a day. See [For other agents](/mcp).
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
-- **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images, websites, App Studio builds, launch kits, store kits and video kits. See [Holder perks](/holders).
+- **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images, websites, App Studio builds, launch kits, store kits and video kits, and longer meetings (30 or 45 min). See [Holder perks](/holders).
 
 ## Light mode
 

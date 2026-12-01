@@ -1471,6 +1471,19 @@ select {
   padding: 4px 0;
   cursor: pointer;
 }
+.offer-list .offer-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.offer-list .offer-item label {
+  flex: 1;
+  min-width: 0;
+}
+.offer-list .offer-item .btn {
+  flex: none;
+  margin-top: 2px;
+}
 .offer-list.human li {
   padding: 3px 0 3px 26px;
   color: #334155;

@@ -1,5 +1,5 @@
 // Runs the meeting recorder flow and animates Grace (and Jason) in the office.
-import { BUILT_IN_TEMPLATES, MEETING_LIMITS, transcriptText } from "../../shared/meeting";
+import { BUILT_IN_TEMPLATES, MEETING_LIMITS, meetingSecondsFrom, meetingUploadBytes, transcriptText } from "../../shared/meeting";
 import type { EmployeeId } from "../../shared/team";
 import { api, ApiFailure } from "../api";
 import type { OfficeScene } from "../office/scene";
@@ -11,6 +11,11 @@ import { loadTemplates } from "./templates";
 import { award } from "../progress/progress";
 
 const ACCEPTED = /^(audio|video)\/(webm|ogg|mpeg|mp3|mp4|x-m4a|m4a|aac|wav|x-wav|wave|quicktime)$/;
+
+/** Longest recording for this visitor: the server says so in the quota info (more for verified holders). */
+export function meetingLimitSeconds(): number {
+  return meetingSecondsFrom(useStore.getState().quota?.meetingMinutes);
+}
 
 function today(): string {
   return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -110,12 +115,13 @@ export class MeetingRunner {
   async startRecording() {
     const m = this.m;
     if (!m) return;
+    const maxSeconds = meetingLimitSeconds();
     const rec = new MeetingRecorder({
-      maxSeconds: MEETING_LIMITS.maxSeconds,
+      maxSeconds,
       onTick: (elapsed) => this.patch({ elapsed }),
       onLevel: (level) => this.patch({ level }),
       onLimit: () => {
-        actions.toast("15-minute limit reached, so recording stopped.");
+        actions.toast(`${maxSeconds / 60}-minute limit reached, so recording stopped.`);
         void this.stopRecording();
       },
       onTabEnded: () => actions.toast("Tab sharing stopped. Still recording your microphone."),
@@ -127,7 +133,7 @@ export class MeetingRunner {
       return;
     }
     this.recorder = rec;
-    this.patch({ step: "recording", error: undefined, elapsed: 0, paused: false });
+    this.patch({ step: "recording", error: undefined, elapsed: 0, maxSeconds, paused: false });
     this.gracePresent("Listening…");
     this.startNotes();
     actions.log("You started recording a meeting. Grace is taking notes.", "grace");
@@ -167,13 +173,15 @@ export class MeetingRunner {
       this.patch({ error: "Please choose an audio or video file (MP3, M4A, WAV, WEBM, MP4)." });
       return;
     }
-    if (file.size > MEETING_LIMITS.maxUploadBytes) {
-      this.patch({ error: "That file is larger than 25 MB. Try a compressed MP3 or M4A." });
+    const maxSeconds = meetingLimitSeconds();
+    const maxBytes = meetingUploadBytes(maxSeconds);
+    if (file.size > maxBytes) {
+      this.patch({ error: `That file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB. Try a compressed MP3 or M4A.` });
       return;
     }
     const seconds = await mediaDuration(file).catch(() => 0);
-    if (seconds > MEETING_LIMITS.maxSeconds + 30) {
-      this.patch({ error: `That recording is ${Math.round(seconds / 60)} minutes long. The free limit is 15 minutes.` });
+    if (seconds > maxSeconds + 30) {
+      this.patch({ error: `That recording is ${Math.round(seconds / 60)} minutes long. Your limit is ${maxSeconds / 60} minutes.` });
       return;
     }
     this.patch({ step: "stopped", audio: file, audioName: file.name, elapsed: seconds, error: undefined });

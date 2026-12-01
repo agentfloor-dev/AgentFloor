@@ -2,6 +2,7 @@ import type { AiMode, QuotaInfo } from "../shared/api";
 import { num, type Env } from "./env";
 import { isOwnerRequest } from "./owner";
 import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from "../shared/holder";
+import { meetingMaxSeconds } from "../shared/meeting";
 
 export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain";
 const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain"];
@@ -100,7 +101,7 @@ export async function ensureSchema(db: D1Database): Promise<void> {
     db.prepare("CREATE TABLE IF NOT EXISTS search_usage (month TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)"),
     db.prepare("CREATE TABLE IF NOT EXISTS task_searches (task_id TEXT PRIMARY KEY, used INTEGER NOT NULL DEFAULT 0)"),
     db.prepare(
-      "CREATE TABLE IF NOT EXISTS meeting_sessions (id TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, ip_key TEXT NOT NULL, day TEXT NOT NULL, steps_used INTEGER NOT NULL DEFAULT 0, max_steps INTEGER NOT NULL, expires_at INTEGER NOT NULL, transcribed INTEGER NOT NULL DEFAULT 0, refunded INTEGER NOT NULL DEFAULT 0)",
+      "CREATE TABLE IF NOT EXISTS meeting_sessions (id TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, ip_key TEXT NOT NULL, day TEXT NOT NULL, steps_used INTEGER NOT NULL DEFAULT 0, max_steps INTEGER NOT NULL, expires_at INTEGER NOT NULL, transcribed INTEGER NOT NULL DEFAULT 0, refunded INTEGER NOT NULL DEFAULT 0, max_seconds INTEGER NOT NULL DEFAULT 900)",
     ),
   ]);
   schemaReady = true;
@@ -159,26 +160,32 @@ export async function currentMode(env: Env): Promise<AiMode> {
   return decideMode(Boolean(env.OPENROUTER_API_KEY), env.MOCK_AI === "1", spend, num(env.DAILY_BUDGET_USD, 1));
 }
 
-/** Verified $AGFL holders get bigger limits for some kinds (see shared/holder.ts). */
-async function boostFor(env: Env, visitorKey: string): Promise<number> {
+/** The visitor's verified $AGFL holder tier (0 when not verified or the check is too old). */
+async function tierOf(env: Env, visitorKey: string): Promise<HolderTier> {
   const row = await env.DB.prepare("SELECT tier, checked_at FROM holder_links WHERE visitor_key = ?")
     .bind(visitorKey)
     .first<{ tier: number; checked_at: number }>()
     .catch(() => null);
-  if (!row || row.checked_at < Date.now() / 1000 - HOLDER_VALID_HOURS * 3600) return 1;
-  return TIER_FACTOR[(row.tier === 2 ? 2 : row.tier === 1 ? 1 : 0) as HolderTier];
+  if (!row || row.checked_at < Date.now() / 1000 - HOLDER_VALID_HOURS * 3600) return 0;
+  return (row.tier === 2 ? 2 : row.tier === 1 ? 1 : 0) as HolderTier;
 }
 
-async function limitsFor(env: Env, visitorKey: string): Promise<Record<QuotaKind, number>> {
+/** Verified $AGFL holders get bigger limits for some kinds (see shared/holder.ts). */
+function limitsForTier(env: Env, tier: HolderTier): Record<QuotaKind, number> {
   const l = limitsFrom(env);
-  const k = await boostFor(env, visitorKey);
+  const k = TIER_FACTOR[tier];
   if (k > 1) for (const kind of BOOSTED_KINDS) l[kind] = Math.round(l[kind] * k);
   return l;
 }
 
+async function limitsFor(env: Env, visitorKey: string): Promise<Record<QuotaKind, number>> {
+  return limitsForTier(env, await tierOf(env, visitorKey));
+}
+
 export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo> {
   const day = utcDay();
-  const [u, mode, l] = await Promise.all([usageFor(env.DB, visitorKey, day), currentMode(env), limitsFor(env, visitorKey)]);
+  const [u, mode, tier] = await Promise.all([usageFor(env.DB, visitorKey, day), currentMode(env), tierOf(env, visitorKey)]);
+  const l = limitsForTier(env, tier);
   if (isOwnerRequest()) for (const k of KINDS) l[k] = 9999;
   return {
     day,
@@ -186,6 +193,8 @@ export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo
     used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site, app: u.app, launch: u.launch, commerce: u.commerce, creative: u.creative, onchain: u.onchain },
     limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site, app: l.app, launch: l.launch, commerce: l.commerce, creative: l.creative, onchain: l.onchain },
     mode,
+    // decided the same way as the meeting routes do (worker/meeting.ts)
+    meetingMinutes: meetingMaxSeconds(isOwnerRequest() ? 2 : tier) / 60,
     ...(isOwnerRequest() ? { owner: true } : {}),
   };
 }

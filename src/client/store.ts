@@ -126,6 +126,8 @@ export interface MeetingState {
   source: "mic" | "mic+tab";
   language: string;
   elapsed: number;
+  /** Longest recording allowed, fixed when recording starts (more for verified holders). */
+  maxSeconds?: number;
   level: number;
   paused: boolean;
   audio?: Blob;
