@@ -1614,6 +1614,31 @@ ${credit}`,
     return null;
   }
 
+  /** Mei rewrites a chain kit for someone new to crypto (a team task); a new result. */
+  async onchainBeginner(resultId: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "onchain") return;
+    const token = await this.begin(`explain “${r.title}” for a beginner`, "doc", `Chain kit for beginners`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("mei", "explain the chain kit for a beginner");
+      this.work("mei", "Writing it in plain words…");
+      const change =
+        "Rewrite this whole chain kit for someone who has never used crypto. Keep every fact and figure exactly as it is, and keep the same sections, but explain each term the first time it appears (wallet, token, contract, owner, liquidity, approval, burn) in one short sentence, use short sentences and everyday examples, and end with a short list: what this means for you, and three questions to ask before trusting it. No advice to buy, sell or hold, no price talk. Start with a level-1 heading: the original title followed by \"(for beginners)\". End with one short italic line: written in plain words by Mei, Onchain Desk.";
+      const res = await api.reviseText({ token, markdown: r.markdown.slice(0, 30000), change });
+      const base = r.title.replace(/\s*\((?:revised|for beginners)(?: \d+)?\)$/, "");
+      const id = actions.addResult({ title: `${base} (for beginners)`, markdown: res.markdown, task: "Explain for a beginner", mode: res.mode }).id;
+      await this.report("mei");
+      this.complete(id, [JASON, "mei"]);
+      this.scene.setStatus(JASON, "Done! The beginner version is ready", "work", 4000);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
   /** Ask Mateo to change an app's prototype (same session, max APP_LIMITS.revisions). */
   async reviseApp(resultId: string, change: string) {
     const r = useStore.getState().results.find((x) => x.id === resultId);

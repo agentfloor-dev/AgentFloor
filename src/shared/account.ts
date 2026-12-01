@@ -70,7 +70,8 @@ export const syncPushSchema = z.object({
 
 // ---- scheduled work ---------------------------------------------------------------------------------
 
-export const SCHEDULE_KINDS = ["task", "weekly", "meeting", "brief"] as const;
+/** "watch": Viktor checks up to three addresses on the chain and writes what changed (no LLM). */
+export const SCHEDULE_KINDS = ["task", "weekly", "meeting", "brief", "watch"] as const;
 export type ScheduleKind = (typeof SCHEDULE_KINDS)[number];
 export const CADENCES = ["daily", "weekdays", "weekly"] as const;
 export type Cadence = (typeof CADENCES)[number];

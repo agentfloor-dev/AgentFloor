@@ -46,6 +46,33 @@
     el.hidden = false;
   }
 
+
+  // the burn report: every transfer to the dead address, counted from the chain by the server
+  const DEAD = "0x000000000000000000000000000000000000dEaD";
+  function showBurns(b) {
+    const el = $("token-burns");
+    if (!el || !b || !(b.totalSupply > 0)) return;
+    const n = (v, d = 0) => Number(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+    const days = Array.isArray(b.byDay) ? b.byDay : [];
+    const max = Math.max(1, ...days.map((d) => d.amount));
+    const explorerRoot = b.explorer ? b.explorer.split("/token/")[0] : null;
+    const deadLink = explorerRoot ? `${explorerRoot}/address/${DEAD}` : null;
+    const table = days.length
+      ? `<table><tr><th>Day (UTC)</th><th>Burned</th><th>Transfers</th><th></th></tr>${days
+          .map((d) => `<tr><td>${esc(d.day)}</td><td class="n">${n(d.amount)}</td><td class="n">${n(d.transfers)}</td><td style="width:40%"><span class="bar" style="width:${Math.max(2, (d.amount / max) * 100).toFixed(1)}%"></span></td></tr>`)
+          .join("")}</table>`
+      : "";
+    el.innerHTML = `<h2>Burn report</h2>
+      <div class="burn-total"><b>${n(b.burned)}</b><span>$${esc(b.symbol || "AGFL")} burned, ${n(b.burnedPct, 2)}% of the ${n(b.totalSupply)} supply</span></div>
+      ${table}
+      <p class="token-read">Counted from Robinhood Chain at ${esc(new Date(b.readAt).toLocaleString())}: the balance of the dead address${days.length ? `, and every transfer to it since ${esc(b.historyFrom || "launch")}` : ""}. Nobody holds the keys to 0x…dEaD, so tokens sent there can never move again.${deadLink ? ` <a href="${esc(deadLink)}" target="_blank" rel="noopener">Check the dead address</a>.` : ""}</p>`;
+    el.hidden = false;
+  }
+  fetch("/api/token/burns")
+    .then((r) => (r.ok ? r.json() : null))
+    .then(showBurns)
+    .catch(() => {});
+
   // the page also carries the address as a fallback, in case the API is unreachable
   const fallback = box.dataset.address?.trim()
     ? { live: true, address: box.dataset.address.trim(), explorer: box.dataset.explorer || null, launchpad: box.dataset.launchpad || null, chain: "Robinhood Chain" }

@@ -51,7 +51,7 @@ import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
 import { debateRoutes } from "./debate";
 import { launchRoutes } from "./launch";
 import { commerceRoutes } from "./commerce";
-import { onchainRoutes } from "./onchain";
+import { onchainRoutes, tokenBurns } from "./onchain";
 import { recipeRoutes } from "./recipes";
 import { creativeRoutes } from "./creative";
 import { officeRoutes } from "./offices";
@@ -435,6 +435,9 @@ app.get("/api/token-info", async (c) => {
   c.executionCtx.waitUntil(cache.put(key, res.clone()));
   return res;
 });
+
+// $AGFL burns: what the burn addresses hold and the burns per day since launch (cached ten minutes).
+app.get("/api/token/burns", (c) => tokenBurns(c));
 
 // Today on the floor: what visitors used today (owner use never counts), for the lobby screen.
 app.get("/api/stats/today", async (c) => {

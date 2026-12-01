@@ -2861,3 +2861,17 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .utm-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
 .utm-list li { display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; min-width: 0; }
 .utm-list code { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(127,127,127,.08); padding: 4px 6px; border-radius: 6px; }
+/* Onchain Desk tools */
+.holder-bars { display: grid; gap: 4px; margin: 4px 0 8px; }
+.holder-bars > div { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 70px; gap: 8px; align-items: center; font-size: 12.5px; }
+.holder-bars > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "SF Mono", Menlo, monospace; font-size: 12px; }
+.holder-bars i { display: block; height: 10px; border-radius: 99px; background: rgba(127,127,127,.15); overflow: hidden; }
+.holder-bars i em { display: block; height: 100%; border-radius: 99px; min-width: 3px; }
+.holder-bars > div > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.burn-total { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 6px; }
+.burn-total b { font: 800 24px "SF Mono", Menlo, monospace; color: #EA580C; }
+.studio-card input.addr { flex: 1 1 260px; font-family: "SF Mono", Menlo, monospace; font-size: 12px; }
+table.tokenomics input { width: 100%; min-width: 3.5em; box-sizing: border-box; font-size: 12.5px; padding: 3px 6px; }
+table.tokenomics td:first-child input { min-width: 9em; }
+.unlock-chart { width: 100%; max-width: 640px; height: auto; display: block; margin: 4px 0; color: inherit; }
+.fact-card { width: 100%; max-width: 300px; display: block; border-radius: 10px; box-shadow: 0 0 0 1px var(--line, #e5e7eb); margin-bottom: 6px; }

@@ -53,6 +53,7 @@ Press **+ Schedule work** in the account panel and start from a preset or write 
 | Daily brief | Lucia | Every morning: what the team made for you in the last 24 hours, what else runs today, and three suggestions |
 | Industry news | Hana | Searches the web and picks the five news items that matter for your industry |
 | Store check | Owen | Three things to do in your shop this week (listings, prices, customer service) and a short checklist |
+| Watchlist | Viktor | Up to three tokens or wallets, read from the chain each day: what changed since the last check (owner, supply, holders, liquidity, approvals). Facts only, no AI guesswork |
 | Post ideas | Freya | Three ready-to-post social media ideas, with the copy |
 
 - Up to **5 schedules** per account. **Pause**, **Resume** or **Delete** them any time.

@@ -16,3 +16,7 @@ nav.legal{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin
 
 html,body{overflow-x:hidden}code,.token-ca,#token-ca{overflow-wrap:anywhere;word-break:break-all}
 @media (max-width:480px){header{padding:12px 14px}header a.cta{padding:7px 11px;font-size:13px}}
+
+#token-burns .burn-total{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:4px 0 12px}#token-burns .burn-total b{font:800 30px 'SF Mono',Menlo,monospace;color:#c2410c}#token-burns .burn-total span{color:#5b6477}
+#token-burns table{width:100%;border-collapse:collapse;font-size:14.5px}#token-burns th,#token-burns td{border:1px solid #e3e8f2;padding:7px 10px;text-align:left}#token-burns th{background:#f3f5fb}#token-burns td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+#token-burns .bar{display:block;height:8px;border-radius:6px;background:linear-gradient(90deg,#fdba74,#ea580c);min-width:4px}

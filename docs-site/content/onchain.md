@@ -30,6 +30,25 @@ The chain is read once, by code, when the job starts (up to three addresses or t
 
 One chain kit a day is free. Without an address or a hash, the desk works from your question: a contract checklist, a token design or a safety checklist.
 
+## The desk's tools
+
+Under every chain kit, the desk turns what it read into things you can see, keep and share. Everything stays read-only.
+
+| Tool | Who | What you get | Uses |
+|---|---|---|---|
+| **Who holds it** | Ines | The top holders as a chart, each labelled as a pool, a burn address, a locker, the creator, a contract or a wallet, with the concentration counted by code: what the top 10 hold, and what the top 10 wallets hold once pools and burns are left out. Download it as a PNG. | Nothing |
+| **Burns and supply** | Viktor | What sits in the burn addresses (0x…dEaD and the zero address) as a share of the supply, and the burns day by day for the last 30 days where the chain's public node allows it. | Nothing |
+| **The transaction, drawn** | Ines | Any transaction as a picture: who sent what to whom, approvals dashed. Download it as a PNG. | Nothing |
+| **Approvals to review** | Tobias | A wallet's open token approvals, riskiest first (flagged spenders, then unlimited ones), with a link to review and revoke them on revoke.cash, and the list as a CSV. You revoke in your own wallet; the desk never asks you to sign anything. | Nothing |
+| **Watch it every day** | Viktor | A schedule in your account: each day Viktor reads up to three tokens or wallets from the chain and writes what changed (a new owner, new tokens minted, holders moving, liquidity pulled, new approvals). Also under Account → schedules. | An account |
+| **Two tokens side by side** | Nadia, Ines | Paste two token addresses, on any chains: owner powers, upgradeability, taxes, holders, the top-10 share and liquidity in one table. Facts only. | One chat message |
+| **Tokenomics you can move** | Felipe | His allocation from the kit (or a starting one): change any share, unlock at launch, cliff or vesting and the unlock chart follows. Download the sheet with formulas (.xlsx) and the unlock dates (.ics). | Nothing |
+| **Fact card and plain words** | Mei | The key facts, red flags and reassurances on one shareable image, never a buy or sell call, and the whole kit rewritten for someone new to crypto. | One team task for the rewrite |
+
+## $AGFL's burns, live
+
+The [token page](https://agentfloor.works/token) shows a burn report counted from Robinhood Chain: everything sent to the dead address, as a share of the supply, and day by day since launch. It refreshes every ten minutes.
+
 ## Which chain?
 
 You don't have to say. A Solana address or signature is recognised by its format. An `0x` address can exist on many chains, so the desk looks for it on all of them at once: a token is read on the chain where its contract lives; a wallet is shown on the chains where it has a balance or has sent transactions. Mention the chain ("on Base", "on BNB Chain") to look there first.

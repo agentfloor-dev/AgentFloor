@@ -1,9 +1,9 @@
 // Onchain Desk: six people on floor 2 write a chain kit, one section each, from chain data read once by
 // code when the job starts (every chain the desk reads). One step of the session per section; the
 // session uses the daily quota. Read-only by design.
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { ApiError } from "../shared/api";
-import { ONCHAIN_LIMITS, ONCHAIN_ROLES, onchainStartSchema, onchainStepSchema, type OnchainRole, type OnchainStartRes } from "../shared/onchain";
+import { ONCHAIN_LIMITS, ONCHAIN_ROLES, onchainCompareSchema, onchainStartSchema, onchainStepSchema, type CompareRes, type CompareSide, type OnchainRole, type OnchainStartRes } from "../shared/onchain";
 import type { Env } from "./env";
 import { num } from "./env";
 import { keys, parse, secret, studioSessionId, tokenError, useTaskStep } from "./http";
@@ -13,8 +13,9 @@ import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
 import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
-import { onchainContext } from "./multichain";
-import { tokenFacts } from "./chain";
+import { evmToken, onchainContext, whereIs } from "./multichain";
+import { inspectAddress, tokenFacts } from "./chain";
+import { AGFL_LAUNCH_BLOCK, burnResponse } from "./burns";
 
 export const onchainRoutes = new Hono<{ Bindings: Env }>();
 
@@ -70,6 +71,115 @@ onchainRoutes.post("/start", async (c) => {
     items: data.items,
     chains: data.chains,
   });
+});
+
+// ---- tools without the LLM (registered before "/:role") ----------------------------------------------
+
+/** Burn tracker for any token: GET /api/onchain/burns?chain=<key>&token=<0x…>[&days=N] (cached ten minutes). */
+onchainRoutes.get("/burns", async (c) => {
+  const chain = (c.req.query("chain") ?? "").trim().toLowerCase();
+  const token = (c.req.query("token") ?? "").trim();
+  if (!/^[a-z]{2,20}$/.test(chain) || !/^0x[a-fA-F0-9]{40}$/.test(token)) return c.json<ApiError>({ error: "Pick a chain and paste a token address (0x followed by 40 hex characters).", code: "invalid" }, 400);
+  const daysRaw = c.req.query("days");
+  const days = daysRaw === undefined ? 30 : Number(daysRaw);
+  if (!Number.isInteger(days) || days < 1 || days > 365) return c.json<ApiError>({ error: "Days must be a whole number from 1 to 365.", code: "invalid" }, 400);
+  const t = token.toLowerCase();
+  return burnResponse(c, `/api/onchain/burns?chain=${chain}&token=${t}&days=${days}`, chain, t, { days });
+});
+
+/** The official $AGFL burns on Robinhood Chain, with the history since launch (cached ten minutes). */
+export async function tokenBurns(c: Context<{ Bindings: Env }>): Promise<Response> {
+  const address = c.env.AGFL_ADDRESS?.trim();
+  if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) return c.json<ApiError>({ error: "The token isn't live yet.", code: "upstream" }, 503);
+  const fromBlock = Number((c.env as Env & { AGFL_START_BLOCK?: string }).AGFL_START_BLOCK) || AGFL_LAUNCH_BLOCK;
+  const a = address.toLowerCase();
+  return burnResponse(c, `/api/token/burns?v=2&a=${a}&from=${fromBlock}`, "robinhood", a, { fromBlock });
+}
+
+type Read = NonNullable<Awaited<ReturnType<typeof evmToken>>>;
+const pct = (n: number) => Math.round(n * 100) / 100;
+
+const emptySide = (address: string, error: string, chain: string | null = null, explorer: string | null = null): CompareSide => ({
+  address, chain, name: null, symbol: null, totalSupply: null, owner: null, ownershipRenounced: null, upgradeable: null, powers: [], riskFlags: null,
+  buyTax: null, sellTax: null, holders: null, top10Share: null, liquidityUsd: null, liquidityLocked: null, sourceVerified: null, explorer, error,
+});
+
+/** Read one side of a comparison: find the chain the contract lives on, then the token facts there. */
+async function compareSide(env: Env, address: string): Promise<CompareSide> {
+  const a = address.toLowerCase();
+  const places = await whereIs(a);
+  const p = places.find((x) => x.code);
+  if (!p) return emptySide(a, places.length ? "This is a wallet, not a token contract." : "Not a token on any chain the desk reads.");
+  if (p.chain.key === "robinhood") {
+    const official = env.AGFL_ADDRESS?.trim() || undefined;
+    const t = (await inspectAddress(env, a, official)).token;
+    if (!t) return emptySide(a, "A contract on Robinhood Chain, but not an ERC-20 token.", p.chain.name, `${p.chain.explorer}/address/${a}`);
+    return {
+      address: a,
+      chain: p.chain.name,
+      name: t.name,
+      symbol: t.symbol,
+      totalSupply: t.totalSupply,
+      owner: t.owner,
+      ownershipRenounced: t.ownershipRenounced,
+      upgradeable: t.upgradeableProxy,
+      powers: t.powers,
+      riskFlags: null,
+      buyTax: null,
+      sellTax: null,
+      holders: t.holders ?? null,
+      top10Share: t.topHolders?.length ? pct(t.topHolders.slice(0, 10).reduce((s, h) => s + h.share, 0)) : null,
+      liquidityUsd: t.market?.liquidityUsd != null ? Math.round(t.market.liquidityUsd) : null,
+      liquidityLocked: null,
+      sourceVerified: null,
+      explorer: `${p.chain.explorer}/token/${a}`,
+    };
+  }
+  const t: Read | null = await evmToken(p.chain, a);
+  if (!t) return emptySide(a, `A contract on ${p.chain.name}, but not an ERC-20 token.`, p.chain.name, `${p.chain.explorer}/address/${a}`);
+  const lp = t.liquidityPoolHolders;
+  return {
+    address: a,
+    chain: t.chain,
+    name: t.name,
+    symbol: t.symbol,
+    totalSupply: t.totalSupply,
+    owner: t.owner,
+    ownershipRenounced: t.ownershipRenounced,
+    upgradeable: t.upgradeableProxy,
+    powers: t.powersInBytecode,
+    riskFlags: t.riskFlags,
+    buyTax: t.taxes?.buyPercent ?? null,
+    sellTax: t.taxes?.sellPercent ?? null,
+    holders: t.holders,
+    top10Share: t.topHolders?.length ? pct(t.topHolders.reduce((s, h) => s + h.sharePercent, 0)) : null,
+    liquidityUsd: t.pools?.totalLiquidityUsd ?? null,
+    // locked when lockers (or burned LP tokens) hold most of the liquidity-pool tokens
+    liquidityLocked: lp?.length ? lp.filter((h) => h.locked).reduce((s, h) => s + h.sharePercent, 0) >= 50 : null,
+    sourceVerified: t.sourceVerified,
+    explorer: t.explorer,
+  };
+}
+
+/** Compare two tokens side by side (facts only, no LLM); uses one chat from the daily quota. */
+onchainRoutes.post("/compare", async (c) => {
+  const body = await parse(c, onchainCompareSchema);
+  if (body instanceof Response) return body;
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  const day = utcDay();
+  if (!(await consume(c.env, "chat", visitorKey, ipKey))) {
+    return c.json<ApiError>({ error: "You've used today's free chats. Come back tomorrow to compare more tokens.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
+  }
+  const sides = await Promise.allSettled([compareSide(c.env, body.a), compareSide(c.env, body.b)]);
+  if (sides.every((s) => s.status === "rejected")) {
+    console.error("[onchain] compare failed:", sides.map((s) => (s.status === "rejected" ? (s.reason as Error).message : "")).join("; "));
+    await refund(c.env, "chat", visitorKey, ipKey, day);
+    return c.json<ApiError>({ error: "The chains didn't answer. Try again in a minute.", code: "upstream" }, 502);
+  }
+  const [a, b] = sides.map((s, i) => (s.status === "fulfilled" ? s.value : emptySide([body.a, body.b][i].toLowerCase(), "Couldn't read this address. Try again in a minute.")));
+  // nothing to show for either address: give the chat back
+  if (a.error && b.error) await refund(c.env, "chat", visitorKey, ipKey, day);
+  return c.json<CompareRes>({ a, b, readAt: new Date().toISOString() });
 });
 
 onchainRoutes.post("/:role", async (c) => {

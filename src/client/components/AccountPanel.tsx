@@ -33,6 +33,7 @@ const PRESETS: { label: string; kind: ScheduleKind; title: string; who: Employee
   { label: "Daily brief from Lucia", kind: "brief", title: "Daily brief", who: "lucia", prompt: "", cadence: "daily", day: 1, hour: 7, web: false },
   { label: "Industry news from Hana", kind: "task", title: "Industry news", who: "hana", prompt: "Summarize the most important news this week for my industry: [your industry]. Five items, why each matters, and one thing I should do about it.", cadence: "weekly", day: 1, hour: 8, web: true },
   { label: "Store check from Owen", kind: "task", title: "Weekly store check", who: "owen", prompt: "A weekly check for my online shop: [what you sell, where you sell it]. Three things to do this week (one for listings, one for prices or promos, one for customer service), each with why and how, and a five-point checklist.", cadence: "weekly", day: 1, hour: 9, web: false },
+  { label: "Watchlist from Viktor", kind: "watch", title: "Watchlist", who: "viktor", prompt: "", cadence: "daily", day: 1, hour: 8, web: false },
   { label: "Post ideas from Freya", kind: "task", title: "Post ideas", who: "freya", prompt: "Give me three ready-to-post social media ideas for today, with the copy for each.", cadence: "weekdays", day: 1, hour: 9, web: false },
 ];
 
@@ -77,6 +78,13 @@ function ScheduleForm({ onDone }: { onDone: () => void }) {
             <input type="checkbox" checked={f.web} onChange={(e) => set({ web: e.target.checked })} /> Search the web first (news, prices, what's new)
           </label>
         </>
+      )}
+      {f.kind === "watch" && (
+        <label className="small">
+          Addresses to watch (up to three tokens or wallets, any chain; add "on Base" to say where)
+          <textarea rows={2} value={f.prompt} maxLength={600} onChange={(e) => set({ prompt: e.target.value })} required minLength={42} placeholder="0x… 0x…" />
+          <span className="muted small">Viktor reads them from the chain each time and writes what changed: owner, supply, holders, liquidity, approvals. Read-only, no AI guesswork.</span>
+        </label>
       )}
       {f.kind === "weekly" && <p className="muted small">Lucia sums up what the team did for you this week and suggests what to give them next.</p>}
       {f.kind === "brief" && <p className="muted small">Each morning Lucia writes a short brief: what the team made for you yesterday, what else runs today, and three suggestions.</p>}

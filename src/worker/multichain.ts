@@ -86,6 +86,11 @@ async function evm<T = string>(c: EvmChain, method: string, params: unknown[]): 
 
 const call = (c: EvmChain, to: string, data: string) => evm<string>(c, "eth_call", [{ to, data }, "latest"]);
 
+/** For other readers (the burn tracker): one JSON-RPC call on a chain (null when it failed, "0x" on a revert), an eth_call, and a chain by key. */
+export const evmRpc = evm;
+export const evmCall = call;
+export const evmChain = (key: string): EvmChain | undefined => EVM_CHAINS.find((c) => c.key === key);
+
 // ---------------------------------------------------------------------------------------------
 // Which chain is an address or a transaction on?
 
