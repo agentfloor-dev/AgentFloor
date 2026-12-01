@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import type { ApiError } from "../shared/api";
-import { HOLDER_HOLD_HOURS, HOLDER_RECHECK_HOURS, HOLDER_VALID_HOURS, holderNonceSchema, holderVerifySchema, holderVoteSchema, type HolderStatus, type HolderTier, type Poll } from "../shared/holder";
+import { HOLDER_HOLD_HOURS, HOLDER_RECHECK_HOURS, HOLDER_VALID_HOURS, PARTNERS, partnerById, partnerMinimum, holderNonceSchema, holderVerifySchema, holderVoteSchema, type HolderStatus, type HolderTier, type Poll } from "../shared/holder";
 import { balanceAt, blockHoursAgo, tokenMeta } from "./chain";
 import { num, type Env } from "./env";
 import { keys, parse, secret } from "./http";
@@ -72,6 +72,14 @@ export function recoverAddress(message: string, signature: string): string | nul
   }
 }
 
+/** The partner column came after the table: add it once per worker (an error means it's already there). */
+let partnerColumn = false;
+async function ensurePartnerColumn(db: D1Database) {
+  if (partnerColumn) return;
+  await db.prepare("ALTER TABLE holder_links ADD COLUMN partner TEXT").run().catch(() => {});
+  partnerColumn = true;
+}
+
 interface LinkRow {
   visitor_key: string;
   address: string;
@@ -80,6 +88,7 @@ interface LinkRow {
   balance_now: string;
   checked_at: number;
   linked_at: number;
+  partner?: string | null;
 }
 
 /** A signed, short-lived proof of the tier (for the presence room, which has no database). */
@@ -123,7 +132,32 @@ async function readHolding(env: Env, token: string, address: string) {
   const [now, then] = await Promise.all([balanceAt(env, token, address, "latest"), balanceAt(env, token, address, past)]);
   if (now === null || then === null) throw new Error("balance unreadable");
   const held = now < then ? now : then;
-  return { now, held, tier: tierFor(env, held, meta.decimals), decimals: meta.decimals };
+  const own = tierFor(env, held, meta.decimals);
+  // partner tokens, read the same way (now and the hold window ago); a failed read never costs a tier
+  let partner: string | null = null;
+  let tier = own;
+  for (const p of PARTNERS) {
+    try {
+      const pm = await tokenMeta(env, p.address);
+      if (!pm || pm.totalSupply <= 0n) continue;
+      const [pn, pt] = await Promise.all([balanceAt(env, p.address, address, "latest"), balanceAt(env, p.address, address, past)]);
+      if (pn === null || pt === null) continue;
+      const ph = pn < pt ? pn : pt;
+      if (ph / 10n ** BigInt(pm.decimals) >= partnerMinimum(pm.totalSupply, p.minBps, pm.decimals)) {
+        partner = p.id;
+        if (p.tier > tier) tier = p.tier;
+        break;
+      }
+    } catch (err) {
+      console.error(`[holder] partner ${p.id} read failed:`, (err as Error).message);
+    }
+  }
+  return { now, held, tier, partner, decimals: meta.decimals };
+}
+
+function partnerView(id: string | null | undefined): HolderStatus["partner"] {
+  const p = partnerById(id);
+  return p ? { id: p.id, name: p.name, symbol: p.symbol, url: p.url } : null;
 }
 
 async function status(env: Env, row: LinkRow | null): Promise<HolderStatus> {
@@ -140,19 +174,21 @@ async function status(env: Env, row: LinkRow | null): Promise<HolderStatus> {
     checkedAt: row ? row.checked_at * 1000 : null,
     pass: tier > 0 ? await makePass(env, tier) : null,
     live,
+    partner: fresh ? partnerView(row?.partner) : null,
   };
 }
 
 /** Link a wallet's tier to a browser; the oldest browsers beyond MAX_BROWSERS_PER_WALLET drop off. */
 async function linkBrowser(env: Env, visitorKey: string, address: string, h: Awaited<ReturnType<typeof readHolding>>) {
+  await ensurePartnerColumn(env.DB);
   const t = nowS();
   const others = await env.DB.prepare("SELECT visitor_key FROM holder_links WHERE address = ? AND visitor_key != ? ORDER BY linked_at ASC").bind(address, visitorKey).all<{ visitor_key: string }>();
   const extra = (others.results ?? []).slice(0, Math.max(0, (others.results?.length ?? 0) - (MAX_BROWSERS_PER_WALLET - 1)));
   await env.DB.batch([
     ...extra.map((o) => env.DB.prepare("DELETE FROM holder_links WHERE visitor_key = ?").bind(o.visitor_key)),
     env.DB.prepare(
-      "INSERT INTO holder_links (visitor_key, address, tier, balance, balance_now, checked_at, linked_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(visitor_key) DO UPDATE SET address = excluded.address, tier = excluded.tier, balance = excluded.balance, balance_now = excluded.balance_now, checked_at = excluded.checked_at, linked_at = excluded.linked_at",
-    ).bind(visitorKey, address, h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), t, t),
+      "INSERT INTO holder_links (visitor_key, address, tier, balance, balance_now, checked_at, linked_at, partner) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(visitor_key) DO UPDATE SET address = excluded.address, tier = excluded.tier, balance = excluded.balance, balance_now = excluded.balance_now, checked_at = excluded.checked_at, linked_at = excluded.linked_at, partner = excluded.partner",
+    ).bind(visitorKey, address, h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), t, t, h.partner),
   ]);
 }
 
@@ -235,8 +271,9 @@ holderRoutes.get("/status", async (c) => {
   if (row && token && row.checked_at < nowS() - (maturing ? 1800 : HOLDER_RECHECK_HOURS * 3600)) {
     try {
       const h = await readHolding(c.env, token, row.address);
-      await c.env.DB.prepare("UPDATE holder_links SET tier = ?, balance = ?, balance_now = ?, checked_at = ? WHERE visitor_key = ?").bind(h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), nowS(), visitorKey).run();
-      row = { ...row, tier: h.tier, balance: whole(h.held, h.decimals), balance_now: whole(h.now, h.decimals), checked_at: nowS() };
+      await ensurePartnerColumn(c.env.DB);
+      await c.env.DB.prepare("UPDATE holder_links SET tier = ?, balance = ?, balance_now = ?, checked_at = ?, partner = ? WHERE visitor_key = ?").bind(h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), nowS(), h.partner, visitorKey).run();
+      row = { ...row, tier: h.tier, balance: whole(h.held, h.decimals), balance_now: whole(h.now, h.decimals), checked_at: nowS(), partner: h.partner };
     } catch (err) {
       console.error("[holder] re-check failed:", (err as Error).message); // keep the last result until it runs out
     }

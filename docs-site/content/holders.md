@@ -29,6 +29,18 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 - **One wallet unlocks up to 5 browsers**, for example your phone, your laptop and your wallet app's browser. Press **Disconnect** to unlink this browser.
 - **Verify once, use it everywhere.** Link your wallet to your account (Account → Ways to sign in) and the perks follow you to every browser you sign in on, by email too, with no new signature. Handy on phones, where wallets like Phantom only sign inside their own app. See [Accounts](/accounts).
 
+## Partner tokens
+
+Holders of a partner project's token get a partner badge and Holder perks in the office too. Verify the same way: connect the wallet that holds it and sign the free message.
+
+| Partner | Token on Robinhood Chain | Hold | You get |
+|---|---|---|---|
+| [Paparazzi](https://paparazzi.fun) | $PAPA `0x8adB88F79c991d572D82144aE6CA8516df2420FC` | at least 0.1% of the supply (1,000,000 PAPA) | a **Paparazzi Partner** badge and the **Holder** tier (2× limits) |
+
+- Partner tokens count the same way as $AGFL: the lower of what's in the wallet now and 24 hours ago.
+- Perks don't stack: a wallet gets whichever tier is higher, from $AGFL or a partner token.
+- It works the other way too: hold at least 0.1% of $AGFL and link your wallet on Paparazzi to get their Snapper perks there.
+
 ## What the perks are
 
 - **Bigger daily limits.** Your daily allowance for team tasks, images, websites, App Studio builds, launch kits, store kits, video kits and voice-overs doubles (Holder) or triples (Supporter). See [Free limits](/limits).

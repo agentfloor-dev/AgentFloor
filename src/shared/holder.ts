@@ -16,6 +16,31 @@ export const HOLDER_VALID_HOURS = HOLDER_RECHECK_HOURS + 24;
 /** What the tier multiplier applies to. */
 export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site", "app", "launch", "commerce", "creative", "voiceover"] as const;
 
+/**
+ * Partner tokens: holding at least `minBps` basis points of a partner's total supply (checked the same
+ * way as $AGFL: the lower of now and the hold window ago) gives that partner's badge and `tier`.
+ * Perks don't stack: a wallet gets whichever tier is higher.
+ */
+export interface HolderPartner {
+  id: string;
+  name: string;
+  symbol: string;
+  /** contract on Robinhood Chain */
+  address: string;
+  /** 10 = 0.1% of total supply */
+  minBps: number;
+  tier: HolderTier;
+  url: string;
+}
+export const PARTNERS: HolderPartner[] = [
+  { id: "paparazzi", name: "Paparazzi", symbol: "PAPA", address: "0x8adb88f79c991d572d82144ae6ca8516df2420fc", minBps: 10, tier: 1, url: "https://paparazzi.fun" },
+];
+export const partnerById = (id: string | null | undefined) => PARTNERS.find((p) => p.id === id) ?? null;
+/** The whole tokens a partner tier needs, from the total supply in base units. */
+export function partnerMinimum(totalSupply: bigint, minBps: number, decimals: number): bigint {
+  return (totalSupply * BigInt(minBps)) / 10000n / 10n ** BigInt(decimals);
+}
+
 export const holderNonceSchema = z.object({ visitorId: visitorIdSchema });
 export const holderVerifySchema = z.object({
   visitorId: visitorIdSchema,
@@ -38,6 +63,8 @@ export interface HolderStatus {
   /** signed proof of the tier for other parts of the office (presence) */
   pass: string | null;
   live: boolean;
+  /** the partner whose token gives this wallet its tier or badge (null when none) */
+  partner?: { id: string; name: string; symbol: string; url: string } | null;
 }
 
 export interface Poll {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TIER_FACTOR, TIER_NAME } from "../../shared/holder";
+import { PARTNERS, TIER_FACTOR, TIER_NAME } from "../../shared/holder";
 import { holderUi, useHolder } from "../holder/holder";
 
 const fmt = (s: string | number | null | undefined) => (s === null || s === undefined ? "–" : Number(s).toLocaleString("en-US"));
@@ -64,6 +64,11 @@ function Status() {
     <div className="hh-status">
       <div className="hh-row">
         <span className={`hh-tier t${status.tier}`}>{status.tier ? TIER_NAME[status.tier] : "Not yet"}</span>
+        {status.partner && (
+          <a className="hh-partner" href={status.partner.url} target="_blank" rel="noopener noreferrer" title={`Holds at least 0.1% of the ${status.partner.symbol} supply`}>
+            {status.partner.name} Partner
+          </a>
+        )}
         <span className="hh-addr" title={status.address}>
           {short(status.address)}
         </span>
@@ -76,7 +81,16 @@ function Status() {
           Your tokens count once you've held them for {status.holdHours} hours. We re-check automatically, so just come back later.
         </p>
       )}
-      {status.tier === 0 && !waiting && <p className="hh-note">Hold at least {fmt(status.mins.holder)} AGFL for {status.holdHours} hours to unlock Holder perks.</p>}
+      {status.partner && (
+        <p className="hh-note">
+          Partner perks from {status.partner.symbol}: Holder-tier limits while this wallet keeps at least 0.1% of its supply. They don't stack with AGFL tiers: you get whichever is higher.
+        </p>
+      )}
+      {status.tier === 0 && !waiting && (
+        <p className="hh-note">
+          Hold at least {fmt(status.mins.holder)} AGFL for {status.holdHours} hours to unlock Holder perks{PARTNERS.length ? `, or 0.1% of a partner token (${PARTNERS.map((p) => p.symbol).join(", ")})` : ""}.
+        </p>
+      )}
       {status.tier === 1 && <p className="hh-note">{fmt(status.mins.supporter)} AGFL or more makes you a Supporter (3× limits).</p>}
       <div className="hh-actions">
         <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => void holderUi.connect("picker")}>
