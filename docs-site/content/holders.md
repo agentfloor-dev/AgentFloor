@@ -26,7 +26,8 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 
 - **Tokens count after 24 hours.** We read your balance now and 24 hours ago and use the lower one, so tokens can't be borrowed for a minute to unlock perks. The Holders panel shows what counts and what's in your wallet now.
 - **We re-check every few hours** (more often while new tokens are still within the 24 hours). If the balance drops below the minimum, the perks stop.
-- **One wallet unlocks up to 3 browsers**, for example your phone and your laptop. Press **Disconnect** to unlink this browser.
+- **One wallet unlocks up to 5 browsers**, for example your phone, your laptop and your wallet app's browser. Press **Disconnect** to unlink this browser.
+- **Verify once, use it everywhere.** Link your wallet to your account (Account → Ways to sign in) and the perks follow you to every browser you sign in on, by email too, with no new signature. Handy on phones, where wallets like Phantom only sign inside their own app. See [Accounts](/accounts).
 
 ## What the perks are
 

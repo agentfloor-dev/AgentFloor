@@ -7,8 +7,11 @@ import type { ApiError } from "../shared/api";
 import {
   ACCOUNT_LIMITS,
   dueWithin,
+  emailAddVerifySchema,
   emailSignInSchema,
   emailVerifySchema,
+  linkCodeSchema,
+  walletLinkCodeSchema,
   nextRunAfter,
   scheduleSaveSchema,
   syncPushSchema,
@@ -24,7 +27,7 @@ import type { Env } from "./env";
 import { num } from "./env";
 import { keys, parse, secret } from "./http";
 import { recoverAddress } from "./holder";
-import { walletMessage } from "./siwe";
+import { LINK_STATEMENT, walletMessage } from "./siwe";
 import { callLLM } from "./llm";
 import { staffSystemPrompt } from "./prompts";
 import { consume, currentMode, ensureSchema, utcDay } from "./quota";
@@ -57,6 +60,10 @@ export async function ensureAccountSchema(db: D1Database) {
     db.prepare("CREATE INDEX IF NOT EXISTS schedules_due ON schedules (active, next_run)"),
     // wallet sign-in messages waiting for their signature: each one works once, in the browser that asked
     db.prepare("CREATE TABLE IF NOT EXISTS sign_nonces (nonce TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, address TEXT NOT NULL, message_hash TEXT NOT NULL, expires_at INTEGER NOT NULL)"),
+    // one-time links that let a wallet app's browser link its wallet to a signed-in account
+    db.prepare("CREATE TABLE IF NOT EXISTS wallet_link_codes (hash TEXT PRIMARY KEY, account_id TEXT NOT NULL, expires_at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)"),
+    // emails being added to an account (the link proves the address; it signs no one in)
+    db.prepare("CREATE TABLE IF NOT EXISTS email_adds (hash TEXT PRIMARY KEY, email TEXT NOT NULL, account_id TEXT NOT NULL, expires_at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)"),
   ]);
 }
 
@@ -111,30 +118,219 @@ accountRoutes.post("/wallet/nonce", async (c) => {
   const { visitorKey } = await keys(c, body.visitorId);
   const url = new URL(c.req.url);
   const now = nowS(), nonce = randomId(8);
-  const message = walletMessage({ domain: url.host, uri: url.origin, address: body.address, chainId: body.chainId, nonce, issuedAt: now, expiresAt: now + 600 });
+  const message = walletMessage({ domain: url.host, uri: url.origin, address: body.address, chainId: body.chainId, nonce, issuedAt: now, expiresAt: now + 600, statement: body.purpose === "link" ? LINK_STATEMENT : undefined });
   await c.env.DB.prepare("INSERT INTO sign_nonces (nonce, visitor_key, address, message_hash, expires_at) VALUES (?, ?, ?, ?, ?)")
     .bind(nonce, visitorKey, body.address.toLowerCase(), await sha256Hex(message), now + 600)
     .run();
   return c.json({ message });
 });
 
-accountRoutes.post("/wallet/verify", async (c) => {
-  const body = await parse(c, walletSignInSchema);
-  if (body instanceof Response) return body;
+/**
+ * Check a signed wallet message: ours, made for this browser, unchanged, unused (the nonce is used up
+ * here whatever happens next), and signed by the wallet it names. Returns the wallet's address.
+ */
+async function signedAddress(c: C, body: { visitorId: string; message: string; signature: string }, purpose: "signin" | "link"): Promise<string | Response> {
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
   const m = /^Nonce: ([0-9a-f]{16})$/m.exec(body.message);
   if (!m) return c.json<ApiError>({ error: "That isn't the AgentFloor message. Please try again.", code: "invalid" }, 400);
-  // the nonce is used up here, whatever happens next: a signed message works once
+  if (body.message.includes(LINK_STATEMENT) !== (purpose === "link")) return c.json<ApiError>({ error: "That message was made for something else. Please sign again.", code: "invalid" }, 400);
   const row = await c.env.DB.prepare("DELETE FROM sign_nonces WHERE nonce = ? AND visitor_key = ? AND expires_at > ? RETURNING address, message_hash")
     .bind(m[1], visitorKey, nowS())
     .first<{ address: string; message_hash: string }>();
   if (!row) return c.json<ApiError>({ error: "That message expired or was made for another browser. Please sign again.", code: "invalid" }, 400);
   if ((await sha256Hex(body.message)) !== row.message_hash) return c.json<ApiError>({ error: "The message was changed. Please sign it as it is.", code: "invalid" }, 400);
-  if (!(await consume(c.env, "verify", visitorKey, ipKey))) return c.json<ApiError>({ error: "Too many sign-ins today. Try again tomorrow.", code: "quota" }, 429);
+  if (!(await consume(c.env, "verify", visitorKey, ipKey))) return c.json<ApiError>({ error: "Too many signatures today. Try again tomorrow.", code: "quota" }, 429);
   const address = recoverAddress(body.message, body.signature)?.toLowerCase();
   if (!address || address !== row.address) return c.json<ApiError>({ error: "The signature didn't come from that wallet. Please try again.", code: "invalid" }, 400);
+  return address;
+}
+
+accountRoutes.post("/wallet/verify", async (c) => {
+  const body = await parse(c, walletSignInSchema);
+  if (body instanceof Response) return body;
+  const address = await signedAddress(c, body, "signin");
+  if (address instanceof Response) return address;
   const acc = await upsertAccount(c.env, "address", address);
   return c.json({ token: await newSession(c.env, acc.id), account: view(acc) });
+});
+
+// ---- one account, two ways in: link a wallet to an email account, or an email to a wallet account --------
+
+/**
+ * Move everything from one account into another (its results, schedules, keys, website chat, listing and
+ * sessions), then delete it. Used when a wallet or email being linked already had an account of its own.
+ */
+async function mergeInto(env: Env, from: AccountRow, into: AccountRow, set: { email?: string; address?: string }) {
+  await Promise.all([ensureKeySchema(env.DB), ensureWidgetSchema(env.DB), ensureDirectorySchema(env.DB)]);
+  const t = nowS();
+  const db = env.DB;
+  await db.batch([
+    // newer copies win: items the target already has stay; the moved ones are "new" so other devices fetch them
+    db.prepare("UPDATE OR IGNORE account_items SET account_id = ?, updated_at = ? WHERE account_id = ?").bind(into.id, t, from.id),
+    db.prepare("DELETE FROM account_items WHERE account_id = ?").bind(from.id),
+    db.prepare("UPDATE schedules SET account_id = ? WHERE account_id = ?").bind(into.id, from.id),
+    db.prepare("UPDATE api_keys SET account_id = ? WHERE account_id = ?").bind(into.id, from.id),
+    db.prepare("UPDATE widgets SET account_id = ? WHERE account_id = ?").bind(into.id, from.id),
+    db.prepare("UPDATE OR IGNORE agent_listings SET account_id = ? WHERE account_id = ?").bind(into.id, from.id),
+    db.prepare("DELETE FROM agent_listings WHERE account_id = ?").bind(from.id),
+    db.prepare("UPDATE account_sessions SET account_id = ? WHERE account_id = ?").bind(into.id, from.id),
+    db.prepare("DELETE FROM wallet_link_codes WHERE account_id = ?").bind(from.id),
+    db.prepare("DELETE FROM email_adds WHERE account_id = ?").bind(from.id),
+    db.prepare("DELETE FROM accounts WHERE id = ?").bind(from.id),
+    db.prepare("UPDATE accounts SET email = COALESCE(?, email), address = COALESCE(?, address) WHERE id = ?").bind(set.email ?? null, set.address ?? null, into.id),
+  ]);
+}
+
+/** Link a wallet (already proven by its signature) to an account. */
+async function linkWallet(c: C, acc: AccountRow, address: string): Promise<AccountRow | Response> {
+  if (acc.address === address) return acc;
+  const other = await c.env.DB.prepare("SELECT * FROM accounts WHERE address = ? AND id != ?").bind(address, acc.id).first<AccountRow>();
+  if (other?.email) return c.json<ApiError>({ error: "That wallet is already linked to another email. Sign in with the wallet to see which one.", code: "invalid" }, 409);
+  if (other) await mergeInto(c.env, other, acc, { address });
+  else await c.env.DB.prepare("UPDATE accounts SET address = ? WHERE id = ?").bind(address, acc.id).run();
+  return { ...acc, address };
+}
+
+/** A short notice by email (best effort: a failed notice never fails the request). */
+async function notice(env: Env, to: string | null, subject: string, text: string) {
+  if (!to || !env.RESEND_API_KEY) return;
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: env.RESEND_FROM || "AgentFloor <signin@agentfloor.works>", to: [to], subject, text }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+}
+const walletNotice = (env: Env, acc: AccountRow, address: string) =>
+  notice(
+    env,
+    acc.email,
+    "A wallet was linked to your AgentFloor account",
+    `The wallet ${address} was linked to your AgentFloor account (${acc.email}). It can now sign in to this account, and its $AGFL holder perks follow you.\n\nIf this wasn't you, sign in with your email, open Account and press Unlink next to the wallet.`,
+  );
+
+// 1. a wallet in this browser (an extension, or a phone wallet through the picker)
+accountRoutes.post("/wallet/link", async (c) => {
+  const acc = await accountFrom(c);
+  if (!acc) return c.json<ApiError>({ error: "Sign in first.", code: "token" }, 401);
+  const body = await parse(c, walletSignInSchema);
+  if (body instanceof Response) return body;
+  const address = await signedAddress(c, body, "link");
+  if (address instanceof Response) return address;
+  const linked = await linkWallet(c, acc, address);
+  if (linked instanceof Response) return linked;
+  if (acc.address !== address) c.executionCtx.waitUntil(walletNotice(c.env, linked, address));
+  return c.json({ account: view(linked) });
+});
+
+/** Unlink the wallet (only from an account that can still sign in by email). */
+accountRoutes.post("/wallet/unlink", async (c) => {
+  const acc = await accountFrom(c);
+  if (!acc) return c.json<ApiError>({ error: "Sign in first.", code: "token" }, 401);
+  if (!acc.email) return c.json<ApiError>({ error: "Add an email first, or you couldn't sign in any more.", code: "invalid" }, 400);
+  await c.env.DB.prepare("UPDATE accounts SET address = NULL WHERE id = ?").bind(acc.id).run();
+  return c.json({ account: view({ ...acc, address: null }) });
+});
+
+// 2. a one-time link to open in a wallet app's own browser (Phantom, MetaMask…), for phones
+accountRoutes.post("/wallet/link-code", async (c) => {
+  const acc = await accountFrom(c);
+  if (!acc) return c.json<ApiError>({ error: "Sign in first.", code: "token" }, 401);
+  const code = randomId(24);
+  const expiresAt = nowS() + ACCOUNT_LIMITS.walletLinkMinutes * 60;
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM wallet_link_codes WHERE account_id = ? OR expires_at < ?").bind(acc.id, nowS()),
+    c.env.DB.prepare("INSERT INTO wallet_link_codes (hash, account_id, expires_at, used) VALUES (?, ?, ?, 0)").bind(await sha256Hex(`${secret(c.env)}:walletlink:${code}`), acc.id, expiresAt),
+  ]);
+  return c.json({ url: `${new URL(c.req.url).origin}/?linkwallet=${code}`, expiresAt: expiresAt * 1000 });
+});
+
+/** Which account a wallet link is for, without using it up. */
+accountRoutes.post("/wallet/link-code/peek", async (c) => {
+  const body = await parse(c, linkCodeSchema);
+  if (body instanceof Response) return body;
+  const row = await c.env.DB.prepare("SELECT a.email, a.address FROM wallet_link_codes l JOIN accounts a ON a.id = l.account_id WHERE l.hash = ? AND l.used = 0 AND l.expires_at > ?")
+    .bind(await sha256Hex(`${secret(c.env)}:walletlink:${body.code}`), nowS())
+    .first<{ email: string | null; address: string | null }>();
+  if (!row) return c.json<ApiError>({ error: "That link has expired or was already used. Make a new one in your account.", code: "invalid" }, 400);
+  return c.json({ email: row.email, hasWallet: !!row.address });
+});
+
+accountRoutes.post("/wallet/link-code/verify", async (c) => {
+  const body = await parse(c, walletLinkCodeSchema);
+  if (body instanceof Response) return body;
+  const hash = await sha256Hex(`${secret(c.env)}:walletlink:${body.code}`);
+  const open = await c.env.DB.prepare("SELECT account_id FROM wallet_link_codes WHERE hash = ? AND used = 0 AND expires_at > ?").bind(hash, nowS()).first<{ account_id: string }>();
+  if (!open) return c.json<ApiError>({ error: "That link has expired or was already used. Make a new one in your account.", code: "invalid" }, 400);
+  const address = await signedAddress(c, body, "link");
+  if (address instanceof Response) return address;
+  const used = await c.env.DB.prepare("UPDATE wallet_link_codes SET used = 1 WHERE hash = ? AND used = 0 RETURNING account_id").bind(hash).first<{ account_id: string }>();
+  const acc = used ? await c.env.DB.prepare("SELECT * FROM accounts WHERE id = ?").bind(used.account_id).first<AccountRow>() : null;
+  if (!acc) return c.json<ApiError>({ error: "That link was already used. Make a new one in your account.", code: "invalid" }, 400);
+  const linked = await linkWallet(c, acc, address);
+  if (linked instanceof Response) return linked;
+  if (acc.address !== address) c.executionCtx.waitUntil(walletNotice(c.env, linked, address));
+  return c.json({ email: linked.email, address });
+});
+
+// 3. an email for a wallet account: a link by email proves the address; opening it signs no one in
+accountRoutes.post("/email/add", async (c) => {
+  const acc = await accountFrom(c);
+  if (!acc) return c.json<ApiError>({ error: "Sign in first.", code: "token" }, 401);
+  const body = await parse(c, emailSignInSchema);
+  if (body instanceof Response) return body;
+  if (!c.env.RESEND_API_KEY) return c.json<ApiError>({ error: "Email isn't set up yet.", code: "invalid" }, 503);
+  if (!(await verifyHuman(c))) return humanError(c);
+  if (acc.email === body.email) return c.json({ ok: true });
+  // an email with its own account is never merged from here: a link sent to someone else must not pull
+  // their account into this one. They sign in with the email and link this wallet there instead.
+  const other = await c.env.DB.prepare("SELECT id FROM accounts WHERE email = ? AND id != ?").bind(body.email, acc.id).first<{ id: string }>();
+  if (other) return c.json<ApiError>({ error: "That email already has an account. Sign in with the email, then link this wallet there: your work comes along.", code: "invalid" }, 409);
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  if (!(await consume(c.env, "mail", visitorKey, ipKey))) return c.json<ApiError>({ error: "That's enough emails for today. Check your inbox, or try again tomorrow.", code: "quota" }, 429);
+  const token = randomId(24);
+  await c.env.DB.prepare("INSERT INTO email_adds (hash, email, account_id, expires_at, used) VALUES (?, ?, ?, ?, 0)")
+    .bind(await sha256Hex(`${secret(c.env)}:emailadd:${token}`), body.email, acc.id, nowS() + ACCOUNT_LIMITS.emailLinkMinutes * 60)
+    .run();
+  const link = `${new URL(c.req.url).origin}/?addemail=${token}`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${c.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: c.env.RESEND_FROM || "AgentFloor <signin@agentfloor.works>",
+      to: [body.email],
+      subject: "Add this email to your AgentFloor account",
+      text: `Open this link to add this email to your AgentFloor account, so you can sign in with it on any device (it works once, for ${ACCOUNT_LIMITS.emailLinkMinutes} minutes):
+
+${link}
+
+If you didn't ask for it, you can ignore this email.`,
+      html: `<p>Open this link to add this email to your AgentFloor account, so you can sign in with it on any device. It works once, for ${ACCOUNT_LIMITS.emailLinkMinutes} minutes.</p><p><a href="${link}">Add this email</a></p><p style="color:#64748b">If you didn't ask for it, you can ignore this email.</p>`,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  if (!r || !r.ok) {
+    console.error("[account] add-email send failed:", r?.status);
+    return c.json<ApiError>({ error: "The email didn't go out. Please try again in a minute.", code: "upstream" }, 502);
+  }
+  return c.json({ ok: true });
+});
+
+accountRoutes.post("/email/add/verify", async (c) => {
+  const body = await parse(c, emailAddVerifySchema);
+  if (body instanceof Response) return body;
+  const row = await c.env.DB.prepare("UPDATE email_adds SET used = 1 WHERE hash = ? AND used = 0 AND expires_at > ? RETURNING email, account_id")
+    .bind(await sha256Hex(`${secret(c.env)}:emailadd:${body.token}`), nowS())
+    .first<{ email: string; account_id: string }>();
+  if (!row) return c.json<ApiError>({ error: "That link has expired or was already used. Ask for a new one in your account.", code: "invalid" }, 400);
+  const acc = await c.env.DB.prepare("SELECT * FROM accounts WHERE id = ?").bind(row.account_id).first<AccountRow>();
+  if (!acc) return c.json<ApiError>({ error: "That account no longer exists.", code: "invalid" }, 400);
+  if (acc.email !== row.email) {
+    const other = await c.env.DB.prepare("SELECT id FROM accounts WHERE email = ? AND id != ?").bind(row.email, acc.id).first<{ id: string }>();
+    if (other) return c.json<ApiError>({ error: "That email already has an account. Sign in with the email, then link the wallet there.", code: "invalid" }, 409);
+    await c.env.DB.prepare("UPDATE accounts SET email = ? WHERE id = ?").bind(row.email, acc.id).run();
+  }
+  return c.json({ email: row.email });
 });
 
 // ---- email sign-in (a link by email; needs RESEND_API_KEY) ---------------------------------------------
@@ -224,6 +420,8 @@ accountRoutes.post("/delete", async (c) => {
     c.env.DB.prepare("DELETE FROM schedules WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM account_sessions WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM sign_links WHERE email = ?").bind(acc.email ?? ""),
+    c.env.DB.prepare("DELETE FROM wallet_link_codes WHERE account_id = ?").bind(acc.id),
+    c.env.DB.prepare("DELETE FROM email_adds WHERE account_id = ?").bind(acc.id),
     c.env.DB.prepare("DELETE FROM accounts WHERE id = ?").bind(acc.id),
   ]);
   return c.json({ ok: true });

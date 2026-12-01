@@ -10,12 +10,13 @@ import { balanceAt, blockHoursAgo, tokenMeta } from "./chain";
 import { num, type Env } from "./env";
 import { keys, parse, secret } from "./http";
 import { consume } from "./quota";
-import { hmac, randomId } from "./token";
+import { hmac, randomId, sha256Hex } from "./token";
 
 const NONCE_TTL = 10 * 60;
 /** A verification keeps its perks this long without a fresh chain check (then it must re-check). */
 const VALID_FOR = HOLDER_VALID_HOURS * 3600;
-const MAX_BROWSERS_PER_WALLET = 3;
+/** One wallet unlocks a person's browsers (phone, laptop, the wallet app's own browser…), not an office. */
+const MAX_BROWSERS_PER_WALLET = 5;
 const PASS_TTL = 12 * 3600;
 const nowS = () => Math.floor(Date.now() / 1000);
 
@@ -142,6 +143,30 @@ async function status(env: Env, row: LinkRow | null): Promise<HolderStatus> {
   };
 }
 
+/** Link a wallet's tier to a browser; the oldest browsers beyond MAX_BROWSERS_PER_WALLET drop off. */
+async function linkBrowser(env: Env, visitorKey: string, address: string, h: Awaited<ReturnType<typeof readHolding>>) {
+  const t = nowS();
+  const others = await env.DB.prepare("SELECT visitor_key FROM holder_links WHERE address = ? AND visitor_key != ? ORDER BY linked_at ASC").bind(address, visitorKey).all<{ visitor_key: string }>();
+  const extra = (others.results ?? []).slice(0, Math.max(0, (others.results?.length ?? 0) - (MAX_BROWSERS_PER_WALLET - 1)));
+  await env.DB.batch([
+    ...extra.map((o) => env.DB.prepare("DELETE FROM holder_links WHERE visitor_key = ?").bind(o.visitor_key)),
+    env.DB.prepare(
+      "INSERT INTO holder_links (visitor_key, address, tier, balance, balance_now, checked_at, linked_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(visitor_key) DO UPDATE SET address = excluded.address, tier = excluded.tier, balance = excluded.balance, balance_now = excluded.balance_now, checked_at = excluded.checked_at, linked_at = excluded.linked_at",
+    ).bind(visitorKey, address, h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), t, t),
+  ]);
+}
+
+/** The wallet linked to the signed-in account (X-Account), if there is one. */
+async function accountWallet(env: Env, token: string | undefined): Promise<string | null> {
+  if (!token || !/^[0-9a-f]{48}$/.test(token)) return null;
+  const hash = await sha256Hex(`${secret(env)}:session:${token}`);
+  const r = await env.DB.prepare("SELECT a.address FROM account_sessions s JOIN accounts a ON a.id = s.account_id WHERE s.hash = ? AND s.expires_at > ?")
+    .bind(hash, nowS())
+    .first<{ address: string | null }>()
+    .catch(() => null);
+  return r?.address ?? null;
+}
+
 export const holderRoutes = new Hono<{ Bindings: Env }>();
 
 // 1. a message to sign (bound to this browser, valid 10 minutes)
@@ -183,16 +208,7 @@ holderRoutes.post("/verify", async (c) => {
     console.error("[holder] balance read failed:", (err as Error).message);
     return c.json<ApiError>({ error: "We couldn't read the chain right now. Please try again in a minute.", code: "upstream" }, 502);
   }
-  const t = nowS();
-  // one wallet may unlock a few browsers (phone, laptop…), not a whole office
-  const others = await c.env.DB.prepare("SELECT visitor_key FROM holder_links WHERE address = ? AND visitor_key != ? ORDER BY linked_at ASC").bind(address, visitorKey).all<{ visitor_key: string }>();
-  const extra = (others.results ?? []).slice(0, Math.max(0, (others.results?.length ?? 0) - (MAX_BROWSERS_PER_WALLET - 1)));
-  await c.env.DB.batch([
-    ...extra.map((o) => c.env.DB.prepare("DELETE FROM holder_links WHERE visitor_key = ?").bind(o.visitor_key)),
-    c.env.DB.prepare(
-      "INSERT INTO holder_links (visitor_key, address, tier, balance, balance_now, checked_at, linked_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(visitor_key) DO UPDATE SET address = excluded.address, tier = excluded.tier, balance = excluded.balance, balance_now = excluded.balance_now, checked_at = excluded.checked_at, linked_at = excluded.linked_at",
-    ).bind(visitorKey, address, h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), t, t),
-  ]);
+  await linkBrowser(c.env, visitorKey, address, h);
   const row = await c.env.DB.prepare("SELECT * FROM holder_links WHERE visitor_key = ?").bind(visitorKey).first<LinkRow>();
   return c.json(await status(c.env, row));
 });
@@ -204,6 +220,17 @@ holderRoutes.get("/status", async (c) => {
   const { visitorKey } = await keys(c, v);
   let row = await c.env.DB.prepare("SELECT * FROM holder_links WHERE visitor_key = ?").bind(visitorKey).first<LinkRow>();
   const token = c.env.AGFL_ADDRESS?.trim();
+  // signed in to an account with a linked wallet: this browser gets that wallet's tier, no signature needed
+  // (the wallet signed once when it was linked to the account)
+  const linked = !row && token ? await accountWallet(c.env, c.req.header("X-Account")) : null;
+  if (linked && token) {
+    try {
+      await linkBrowser(c.env, visitorKey, linked, await readHolding(c.env, token, linked));
+      row = await c.env.DB.prepare("SELECT * FROM holder_links WHERE visitor_key = ?").bind(visitorKey).first<LinkRow>();
+    } catch (err) {
+      console.error("[holder] account wallet read failed:", (err as Error).message);
+    }
+  }
   const maturing = row && row.balance !== row.balance_now;
   if (row && token && row.checked_at < nowS() - (maturing ? 1800 : HOLDER_RECHECK_HOURS * 3600)) {
     try {

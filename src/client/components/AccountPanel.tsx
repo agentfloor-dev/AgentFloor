@@ -110,8 +110,10 @@ function ScheduleForm({ onDone }: { onDone: () => void }) {
 
 /** Sign in, sync, and the work the team does on a schedule. */
 export function AccountPanel() {
-  const { open, account, busy, error, pendingLink, emailSent, emailAvailable, syncedAt, schedules } = useAccount();
+  const { open, account, busy, error, pendingLink, emailSent, emailAvailable, syncedAt, schedules, walletLink, linkingFor, emailAdding } = useAccount();
   const [email, setEmail] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
@@ -133,7 +135,35 @@ export function AccountPanel() {
         </header>
         <div className="modal-body">
           {error && <p className="notice small">{error}</p>}
-          {pendingLink ? (
+          {linkingFor ? (
+            <div className="account-signin">
+              {linkingFor.done ? (
+                <>
+                  <p>
+                    Linked <b>{short(linkingFor.done)}</b> to {linkingFor.email ? <b>{linkingFor.email}</b> : "your account"}.
+                  </p>
+                  <p className="muted small">Go back to the browser you came from: it picks the wallet up in a few seconds, and the wallet's holder perks follow you to every browser you sign in on.</p>
+                  <div className="result-actions">
+                    <button type="button" className="btn primary" onClick={accountUi.closeLinking}>Done</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Link this wallet to the AgentFloor account {linkingFor.email ? <b>{linkingFor.email}</b> : "that made this link"}?
+                  </p>
+                  {linkingFor.hasWallet && <p className="muted small">It replaces the wallet that account has now.</p>}
+                  <p className="notice small">Only go ahead if you made this link yourself. The wallet will be able to sign in to that account. One free signature: not a transaction, nothing leaves your wallet.</p>
+                  <div className="result-actions">
+                    <button type="button" className="btn primary" disabled={busy === "link"} onClick={() => void accountUi.signLinkHere()}>
+                      {busy === "link" ? "Waiting for your wallet…" : "Link this wallet"}
+                    </button>
+                    <button type="button" className="btn" disabled={busy === "link"} onClick={accountUi.closeLinking}>Not me</button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : pendingLink ? (
             <div className="account-signin">
               <p>
                 Sign in as <b>{pendingLink.email}</b>?
@@ -153,7 +183,7 @@ export function AccountPanel() {
             </div>
           ) : !account ? (
             busy === "verify" ? (
-              <p>Signing you in…</p>
+              <p>One moment…</p>
             ) : emailSent ? (
               <p>We sent a sign-in link to <b>{emailSent}</b>. Open it on this device or any other. It works once, for 20 minutes.</p>
             ) : (
@@ -192,6 +222,68 @@ export function AccountPanel() {
                 </div>
               </div>
               <p className="muted small">Synced: your last results (spreadsheets and attached files stay on the device that made them), projects and published pages.</p>
+
+              <h3 className="account-h">Ways to sign in</h3>
+              <div className="account-ways">
+                <div className="account-way">
+                  <b>Email</b>
+                  {account.email ? (
+                    <span>{account.email}</span>
+                  ) : emailAdding ? (
+                    <span className="muted small">We sent a link to <b>{emailAdding}</b>. Open it on any device to add the email.</span>
+                  ) : emailAvailable ? (
+                    <form
+                      className="account-email"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (newEmail.includes("@")) void accountUi.addEmail(newEmail.trim());
+                      }}
+                    >
+                      <input type="email" value={newEmail} placeholder="you@example.com" onChange={(e) => setNewEmail(e.target.value)} required aria-label="Email to add" />
+                      <button type="submit" className="btn small" disabled={!!busy}>{busy === "addEmail" ? "Sending…" : "Add email"}</button>
+                    </form>
+                  ) : (
+                    <span className="muted small">None yet.</span>
+                  )}
+                </div>
+                <div className="account-way">
+                  <b>Wallet</b>
+                  {account.address ? (
+                    <span>
+                      {short(account.address)}{" "}
+                      {account.email && (
+                        <button type="button" className="btn small ghost" onClick={() => void accountUi.unlinkWallet()}>Unlink</button>
+                      )}
+                    </span>
+                  ) : walletLink ? (
+                    <div className="wallet-link">
+                      <p className="small">Open this link in your wallet app's browser (Phantom, MetaMask, Coinbase Wallet…) and sign there. This page picks it up by itself.</p>
+                      <div className="account-email">
+                        <input readOnly value={walletLink.url} onFocus={(e) => e.currentTarget.select()} aria-label="Link for your wallet app" />
+                        <button
+                          type="button"
+                          className="btn small"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(walletLink.url).catch(() => {});
+                            setCopied(true);
+                            window.setTimeout(() => setCopied(false), 1500);
+                          }}
+                        >
+                          {copied ? "Copied" : "Copy"}
+                        </button>
+                      </div>
+                      <p className="muted small">Waiting for your wallet… The link works once, for 15 minutes. Keep it to yourself: whoever uses it links their wallet to this account.</p>
+                      <button type="button" className="btn small ghost" onClick={accountUi.cancelWalletLink}>Cancel</button>
+                    </div>
+                  ) : (
+                    <span className="result-actions">
+                      <button type="button" className="btn small" disabled={!!busy} onClick={() => void accountUi.linkWallet()}>{busy === "link" ? "Waiting for your wallet…" : "Link a wallet"}</button>
+                      <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => void accountUi.walletLinkCode()}>Use my phone's wallet app</button>
+                    </span>
+                  )}
+                </div>
+              </div>
+              <p className="muted small">With a wallet linked, its $AGFL holder perks follow you to every browser you sign in on, with no new signature. On a phone, sign in by email in any browser and link the wallet once from its app.</p>
 
               <h3 className="account-h">On a schedule</h3>
               <p className="muted small">The team does these on time, even when the office is closed. The result is waiting the next time you open it.</p>

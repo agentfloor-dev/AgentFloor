@@ -13,12 +13,15 @@ export function checksumAddress(address: string): string {
  * A Sign-In with Ethereum (EIP-4361) message: it names the site, so a wallet can warn when another site
  * asks you to sign it.
  */
-export function walletMessage(o: { domain: string; uri: string; address: string; chainId: number; nonce: string; issuedAt: number; expiresAt: number }) {
+export const SIGNIN_STATEMENT = "Sign in to AgentFloor. This is free: it is not a transaction and it gives no access to your funds.";
+export const LINK_STATEMENT = "Link this wallet to your AgentFloor account. This is free: it is not a transaction and it gives no access to your funds.";
+
+export function walletMessage(o: { domain: string; uri: string; address: string; chainId: number; nonce: string; issuedAt: number; expiresAt: number; statement?: string }) {
   return [
     `${o.domain} wants you to sign in with your Ethereum account:`,
     checksumAddress(o.address),
     "",
-    "Sign in to AgentFloor. This is free: it is not a transaction and it gives no access to your funds.",
+    o.statement ?? SIGNIN_STATEMENT,
     "",
     `URI: ${o.uri}`,
     "Version: 1",

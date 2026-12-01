@@ -15,6 +15,8 @@ export const ACCOUNT_LIMITS = {
   maxChats: 50,
   sessionDays: 60,
   emailLinkMinutes: 20,
+  /** a link that lets a wallet app's browser link its wallet to the account */
+  walletLinkMinutes: 15,
   maxSchedules: 5,
 } as const;
 
@@ -38,10 +40,20 @@ export interface SyncItem {
 }
 
 const itemId = z.string().min(1).max(80).regex(/^[A-Za-z0-9_.:-]+$/);
-export const walletNonceSchema = z.object({ visitorId: visitorIdSchema, address: z.string().regex(/^0x[0-9a-fA-F]{40}$/), chainId: z.number().int().min(1).max(2 ** 53) });
+export const walletNonceSchema = z.object({
+  visitorId: visitorIdSchema,
+  address: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+  chainId: z.number().int().min(1).max(2 ** 53),
+  /** sign in, or link this wallet to the account that's signed in (the message says which) */
+  purpose: z.enum(["signin", "link"]).default("signin"),
+});
 export const walletSignInSchema = z.object({ visitorId: visitorIdSchema, message: z.string().min(20).max(1000), signature: z.string().regex(/^0x[0-9a-fA-F]{130}$/) });
 export const emailSignInSchema = z.object({ visitorId: visitorIdSchema, email: z.string().trim().toLowerCase().email().max(200) });
 export const emailVerifySchema = z.object({ token: z.string().regex(/^[0-9a-f]{48}$/), visitorId: visitorIdSchema });
+/** A wallet signs the link message in a wallet app's browser, with the one-time code from the account. */
+export const walletLinkCodeSchema = walletSignInSchema.extend({ code: z.string().regex(/^[0-9a-f]{48}$/) });
+export const linkCodeSchema = z.object({ code: z.string().regex(/^[0-9a-f]{48}$/) });
+export const emailAddVerifySchema = z.object({ token: z.string().regex(/^[0-9a-f]{48}$/) });
 export const syncPushSchema = z.object({
   items: z
     .array(

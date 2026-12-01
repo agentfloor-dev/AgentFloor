@@ -2811,3 +2811,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .commerce-translation summary { cursor: pointer; }
 .commerce-translation .markdown { max-height: 320px; overflow: auto; margin-top: 6px; }
 .week-vs { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #e5e7eb); }
+/* account: ways to sign in */
+.account-ways { display: grid; gap: 8px; margin: 4px 0 6px; }
+.account-way { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,.06); }
+.account-way > b { font-size: 13px; padding-top: 4px; }
+.account-way > span { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.account-way .account-email { margin: 0; }
+.wallet-link { display: grid; gap: 6px; min-width: 0; }
+.wallet-link p { margin: 0; }
+.wallet-link input { min-width: 0; flex: 1; font-size: 12px; }
+.wallet-link > button { justify-self: start; }

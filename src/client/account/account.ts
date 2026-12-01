@@ -4,7 +4,7 @@ import { convs, useConversations, type Conversation } from "../chatapp/conversat
 import { create } from "zustand";
 import { ACCOUNT_LIMITS, type Account, type Schedule, type SyncItem } from "../../shared/account";
 import { accountToken, api, ApiFailure, setAccountToken } from "../api";
-import { signWithWallet } from "../holder/holder";
+import { holderUi, signWithWallet } from "../holder/holder";
 import { notify } from "../notices";
 import { useProjects, type Project } from "../projects/projects";
 import { usePages, type MyPage } from "../pages/pages";
@@ -14,7 +14,13 @@ import { read, walk } from "../files/fs";
 interface AccountState {
   account: Account | null;
   open: boolean;
-  busy: "" | "wallet" | "email" | "sync" | "verify";
+  busy: "" | "wallet" | "email" | "sync" | "verify" | "link" | "addEmail";
+  /** a link to open in a wallet app's browser, waiting for the wallet to sign there */
+  walletLink: { url: string; expiresAt: number } | null;
+  /** this browser was opened from such a link (?linkwallet=…): the account it links to */
+  linkingFor: { code: string; email: string | null; hasWallet: boolean; done?: string } | null;
+  /** an email waiting for its "add this email" link to be opened */
+  emailAdding: string | null;
   /** A sign-in link that was opened here, waiting for "Sign in as …?" */
   pendingLink: { token: string; email: string; sameBrowser: boolean } | null;
   error: string;
@@ -24,7 +30,7 @@ interface AccountState {
   schedules: Schedule[];
 }
 
-export const useAccount = create<AccountState>(() => ({ account: null, open: false, busy: "", error: "", pendingLink: null, emailSent: null, emailAvailable: null, syncedAt: null, schedules: [] }));
+export const useAccount = create<AccountState>(() => ({ account: null, open: false, busy: "", error: "", pendingLink: null, emailSent: null, emailAvailable: null, syncedAt: null, schedules: [], walletLink: null, linkingFor: null, emailAdding: null }));
 
 const SINCE_KEY = "agentfloor.account.since";
 const since = () => Number(localStorage.getItem(SINCE_KEY) || 0) || 0;
@@ -245,6 +251,59 @@ function signedIn(token: string, account: Account, fromHere = true) {
   actions.toast(`Signed in${account.email ? ` as ${account.email}` : ""}. Your work now follows you to any device.`);
 }
 
+function walletError(err: unknown): string {
+  const e = err as { code?: number; message?: string };
+  return e.code === 4001 || /reject|cancel|closed|exited/i.test(e.message || "") ? "You cancelled in your wallet. Nothing was signed." : err instanceof ApiFailure ? err.message : e.message || "That didn't work. Please try again.";
+}
+
+/** Fetch the account again (a wallet or email was linked from elsewhere). */
+async function refreshAccount(): Promise<Account | null> {
+  try {
+    const r = await api.accountMe();
+    useAccount.setState({ account: r.account });
+    return r.account;
+  } catch {
+    return null;
+  }
+}
+
+let linkWatch = 0;
+/** While the link is open on the wallet app, look every few seconds whether the wallet has signed. */
+function watchForWallet(until: number) {
+  window.clearInterval(linkWatch);
+  const before = useAccount.getState().account?.address ?? null;
+  linkWatch = window.setInterval(async () => {
+    if (!useAccount.getState().walletLink || Date.now() > until) {
+      window.clearInterval(linkWatch);
+      if (Date.now() > until) useAccount.setState({ walletLink: null });
+      return;
+    }
+    if (document.hidden) return;
+    const acc = await refreshAccount();
+    if (acc?.address && acc.address !== before) {
+      window.clearInterval(linkWatch);
+      useAccount.setState({ walletLink: null });
+      void holderUi.load();
+      actions.toast("Wallet linked. Its holder perks follow you to every browser you sign in on.");
+    }
+  }, 4000);
+}
+
+let emailWatch = 0;
+function watchForEmail() {
+  window.clearInterval(emailWatch);
+  const until = Date.now() + ACCOUNT_LIMITS.emailLinkMinutes * 60_000;
+  emailWatch = window.setInterval(async () => {
+    if (!useAccount.getState().emailAdding || Date.now() > until) return window.clearInterval(emailWatch);
+    if (document.hidden) return;
+    const acc = await refreshAccount();
+    if (acc?.email) {
+      window.clearInterval(emailWatch);
+      useAccount.setState({ emailAdding: null });
+    }
+  }, 5000);
+}
+
 export const accountUi = {
   open: () => {
     useAccount.setState({ open: true, error: "" });
@@ -274,6 +333,87 @@ export const accountUi = {
       useAccount.setState({ busy: "", emailSent: email });
     } catch (err) {
       useAccount.setState({ busy: "", error: err instanceof ApiFailure ? err.message : "The email didn't go out. Please try again." });
+    }
+  },
+
+  // ---- one account, two ways in ---------------------------------------------------------------------
+
+  /** Link a wallet in this browser (an extension, or a phone wallet through the picker) to the account. */
+  async linkWallet() {
+    useAccount.setState({ busy: "link", error: "" });
+    try {
+      const v = useStore.getState().visitorId;
+      const signed = await signWithWallet(async (who) => (await api.accountWalletNonce({ visitorId: v, ...who, purpose: "link" })).message);
+      const r = await api.accountWalletLink({ visitorId: v, message: signed.message, signature: signed.signature });
+      useAccount.setState({ account: r.account, busy: "", walletLink: null });
+      void holderUi.load();
+      actions.toast("Wallet linked. It signs in to this account, and its holder perks follow you to every browser you sign in on.");
+    } catch (err) {
+      useAccount.setState({ busy: "", error: walletError(err) });
+    }
+  },
+
+  /** A one-time link to open in a wallet app's own browser (phones): wait there for the signature. */
+  async walletLinkCode() {
+    useAccount.setState({ busy: "link", error: "" });
+    try {
+      const r = await api.accountWalletLinkCode();
+      useAccount.setState({ busy: "", walletLink: r });
+      watchForWallet(r.expiresAt);
+    } catch (err) {
+      useAccount.setState({ busy: "", error: err instanceof ApiFailure ? err.message : "That didn't work. Please try again." });
+    }
+  },
+  cancelWalletLink: () => useAccount.setState({ walletLink: null }),
+
+  async unlinkWallet() {
+    try {
+      const r = await api.accountWalletUnlink();
+      useAccount.setState({ account: r.account });
+      actions.toast("Wallet unlinked. Browsers keep any holder check they did themselves.");
+    } catch (err) {
+      useAccount.setState({ error: err instanceof ApiFailure ? err.message : "That didn't work. Please try again." });
+    }
+  },
+
+  /** In the wallet app's browser, opened from the link: sign, and the wallet joins that account. */
+  async signLinkHere() {
+    const l = useAccount.getState().linkingFor;
+    if (!l) return;
+    useAccount.setState({ busy: "link", error: "" });
+    try {
+      const v = useStore.getState().visitorId;
+      const signed = await signWithWallet(async (who) => (await api.accountWalletNonce({ visitorId: v, ...who, purpose: "link" })).message);
+      const r = await api.accountWalletLinkWithCode({ code: l.code, visitorId: v, message: signed.message, signature: signed.signature });
+      useAccount.setState({ busy: "", linkingFor: { ...l, done: r.address } });
+    } catch (err) {
+      useAccount.setState({ busy: "", error: walletError(err) });
+    }
+  },
+  closeLinking: () => useAccount.setState({ linkingFor: null, open: false }),
+
+  /** Add an email to a wallet account: a link goes to it, and opening it adds the email. */
+  async addEmail(email: string) {
+    useAccount.setState({ busy: "addEmail", error: "" });
+    try {
+      await api.accountEmailAdd({ visitorId: useStore.getState().visitorId, email });
+      useAccount.setState({ busy: "", emailAdding: email });
+      watchForEmail();
+    } catch (err) {
+      useAccount.setState({ busy: "", error: err instanceof ApiFailure ? err.message : "The email didn't go out. Please try again." });
+    }
+  },
+
+  /** The link from the email: anyone opening it only confirms the address; nobody is signed in by it. */
+  async openAddEmail(token: string) {
+    useAccount.setState({ open: true, busy: "verify", error: "" });
+    try {
+      const r = await api.accountEmailAddVerify(token);
+      useAccount.setState({ busy: "", open: !!useAccount.getState().account });
+      if (useAccount.getState().account) await refreshAccount();
+      actions.toast(`${r.email} is added to your account. You can sign in with it on any device.`);
+    } catch (err) {
+      useAccount.setState({ busy: "", error: err instanceof ApiFailure ? err.message : "That link didn't work. Ask for a new one in your account." });
     }
   },
 
@@ -403,6 +543,23 @@ function resume() {
 export function startAccount() {
   watchOtherTabs();
   const u = new URL(location.href);
+  const linkWallet = u.searchParams.get("linkwallet");
+  const addEmail = u.searchParams.get("addemail");
+  if (linkWallet || addEmail) {
+    u.searchParams.delete("linkwallet");
+    u.searchParams.delete("addemail");
+    history.replaceState(null, "", u.toString());
+    if (linkWallet && /^[0-9a-f]{48}$/.test(linkWallet)) {
+      useAccount.setState({ open: true, busy: "verify", error: "" });
+      void api
+        .accountWalletLinkPeek(linkWallet)
+        .then((r) => useAccount.setState({ busy: "", linkingFor: { code: linkWallet, email: r.email, hasWallet: r.hasWallet } }))
+        .catch((err) => useAccount.setState({ busy: "", error: err instanceof ApiFailure ? err.message : "That link didn't work. Make a new one in your account." }));
+    }
+    if (addEmail && /^[0-9a-f]{48}$/.test(addEmail)) void accountUi.openAddEmail(addEmail);
+    if (accountToken()) resume();
+    return;
+  }
   const link = u.searchParams.get("signin");
   if (link) {
     u.searchParams.delete("signin");

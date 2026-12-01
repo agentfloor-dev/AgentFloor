@@ -15,6 +15,16 @@ If you open an email link in a different browser from the one that asked for it,
 
 You stay signed in on that device for 60 days. Press **Sign out** to end it there.
 
+## One account, email and wallet
+
+An account can have both an email and a wallet, so you can sign in either way. Open the account panel and look under **Ways to sign in**.
+
+- **Signed in with email? Link a wallet.** Press **Link a wallet** and sign one free message (it says *"Link this wallet to your AgentFloor account"*). From then on the wallet signs in to the same account, and its [$AGFL holder perks](/holders) follow you to every browser you sign in on, with no new signature.
+- **On a phone?** Wallets like Phantom only sign inside their own app's browser. Sign in by email in any browser, press **Use my phone's wallet app**, copy the link and open it in your wallet app's browser. Sign there, and the page you came from picks the wallet up by itself. The link works once, for 15 minutes. Keep it to yourself: whoever uses it links their wallet to your account. You get an email when a wallet is linked, and **Unlink** removes it.
+- **Signed in with a wallet? Add an email.** Enter it under **Ways to sign in** and open the link we send. The email then signs in to the same account on any device. An email that already has its own account can't be added this way: sign in with the email and link the wallet there instead.
+
+If the wallet you link already had an account of its own, the two become one: its results, projects, pages, schedules and keys move into the account you're signed in to.
+
 ## What syncs
 
 Once you're signed in, these follow you to every device you sign in on:
