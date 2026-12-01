@@ -83,6 +83,7 @@ export interface Env {
   /** Google OAuth client id (web) for Send to Google Drive; public, no secret needed. */
   GOOGLE_CLIENT_ID?: string;
   QUOTA_TTS?: string;
+  QUOTA_VOICEOVER?: string;
   IP_QUOTA_MULTIPLIER: string;
   TASK_MAX_STEPS: string;
   TASK_TTL_SECONDS: string;

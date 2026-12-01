@@ -4,7 +4,7 @@ import { langCode, type DeckSpec } from "../../shared/docs";
 import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { COMMERCE_SECTIONS, productFacts } from "../../shared/commerce";
-import { CREATIVE_SECTIONS, imageBrief, tables as creativeTables } from "../../shared/creative";
+import { CREATIVE_SECTIONS, framesBrief, imageBrief, tables as creativeTables, type CreativeRole } from "../../shared/creative";
 import { firstTable, LAUNCH_SECTIONS } from "../../shared/launch";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
@@ -44,6 +44,11 @@ interface Job {
 /** The visitor's business profile in front of any other reference material. */
 function withProfile(context: string | undefined, max: number): string | undefined {
   return [currentProfileBlock(), context].filter(Boolean).join("\n\n").slice(0, max) || undefined;
+}
+
+/** The whole video kit as one document. */
+function creativeKitMarkdown(idea: string, sections: CreativeSection[], painted: boolean, note = ""): string {
+  return `# Video kit: ${idea}\n\n*Made by Creative Studio on floor 2: Dante (concept), Hazel (script), Soren (storyboard), Valentina (thumbnail${painted ? ", painted by Pablo" : ""}) and Kwame (audio). AI-generated: check names, facts and claims before you publish.*${note ? `\n\n> ${note}` : ""}\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
 }
 
 export class DocRunner {
@@ -1033,7 +1038,7 @@ ${credit}`,
       if (this.scene.getFloor() === 2) this.follow("dante", 1);
       await this.report("dante");
       this.scene.setCreative({ step: CREATIVE_IDS.length + 1, who: null, label: "" });
-      const md = `# Video kit: ${short}\n\n*Made by Creative Studio on floor 2: Dante (concept), Hazel (script), Soren (storyboard), Valentina (thumbnail${thumbnail ? ", painted by Pablo" : ""}) and Kwame (audio). AI-generated: check names, facts and claims before you publish.*\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
+      const md = creativeKitMarkdown(short, sections, !!thumbnail);
       this.finish({ title: `Video kit: ${short}`, markdown: md, task, mode, extra: { kind: "creative", idea: short, sections, thumbnail, thumbnailNote } }, [...CREATIVE_IDS]);
       window.setTimeout(() => this.scene.setCreative(null), 60_000);
     } catch (err) {
@@ -1043,6 +1048,82 @@ ${credit}`,
       window.clearInterval(timer);
       this.end();
     }
+  }
+
+  /**
+   * Change one part of a video kit (a team task). The visitor's change goes to the section's owner;
+   * when the script changes (or a new cut is asked for), Soren re-times the storyboard to match, and
+   * the captions, sheet, voice-over and draft video all come from the new sections.
+   */
+  async creativeChange(resultId: string, role: CreativeRole, change: string, cutLabel?: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "creative") return;
+    const kit = r.extra;
+    const label = cutLabel ? `${cutLabel} cut of “${kit.idea}”` : `change the ${role} of “${kit.idea}”: ${change}`;
+    const token = await this.begin(label, "doc", cutLabel ? `Video kit: ${cutLabel} cut` : `Video kit: change ${role}`);
+    if (!token) return;
+    try {
+      const sections = kit.sections.map((x) => ({ ...x }));
+      const chain: { role: CreativeRole; change: string }[] = [{ role, change }];
+      if ((role === "script" || role === "concept") && sections.some((x) => x.role === "storyboard")) {
+        if (role === "concept") chain.push({ role: "script", change: "Rewrite the script so it follows the changed concept in the brief (its length, platform, hook and story)." });
+        chain.push({ role: "storyboard", change: "Re-time and adjust the storyboard so it matches Hazel's script in the brief exactly: the same length, the same timing, the same on-screen text. Keep the style." });
+      }
+      const sec0 = CREATIVE_SECTIONS.find((x) => x.role === role)!;
+      this.follow(JASON, 2);
+      await this.brief(sec0.who, cutLabel ? `make a ${cutLabel} cut` : `change the ${sec0.title.toLowerCase()}`);
+      let mode: Result["mode"] = r.mode;
+      for (let i = 0; i < chain.length; i++) {
+        const step = chain[i];
+        const sec = CREATIVE_SECTIONS.find((x) => x.role === step.role)!;
+        if (i > 0) await this.handOff(CREATIVE_SECTIONS.find((x) => x.role === chain[i - 1].role)!.who, sec.who, "Changed: your turn");
+        this.work(sec.who, i === 0 && cutLabel ? `Cutting to ${cutLabel}…` : sec.status[0]);
+        const idx = sections.findIndex((x) => x.role === step.role);
+        if (idx < 0) continue;
+        const brief = sections.filter((x) => x.role !== step.role).map((x) => x.markdown).join("\n\n").slice(-40_000);
+        const res = await api.creativeRedo({ token, role: step.role, task: r.task.slice(0, 4000).padEnd(3, "."), brief, current: sections[idx].markdown.slice(0, 14_000), change: step.change });
+        actions.noteMode(res.mode);
+        if (res.mode !== "normal") mode = res.mode;
+        sections[idx] = { ...sections[idx], markdown: res.markdown };
+        actions.log(`${name(sec.who)} changed: ${sec.title}.`, sec.who);
+      }
+      const base = r.title.replace(/\s*\((?:changed|[^)]* cut)(?: \d+)?\)$/, "");
+      const tag = cutLabel ? `${cutLabel} cut` : "changed";
+      const note = cutLabel ? `${cutLabel} cut: Hazel rewrote the script and Soren re-timed the storyboard.` : `Changed: ${change.slice(0, 200)}`;
+      const id = actions.addResult({
+        title: `${base} (${tag})`,
+        markdown: creativeKitMarkdown(kit.idea, sections, !!kit.thumbnail, note),
+        task: cutLabel ? `${cutLabel} cut` : `Change: ${change}`,
+        mode,
+        extra: { ...kit, sections },
+      }).id;
+      await this.report(sec0.who);
+      this.complete(id, [JASON, ...new Set(chain.map((c) => CREATIVE_SECTIONS.find((x) => x.role === c.role)!.who))]);
+      this.scene.setStatus(JASON, "Done! The new version of the kit is ready", "work", 4000);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Pablo paints Soren's six key frames as one sheet (one of today's images) and adds it to the kit. */
+  async creativeFrames(resultId: string): Promise<string | null> {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "creative") return "This isn't a video kit.";
+    const board = r.extra.sections.find((x) => x.role === "storyboard");
+    const brief = board ? framesBrief(board.markdown) : null;
+    if (!brief) return "Soren's storyboard has no frames brief. Change the storyboard to get one.";
+    if (imagesLeft() === 0) return "Today's images are used. Pablo can paint the frames tomorrow.";
+    this.scene.setStatus("soren", "Briefing Pablo on the frames…", "work", 6000);
+    this.scene.setStatus("pablo", "Painting six frames…", "work", 30000);
+    const out = await paint(`${brief} Wide storyboard sheet, six equal panels, 3 columns by 2 rows, thin white gutters, no text, no numbers, no captions.`, "landscape", "fast");
+    if (!out.ok) return out.reason === "refused" ? `Pablo didn't paint these: ${out.message ?? "they didn't pass the image check"}` : out.message ?? "Pablo couldn't paint the frames this time.";
+    const cur = useStore.getState().results.find((x) => x.id === resultId);
+    if (cur?.extra?.kind === "creative") actions.updateExtra(resultId, { ...cur.extra, frames: out.image });
+    this.scene.setStatus("pablo", "Frames done!", "work", 3000);
+    actions.log("Pablo painted Soren's six key frames.", "soren");
+    return null;
   }
 
   // ------------------------------------------------------------------------------------------

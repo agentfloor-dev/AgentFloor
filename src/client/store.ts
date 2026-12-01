@@ -45,7 +45,15 @@ export type ResultExtra =
   | { kind: "commerce"; shop: string; sections: CommerceSection[]; facts?: string }
   | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
-  | { kind: "creative"; idea: string; sections: CreativeSection[]; thumbnail?: import("../shared/images").GeneratedImage; thumbnailNote?: string };
+  | {
+      kind: "creative";
+      idea: string;
+      sections: CreativeSection[];
+      thumbnail?: import("../shared/images").GeneratedImage;
+      thumbnailNote?: string;
+      /** Pablo's sheet of six key frames from Soren's brief (3 × 2 grid) */
+      frames?: import("../shared/images").GeneratedImage;
+    };
 
 /** A launch kit from Launch Studio: one section per specialist. */
 export interface LaunchSection {
