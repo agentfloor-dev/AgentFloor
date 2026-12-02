@@ -10,6 +10,8 @@ const OUT = join(ROOT, "dist");
 const APP = "https://agentfloor.works";
 const GITHUB = "https://github.com/agentfloor-dev/AgentFloor";
 const X = "https://x.com/agentfloorworks";
+const TG = "https://t.me/agentfloorportal";
+const TG_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M5.5 11.6 16.8 7.2c.53-.19 1 .13.83.92l-1.93 9.07c-.14.64-.53.8-1.07.5l-2.94-2.17-1.42 1.37c-.16.16-.29.29-.6.29l.21-3 5.46-4.93c.24-.21-.05-.33-.37-.12l-6.75 4.25-2.9-.9c-.63-.2-.64-.63.13-.93Z" fill="#fff"/></svg>`;
 
 const NAV = [
   { section: "Getting started", pages: [["index", "Welcome"], ["quick-start", "Quick start"], ["team", "Meet the team"], ["limits", "Free limits"], ["accounts", "Accounts and schedules"], ["install", "Install the app"]] },
@@ -77,11 +79,11 @@ function page({ id, title, html, toc, prev, next }) {
 <body>
 <header class="top"><a class="brand" href="/">${LOGO}<b>Agent<span>Floor</span></b><em>Docs</em></a>
 <div class="search"><label for="q" class="sr-only">Search the docs</label><input id="q" type="search" placeholder="Search docs…" autocomplete="off"><ul id="results" hidden></ul></div>
-<nav class="top-links"><a class="icon" href="${GITHUB}" target="_blank" rel="noopener" aria-label="GitHub">${GH_ICON}</a><a class="icon" href="${X}" target="_blank" rel="noopener" aria-label="X @agentfloorworks">${X_ICON}</a><a class="cta" href="${APP}">Open the office</a></nav>
+<nav class="top-links"><a class="icon" href="${GITHUB}" target="_blank" rel="noopener" aria-label="GitHub">${GH_ICON}</a><a class="icon" href="${X}" target="_blank" rel="noopener" aria-label="X @agentfloorworks">${X_ICON}</a><a class="icon" href="${TG}" target="_blank" rel="noopener" aria-label="Telegram">${TG_ICON}</a><a class="cta" href="${APP}">Open the office</a></nav>
 <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button></header>
 <div class="layout"><nav id="side" class="side" aria-label="Docs">${nav}</nav>
 <main><article>${html}</article>${pager}
-<footer><a href="${APP}">agentfloor.works</a> · <a href="${APP}/privacy">Privacy</a> · <a href="${APP}/terms">Terms</a> · <a href="${APP}/ai">AI disclosure</a> · <a href="${GITHUB}">GitHub</a> · <a href="${X}">@agentfloorworks</a></footer></main>
+<footer><a href="${APP}">agentfloor.works</a> · <a href="${APP}/privacy">Privacy</a> · <a href="${APP}/terms">Terms</a> · <a href="${APP}/ai">AI disclosure</a> · <a href="${GITHUB}">GitHub</a> · <a href="${X}">@agentfloorworks</a> · <a href="${TG}">Telegram</a></footer></main>
 ${onPage}</div>
 <script src="/docs.js" defer></script></body></html>`;
 }

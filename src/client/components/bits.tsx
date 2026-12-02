@@ -38,6 +38,15 @@ export function XIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+export function TelegramIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="currentColor" />
+      <path d="M5.5 11.6 16.8 7.2c.53-.19 1 .13.83.92l-1.93 9.07c-.14.64-.53.8-1.07.5l-2.94-2.17-1.42 1.37c-.16.16-.29.29-.6.29l.21-3 5.46-4.93c.24-.21-.05-.33-.37-.12l-6.75 4.25-2.9-.9c-.63-.2-.64-.63.13-.93Z" fill="#fff" />
+    </svg>
+  );
+}
+
 export function Wordmark() {
   return (
     <span className="wordmark">

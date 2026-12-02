@@ -34,4 +34,4 @@ On [GitHub](https://github.com/agentfloor-dev/AgentFloor). See [For developers](
 Yes, **$AGFL**, a token on Robinhood Chain with no utility today. You never need it to use AgentFloor. The only official contract address is on [agentfloor.works/token](https://agentfloor.works/token). See [The $AGFL token](/token).
 
 ### How do I report a problem or follow updates?
-Follow [@agentfloorworks on X](https://x.com/agentfloorworks). Shared pages have a **Report this page** button.
+Follow [@agentfloorworks on X](https://x.com/agentfloorworks) and join the [AgentFloor Telegram](https://t.me/agentfloorportal). Shared pages have a **Report this page** button.

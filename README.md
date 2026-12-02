@@ -4,7 +4,7 @@
 
 **Your AI team, working on one floor.** AgentFloor is an isometric virtual office of AI employees. Give Jason, the manager, a task and watch the team walk over, discuss it, work at their desks and hand you a finished result.
 
-[Live: agentfloor.works](https://agentfloor.works) · [Docs](https://docs.agentfloor.works) · [Changelog](https://agentfloor.works/changelog) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Architecture notes](docs/ARCHITECTURE.md)
+[Live: agentfloor.works](https://agentfloor.works) · [Docs](https://docs.agentfloor.works) · [Changelog](https://agentfloor.works/changelog) · [X: @agentfloorworks](https://x.com/agentfloorworks) · [Telegram](https://t.me/agentfloorportal) · [Architecture notes](docs/ARCHITECTURE.md)
 
 **Official token:** $AGFL on Robinhood Chain (chain ID 4663), contract `0xbffd399c3b2a575b3dbbb89b4f77c257bd5254cc`. This is the only official contract; see [agentfloor.works/token](https://agentfloor.works/token).
 

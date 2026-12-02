@@ -3,7 +3,7 @@ import { ApprovalDialog } from "./components/ReviewBar";
 import { listenForExtension } from "./extension";
 import { HirePanel } from "./components/HirePanel";
 import { api } from "./api";
-import { GitHubIcon, LogoIcon, Wordmark, XIcon } from "./components/bits";
+import { GitHubIcon, LogoIcon, Wordmark, XIcon, TelegramIcon } from "./components/bits";
 import { LINKS } from "./links";
 import { OfficeView } from "./components/OfficeView";
 import { ActivityLog, Composer, ResultPanel, Tabs, TeamPanel } from "./components/Sidebar";
@@ -209,6 +209,9 @@ export function App() {
           <a className="icon-link hide-sm" href={LINKS.x} target="_blank" rel="noopener" aria-label="AgentFloor on X" title={`Follow ${LINKS.xHandle} on X`}>
             <XIcon />
           </a>
+          <a className="icon-link hide-sm" href={LINKS.telegram} target="_blank" rel="noopener" aria-label="AgentFloor on Telegram" title="Join the AgentFloor Telegram">
+            <TelegramIcon />
+          </a>
           <button type="button" className="menu-btn show-sm" aria-label="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
             <span />
             <span />
@@ -248,6 +251,7 @@ export function App() {
             <a href="/token" target="_blank" rel="noopener">$AGFL token</a>
             <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
             <a href={LINKS.x} target="_blank" rel="noopener">X {LINKS.xHandle}</a>
+            <a href={LINKS.telegram} target="_blank" rel="noopener">Telegram</a>
             <hr />
             <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
             <a href="/terms" target="_blank" rel="noopener">Terms</a>
@@ -301,6 +305,7 @@ export function App() {
               <a href={LINKS.docs} target="_blank" rel="noopener">Docs</a>
               <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
               <a href={LINKS.x} target="_blank" rel="noopener">{LINKS.xHandle}</a>
+              <a href={LINKS.telegram} target="_blank" rel="noopener">Telegram</a>
             </nav>
           </div>
         </aside>

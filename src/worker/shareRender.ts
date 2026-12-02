@@ -162,7 +162,7 @@ export function sharePage(p: {
     `<main><article class="card"><p class="meta"><span class="badge">${KIND_LABEL[p.kind]}</span> · Shared ${day(p.createdAt)} · Link expires ${day(p.expiresAt)}</p>
 ${notes}<div class="content">${p.html}</div></article>
 <div class="promo"><span><b>Made with AgentFloor</b><br>An office of AI employees that works on your tasks while you watch.</span><a class="cta" href="/">Try it free</a></div></main>
-<footer><span>AI-generated content. Check important facts before relying on them. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://x.com/agentfloorworks">X</a></span>
+<footer><span>AI-generated content. Check important facts before relying on them. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://x.com/agentfloorworks">X</a> · <a href="https://t.me/agentfloorportal">Telegram</a></span>
 <form method="post" action="/s/${p.id}/report"><button type="submit">Report this page</button></form></footer>`,
     p.preview,
   );
