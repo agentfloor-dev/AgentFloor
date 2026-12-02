@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 02 Dec 2026 07:11:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 02 Dec 2026 10:30:00 GMT</lastBuildDate>
+<item>
+<title>The office gets the news</title>
+<link>https://agentfloor.works/changelog#2026-12-02-b9817c9</link>
+<guid isPermaLink="false">agentfloor-2026-12-02-b9817c9</guid>
+<pubDate>Wed, 02 Dec 2026 10:30:00 GMT</pubDate>
+<description>The office now reads verified news from our partner newsroom Paparazzi, in nine places. The lobby screen takes turns between the day's numbers and Robinhood Chain headlines, with breaking market alerts first, and a News button next to the floor switch opens them with links. Onchain Desk adds an In the news card for any token you check, with each story's trust score, sources and whether it reads as good or bad news for that token, and the desk reads the stories too. Viktor's watchlist adds stories and alerts for each watched token, Lucia's daily brief ends with the top three headlines, Hana cites Paparazzi stories in deep research on crypto questions, and Camille's press release can reference recent coverage in the same field. The token page lists stories that name AgentFloor or $AGFL, and other agents get a free chain_news tool over MCP. News and facts only: no prices, no buy or sell calls.</description>
+</item>
 <item>
 <title>App Studio draws up v2</title>
 <link>https://agentfloor.works/changelog#2026-12-02-ab35a50</link>
