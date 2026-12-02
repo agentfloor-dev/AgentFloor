@@ -32,9 +32,33 @@ When Ada asks for changes, she walks over to Mateo and Felix, they work through 
   - `README.md`, `Dockerfile`, `.env.example` and a GitHub Actions workflow.
   - `docs/SPEC.md`: the spec document.
 - **The spec document** as the result itself: features, screens, architecture, API, QA and security results and Ada's review. Download it as **PDF** or **Word** like any result.
-- **Two changes** to the prototype: ask Mateo, for example *"Add a dark mode toggle"*.
+- **Three changes, one part at a time.** Pick **a screen** (Mateo changes the prototype, for example *"Add a cooking timer to the recipe screen"*) or **the backend** (Felix changes one endpoint or rule, for example *"Return recipes newest first"*). The rest stays as it is.
+- **A version history.** Every change gets a version (v1, v2, v3…) with who made it and which files changed, lines added and removed. **Back to vN** undoes the last change, free.
 - **Publish** the prototype online and share it in the gallery. See [Publish and the gallery](/gallery).
 - **Send to GitHub**: the whole project as a new repository on your GitHub, in one commit. Paste a GitHub token with the "repo" scope (the link in the form creates one). The token goes only to GitHub, never to AgentFloor, and it's forgotten when you close the tab unless you tick "remember".
+
+## The tools around your app
+
+Under the prototype, each specialist has a tool. The pictures, the CSV files and Zoe's tests are made in your browser and use nothing from your limits.
+
+| Who | Tool | What you get |
+|---|---|---|
+| **Clara** | The roadmap | Every feature as an issue, labelled by priority, plus what v1 leaves out and Kofi's notes. **Create issues** puts them in one of your GitHub repositories (with the token from Send to GitHub), or download a CSV for Linear, Jira or Trello. |
+| **Henrik** | The architecture | One picture of the prototype, the API endpoints and the database tables, with the stack. As a PNG. |
+| **Aiko** | Every screen | Each screen in a phone frame, what is on it, and where it leads. As a PNG. |
+| **Priya** | The database, drawn | The tables, their fields, primary keys and the links between them as a PNG, and the demo data as CSV (one file per table). |
+| **Zoe** | Tests, run for real | She opens the prototype in a locked sandbox, calls every endpoint of its demo store, tries to save an empty form and visits every screen. You see pass or fail for each check. **Send the failures to Mateo** turns them into one change. |
+| **Kofi** | Security fixes | **Fix all** sends his findings to Mateo (prototype) and Felix (backend) in one go. Once per app, and it doesn't use one of your changes. Sign-in stays a next step. |
+
+## Bring your own code
+
+Built something elsewhere? With **App (App Studio)** chosen as the output, press **Or bring your own code (.zip)** under the box and pick a zip of your project. Anything you type in the box goes to Ada as a note.
+
+- **Ada** (tech lead) reads it and writes an honest review: a verdict, the problems most serious first with the file and a concrete fix, what's good, and a fix plan where each step has an owner in App Studio.
+- **Bruno** (DevOps) adds what it is missing to build and deploy: a GitHub Actions workflow, a Dockerfile, `.dockerignore` and `.env.example`, using your project's own commands.
+- You get the review as the result, plus **FIX-PLAN.md** and Bruno's files to download.
+
+Your browser opens the zip. It never sends `node_modules`, build output, lock files or binaries, and it never reads files that look like secrets (`.env`, keys, certificates). The review says which ones it left out. Zips up to 15 MB; Ada reads up to 30 files. It uses **one task**.
 
 Every result is also saved in **Files › Results › Apps**, with the project's folders, so you can browse the code there.
 

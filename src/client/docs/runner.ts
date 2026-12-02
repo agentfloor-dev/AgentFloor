@@ -23,6 +23,7 @@ import type { XpEvent } from "../progress/xp";
 import { cleanSiteHtml, SITE_LIMITS } from "../../shared/site";
 import { APP_LIMITS, mergeFiles, type AppArch, type AppDesign, type AppFile, type AppQa, type AppReview, type AppRole, type AppSecurity, type AppSpec } from "../../shared/app";
 import { briefs, keepsDemoStore, needsFix, specMarkdown, type AppBuild, type Draft } from "../studio/studio";
+import { BRING_LIMITS, bringMarkdown, changeSummary, pickCode, type AppVersion } from "../../shared/appkit";
 import type { QuotaInfo } from "../../shared/api";
 import { FOLDER_LEAD, type FolderMode } from "../../shared/folder";
 import { collect } from "../files/collect";
@@ -1639,36 +1640,195 @@ ${credit}`,
     }
   }
 
-  /** Ask Mateo to change an app's prototype (same session, max APP_LIMITS.revisions). */
-  async reviseApp(resultId: string, change: string) {
+  /** A delivered app's files with the prototype as frontend/index.html (for change notes). */
+  private appFiles(ex: AppBuild): AppFile[] {
+    return [...ex.files, { path: "frontend/index.html", content: ex.html }];
+  }
+
+  /** The app after one more change: the version note, the one-step undo, and the change counter. */
+  private appVersion(ex: AppBuild, next: Pick<AppBuild, "html" | "files">, who: string, what: string, counts: boolean): AppBuild {
+    const history = ex.history ?? [];
+    const v: AppVersion = { v: history.length + 2, who, what: what.slice(0, 200), at: Date.now(), changes: changeSummary(this.appFiles(ex), this.appFiles({ ...ex, ...next })) };
+    return { ...ex, ...next, revisions: ex.revisions + (counts ? 1 : 0), history: [...history, v].slice(-12), prev: { html: ex.html, files: ex.files } };
+  }
+
+  /** Ask Mateo (the prototype) or Felix (the backend) to change one part of an app (same session, max APP_LIMITS.revisions). */
+  async reviseApp(resultId: string, change: string, area: "frontend" | "backend" = "frontend") {
     const r = useStore.getState().results.find((x) => x.id === resultId);
     if (!r || r.extra?.kind !== "app") return;
     const ex = r.extra;
     if (ex.revisions >= APP_LIMITS.revisions && !useStore.getState().quota?.owner) return actions.toast(`That's all ${APP_LIMITS.revisions} changes for this app. Download the project to keep building.`);
     const s = useStore.getState();
     if (s.running || s.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    const who: EmployeeId = area === "backend" ? "felix" : "mateo";
     useStore.setState({ running: true });
-    this.claim("mateo");
-    if (!this.scene.isAtHome("mateo")) await this.scene.goHome("mateo");
-    this.work("mateo", "Updating the prototype…");
-    actions.log(`You asked Mateo: “${change.length > 80 ? `${change.slice(0, 79)}…` : change}”`, "mateo");
+    this.claim(who);
+    if (!this.scene.isAtHome(who)) await this.scene.goHome(who);
+    this.work(who, area === "backend" ? "Changing the backend…" : "Updating the prototype…");
+    actions.log(`You asked ${name(who)}: “${change.length > 80 ? `${change.slice(0, 79)}…` : change}”`, who);
     try {
-      const res = await api.appStep<{ html: string }>("revise", { token: ex.token, task: r.task, brief: briefs.revise(ex.html), change });
-      if (!keepsDemoStore(res.html) && keepsDemoStore(ex.html)) throw new ApiFailure("upstream", "Mateo's change broke the demo data, so the prototype was kept as it was. Try describing the change differently.");
-      actions.updateExtra(resultId, { ...ex, html: cleanSiteHtml(res.html).html, revisions: ex.revisions + 1 });
-      this.scene.setWorking("mateo", false);
-      this.scene.setStatus("mateo", "Updated! Take a look", "work", 4000);
-      this.scene.cheer(["mateo"]);
-      actions.log("Mateo updated the prototype.", "mateo");
+      let next: Pick<AppBuild, "html" | "files">;
+      if (area === "backend") {
+        const res = await api.appStep<{ files: AppFile[]; notes: string }>("revise", { token: ex.token, task: r.task, brief: briefs.reviseBackend(ex), change, area: "backend" });
+        if (!res.files?.length) throw new ApiFailure("upstream", "Felix didn't change any files. Try describing the change differently.");
+        next = { html: ex.html, files: mergeFiles(ex.files, res.files) };
+        if (res.notes) actions.log(`Felix: ${res.notes.split("\n")[0].slice(0, 200)}`, "felix");
+      } else {
+        const res = await api.appStep<{ html: string }>("revise", { token: ex.token, task: r.task, brief: briefs.revise(ex.html), change });
+        if (!keepsDemoStore(res.html) && keepsDemoStore(ex.html)) throw new ApiFailure("upstream", "Mateo's change broke the demo data, so the prototype was kept as it was. Try describing the change differently.");
+        next = { html: cleanSiteHtml(res.html).html, files: ex.files };
+      }
+      actions.updateExtra(resultId, this.appVersion(ex, next, name(who), change, true));
+      this.scene.setWorking(who, false);
+      this.scene.setStatus(who, area === "backend" ? "Backend updated" : "Updated! Take a look", "work", 4000);
+      this.scene.cheer([who]);
+      actions.log(area === "backend" ? "Felix updated the backend." : "Mateo updated the prototype.", who);
     } catch (err) {
       if (err instanceof ApiFailure && err.code === "token") actions.toast("This App Studio session has ended. Download the project to keep building.");
       else this.fail(err);
-      this.scene.setStatus("mateo", "Couldn't update it", "wait", 4000);
+      this.scene.setStatus(who, "Couldn't update it", "wait", 4000);
     } finally {
       useStore.setState({ running: false });
-      this.scene.setWorking("mateo", false);
-      this.scene.setBusy("mateo", false);
-      this.involved.delete("mateo");
+      this.scene.setWorking(who, false);
+      this.scene.setBusy(who, false);
+      this.involved.delete(who);
+    }
+  }
+
+  /** Back to the version before the last change (no AI, no limit used). */
+  undoApp(resultId: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "app" || !r.extra.prev) return;
+    const ex = r.extra;
+    const history = ex.history ?? [];
+    actions.updateExtra(resultId, { ...ex, html: ex.prev!.html, files: ex.prev!.files, prev: null, history: history.slice(0, -1) });
+    actions.toast(`Back to v${history.length}.`);
+  }
+
+  /** Kofi's findings go to Mateo and Felix in one click (once per app, same session). */
+  async fixSecurity(resultId: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "app") return;
+    const ex = r.extra;
+    if (ex.secFixed) return actions.toast("Kofi's list was already fixed for this app.");
+    const areas = (["frontend", "backend"] as const).filter((a) => briefs.securityList(ex, a).trim());
+    if (!areas.length) return actions.toast("Kofi has nothing to fix in this app.");
+    const s = useStore.getState();
+    if (s.running || s.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    const fixer = (a: "frontend" | "backend"): EmployeeId => (a === "frontend" ? "mateo" : "felix");
+    useStore.setState({ running: true });
+    for (const id of ["kofi", ...areas.map(fixer)] as EmployeeId[]) this.claim(id);
+    try {
+      this.scene.setStatus("kofi", "Handing over my list", "walk");
+      for (const a of areas) {
+        await this.scene.walkTo("kofi", { kind: "visit", id: fixer(a) });
+        this.scene.setStatus("kofi", "Please fix these", "work");
+        actions.log(`Kofi gave ${name(fixer(a))} his security list.`, "kofi");
+        await sleep(900);
+      }
+      void this.scene.goHome("kofi");
+      const fixes = await Promise.all(
+        areas.map(async (a) => {
+          const who = fixer(a);
+          this.work(who, a === "frontend" ? "Fixing the prototype…" : "Fixing the backend…");
+          try {
+            const res = await api.appStep<{ html?: string; files?: AppFile[] }>("fix", { token: ex.token, task: r.task, brief: briefs.securityFix(ex, a), area: a });
+            this.scene.setStatus(who, "Fixed!", "work", 3000);
+            return { a, res };
+          } finally {
+            this.scene.setWorking(who, false);
+          }
+        }),
+      );
+      let html = ex.html;
+      let files = ex.files;
+      for (const { a, res } of fixes) {
+        if (a === "frontend" && res.html) {
+          if (keepsDemoStore(res.html) || !keepsDemoStore(html)) html = cleanSiteHtml(res.html).html;
+          else actions.log("Mateo's fix dropped the demo data, so the studio kept the working prototype.", "mateo");
+        }
+        if (a === "backend" && res.files?.length) files = mergeFiles(files, res.files);
+      }
+      actions.updateExtra(resultId, { ...this.appVersion(ex, { html, files }, "Kofi's list", "Security fixes from Kofi's review", false), secFixed: true });
+      this.scene.cheer(["kofi", ...areas.map(fixer)]);
+      actions.log(`${areas.map((a) => name(fixer(a))).join(" and ")} fixed Kofi's list.`, "kofi");
+    } catch (err) {
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This App Studio session has ended. Download the project to keep building.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      for (const id of ["kofi", "mateo", "felix"] as EmployeeId[]) {
+        this.scene.setWorking(id, false);
+        this.scene.setBusy(id, false);
+        this.involved.delete(id);
+      }
+    }
+  }
+
+  /** Ada (with Bruno) reviews a project the visitor built elsewhere, uploaded as a .zip. One team task. */
+  async bringCode(file: File, instruction: string) {
+    if (file.size > BRING_LIMITS.zipBytes) return actions.toast(`That zip is over ${Math.round(BRING_LIMITS.zipBytes / 1024 / 1024)} MB. Leave out node_modules, build output and media, then try again.`);
+    let picked: ReturnType<typeof pickCode>;
+    try {
+      const { default: PizZip } = await import("pizzip");
+      const zip = new PizZip(await file.arrayBuffer());
+      const entries: { path: string; text: string }[] = [];
+      for (const f of Object.values(zip.files)) {
+        if (f.dir || entries.length > 3000) continue;
+        // read only what could be text, and never more than ~1 MB of one file
+        const raw = f.asUint8Array();
+        entries.push({ path: f.name, text: raw.length > 1_000_000 ? "\u0000" : new TextDecoder("utf-8", { fatal: false }).decode(raw) });
+      }
+      picked = pickCode(entries);
+    } catch {
+      return actions.toast("That doesn't look like a .zip the team can open.");
+    }
+    if (!picked.files.length) return actions.toast("No code the team can read in that zip (text and source files).");
+    const project = file.name.replace(/\.zip$/i, "").slice(0, 80) || "project";
+    const label = `Code review: ${project}`;
+    const token = await this.begin(`${label}${instruction ? ` (${instruction})` : ""}`, "doc", label);
+    if (!token) return;
+    try {
+      await this.brief("ada", `review ${picked.files.length} file${picked.files.length === 1 ? "" : "s"} from ${project}`);
+      this.claim("bruno");
+      let n = 0;
+      this.work("ada", `Reading ${picked.files[0].path}`);
+      const timer = window.setInterval(() => {
+        n = Math.min(picked.files.length - 1, n + 1);
+        this.work("ada", n < picked.files.length - 1 ? `Reading ${picked.files[n].path}` : "Writing the fix plan…");
+      }, 1500);
+      this.work("bruno", "Checking the build and deploy setup…");
+      let res;
+      try {
+        res = await api.appBring({ token, project, instruction, files: picked.files, skipped: picked.skipped });
+      } finally {
+        window.clearInterval(timer);
+      }
+      actions.noteMode(res.mode);
+      this.scene.setWorking("bruno", false);
+      await this.report("ada");
+      const md = bringMarkdown(project, res.review, res.files, picked.files.length, picked.skipped.length, picked.secrets);
+      const plan = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      this.finish(
+        {
+          title: label,
+          markdown: md,
+          task: instruction || label,
+          mode: res.mode,
+          extra: {
+            kind: "files",
+            files: [
+              { blob: plan, filename: "FIX-PLAN.md", label: "Ada's review and fix plan" },
+              ...res.files.map((f) => ({ blob: new Blob([f.content], { type: "text/plain;charset=utf-8" }), filename: f.path.split("/").pop() ?? f.path, label: `${f.path} (Bruno)` })),
+            ],
+          },
+        },
+        ["ada", "bruno"],
+      );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
     }
   }
 

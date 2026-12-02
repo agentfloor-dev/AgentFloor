@@ -12,6 +12,7 @@ import type { WorkbookIssue } from "./docs/workbook";
 import type { GeneratedImage, ImageQuality, ImageSize, ImageStyle } from "../shared/images";
 import type { SitePlan } from "../shared/site";
 import type { AppArch, AppDesign, AppFile, AppQa, AppReview, AppSecurity, AppSpec } from "../shared/app";
+import type { AppVersion } from "../shared/appkit";
 
 export type ResultExtra =
   | { kind: "analysis"; file: string; table: Table; profile: SheetProfile; plan: AnalysisPlan; results: QueryResult[]; token: string }
@@ -40,6 +41,12 @@ export type ResultExtra =
       published?: PublishedPage;
       /** built as a remix of this gallery page */
       remixOf?: string;
+      /** v1 → v2 …: each change after delivery, newest last */
+      history?: AppVersion[];
+      /** the version before the last change, for one step back */
+      prev?: { html: string; files: AppFile[] } | null;
+      /** Kofi's findings were sent to Mateo and Felix */
+      secFixed?: boolean;
     }
   | {
       kind: "launch";

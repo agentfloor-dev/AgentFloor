@@ -24,14 +24,14 @@ export const HOLDER_KINDS: { kind: HolderKind; label: string; color: string }[] 
 const KIND = Object.fromEntries(HOLDER_KINDS.map((k) => [k.kind, k])) as Record<HolderKind, (typeof HOLDER_KINDS)[number]>;
 const TOKEN_COLORS = ["#2563EB", "#DB2777", "#D97706", "#7C3AED", "#0891B2", "#16A34A"];
 
-async function fonts() {
+export async function fonts() {
   await Promise.race([
     Promise.all([document.fonts.load(`700 40px ${FONT}`), document.fonts.load(`600 24px ${BODY}`), document.fonts.load(`500 24px ${BODY}`)]),
     new Promise((r) => setTimeout(r, 2500)),
   ]).catch(() => {});
 }
 
-function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cv = document.createElement("canvas");
   cv.width = w;
   cv.height = h;
@@ -45,7 +45,7 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
 const clean = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim();
 
 /** Lines of at most `max` px (at most `lines` of them, the last one trimmed with …); long words are cut too. */
-function wrap(g: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
+export function wrap(g: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
   const words: string[] = [];
   for (const w of clean(text).split(" ").filter(Boolean)) {
     // a word wider than the box (an address, a URL) is cut into pieces that fit
@@ -81,9 +81,9 @@ function wrap(g: CanvasRenderingContext2D, text: string, max: number, lines: num
 }
 
 /** One line, trimmed with … to fit. */
-const fit1 = (g: CanvasRenderingContext2D, text: string, max: number) => wrap(g, text, max, 1)[0] ?? "";
+export const fit1 = (g: CanvasRenderingContext2D, text: string, max: number) => wrap(g, text, max, 1)[0] ?? "";
 
-function round(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function round(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath();
   g.roundRect(x, y, Math.max(0, w), Math.max(0, h), Math.min(r, Math.max(0, w) / 2, Math.max(0, h) / 2));
 }

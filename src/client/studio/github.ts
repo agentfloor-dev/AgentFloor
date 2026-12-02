@@ -105,3 +105,26 @@ export async function pushToGitHub(o: { token: string; name: string; private: bo
 }
 
 export { GitHubError };
+
+/** "owner/name" from what the visitor typed (a repo URL works too), or null. */
+export function repoPath(s: string): string | null {
+  const m = /(?:github\.com\/)?([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/.exec(s.trim());
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+/** Clara's roadmap as issues in one of the visitor's repositories. Returns the issues page. */
+export async function createIssues(o: { token: string; repo: string; issues: { title: string; body: string; labels: string[] }[]; onProgress?: (done: number) => void }): Promise<string> {
+  const token = o.token.trim();
+  if (!token) throw new GitHubError("Connect GitHub first (the “Send to GitHub” box above), then try again.");
+  const repo = repoPath(o.repo);
+  if (!repo) throw new GitHubError("Type the repository as owner/name, e.g. octocat/recipe-box.");
+  await gh(token, "GET", `/repos/${repo}`);
+  let done = 0;
+  for (const i of o.issues) {
+    await gh(token, "POST", `/repos/${repo}/issues`, { title: i.title, body: i.body, labels: i.labels });
+    o.onProgress?.(++done);
+    // GitHub asks for a little room between writes
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  return `https://github.com/${repo}/issues`;
+}

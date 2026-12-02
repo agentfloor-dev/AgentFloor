@@ -39,7 +39,7 @@ export function chainDataJson(facts: string): string | null {
 }
 
 /** Download a canvas made by one of the desk's drawers, or show why it couldn't be made. */
-function usePicture(make: () => Promise<HTMLCanvasElement>, deps: unknown[]) {
+export function usePicture(make: () => Promise<HTMLCanvasElement>, deps: unknown[]) {
   const [pic, setPic] = useState<{ url: string; blob: Blob } | null>(null);
   useEffect(() => {
     let live = true;

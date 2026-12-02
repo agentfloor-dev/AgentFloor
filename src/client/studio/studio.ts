@@ -85,6 +85,20 @@ export const briefs = {
       block("backend", filesBlock(d.backend ?? [], 45_000)),
     ),
   revise: (html: string) => block("prototype", cut(html, 140_000)),
+  /** Felix changes the backend of a delivered app. */
+  reviseBackend: (b: Pick<AppBuild, "arch" | "files">) =>
+    join(block("api_contract", apiContract(b.arch)), block("backend", filesBlock(b.files.filter((f) => f.path.startsWith("backend/")), 100_000)), block("database", filesBlock(b.files.filter((f) => f.path.startsWith("database/")), 20_000))),
+  /** Kofi's findings for one part, as the change list for its fixer. */
+  securityList: (b: Pick<AppBuild, "security">, area: "frontend" | "backend") =>
+    b.security.findings
+      .filter((f) => (area === "frontend" ? f.area === "frontend" : f.area !== "frontend"))
+      .slice(0, 12)
+      .map((f) => `- Kofi (${f.severity}): ${f.issue} → ${f.fix}`)
+      .join("\n"),
+  securityFix: (b: Pick<AppBuild, "arch" | "files" | "html" | "security">, area: "frontend" | "backend") =>
+    area === "frontend"
+      ? join(block("change_list", briefs.securityList(b, "frontend")), block("api_contract", apiContract(b.arch)), block("prototype", cut(b.html, 120_000)))
+      : join(block("change_list", briefs.securityList(b, "backend")), block("api_contract", apiContract(b.arch)), block("backend", filesBlock(b.files.filter((f) => f.path.startsWith("backend/")), 90_000)), block("database", filesBlock(b.files.filter((f) => f.path.startsWith("database/")), 20_000))),
 };
 
 /** A prototype that still works offline: the demo store behind API_BASE is there. */

@@ -19,6 +19,7 @@ import type { HolderStatus, Poll } from "../shared/holder";
 import type { PlanRes, VisionRes } from "../shared/extras";
 import type { SitePlan, SiteStartRes } from "../shared/site";
 import type { AppRole, AppStartRes } from "../shared/app";
+import type { BringReq, BringRes } from "../shared/appkit";
 import type { GalleryItem, PagePublishReq, PagePublishRes } from "../shared/pages";
 import type { DebatePlan } from "../shared/debate";
 import type { LaunchRole, LaunchStartRes } from "../shared/launch";
@@ -293,6 +294,8 @@ export const api = {
   /** One App Studio step. The reply's shape depends on the role (see src/worker/app.ts). */
   appStep: <T>(role: AppRole, b: { token: string; task: string; context?: string; brief?: string; area?: "frontend" | "backend"; change?: string }) =>
     post<T & { mode: TextRes["mode"] }>(`/api/app/${role}`, b),
+  /** Ada + Bruno review a project the visitor uploaded (one team task). */
+  appBring: (b: BringReq) => post<BringRes>("/api/app/bring", b),
 
   createShare: (b: ShareCreateReq) => postHuman<ShareCreateRes>("/api/share", b, "share"),
   deleteShare: (id: string, token: string) => post<{ ok: boolean }>(`/api/share/${id}/delete`, { token }),

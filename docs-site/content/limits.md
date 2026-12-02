@@ -9,7 +9,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Meeting recordings (up to 15 min each) | 3 |
 | Images from Pablo | 5 |
 | Websites from Ravi (3 changes each) | 3 |
-| App Studio builds (2 changes each) | 1 |
+| App Studio builds (3 changes each) | 1 |
 | Pages published (and their updates) | 5 |
 | Launch kits from Launch Studio | 1 |
 | Store kits from Commerce Desk | 1 |
@@ -21,6 +21,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Read-alouds | 30 |
 | Recipes shared to the gallery | 5 |
 
+- **App Studio's tools:** Clara's roadmap, Henrik's architecture, Aiko's screen map, Priya's database picture and demo data, and Zoe's test run are made in your browser and use nothing. Kofi's security fixes are once per app and don't use a change. Bringing your own code uses one task.
 - **Commerce Desk's tools:** Elif's buyer replies use one chat message each. Beatriz's review dashboard, listings in other languages, changes to a kit and this week vs last week are team tasks. Pablo's lifestyle shot uses one image. The marketplace files, listing images, price calculator, restock plan, purchase order and calendar reminders are made in your browser and use nothing.
 - **Launch Studio's tools:** the landing page uses one website; Pablo's post pictures and moodboard use one image each; Jonas reading your numbers and changing a kit are team tasks. The calendar files, post cards, ad previews, HTML emails, press kit, tracking links and brand kit are made in your browser and use nothing.
 - **Onchain Desk's tools:** comparing two tokens uses one chat message; the beginner rewrite is a team task; a daily watchlist is one of your five schedules. The holder map, burn report, transaction diagram, approvals list, tokenomics and fact card use nothing.

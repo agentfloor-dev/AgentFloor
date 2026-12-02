@@ -4,10 +4,10 @@ import { z } from "zod";
 import { visitorIdSchema } from "./api";
 
 export const APP_LIMITS = {
-  /** Change requests on a delivered app (the prototype). */
-  revisions: 2,
-  /** Steps in one App Studio session: ten roles, a fix round, a re-review, revisions and spare. */
-  steps: 18,
+  /** Change requests on a delivered app (the prototype or the backend). */
+  revisions: 3,
+  /** Steps in one App Studio session: ten roles, a fix round, a re-review, revisions, Kofi's fixes and spare. */
+  steps: 21,
   ttlSeconds: 4 * 3600,
   maxHtml: 150_000,
   maxFile: 60_000,

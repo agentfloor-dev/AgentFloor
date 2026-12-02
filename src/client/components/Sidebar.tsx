@@ -228,6 +228,23 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
             : appLeft > 0
               ? `${appLeft} of ${quota!.limits.app ?? 1} App Studio build${(quota!.limits.app ?? 1) > 1 ? "s" : ""} left today. Ten engineers, a few minutes: you get a clickable prototype, the full code and a spec.`
               : "Today's App Studio build is used. The studio opens again tomorrow!"}
+          <span className="bring-code">
+            <label className={`btn small ghost ${running ? "disabled" : ""}`} title="Ada and Bruno review a project you built elsewhere: findings, a fix plan, and the CI and Docker files it's missing. Uses one task. node_modules, build output and secrets (.env, keys) are never read.">
+              Or bring your own code (.zip)
+              <input
+                type="file"
+                accept=".zip,application/zip"
+                hidden
+                disabled={running}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void services.docs?.bringCode(f, task.trim());
+                }}
+              />
+            </label>
+            <span>Ada reviews it, Bruno adds CI. The box above becomes your note to Ada.</span>
+          </span>
         </p>
       ) : creativeMode && crLeft !== null ? (
         <p className="muted small">

@@ -9,12 +9,14 @@ import { SandboxPreview, type Device } from "./SiteExtras";
 import { PublishBox } from "./PublishBox";
 import { GitHubBox } from "./GitHubBox";
 import { LaunchItButton } from "./LaunchItButton";
+import { AppTools } from "./AppTools";
 
 /** An App Studio build: the clickable prototype, the project download, its files, and changes. */
 export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
   const [device, setDevice] = useState<Device>("mobile");
   const [full, setFull] = useState(false);
   const [change, setChange] = useState("");
+  const [area, setArea] = useState<"frontend" | "backend">("frontend");
   const [open, setOpen] = useState<string | null>(null);
   const running = useStore((s) => s.running);
   const owner = useStore((s) => s.quota?.owner ?? false);
@@ -27,7 +29,7 @@ export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
   const ask = (e: React.FormEvent) => {
     e.preventDefault();
     if (change.trim().length < 3) return;
-    void services.docs?.reviseApp(r.id, change.trim());
+    void services.docs?.reviseApp(r.id, change.trim(), area);
     setChange("");
   };
 
@@ -68,20 +70,54 @@ export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
       <PublishBox r={r} defaultSummary={app.spec.pitch} />
       <LaunchItButton r={r} what={`${app.spec.title}: ${app.spec.pitch}`} context={`<product>\n${r.markdown.slice(0, 6000)}\n</product>`} />
       <GitHubBox name={base} description={app.spec.pitch || app.spec.title} files={() => projectFiles(app, r.markdown)} />
+      <AppTools r={r} app={app} base={base} />
       <form className="follow-up" onSubmit={ask}>
-        <label htmlFor="app-change" className="sr-only">Ask Mateo for a change</label>
+        <label htmlFor="app-part" className="sr-only">Which part to change</label>
+        <select id="app-part" value={area} onChange={(e) => setArea(e.target.value as "frontend" | "backend")} disabled={left <= 0} title="Mateo changes a screen, Felix changes the backend. The rest stays as it is.">
+          <option value="frontend">A screen (Mateo)</option>
+          <option value="backend">The backend (Felix)</option>
+        </select>
+        <label htmlFor="app-change" className="sr-only">Describe the change</label>
         <input
           id="app-change"
           value={change}
           maxLength={1000}
           disabled={left <= 0}
-          placeholder={left > 0 ? "Ask Mateo for a change to the prototype, e.g. “Add a dark mode toggle”" : "No changes left for this app"}
+          placeholder={
+            left <= 0
+              ? "No changes left for this app"
+              : area === "backend"
+                ? "Change one endpoint or rule, e.g. “Return recipes newest first”"
+                : "Change one screen, e.g. “Add a cooking timer to the recipe screen”"
+          }
           onChange={(e) => setChange(e.target.value)}
         />
         <button type="submit" className="btn small primary" disabled={running || left <= 0 || change.trim().length < 3}>
-          Ask Mateo
+          Ask {area === "backend" ? "Felix" : "Mateo"}
         </button>
       </form>
+      {!!app.history?.length && (
+        <div className="app-versions">
+          <ol>
+            <li>
+              <b>v1</b> <span className="muted small">Built by App Studio</span>
+            </li>
+            {app.history.map((h) => (
+              <li key={h.v}>
+                <b>v{h.v}</b> {h.who}: {h.what}{" "}
+                <span className="muted small">
+                  · {h.changes.length ? h.changes.map((c) => `${c.path} +${c.plus} −${c.minus}`).join(", ") : "no file changed"}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {app.prev && (
+            <button type="button" className="btn small ghost" disabled={running} onClick={() => services.docs?.undoApp(r.id)}>
+              Back to v{app.history.length}
+            </button>
+          )}
+        </div>
+      )}
       <p className="muted small">
         {owner ? "Owner mode: unlimited changes" : `${left} of ${APP_LIMITS.revisions} changes left`} · The prototype runs in a locked sandbox with demo data. The download has the backend, database, tests and deploy files too. AI-generated code: review and test it before real use.
       </p>
