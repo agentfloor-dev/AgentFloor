@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 02 Dec 2026 14:28:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 02 Dec 2026 16:43:00 GMT</lastBuildDate>
+<item>
+<title>Floor 3 and Agent Studio</title>
+<link>https://agentfloor.works/changelog#2026-12-02-36aaf55</link>
+<guid isPermaLink="false">agentfloor-2026-12-02-36aaf55</guid>
+<pubDate>Wed, 02 Dec 2026 16:43:00 GMT</pubDate>
+<description>The office has a third floor: a pastel floor on top of floor 2's rooms, with a Creator corner, a Gaming nook, a boba bar by the lift, the Loft and a vinyl corner, in 2D and 3D, and the lift now stops on every floor. On it works Agent Studio, five people who build an AI agent for you. Nora designs it and draws its card, Elias writes its system prompt and a short version, Kai picks its tools and writes them as function definitions, and Sasha writes six tests and runs them for real against the prompt, each one marked pass or fail on the test arena screen, with failures going to Elias in one click. Nils packs it for launch. Every agent kit comes with a chat to try the agent live, Hire into your office, a chat bubble for your website, an agent JSON file, an MCP config, and an ERC-8004 registration file to register the agent onchain yourself; we never ask for a signature. One agent kit a day is free, 2× or 3× for $AGFL holders.</description>
+</item>
 <item>
 <title>New for $AGFL holders</title>
 <link>https://agentfloor.works/changelog#2026-12-02-234e897</link>
