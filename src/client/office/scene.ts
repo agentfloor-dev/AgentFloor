@@ -1695,7 +1695,9 @@ export class OfficeScene {
           ctx.translate(0, -UP_H * 40);
           drawFloor2Facade(ctx);
           ctx.restore();
-          this.xPart = (x) => x >= TERRACE_X;
+          // strictly east of the line: the glass between the rooms and the terrace (on x = TERRACE_X) is
+          // part of the rooms, drawn once, under the front wall
+          this.xPart = (x) => x > TERRACE_X;
           this.renderItems(ctx, false);
         } finally {
           this.xPart = null;
