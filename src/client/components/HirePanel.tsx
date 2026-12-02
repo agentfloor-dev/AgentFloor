@@ -67,7 +67,9 @@ export function HirePanel() {
     if (editing && editing !== "new") setD(list.find((h) => h.id === editing) ?? null);
     else if (editing === "new") {
       const slot = hiresUi.freeSlot();
-      setD(slot ? blank(slot) : null);
+      const draft = useHires.getState().draft;
+      setD(slot ? { ...blank(slot), ...(draft ?? {}) } : null);
+      if (draft) useHires.setState({ draft: null });
     } else setD(null);
   }, [open, editing]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;

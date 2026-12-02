@@ -108,6 +108,18 @@ Six people who read the chain for you, on ten chains. See [Onchain Desk](/onchai
 | **Tobias** | Wallet Safety | Risky approvals, scam signs and safe habits. |
 | **Mei** | Web3 Docs Writer | Plain summaries, FAQs, READMEs and transparency notes. |
 
+## Agent Studio (floor 3)
+
+Five people who build AI agents for you. See [Agent Studio](/agent-studio). They work at five round pods in the middle of floor 3, facing the test arena screen.
+
+| | Role | Good for |
+|---|---|---|
+| **Nora** | Agent Designer (lead) | What an agent is for, who it helps, its voice, its skills and limits, and its card. |
+| **Elias** | Prompt Engineer | System prompts, short versions, and fixes for failed tests. |
+| **Kai** | Tools & MCP Engineer | Tool definitions with JSON inputs, MCP configs and agent files. |
+| **Sasha** | Agent Evaluator | Test sets with tricks and edge cases, run for real with pass or fail. |
+| **Nils** | Deploy Engineer | Launch checklists, chat bubbles, MCP setup and ERC-8004 registration files. |
+
 ## Office
 
 | | Role | Good for |

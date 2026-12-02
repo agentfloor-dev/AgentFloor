@@ -34,7 +34,7 @@ function load(): HireSpec[] {
   }
 }
 
-export const useHires = create<{ list: HireSpec[]; open: boolean; editing: HireId | "new" | null }>(() => ({ list: load(), open: false, editing: null }));
+export const useHires = create<{ list: HireSpec[]; open: boolean; editing: HireId | "new" | null; draft: Pick<HireDef, "name" | "role" | "skills"> | null }>(() => ({ list: load(), open: false, editing: null, draft: null }));
 
 /** Write the hires into the team (names, roles, looks) so every view and request sees them. */
 export function applyHires(list = useHires.getState().list) {
@@ -84,7 +84,9 @@ function save(list: HireSpec[]) {
 
 export const hiresUi = {
   open: (editing: HireId | "new" | null = null) => useHires.setState({ open: true, editing }),
-  close: () => useHires.setState({ open: false, editing: null }),
+  /** A new hire with the name, role and skills filled in (Agent Studio's "Hire into your office"). */
+  openWith: (draft: Pick<HireDef, "name" | "role" | "skills">) => useHires.setState({ open: true, editing: "new", draft }),
+  close: () => useHires.setState({ open: false, editing: null, draft: null }),
   /** a free desk, or null when all three are taken */
   freeSlot: (): HireId | null => HIRE_IDS.find((id) => !useHires.getState().list.some((h) => h.id === id)) ?? null,
   save(h: HireSpec) {

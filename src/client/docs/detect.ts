@@ -12,7 +12,11 @@ const APP_RE =
 /** An explicit website word ("a landing page for my app" is a website, "a web app" is an app). */
 const SITE_WORD_RE = /\b(website|web ?site|landing ?page|web ?page|homepage|situs|halaman web)\b/i;
 
+/** "Build me an AI agent / a chatbot for …": Agent Studio (an app with a chatbot in it stays an app). */
+const AGENT_RE = /\b(build|create|make|design|set up|buat(?:kan|in)?|bikin(?:in|kan)?|rancang(?:kan)?)\b[^.?!\n]{0,40}\b(ai agent|agent|chatbot|chat ?bot|custom gpt|ai assistant)\b/i;
+
 export function detectOutput(task: string): Exclude<OutputKind, "auto"> {
+  if (AGENT_RE.test(task) && !APP_RE.test(task) && !SITE_WORD_RE.test(task)) return "agent";
   if (SITE_RE.test(task) && SITE_WORD_RE.test(task)) return "site";
   if (APP_RE.test(task)) return "app";
   if (SITE_RE.test(task)) return "site";

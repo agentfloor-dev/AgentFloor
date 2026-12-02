@@ -20,6 +20,7 @@ const BODY_CAPS: [string, number][] = [
   ["/api/commerce", 0.2 * MB],
   ["/api/creative", 0.2 * MB],
   ["/api/onchain", 0.2 * MB],
+  ["/api/agentstudio", 0.2 * MB],
   ["/api/office", 0.02 * MB],
   ["/api/widget", 0.03 * MB],
   ["/api/recipes", 0.02 * MB],

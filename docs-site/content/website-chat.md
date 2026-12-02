@@ -8,7 +8,7 @@ Put one AgentFloor employee on your own website. A chat bubble sits in the corne
 2. Under **Ask the office, on your site**, press **+ Add a chat bubble to your site**.
 3. Fill in:
    - **Business name**, as your visitors know it.
-   - **Who answers:** Rosa (receptionist) by default, or Diego, Lucia, Owen, Margot, Leo or Elena.
+   - **Who answers:** Rosa (receptionist) by default, or Diego, Lucia, Owen, Margot, Leo, Elena or Nora (Agent Studio). An agent from [Agent Studio](/agent-studio) fills this in for you with **Put it on your website**.
    - **About your business:** what you sell or do, prices, opening hours, delivery and returns, how to reach you, and the questions people often ask, with their answers. Up to 4,000 characters. This is all they know, so the more you write, the better they answer.
    - **Greeting** (optional) and a **colour** for the bubble.
 4. Press **Make the bubble**, then **Try it** to chat with it right there.

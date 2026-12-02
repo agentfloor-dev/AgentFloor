@@ -61,28 +61,38 @@ export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: num
   ctx.fillText(s.name.length > 22 ? `${s.name.slice(0, 21)}…` : s.name, 6, 17);
   ctx.fillStyle = "rgba(233,227,250,0.7)";
   ctx.font = "600 5.5px Inter, sans-serif";
-  ctx.textAlign = "right";
-  ctx.fillText(s.step, w - 6, 7);
-  ctx.textAlign = "start";
-  const rows = tests.slice(0, 6);
-  const top = 26, rh = Math.min(8, (h - top - 4) / Math.max(1, rows.length));
-  rows.forEach((r, i) => {
-    const y = top + i * rh;
-    const col = r.pass === null ? "rgba(255,255,255,0.35)" : r.pass ? "#6EE7B7" : "#FCA5A5";
-    ctx.fillStyle = col;
-    rounded(ctx, 6, y - 2.5, 5, 5, 1.5);
-    if (r.pass === null && Math.floor(t * 3 + i) % 2 === 0) ctx.globalAlpha = 0.5;
+  // who's on it, until there's a score to show instead
+  if (!tests.some((r) => r.pass !== null)) {
+    ctx.textAlign = "right";
+    ctx.fillText(s.step, w - 6, 7);
+    ctx.textAlign = "start";
+  }
+  // one chip per test: grey while it runs (blinking), mint for a pass, pink for a fail
+  const n = Math.min(tests.length, 8);
+  const gap = 4, cw = Math.min(18, (w - 12 - gap * (n - 1)) / Math.max(1, n)), y0 = 25;
+  tests.slice(0, n).forEach((r, i) => {
+    const x = 6 + i * (cw + gap);
+    ctx.globalAlpha = r.pass === null && Math.floor(t * 3 + i) % 2 === 0 ? 0.45 : 1;
+    ctx.fillStyle = r.pass === null ? "rgba(255,255,255,0.3)" : r.pass ? "#6EE7B7" : "#FCA5A5";
+    rounded(ctx, x, y0, cw, 11, 2.5);
     ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "rgba(255,255,255,0.86)";
-    ctx.font = "600 5.5px Inter, sans-serif";
-    const label = r.label.length > 34 ? `${r.label.slice(0, 33)}…` : r.label;
-    ctx.fillText(label, 15, y);
-    ctx.fillStyle = col;
-    ctx.textAlign = "right";
-    ctx.fillText(r.pass === null ? "…" : r.pass ? "PASS" : "FAIL", w - 6, y);
+    ctx.fillStyle = r.pass === null ? "rgba(255,255,255,0.8)" : "#1E1B33";
+    ctx.font = "800 6px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(r.pass === null ? String(i + 1) : r.pass ? "✓" : "✕", x + cw / 2, y0 + 6);
     ctx.textAlign = "start";
   });
+  // the score, once there is one
+  const done = tests.filter((r) => r.pass !== null);
+  if (done.length) {
+    const ok = done.filter((r) => r.pass).length;
+    ctx.fillStyle = ok === done.length ? "#6EE7B7" : "#FBCFB8";
+    ctx.font = "800 7px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`${ok}/${done.length} PASSED`, w - 6, 17);
+    ctx.textAlign = "start";
+  }
   ctx.restore();
 }
 

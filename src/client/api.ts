@@ -266,6 +266,15 @@ export const api = {
       { method: "GET" },
     ),
   onchainBurns: (chain: string, token: string) => call<import("../shared/onchain").BurnReport>(`/api/onchain/burns?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  agentStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/agentstudio").AgentStartRes>("/api/agentstudio/start", b, "agent"),
+  agentStep: (role: import("../shared/agentstudio").AgentRole, b: { token: string; task: string; context?: string; brief: string }) =>
+    post<{ text: string; mode: TextRes["mode"] }>(`/api/agentstudio/${role}`, b),
+  agentTest: (b: { token: string; prompt: string; tests: import("../shared/agentstudio").AgentTestCase[] }) =>
+    post<{ results: import("../shared/agentstudio").AgentTestResult[]; mode: TextRes["mode"] }>("/api/agentstudio/test", b),
+  agentFix: (b: { token: string; task: string; prompt: string; failures: { input: string; expect: string; answer: string; reason: string }[] }) =>
+    post<{ prompt: string; short: string; changes: string[]; mode: TextRes["mode"] }>("/api/agentstudio/fix", b),
+  agentChat: (b: { visitorId: string; name: string; prompt: string; messages: { role: "user" | "assistant"; content: string }[] }) =>
+    post<{ reply: string; mode: TextRes["mode"]; quota: QuotaInfo }>("/api/agentstudio/chat", b),
   onchainStep: (role: import("../shared/onchain").OnchainRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) =>
     post<{ markdown: string; mode: TextRes["mode"] }>(`/api/onchain/${role}`, b),
   creativeStart: (b: { visitorId: string; task: string }) => postHuman<CreativeStartRes>("/api/creative/start", b, "creative"),

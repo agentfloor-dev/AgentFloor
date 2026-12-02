@@ -21,7 +21,7 @@ export const WIDGET_LIMITS = {
 } as const;
 
 /** Who can sit behind the bubble. Rosa (the receptionist) by default. */
-export const WIDGET_PEOPLE: EmployeeId[] = ["rosa", "diego", "lucia", "owen", "margot", "leo", "elena"];
+export const WIDGET_PEOPLE: EmployeeId[] = ["rosa", "diego", "lucia", "owen", "margot", "leo", "elena", "nora"];
 
 export const WIDGET_COLORS = ["#2F5BEA", "#0F766E", "#A855F7", "#DB2777", "#EA580C", "#111827"] as const;
 

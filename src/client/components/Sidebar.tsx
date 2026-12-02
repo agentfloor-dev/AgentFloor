@@ -98,6 +98,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
                   : outputKind === "launch"
                     ? "What are you launching? e.g. “A weekend croissant box from our bakery in Portland, pre-order online, pick up Saturday”"
+                  : outputKind === "agent"
+                    ? "What should your agent do? e.g. “A friendly assistant that answers questions about our yoga studio's classes and books trial sessions”"
                   : outputKind === "onchain"
                     ? "Paste a token, wallet or transaction on any chain, and what you want to know. e.g. “Is this token on Base safe to hold? 0x…”"
                   : outputKind === "creative"
@@ -149,6 +151,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="commerce">Store kit (Commerce Desk)</option>
                 <option value="creative">Video kit (Creative Studio)</option>
                 <option value="onchain">Chain kit (Onchain Desk)</option>
+                <option value="agent">Agent kit (Agent Studio)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
               </select>

@@ -2924,3 +2924,29 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .hh-burn code { font-size: 11px; word-break: break-all; }
 .hh-tx { flex: 1; min-width: 0; font: 13px "SF Mono", Menlo, monospace; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line, #d1d5db); background: var(--bg, #fff); color: inherit; }
 .hh-ok { color: #15803D; font-size: 13px; }
+
+/* Agent Studio: the agent kit's extras */
+.agent-extras section { margin: 14px 0; }
+.agent-extras h4 { margin: 0 0 8px; font: 800 14px var(--display, inherit); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ax-card img { width: 100%; max-width: 560px; border-radius: 14px; border: 1px solid var(--line); display: block; margin-bottom: 8px; }
+.ax-score { font: 700 12px var(--body, inherit); padding: 2px 9px; border-radius: 999px; background: #EDE9FE; color: #5B21B6; }
+.ax-score.ok { background: #D1FAE5; color: #065F46; }
+.ax-tests { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ax-tests li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); }
+.ax-tests li.pass { border-color: #A7F3D0; }
+.ax-tests li.fail { border-color: #FCA5A5; }
+.ax-tests summary { cursor: pointer; font-size: 13px; line-height: 1.45; }
+.ax-tests p { margin: 6px 0 0; white-space: pre-wrap; }
+.ax-badge { display: inline-block; font: 800 11px var(--body, inherit); padding: 1px 8px; border-radius: 999px; margin-right: 6px; background: #E5E7EB; color: #374151; }
+.ax-tests li.pass .ax-badge { background: #D1FAE5; color: #065F46; }
+.ax-tests li.fail .ax-badge { background: #FEE2E2; color: #991B1B; }
+.ax-kind { font: 700 11px var(--body, inherit); color: #7C6BC4; text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.ax-chat { border: 1px solid #DDD6FE; background: #FBF8FF; border-radius: 14px; padding: 12px; }
+.ax-msgs { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.ax-msg { max-width: 85%; padding: 8px 11px; border-radius: 14px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+.ax-msg.user { align-self: flex-end; background: #7C6BC4; color: #fff; border-bottom-right-radius: 4px; }
+.ax-msg.assistant { align-self: flex-start; background: #fff; border: 1px solid #E9E3FA; border-bottom-left-radius: 4px; }
+.ax-starters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ax-starters .chip { border: 1px solid #DDD6FE; background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; }
+.ax-input { display: flex; gap: 6px; }
+.ax-input input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 13px; }

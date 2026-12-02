@@ -37,6 +37,8 @@ export interface Env {
   HELIUS_API_KEY?: string;
   ONCHAIN_GLOBAL_PER_DAY?: string;
   QUOTA_ONCHAIN?: string;
+  AGENT_GLOBAL_PER_DAY?: string;
+  QUOTA_AGENT?: string;
   RH_EXPLORER_URL?: string;
   /** Public Turnstile site key (wrangler var; .dev.vars uses Cloudflare's test key). */
   TURNSTILE_SITE_KEY?: string;

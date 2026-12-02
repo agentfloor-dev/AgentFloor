@@ -516,6 +516,10 @@ export class OfficeScene {
     return floorOf(y) === this.floor;
   }
 
+  /** The Agent Studio test arena screen on floor 3 (null: waiting for the next agent). */
+  setArena(a: ArenaState | null) {
+    this.arena = a;
+  }
   /** The Launch Studio screen on floor 2. */
   setLaunch(patch: Partial<StudioState> | null) {
     this.launch = patch ? { ...this.launch, ...patch } : STUDIO_IDLE;

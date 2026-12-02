@@ -35,7 +35,7 @@ It's saved in this browser only, so other visitors see their own office.
 
 Press **🎨 Office**, then **Arrange** under *Arrange your office*. Pick something from the bar and click a free spot on the floor:
 
-- **Plant**, **Big plant**, **Floor lamp**, **Bookshelf**, **Bean bag** and **Rug** (2×2), on floor 1 or floor 2, up to 40 things.
+- **Plant**, **Big plant**, **Floor lamp**, **Bookshelf**, **Bean bag** and **Rug** (2×2), on any floor, up to 40 things.
 - Verified $AGFL holders also get a **Velvet armchair**, a **Brass lamp** and a **Holder trophy** (marked *Holders* in the bar). Anyone can see them in an office you share; sharing a layout with them needs a verified browser. See [Holder perks](/holders).
 - Click something you placed to remove it, or press **Clear**. Press **Done** when you finish.
 - Nothing can go on a seat, a doorway, the lift or a spot where people stand, and nothing may cut anyone off from their desk: the office tells you why when a spot doesn't work. The desks themselves stay where they are.
@@ -95,15 +95,21 @@ For the full picture, see [the ledger](https://agentfloor.works/ledger): a publi
 
 When the number of $AGFL holders passes a milestone (50, 100, 250, 500, 1,000 and so on), a banner goes up on the back wall for a week. The first time you visit after a new milestone, the team celebrates: confetti, cheers, and a thank-you from Jason.
 
-## Two floors
+## Three floors
 
-The office has two floors. **Floor 1** is the team, App Studio and the Holder Lounge. **Floor 2** is Launch Studio, Commerce Desk, Creative Studio, a lounge corner and a roof terrace.
+The office has three floors:
 
-- Switch floors with the **Floor 1 / 2** buttons next to 2D/3D. A green dot shows when someone is working on the other floor.
-- **In 2D**, a small live view of the other floor sits in the top-right corner. Click it to go there.
-- **In 3D**, both floors show at once: floor 2 sits on top of floor 1, and you see floor 1 through its windows. The floor you pick shows names and statuses, and is the one you can click.
-- People take the **lift** by the lounge on the west wall. When a job moves between floors, the view follows.
-- In walk mode, floor 2 stands right on top of floor 1, and switching floors steps you out of the lift on the other floor.
-- With an avatar, click a spot on floor 2 and you'll ride up there.
+- **Floor 1:** the team, App Studio and the Holder Lounge.
+- **Floor 2:** Launch Studio, Commerce Desk, Creative Studio, Onchain Desk, a lounge corner and a roof terrace.
+- **Floor 3:** the pastel floor. It sits on top of floor 2's rooms (the roof terrace stays open) and has Agent Studio with its test arena screen, the Creator corner (a podcast booth and a ring light), the Gaming nook, the boba bar by the lift, the Loft (a checkerboard rug, bean bags, swing chairs, a wavy mirror and a polaroid wall) and the vinyl corner.
+
+How to get around:
+
+- Switch floors with the **Floor 1 / 2 / 3** buttons next to 2D/3D. A green dot shows when someone is working on another floor.
+- **In 2D**, a small live view of another floor sits in the top-right corner. It's the floor you were on last. Click it to go there.
+- **In 3D**, floors 1 and 2 show at once: floor 2 sits on top of floor 1, and you see floor 1 through its windows. Floor 3 shows when you pick it. The floor you pick shows names and statuses, and is the one you can click.
+- People take the **lift** by the lounge on the west wall. It stops on every floor. When a job moves between floors, the view follows.
+- In walk mode, each floor stands right on top of the one below. Switching floors steps you out of the lift on the floor you picked.
+- With an avatar, click a spot on another floor and you'll ride up there.
 - Floor 2 takes your floor theme too, and the team from floor 1 sometimes rides up for a break on the terrace.
 

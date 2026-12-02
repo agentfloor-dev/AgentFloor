@@ -1,8 +1,9 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
+import { AGENT_LIMITS, AGENT_SECTIONS, agentMarkdown, parseDesign, parsePrompt, parseTests, parseTools, runScore, type AgentKit, type AgentTestCase, type AgentTestResult } from "../../shared/agentstudio";
 import { COMMERCE_REVIEW_BATCH, COMMERCE_REVIEW_MAX, COMMERCE_SECTIONS, listingProducts, productFacts, weekCompare, type CommerceLanguage, type CommerceRole, type ProductRow, type ReviewItem } from "../../shared/commerce";
 import { CREATIVE_SECTIONS, framesBrief, imageBrief, tables as creativeTables, type CreativeRole } from "../../shared/creative";
 import { brandOf, firstTable, LAUNCH_SECTIONS, postsOf, type LaunchRole } from "../../shared/launch";
@@ -1221,6 +1222,160 @@ ${credit}`,
     } finally {
       window.clearInterval(timer);
       this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Agent Studio (floor 3): Jason takes the lift up to brief Nora; the agent goes round the pods
+  // (design → prompt → tools → tests), Sasha runs the tests for real on the arena screen, Nils packs
+  // it for launch, and Nora brings the kit down. Failed tests go to Elias from the result, in one click.
+
+  /** The arena screen while tests run (null: back to waiting). */
+  private arena(name: string, step: string, tests: AgentTestCase[], results?: AgentTestResult[]) {
+    this.scene.setArena({ name, step, tests: tests.map((t) => ({ label: t.input.replace(/\s+/g, " "), pass: results ? results.find((r) => r.id === t.id)?.pass ?? false : null })) });
+  }
+
+  async agent(task: string, context?: string) {
+    const token = await this.begin(task, "agent", `Agent kit: ${task}`, undefined, (visitorId, t) => api.agentStart({ visitorId, task: t, context: context?.slice(0, 10_000) }));
+    if (!token) return;
+    const ctx = withProfile(context, 9000);
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const note = (m: Result["mode"]) => {
+      actions.noteMode(m);
+      if (m === "demo" || (m === "fallback" && mode === "normal")) mode = m;
+    };
+    /** one step, with one retry when the reply can't be used */
+    const step = async <T,>(i: number, brief: string, use: (text: string) => T | null): Promise<T> => {
+      const sec = AGENT_SECTIONS[i];
+      if (i > 0) await this.handOff(AGENT_SECTIONS[i - 1].who, sec.who, `${AGENT_SECTIONS[i - 1].title}: done`);
+      if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+      let k = 0;
+      this.work(sec.who, sec.status[0]);
+      window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        k = Math.min(sec.status.length - 1, k + 1);
+        this.work(sec.who, sec.status[k]);
+      }, 6000);
+      try {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          let res;
+          try {
+            res = await api.agentStep(sec.role, { token, task, context: ctx, brief });
+          } catch (err) {
+            if (!(err instanceof ApiFailure) || err.code !== "upstream" || attempt) throw err;
+            actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+            continue;
+          }
+          note(res.mode);
+          const v = use(res.text);
+          if (v !== null) {
+            actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+            return v;
+          }
+          if (!attempt) actions.log(`${name(sec.who)} is redoing that step.`, sec.who);
+        }
+        throw new ApiFailure("upstream", `${name(sec.who)} couldn't finish ${sec.title.toLowerCase()}. Try again in a minute.`);
+      } finally {
+        window.clearInterval(timer);
+      }
+    };
+    try {
+      actions.log("Jason took the lift to floor 3 to brief Agent Studio.", JASON);
+      this.follow(JASON, 3);
+      await this.brief("nora", "design this agent with Agent Studio");
+      const design = await step(0, "", parseDesign);
+      const kit: AgentKit = { design, prompt: { prompt: "", short: "" }, tools: { tools: [], mcp: [] }, tests: [], runs: [], deploy: "" };
+      const brief = () => JSON.stringify({ design: kit.design, prompt: kit.prompt.prompt ? kit.prompt : undefined, tools: kit.tools.tools.length ? kit.tools : undefined }).slice(0, AGENT_LIMITS.maxBrief - 1000);
+      kit.prompt = await step(1, brief(), parsePrompt);
+      kit.tools = await step(2, brief(), (t) => parseTools(t));
+      kit.tests = await step(3, brief(), (t) => {
+        const tests = parseTests(t);
+        return tests.length >= 3 ? tests : null;
+      });
+      // Sasha runs the tests for real, on the arena screen
+      this.work("sasha", "Running the tests…");
+      this.arena(design.name, "Sasha is testing", kit.tests);
+      actions.log(`Sasha is running ${kit.tests.length} tests against ${design.name}.`, "sasha");
+      const run = await api.agentTest({ token, prompt: kit.prompt.prompt, tests: kit.tests });
+      note(run.mode);
+      kit.runs.push({ prompt: kit.prompt.prompt, results: run.results, at: Date.now() });
+      const sc = runScore(kit.runs[0]);
+      this.arena(design.name, `${sc.pass} of ${sc.total} passed`, kit.tests, run.results);
+      actions.log(`${design.name} passed ${sc.pass} of ${sc.total} tests.${sc.pass < sc.total ? " The failures can go to Elias from the result." : ""}`, "sasha");
+      kit.deploy = await step(4, `${brief()}\n\nTests: ${sc.pass} of ${sc.total} passed.`, (t) => (t.trim().length > 60 ? (/^##\s/m.test(t) ? t.trim() : `## Deploy\n\n${t.trim()}`) : null));
+      this.scene.setWorking("nils", false);
+      await this.handOff("nils", "nora", "Ready to launch");
+      this.scene.setStatus("nora", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 3) this.follow("nora", 1);
+      await this.report("nora");
+      const md = `# Agent kit: ${design.name}\n\n*Made by Agent Studio on floor 3: Nora (design), Elias (prompt), Kai (tools), Sasha (tests) and Nils (deploy). The tests ran for real against the prompt below. Check the agent yourself before you put it in front of people.*\n\n${agentMarkdown(kit)}`;
+      this.finish({ title: `Agent kit: ${design.name}`, markdown: md, task, mode, extra: { kind: "agent", task, kit, token, tokenExp: Date.now() + AGENT_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...AGENT_IDS]);
+      window.setTimeout(() => this.scene.setArena(null), 20_000);
+    } catch (err) {
+      this.scene.setArena(null);
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  /** Sasha's failed tests go to Elias in one click: he fixes the prompt, Sasha runs the tests again. */
+  async agentFix(resultId: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "agent") return;
+    const ex = r.extra;
+    const kit = ex.kit;
+    const last = kit.runs[kit.runs.length - 1];
+    const failed = last ? last.results.filter((x) => !x.pass) : [];
+    if (!failed.length) return actions.toast("Every test passed. Nothing for Elias to fix.");
+    if (!ex.token || (ex.tokenExp ?? 0) < Date.now()) return actions.toast("This Agent Studio session has ended. Copy the prompt to keep improving it, or build the agent again.");
+    if (kit.runs.length > AGENT_LIMITS.fixes) return actions.toast(`That's all ${AGENT_LIMITS.fixes} fixes for this agent.`);
+    const s = useStore.getState();
+    if (s.running || s.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    for (const id of ["sasha", "elias"] as const) this.claim(id);
+    try {
+      this.follow("elias", 3);
+      await this.handOff("sasha", "elias", `${failed.length} test${failed.length > 1 ? "s" : ""} to fix`);
+      this.work("elias", "Fixing the prompt…");
+      actions.log(`Sasha sent ${failed.length} failed test${failed.length > 1 ? "s" : ""} to Elias.`, "sasha");
+      const fix = await api.agentFix({
+        token: ex.token,
+        task: ex.task,
+        prompt: kit.prompt.prompt,
+        failures: failed.map((f) => {
+          const t = kit.tests.find((x) => x.id === f.id)!;
+          return { input: t.input, expect: t.expect, answer: f.answer.slice(0, 3000), reason: f.reason };
+        }),
+      });
+      actions.noteMode(fix.mode);
+      for (const c of fix.changes) actions.log(`Elias: ${c}`, "elias");
+      await this.handOff("elias", "sasha", "Prompt fixed");
+      this.work("sasha", "Running the tests again…");
+      this.arena(kit.design.name, "Sasha is testing again", kit.tests);
+      const run = await api.agentTest({ token: ex.token, prompt: fix.prompt, tests: kit.tests });
+      const next: AgentKit = { ...kit, prompt: { prompt: fix.prompt, short: fix.short }, runs: [...kit.runs, { prompt: fix.prompt, results: run.results, at: Date.now() }] };
+      const sc = runScore(next.runs[next.runs.length - 1]);
+      this.arena(kit.design.name, `${sc.pass} of ${sc.total} passed`, kit.tests, run.results);
+      actions.log(`After Elias's fix, ${kit.design.name} passed ${sc.pass} of ${sc.total} tests.`, "sasha");
+      actions.updateExtra(resultId, { ...ex, kit: next });
+      actions.updateResult(resultId, r.markdown.replace(/\n## [\s\S]*$/, "") + "\n\n" + agentMarkdown(next));
+      this.scene.setStatus("sasha", `${sc.pass} of ${sc.total} passed`, "work", 5000);
+      if (sc.pass === sc.total) this.scene.cheer(["sasha", "elias"]);
+      window.setTimeout(() => this.scene.setArena(null), 20_000);
+    } catch (err) {
+      this.scene.setArena(null);
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This Agent Studio session has ended. Copy the prompt to keep improving it, or build the agent again.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      for (const id of ["sasha", "elias"] as const) {
+        this.scene.setWorking(id, false);
+        this.scene.setBusy(id, false);
+        this.involved.delete(id);
+      }
     }
   }
 

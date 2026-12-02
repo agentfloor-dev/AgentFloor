@@ -7,6 +7,12 @@ import { actions } from "../store";
 const ORIGIN = typeof location !== "undefined" && /^https?:\/\/(localhost|127\.)/.test(location.origin) ? location.origin : "https://agentfloor.works";
 const blank: WidgetInput = { name: "", employee: "rosa", about: "", greeting: "", color: "#2F5BEA" };
 
+/** A chat bubble filled in elsewhere (Agent Studio's "Put it on your website"), opened as a new one. */
+let pending: WidgetInput | null = null;
+export function draftWidget(w: WidgetInput) {
+  pending = w;
+}
+
 /** "Ask the office, anywhere": put one employee on your own website as a chat bubble. */
 export function WidgetSetup() {
   const [list, setList] = useState<WidgetView[] | null>(null);
@@ -16,6 +22,10 @@ export function WidgetSetup() {
   const load = () => api.widgets().then((r) => setList(r.widgets)).catch(() => setList([]));
   useEffect(() => {
     void load();
+    if (pending) {
+      setForm({ id: null, data: pending });
+      pending = null;
+    }
   }, []);
   const copy = async (t: string) => {
     try {

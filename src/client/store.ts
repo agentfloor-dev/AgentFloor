@@ -75,6 +75,7 @@ export type ResultExtra =
     }
   | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
+  | { kind: "agent"; task: string; kit: import("../shared/agentstudio").AgentKit; token?: string; tokenExp?: number }
   | {
       kind: "creative";
       idea: string;
@@ -128,7 +129,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;

@@ -575,6 +575,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           ⛓️ Get a chain kit from Onchain Desk
         </button>
       )}
+      {TEAM_BY_ID[id].agent && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "agent", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Describe the agent you want and Agent Studio will design it, write its prompt, test it and get it ready to launch.");
+          }}
+        >
+          🤖 Get an agent kit from Agent Studio
+        </button>
+      )}
       {TEAM_BY_ID[id].commerce && (
         <button
           type="button"
@@ -639,7 +653,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -673,6 +687,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("commerce")}</b> store kit from Commerce Desk</li>
         <li><b>{left("creative")}</b> video kit from Creative Studio</li>
         <li><b>{left("onchain")}</b> chain kit from Onchain Desk</li>
+        <li><b>{left("agent")}</b> agent kit from Agent Studio</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

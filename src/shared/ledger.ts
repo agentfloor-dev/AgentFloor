@@ -14,6 +14,7 @@ export const LEDGER_ITEMS = [
   { key: "commerce", kind: "commerce", label: "Commerce kits" },
   { key: "creative", kind: "creative", label: "Creative kits" },
   { key: "onchain", kind: "onchain", label: "Chain kits" },
+  { key: "agent", kind: "agent", label: "Agent kits" },
   { key: "published", kind: "publish", label: "Pages published" },
   { key: "voice", kind: "voice", label: "Voice messages" },
   { key: "readalouds", kind: "tts", label: "Read-alouds" },

@@ -5,8 +5,8 @@ import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from 
 import { requestHolderTier } from "./holderctx";
 import { meetingMaxSeconds } from "../shared/meeting";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover" | "agent";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover", "agent"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -50,6 +50,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     creative: num(env.QUOTA_CREATIVE, 1),
     // chain kits from Onchain Desk (six sections each)
     onchain: num(env.QUOTA_ONCHAIN, 1),
+    // agent kits from Agent Studio (five steps, a real test run and up to two fixes each)
+    agent: num(env.QUOTA_AGENT, 1),
     // Creative Studio voice-overs and two-voice cold opens (Deepgram voices, one script each)
     voiceover: num(env.QUOTA_VOICEOVER, 3),
     // sign-in emails
@@ -115,7 +117,7 @@ async function usageFor(db: D1Database, key: string, day: string): Promise<Recor
     .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
     .bind(key, day)
     .all<{ kind: QuotaKind; count: number }>();
-  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0, launch: 0, commerce: 0, mail: 0, notion: 0, recipe: 0, creative: 0, onchain: 0, voiceover: 0 };
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0, launch: 0, commerce: 0, mail: 0, notion: 0, recipe: 0, creative: 0, onchain: 0, voiceover: 0, agent: 0 };
   for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
   return used;
 }
@@ -233,8 +235,8 @@ export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo
   return {
     day,
     resetsAt: nextUtcMidnight(),
-    used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site, app: u.app, launch: u.launch, commerce: u.commerce, creative: u.creative, onchain: u.onchain },
-    limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site, app: l.app, launch: l.launch, commerce: l.commerce, creative: l.creative, onchain: l.onchain },
+    used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site, app: u.app, launch: u.launch, commerce: u.commerce, creative: u.creative, onchain: u.onchain, agent: u.agent },
+    limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site, app: l.app, launch: l.launch, commerce: l.commerce, creative: l.creative, onchain: l.onchain, agent: l.agent },
     mode,
     // decided the same way as the meeting routes do (worker/meeting.ts)
     meetingMinutes: meetingMaxSeconds(isOwnerRequest() ? 2 : tier) / 60,

@@ -14,7 +14,7 @@ export const HOLDER_HOLD_HOURS = 24;
 /** Without a fresh check, perks last this long after the last one. */
 export const HOLDER_VALID_HOURS = HOLDER_RECHECK_HOURS + 24;
 /** What the tier multiplier applies to. */
-export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site", "app", "launch", "commerce", "creative", "voiceover"] as const;
+export const BOOSTED_KINDS = ["task", "image", "imgcheck", "site", "app", "launch", "commerce", "creative", "voiceover", "agent"] as const;
 
 /**
  * Partner tokens: holding at least `minBps` basis points of a partner's total supply (checked the same
