@@ -111,11 +111,13 @@ export function App() {
     const u = new URL(location.href);
     const task = u.searchParams.get("task");
     if (task === null) return;
+    const from = u.searchParams.get("from");
     u.searchParams.delete("task");
+    u.searchParams.delete("from");
     history.replaceState(null, "", u.toString());
     if (task.trim()) {
       useStore.setState({ draft: task.slice(0, 4000), outputKind: "auto" });
-      actions.toast("From your chat: the task is filled in. Press Give to Jason when you're ready.");
+      actions.toast(`${from === "jobs" ? "From the jobs board" : "From your chat"}: the task is filled in. Press Give to Jason when you're ready.`);
     }
   }, []);
   useEffect(() => {
@@ -197,6 +199,9 @@ export function App() {
           <button type="button" className="btn ghost small hide-sm" onClick={() => useShares.setState({ dialog: { resultId: null } })}>
             My links
           </button>
+          <a className="btn ghost small hide-sm" href="/jobs" target="_blank" rel="noopener" title="Post a job, vote, and see what the team did for everyone">
+            Jobs board
+          </a>
           <a className="btn ghost small hide-sm" href={LINKS.docs} target="_blank" rel="noopener">
             Docs
           </a>
@@ -224,6 +229,8 @@ export function App() {
           <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
           <nav id="mobile-menu" className="mobile-menu" aria-label="Menu" onClick={() => setMenuOpen(false)}>
             <a href="/chat">💬 Chat with the team</a>
+            <a href="/jobs">Jobs board</a>
+            <a href="/leaderboard">Leaderboard</a>
             <button type="button" onClick={() => accountUi.open()}>Account and schedules</button>
             {!install.installed && (install.canInstall || install.ios) && (
               <button
@@ -299,6 +306,8 @@ export function App() {
               <a href="/terms" target="_blank" rel="noopener">Terms</a>
               <a href="/ai" target="_blank" rel="noopener">AI disclosure</a>
               <a href="/extension" target="_blank" rel="noopener">Extension</a>
+              <a href="/jobs" target="_blank" rel="noopener">Jobs</a>
+              <a href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
               <a href="/ledger" target="_blank" rel="noopener">Ledger</a>
               <a href="/agents" target="_blank" rel="noopener">Agents</a>
               <a href="/token" target="_blank" rel="noopener">Token</a>

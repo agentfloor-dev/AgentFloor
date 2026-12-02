@@ -23,6 +23,8 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Project plans from Jason | 6 |
 | Read-alouds | 30 |
 | Recipes shared to the gallery | 5 |
+| Jobs posted to the jobs board | 2 |
+| Votes on the jobs board | 20 |
 
 - **App Studio's tools:** Clara's roadmap, Henrik's architecture, Aiko's screen map, Priya's database picture and demo data, and Zoe's test run are made in your browser and use nothing. Kofi's security fixes are once per app and don't use a change. Bringing your own code uses one task.
 - **Commerce Desk's tools:** Elif's buyer replies use one chat message each. Beatriz's review dashboard, listings in other languages, changes to a kit and this week vs last week are team tasks. Pablo's lifestyle shot uses one image. The marketplace files, listing images, price calculator, restock plan, purchase order and calendar reminders are made in your browser and use nothing.

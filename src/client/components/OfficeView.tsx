@@ -1,3 +1,5 @@
+import { eventAt, OFFICE_EVENTS, type OfficeEventId } from "../office/events";
+import { isWinterSeason } from "../office/ambience";
 import { useEffect, useRef, useState } from "react";
 import { EmployeeMemory } from "./TrustSettings";
 import { FLOORS, type FloorId } from "../../shared/grid";
@@ -46,6 +48,8 @@ function setView(v: "2d" | "3d") {
     // private mode: the choice lasts for this visit
   }
 }
+
+const EVENT_KEY = "agentfloor.lastEvent";
 
 export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -153,6 +157,37 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
 
   // your office: name, logo and floor
   const look = useOfficeLook();
+
+  // office events: once an hour, on the same minute for everyone watching (see office/events.ts);
+  // ?event=pizza plays one right away (for a demo or a stream)
+  useEffect(() => {
+    if (!scene || !look.events) return;
+    let last = Number(sessionStorage.getItem(EVENT_KEY) || 0);
+    const play = (wanted: OfficeEventId, at: number) => {
+      last = at;
+      sessionStorage.setItem(EVENT_KEY, String(at));
+      const id: OfficeEventId = wanted === "holiday" && !look.seasonal ? "pizza" : wanted;
+      const r = scene.playEvent(id);
+      const info = OFFICE_EVENTS[id];
+      actions.toast(id === "birthday" && r.who ? `It's ${r.who}'s birthday! The team is gathering in the lounge.` : info.toast);
+      actions.log(`Office event: ${info.title.toLowerCase()}${r.who ? ` (${r.who})` : ""}.`);
+      if (id === "birthday" || id === "holiday") confettiBurst();
+    };
+    const tick = () => {
+      if (document.hidden) return;
+      const e = eventAt(Date.now(), isWinterSeason());
+      if (e && e.at !== last) play(e.id, e.at);
+    };
+    const asked = new URLSearchParams(location.search).get("event");
+    const demo = asked && asked in OFFICE_EVENTS ? setTimeout(() => play(asked as OfficeEventId, Date.now()), 2500) : undefined;
+    tick();
+    const id = setInterval(tick, 5000);
+    return () => {
+      clearInterval(id);
+      if (demo) clearTimeout(demo);
+    };
+  }, [scene, look.events, look.seasonal]);
+
   useEffect(() => {
     scene?.setOfficeLook(look.name, look.logo, look.theme);
   }, [scene, look.name, look.logo, look.theme]);

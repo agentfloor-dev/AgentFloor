@@ -311,15 +311,17 @@ export class View3D {
   }
 
   /** Evenings on the visitor's clock: the sky darkens, the sun drops, the lamps warm up. */
-  private syncNight(k: number) {
+  private syncNight(k: number, cut = false) {
     const q = Math.round(k * 50) / 50;
-    if (q === this.nightSeen) return;
-    this.nightSeen = q;
+    const seen = q + (cut ? 10 : 0);
+    if (seen === this.nightSeen) return;
+    this.nightSeen = seen;
     const L = this.lights;
-    L.hemi.intensity = L.hemiI * (1 - 0.62 * q);
-    L.sun.intensity = L.sunI * (1 - 0.8 * q);
+    L.hemi.intensity = L.hemiI * (1 - 0.62 * q) * (cut ? 0.4 : 1);
+    L.sun.intensity = L.sunI * (1 - 0.8 * q) * (cut ? 0.45 : 1);
     L.sun.color.set(q > 0.5 ? "#9FB4FF" : "#FFF1D8");
-    for (const l of L.lamps) { l.intensity = 5 + 9 * q; l.color.set(q > 0.3 ? "#FFC98A" : "#FFF4E0"); }
+    // a power cut (an office event): the lamps go out too
+    for (const l of L.lamps) { l.intensity = cut ? 0 : 5 + 9 * q; l.color.set(q > 0.3 ? "#FFC98A" : "#FFF4E0"); }
     const sky = new THREE.Color("#CFE4FF").lerp(new THREE.Color("#141E46"), q);
     this.scene3.background = sky;
     if (this.scene3.fog) (this.scene3.fog as THREE.Fog).color.copy(sky);
@@ -467,7 +469,7 @@ export class View3D {
     const ph = (st.t * 0.55) % 2, u = ph < 1 ? ph : 2 - ph;
     this.office.ball.position.set(7.15 + u * 1.7, 0.82 + Math.abs(Math.sin(u * Math.PI * 2)) * 0.28, 13.5);
 
-    this.syncNight(st.night);
+    this.syncNight(st.night, st.blackout);
     this.syncDecor();
     this.syncCat(st.cat, st.t, st.floor);
 

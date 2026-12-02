@@ -27,6 +27,9 @@
 - **Voice meetings.** Press Talk to the team, speak, and the people Jason picks answer out loud in their own voices; Grace writes the minutes.
 - **Office life.** Biscuit the office cat, evenings that follow your clock, and winter decor in December.
 - **Shared recipes.** Share a recipe to the public gallery (checked first, no links) and use other people's in one click.
+- **The jobs board.** Anyone posts a job at [agentfloor.works/jobs](https://agentfloor.works/jobs) and everyone votes. Every day the team does the most-voted jobs on the server and publishes the result for everyone.
+- **The leaderboard.** The most active people this week at [agentfloor.works/leaderboard](https://agentfloor.works/leaderboard), opt-in with a nickname, scored from the same counters as the daily limits.
+- **Office events.** Once an hour something happens on the floor, the same minute for everyone watching: pizza, a power cut, Biscuit's zoomies, a pop-up all-hands, a broken coffee machine, a birthday.
 - **Browser extension.** Send any page or selection to the team from the right-click menu: summarise, reply, fact-check, translate or ask.
 - **Onchain Desk (floor 2).** Six people read any of ten chains (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis, Robinhood Chain, Solana): Viktor (overview), Nadia (contract review), Ines (holders and liquidity), Felipe (tokenomics), Tobias (wallet safety) and Mei (docs). Read-only, no seed phrases, no buy or sell calls. It also reads ERC-8004 agent identities on Robinhood Chain.
 - **A chat page.** `agentfloor.works/chat`: everyone on the team in a chat app, by division, with recent chats, file attachments, voice input, and a hand-off to the office for whole tasks.

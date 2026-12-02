@@ -1,6 +1,7 @@
 // Accounts and sync: sign in with a wallet signature or an email link; results, projects and pages
 // are kept per account so they follow you to any device. Scheduled work runs on the server (a
 // Durable Object alarm, no cron needed) and lands in the account as a result.
+import { runJobs } from "./community";
 import { DurableObject } from "cloudflare:workers";
 import { Hono, type Context } from "hono";
 import type { ApiError } from "../shared/api";
@@ -785,6 +786,9 @@ export class Scheduler extends DurableObject<Env> {
     try {
       const n = await runDue(this.env);
       if (n) console.log(`[schedule] ran ${n}`);
+      // the jobs board: the team takes the next most-voted job while today's aren't done
+      const j = await runJobs(this.env).catch((err) => (console.error("[jobs] clock failed:", (err as Error).message), 0));
+      if (j) console.log(`[jobs] did ${j}`);
     } finally {
       await this.ctx.storage.setAlarm(Date.now() + 5 * 60_000);
     }

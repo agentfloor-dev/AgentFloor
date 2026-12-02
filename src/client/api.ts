@@ -31,6 +31,7 @@ import type { LaunchRole, LaunchStartRes } from "../shared/launch";
 import type { CommerceLanguage, CommerceReplyRes, CommerceReviewsRes, CommerceRole, CommerceStartRes, ReviewItem } from "../shared/commerce";
 import type { CreativeRole, CreativeStartRes, CreativeVoiceRes, VoiceoverVoice } from "../shared/creative";
 import type { RecipePublishRes, SharedRecipe } from "../shared/recipes";
+import type { JobsRes, JobWithResult, LeaderboardRes } from "../shared/community";
 import type { Account, Schedule, SyncItem } from "../shared/account";
 import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
@@ -336,6 +337,16 @@ export const api = {
   deleteWidget: (id: string) => call<{ ok: true }>(`/api/widget/${encodeURIComponent(id)}`, { method: "DELETE" }),
   shareOffice: (b: { visitorId: string; items: import("./office/arrange").DecorItem[] }) => post<{ id: string }>("/api/office", b),
   getOffice: (id: string) => call<{ items: import("./office/arrange").DecorItem[] }>(`/api/office/${encodeURIComponent(id)}`, { method: "GET" }),
+  jobs: (visitorId: string) => call<JobsRes>(`/api/jobs?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  job: (id: string) => call<JobWithResult>(`/api/jobs/${encodeURIComponent(id)}`, { method: "GET" }),
+  postJob: (b: { visitorId: string; title: string; details: string }) => postHuman<{ id: string }>("/api/jobs", b, "job"),
+  voteJob: (id: string, visitorId: string) => post<{ voted: boolean; votes: number }>(`/api/jobs/${encodeURIComponent(id)}/vote`, { visitorId }),
+  reportJob: (id: string) => post<{ ok: true }>(`/api/jobs/${encodeURIComponent(id)}/report`, {}),
+  deleteJob: (id: string, visitorId: string) => post<{ ok: true }>(`/api/jobs/${encodeURIComponent(id)}/delete`, { visitorId }),
+  runJobNow: (id: string) => post<{ ok: true }>(`/api/jobs/${encodeURIComponent(id)}/run`, {}),
+  leaderboard: (visitorId: string) => call<LeaderboardRes>(`/api/leaderboard?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  joinBoard: (visitorId: string, nick: string) => post<{ nick: string }>("/api/leaderboard/join", { visitorId, nick }),
+  leaveBoard: (visitorId: string) => post<{ ok: true }>("/api/leaderboard/leave", { visitorId }),
   recipes: (sort: "top" | "new") => call<{ recipes: SharedRecipe[] }>(`/api/recipes?sort=${sort}`, { method: "GET" }),
   publishRecipe: (b: { visitorId: string; name: string; task: string }) => postHuman<RecipePublishRes>("/api/recipes", b, "recipe"),
   useRecipe: (id: string) => post<{ ok: true }>(`/api/recipes/${encodeURIComponent(id)}/use`, {}),

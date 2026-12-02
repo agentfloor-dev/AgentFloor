@@ -19,7 +19,7 @@ const NAV = [
     section: "Working with the team",
     pages: [["tasks", "Giving tasks"], ["chat", "Chat and office commands"], ["research", "Research and fact-checking"], ["documents", "Documents and data"], ["files", "Files"], ["images", "Images"], ["websites", "Websites"], ["app-studio", "App Studio"], ["launch-studio", "Launch Studio"], ["commerce-desk", "Commerce Desk"], ["creative-studio", "Creative Studio"], ["hire-your-own", "Hire your own"], ["website-chat", "Chat bubble for your site"], ["gallery", "Publish and the gallery"], ["meetings", "Meetings and voice meetings"], ["onchain", "Onchain Desk"], ["agent-studio", "Agent Studio"], ["game-studio", "Game Studio"], ["support-desk", "Support Desk"], ["trust", "Trust and control"]],
   },
-  { section: "The office", pages: [["office-views", "2D, 3D and visitors"], ["news", "Robinhood Chain news"], ["holders", "Holder perks"], ["progress", "Task board, levels and badges"], ["sharing", "Sharing results"]] },
+  { section: "The office", pages: [["office-views", "2D, 3D and visitors"], ["community", "Jobs board and leaderboard"], ["news", "Robinhood Chain news"], ["holders", "Holder perks"], ["progress", "Task board, levels and badges"], ["sharing", "Sharing results"]] },
   { section: "Help", pages: [["privacy", "Privacy and safety"], ["security", "Security"], ["faq", "FAQ"], ["token", "The $AGFL token"], ["browser-extension", "Browser extension"], ["mcp", "For other agents (MCP)"], ["developers", "For developers"]] },
 ];
 const ORDER = NAV.flatMap((s) => s.pages);

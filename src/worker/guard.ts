@@ -123,6 +123,12 @@ export async function cleanupOld(env: Env, now = Date.now()): Promise<void> {
   await env.DB.prepare("DELETE FROM email_links").run().catch(() => {}); // the old table, before links were tied to a browser
   await env.DB.prepare("DELETE FROM account_sessions WHERE expires_at < ?").bind(s).run().catch(() => {});
   await env.DB.prepare("DELETE FROM sign_nonces WHERE expires_at < ?").bind(s).run().catch(() => {});
+  // the jobs board: open jobs nobody picked and finished jobs past their time, with their votes and reports
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM jobs WHERE (status IN ('open', 'failed') AND created_at < ?) OR (status = 'done' AND done_at < ?)").bind(s - 28 * 86400, s - 120 * 86400),
+    env.DB.prepare("DELETE FROM job_votes WHERE job_id NOT IN (SELECT id FROM jobs)"),
+    env.DB.prepare("DELETE FROM job_reports WHERE job_id NOT IN (SELECT id FROM jobs)"),
+  ]).catch(() => {});
   // shared office layouts past their 90 days (the table exists once someone shared one)
   await env.DB.prepare("DELETE FROM office_layouts WHERE expires_at < ?").bind(s).run().catch(() => {});
 }

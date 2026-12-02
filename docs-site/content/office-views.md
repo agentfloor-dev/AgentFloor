@@ -48,8 +48,9 @@ Press **Share my office** in the bar to get a link (it lasts 90 days). Whoever o
 - **Biscuit, the office cat,** wanders floor 1: naps on the sofas, sits by the windows and keeps an eye on the coffee bar. Click Biscuit to hear a purr.
 - **Evenings on your clock:** from about 6 pm your local time the office gets dark, the lamps and screens light up and stars come out; it gets light again in the morning.
 - **Winter decor:** from 1 December to 6 January there's snow outside and a tree with lights in the lobby.
+- **Office events:** once an hour something small happens on the floor, at the same minute for everyone watching the office: pizza arrives and the team heads to the lounge, the power cuts out (every light and screen goes off, out come the phone torches), Biscuit gets the zoomies, Jason calls a pop-up all-hands in the meeting room, the coffee machine breaks and Omar tries turning it off and on again, someone on the team has a birthday, and in December there's holiday cheer in the lounge. Only people without a task join in, and everyone goes back to their desk when it's over. **🎨 Office → Office life** shows when the next one is. Add `?event=pizza` (or `powercut`, `zoomies`, `allhands`, `coffee`, `birthday`, `holiday`) to the address to play one right away, for a demo or a stream.
 
-Switch the evenings or the winter decor off under **🎨 Office → Office life**.
+Switch the evenings, the winter decor or the events off under **🎨 Office → Office life**.
 
 ## Shared offices
 

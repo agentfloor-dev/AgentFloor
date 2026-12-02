@@ -74,6 +74,7 @@ import type { Card } from "../board/cards";
 import type { Pt } from "./draw";
 import { Guests, type HolderGuest } from "./guests";
 import { Visitors, type AvatarSpec } from "./visitors";
+import { ALLHANDS_LINES, COFFEE_LINES, DARK_LINES, HOLIDAY_LINES, OFFICE_EVENTS, PIZZA_LINES, ZOOMIES_LINES, type OfficeEventId } from "./events";
 
 export type Hotspot = "board" | "trophies" | "files";
 
@@ -250,6 +251,10 @@ export class OfficeScene {
   /** how far each sliding door is open, 0 (closed) to 1 */
   private doors = new Map<string, number>();
   private milestone: number | null = null;
+  /** the power cut of an office event (seconds on the scene clock) */
+  private blackout = { from: 0, until: 0 };
+  /** who an office event moved (they go back to their desks when it ends) */
+  private eventMoved = new Set<EmployeeId>();
   private look: { theme: OfficeTheme; name: string; logo: HTMLImageElement | null; logoSrc: string | null } = { theme: "classic", name: "", logo: null, logoSrc: null };
 
   /** Your office: name and logo on the meeting room screen, and the floor colours. */
@@ -614,6 +619,133 @@ export class OfficeScene {
       const c = this.chars.get(id);
       if (c) this.speak(c, PARTY_LINES[(i + Math.floor(Math.random() * PARTY_LINES.length)) % PARTY_LINES.length], 2.2);
     }));
+  }
+
+  // ---- office events (see events.ts): small things that happen on the floor once an hour ----
+
+  /** How dark a power cut makes it now: 0, or up to 0.9 with a flicker as the lights come back. */
+  blackoutK(): number {
+    const t = now(), b = this.blackout;
+    if (t < b.from || t > b.until) return 0;
+    const into = t - b.from, left = b.until - t;
+    if (into < 0.5) return into < 0.12 || (into > 0.25 && into < 0.35) ? 0.9 : 0; // flick, flick, out
+    if (left < 1.4) return Math.floor(left * 9) % 2 ? 0.9 : 0; // the lights stutter back
+    return 0.9;
+  }
+
+  /** People on floor 1 who are free (no task, not sent somewhere by the visitor, at their desk), shuffled. */
+  private freeOnFloor1(n: number, not: EmployeeId[] = []): Char[] {
+    return [...this.chars.values()]
+      .filter((c) => !c.busy && !c.held && c.atHome && !c.path.length && this.floorFor(c.e.id) === 1 && !not.includes(c.e.id))
+      .sort(() => Math.random() - 0.5)
+      .slice(0, n);
+  }
+  private freeChar(id: EmployeeId): Char | null {
+    const c = this.chars.get(id);
+    return c && !c.busy && !c.held && this.floorFor(id) === 1 ? c : null;
+  }
+  private moveFor(c: Char, action: "meeting" | "coffee" | "break" | "stand", delay: number) {
+    this.after(delay, () => {
+      if (c.busy || c.held) return;
+      if (this.command(c.e.id, action) === "ok") this.eventMoved.add(c.e.id);
+    });
+  }
+  private chatter(cs: Char[], lines: string[], from: number, to: number) {
+    const pool = [...lines].sort(() => Math.random() - 0.5);
+    cs.forEach((c, i) => {
+      if (i >= pool.length) return;
+      this.after(from + Math.random() * Math.max(1, to - from), () => this.speak(c, pool[i], 2.8));
+    });
+  }
+
+  /** Play an office event; it ends by itself. Returns the name of who it was about (a birthday), if any. */
+  playEvent(id: OfficeEventId): { who?: string } {
+    const dur = OFFICE_EVENTS[id].seconds;
+    const end = () => {
+      for (const e of this.eventMoved) {
+        const c = this.chars.get(e);
+        if (c && c.held && !c.busy) this.command(e, "home");
+      }
+      this.eventMoved.clear();
+    };
+    this.after(dur, end);
+    switch (id) {
+      case "pizza": {
+        const rosa = this.chars.get("rosa");
+        if (rosa) this.speak(rosa, "Pizza's here! 🍕", 3.5);
+        const people = this.freeOnFloor1(9);
+        people.forEach((c, i) => this.moveFor(c, "break", 1 + i * 0.35));
+        this.chatter(people, PIZZA_LINES, 12, dur - 12);
+        this.after(dur - 6, () => this.cheer(people.map((c) => c.e.id)));
+        return {};
+      }
+      case "powercut": {
+        const t = now();
+        this.blackout = { from: t, until: t + dur - 4 };
+        const people = [...this.chars.values()].filter((c) => this.floorFor(c.e.id) === this.floor).sort(() => Math.random() - 0.5).slice(0, 4);
+        this.chatter(people, DARK_LINES, 1.5, 12);
+        const omar = this.chars.get("omar");
+        if (omar && this.floorFor("omar") === this.floor) this.after(9, () => this.speak(omar, "Not me this time!", 2.6));
+        const fixer = this.chars.get("bruno") ?? this.chars.get("omar");
+        this.after(dur - 3, () => {
+          if (fixer) this.speak(fixer, "Power's back!", 2.6);
+          this.cheer([...this.chars.values()].filter((c) => this.floorFor(c.e.id) === this.floor).map((c) => c.e.id));
+        });
+        return {};
+      }
+      case "zoomies": {
+        this.cat.zoom(now(), dur - 4);
+        const people = this.freeOnFloor1(4);
+        this.chatter(people, ZOOMIES_LINES, 1, dur - 6);
+        return {};
+      }
+      case "allhands": {
+        const lead = this.freeChar("jason") ?? this.freeChar("lucia");
+        if (!lead) return this.playEvent("pizza");
+        this.speak(lead, "Quick all-hands, everyone!", 3);
+        this.moveFor(lead, "meeting", 0.2);
+        const people = this.freeOnFloor1(8, [lead.e.id]);
+        people.forEach((c, i) => this.moveFor(c, "meeting", 1 + i * 0.3));
+        ALLHANDS_LINES.forEach((l, i) => this.after(16 + i * 10, () => this.speak(lead, l, 4)));
+        this.after(16 + ALLHANDS_LINES.length * 10 - 4, () => this.cheer([lead.e.id, ...people.map((c) => c.e.id)]));
+        return {};
+      }
+      case "coffee": {
+        const people = this.freeOnFloor1(4, ["omar"]);
+        people.forEach((c, i) => this.moveFor(c, "coffee", 0.5 + i * 0.4));
+        this.chatter(people, COFFEE_LINES, 8, 30);
+        const fixer = this.freeChar("omar") ?? this.freeOnFloor1(1, people.map((c) => c.e.id))[0];
+        if (fixer) {
+          this.moveFor(fixer, "coffee", 3);
+          this.after(18, () => this.speak(fixer, "Have you tried turning it off and on again?", 3.5));
+          this.after(dur - 12, () => {
+            this.speak(fixer, "Fixed it!", 2.6);
+            this.cheer([fixer.e.id, ...people.map((c) => c.e.id)]);
+          });
+        }
+        return {};
+      }
+      case "birthday": {
+        const star = this.freeOnFloor1(1)[0] ?? [...this.chars.values()][Math.floor(Math.random() * this.chars.size)];
+        const name = star.e.name;
+        const people = this.freeOnFloor1(7, [star.e.id]);
+        if (!star.busy && !star.held) this.moveFor(star, "stand", 0.3);
+        people.forEach((c, i) => this.moveFor(c, "break", 1 + i * 0.35));
+        people.forEach((c, i) => this.after(12 + i * 1.6, () => this.speak(c, i === 0 ? `Happy birthday, ${name}! 🎂` : i === 1 ? "Make a wish!" : `Happy birthday!`, 2.8)));
+        this.after(26, () => {
+          this.speak(star, "Thank you, everyone!", 3);
+          this.cheer([star.e.id, ...people.map((c) => c.e.id)]);
+        });
+        return { who: name };
+      }
+      case "holiday": {
+        const people = this.freeOnFloor1(8);
+        people.forEach((c, i) => this.moveFor(c, "stand", 1 + i * 0.35));
+        this.chatter(people, HOLIDAY_LINES, 12, dur - 14);
+        this.after(dur - 8, () => this.cheer(people.map((c) => c.e.id)));
+        return {};
+      }
+    }
   }
 
   /** Top holders who visit the office (cosmetic). */
@@ -1471,7 +1603,8 @@ export class OfficeScene {
   }
 
   private breakTick(tnow: number) {
-    const pool = [...this.chars.values()].filter((c) => this.settled(c));
+    // people at an office event say the event's lines instead of the usual small talk
+    const pool = [...this.chars.values()].filter((c) => this.settled(c) && !this.eventMoved.has(c.e.id));
     if (!pool.length) return;
     const free = pool.filter((c) => c.sayUntil < tnow);
     if (!free.length) return;
@@ -1628,7 +1761,8 @@ export class OfficeScene {
       commerce: this.commerce,
       creative: this.creative,
       cat: { x: this.cat.x, y: this.cat.y, mode: this.cat.mode, dir: this.cat.dir, sofa: this.cat.sofa, walkPhase: this.cat.walkPhase },
-      night: this.nightK,
+      night: Math.max(this.nightK, this.blackoutK()),
+      blackout: this.blackoutK() > 0,
       winter: this.winter(),
       floor: this.floor,
       lift: this.liftOpen as readonly [number, number, number],
@@ -1735,7 +1869,14 @@ export class OfficeScene {
       const d = this.shift(y);
       return { x: (p.x + d.x) * k + this.ox * this.dpr, y: (p.y + d.y) * k + this.oy * this.dpr };
     };
-    if (this.nightK > 0.001) {
+    const cut = this.blackoutK();
+    if (cut > 0) {
+      // a power cut: every light and screen off (day or night), a few phone torches
+      const glows = [...this.chars.values()]
+        .filter((c) => this.shown(c.y) && c.say)
+        .map((c) => ({ ...toScreen(c.x, c.y, 1.1), r: 46 * k, a: 0.9 }));
+      drawNight(ctx, W, H, 1.65, glows); // darker than any night
+    } else if (this.nightK > 0.001) {
       const glows: { x: number; y: number; r: number; a: number }[] = [];
       for (const f of FURNITURE) {
         if (!this.shown(f.y)) continue;

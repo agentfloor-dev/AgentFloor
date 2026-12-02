@@ -32,3 +32,25 @@ export function AgentsPage() {
     </Suspense>
   );
 }
+
+const JobsApp = lazy(() => import("../ledger/JobsApp").then((m) => ({ default: m.JobsApp })));
+
+/** The jobs board, loaded only on /jobs. */
+export function JobsPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the jobs board…</div>}>
+      <JobsApp />
+    </Suspense>
+  );
+}
+
+const LeaderboardApp = lazy(() => import("../ledger/LeaderboardApp").then((m) => ({ default: m.LeaderboardApp })));
+
+/** The weekly leaderboard, loaded only on /leaderboard. */
+export function LeaderboardPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the leaderboard…</div>}>
+      <LeaderboardApp />
+    </Suspense>
+  );
+}

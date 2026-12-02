@@ -39,6 +39,8 @@ export class OfficeCat {
   private next: CatSpot | null = null;
   walkPhase = 0;
   purrUntil = 0;
+  /** the zoomies: running from spot to spot without stopping, until then (seconds) */
+  zoomUntil = 0;
 
   constructor(private findPath: (from: Tile, to: Tile) => Tile[] | null) {}
 
@@ -51,6 +53,7 @@ export class OfficeCat {
     if (this.mode === "walk") {
       const tgt = this.path[0];
       if (!tgt) {
+        if (now < this.zoomUntil) return this.wander();
         this.mode = this.next?.mode ?? "sit";
         this.sofa = !!this.next?.sofa;
         this.until = now + (this.mode === "sleep" ? 40 + Math.random() * 50 : 12 + Math.random() * 20);
@@ -58,7 +61,7 @@ export class OfficeCat {
       }
       const tx = tgt.x + 0.5, ty = tgt.y + 0.5;
       const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
-      const step = 1.35 * dt;
+      const step = (now < this.zoomUntil ? 4.4 : 1.35) * dt;
       if (d <= step) {
         this.x = tx;
         this.y = ty;
@@ -69,7 +72,7 @@ export class OfficeCat {
         const sx = dx - dy; // screen-x direction of travel
         if (Math.abs(sx) > 0.01) this.dir = sx > 0 ? 1 : -1;
       }
-      this.walkPhase += dt * 12;
+      this.walkPhase += dt * (now < this.zoomUntil ? 30 : 12);
       return;
     }
     if (now > this.until && this.mode !== "purr") this.wander();
@@ -89,6 +92,13 @@ export class OfficeCat {
     this.next = spot;
     this.sofa = false;
     this.mode = "walk";
+  }
+
+  /** An office event: Biscuit races around the floor for a while. */
+  zoom(now: number, seconds: number) {
+    this.zoomUntil = now + seconds;
+    this.sofa = false;
+    this.wander();
   }
 
   /** Clicked: Biscuit stops, sits and purrs for a few seconds. */

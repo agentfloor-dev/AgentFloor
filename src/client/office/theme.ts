@@ -26,6 +26,8 @@ export interface OfficeLook {
   autoNight: boolean;
   /** winter decor in December */
   seasonal: boolean;
+  /** office events once an hour (pizza, a power cut, Biscuit's zoomies…) */
+  events: boolean;
 }
 
 const KEY = "agentfloor.office";
@@ -38,9 +40,10 @@ const load = (): OfficeLook => {
       theme: THEMES.some((t) => t.id === o.theme) ? (o.theme as OfficeTheme) : "classic",
       autoNight: o.autoNight !== false,
       seasonal: o.seasonal !== false,
+      events: o.events !== false,
     };
   } catch {
-    return { name: "", logo: null, theme: "classic", autoNight: true, seasonal: true };
+    return { name: "", logo: null, theme: "classic", autoNight: true, seasonal: true, events: true };
   }
 };
 

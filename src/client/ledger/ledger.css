@@ -52,3 +52,68 @@
 .agents-meta a { color: #2f5bea; font-size: 13px; }
 .agents-code .btn { background: #fff; color: #0f172a; border: 0; font-weight: 600; }
 .ledger-main a:not(.btn) { color: #2f5bea; }
+/* the community pages: jobs board and leaderboard */
+.page-nav { display: flex; align-items: center; gap: 16px; }
+.page-nav a:not(.btn) { color: #475569; text-decoration: none; font-weight: 600; font-size: 14px; }
+.page-nav a.on { color: #2f5bea; }
+.jobs-today { margin: 14px 0 0; padding: 10px 14px; background: #fff; border: 1px solid #e3e8f2; border-radius: 12px; color: #334155; font-size: 14.5px; }
+.jobs-live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #10b981; margin-right: 6px; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); animation: jobs-pulse 1.6s infinite; }
+@keyframes jobs-pulse { 70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+.jobs-form { display: grid; gap: 8px; margin-top: 12px; }
+.jobs-form input, .jobs-form textarea, .jobs-form-row.join input { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; resize: vertical; }
+.jobs-form-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.jobs-form-row.join { margin-top: 12px; justify-content: flex-start; flex-wrap: nowrap; }
+.jobs-form-row.join input { max-width: 280px; }
+.jobs-ok { color: #047857; font-size: 14px; margin: 4px 0 0; }
+.jobs-err { color: #b91c1c; font-size: 14px; margin: 6px 0 0; }
+.jobs-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.jobs-tabs button { font: 600 14px Inter, sans-serif; padding: 7px 14px; border-radius: 999px; border: 1px solid #e3e8f2; background: #fff; color: #475569; cursor: pointer; }
+.jobs-tabs button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+.jobs-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.jobs-card { display: flex; gap: 14px; border: 1px solid #e3e8f2; border-radius: 12px; padding: 12px 14px; align-items: flex-start; }
+.jobs-card.working { border-color: #6ee7b7; background: #f0fdf8; }
+.jobs-vote { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 54px; height: 58px; border-radius: 12px; border: 1px solid #c7d2fe; background: #eef2ff; color: #2f5bea; cursor: pointer; font: 700 16px "Space Grotesk", Inter, sans-serif; }
+.jobs-vote.on { background: #2f5bea; color: #fff; border-color: #2f5bea; }
+.jobs-vote:disabled { opacity: 0.6; cursor: default; }
+.jobs-body { flex: 1; min-width: 0; }
+.jobs-title { font-size: 16px; color: #0f172a; }
+.jobs-body p { margin: 4px 0 0; color: #334155; line-height: 1.5; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jobs-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 6px; color: #64748b; font-size: 13px; }
+.jobs-chip { padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+.jobs-chip.live { background: #d1fae5; color: #047857; }
+.linkish { background: none; border: 0; padding: 0; color: #2f5bea; font: inherit; cursor: pointer; }
+.linkish:disabled { color: #94a3b8; cursor: default; }
+.jobs-done-mark { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #d1fae5; color: #047857; display: grid; place-items: center; font-weight: 800; }
+.jobs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.jobs-actions.top { margin: 0 0 14px; }
+.jobs-details { white-space: pre-wrap; margin-top: 10px; }
+.jobs-result { line-height: 1.65; color: #1e293b; overflow-wrap: anywhere; }
+.jobs-result h1 { font-size: 26px; }
+.jobs-result h2 { font-size: 20px; margin: 22px 0 8px; }
+.jobs-result h3 { font-size: 17px; margin: 18px 0 6px; }
+.jobs-result table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 14px; }
+.jobs-result th, .jobs-result td { border: 1px solid #e3e8f2; padding: 6px 10px; text-align: left; vertical-align: top; }
+.jobs-result th { white-space: nowrap; }
+.jobs-result pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px; overflow-x: auto; }
+.lb-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.lb-list li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; border: 1px solid #eef1f7; }
+.lb-list li.me { border-color: #2f5bea; background: #eef2ff; }
+.lb-rank { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #f1f5f9; color: #475569; display: grid; place-items: center; font: 700 15px "Space Grotesk", Inter, sans-serif; }
+.lb-list li.top1 .lb-rank { background: #ffc94d; color: #5b3b00; }
+.lb-list li.top2 .lb-rank { background: #e2e8f0; color: #334155; }
+.lb-list li.top3 .lb-rank { background: #fbd5b5; color: #7c3a10; }
+.lb-nick { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lb-holder { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+.lb-you { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #2f5bea; color: #fff; }
+.lb-points { font: 700 17px "Space Grotesk", Inter, sans-serif; color: #2f5bea; font-variant-numeric: tabular-nums; }
+.lb-list.small li { padding: 7px 10px; }
+.lb-me { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+.lb-me > div:first-child { display: flex; flex-direction: column; }
+.lb-me-nick { font: 700 24px "Space Grotesk", Inter, sans-serif; }
+.lb-me-stats { display: flex; gap: 18px; color: #475569; }
+.lb-me-stats b { color: #0f172a; font: 700 20px "Space Grotesk", Inter, sans-serif; }
+.lb-me .jobs-actions { margin: 0 0 0 auto; }
+.lb-points-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 20px; }
+.lb-points-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #eef1f7; font-size: 14px; color: #334155; }
+.lb-points-list b { color: #2f5bea; }
+@media (max-width: 560px) { .page-nav { gap: 10px; } .page-nav .btn { display: none; } .lb-me .jobs-actions { margin: 0; } }

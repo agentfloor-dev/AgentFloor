@@ -102,6 +102,11 @@ async function askEmployee(env: Env, id: EmployeeId, request: string, context: s
 
 /** Jason plans, the team works in parallel, Jason merges. One round of delegation. */
 async function teamTask(env: Env, task: string, context: string): Promise<string> {
+  return (await runTeamTask(env, task, context)).markdown;
+}
+
+/** The same, with who worked on it (also used by the jobs board, where `note` adds a line for everyone). */
+export async function runTeamTask(env: Env, task: string, context: string, note = ""): Promise<{ markdown: string; people: EmployeeId[]; mode: string }> {
   const mode = await currentMode(env);
   const ctx = context || undefined;
   const plan = await callLLM(env, {
@@ -110,11 +115,11 @@ async function teamTask(env: Env, task: string, context: string): Promise<string
     maxTokens: 6000,
     build: (m) =>
       m === "normal"
-        ? { messages: [{ role: "system", content: managerSystemPrompt(false) }, { role: "user", content: managerUserPrompt(task, [], false, ctx) }], tools: managerTools(false) }
-        : { messages: [{ role: "system", content: `${managerSystemPrompt(false)}\n\n${managerJsonProtocol(true, false)}` }, { role: "user", content: managerUserPrompt(task, [], false, ctx) }] },
+        ? { messages: [{ role: "system", content: (managerSystemPrompt(false) + note) }, { role: "user", content: managerUserPrompt(task, [], false, ctx) }], tools: managerTools(false) }
+        : { messages: [{ role: "system", content: `${(managerSystemPrompt(false) + note)}\n\n${managerJsonProtocol(true, false)}` }, { role: "user", content: managerUserPrompt(task, [], false, ctx) }] },
   });
   const decision = plan.mode === "normal" ? decideFromToolCalls(plan.toolCalls, plan.content, true) : decideFromJsonText(plan.content, true);
-  if (decision.type === "finish") return decision.markdown;
+  if (decision.type === "finish") return { markdown: decision.markdown, people: ["jason"], mode: plan.mode };
   if (decision.type !== "delegate") throw new DemoModeError("no plan");
   const ds = decision.delegations.filter((d) => CALLABLE.includes(d.employeeId)).slice(0, LIMITS.delegationsPerRound);
   const reports = await Promise.all(
@@ -124,7 +129,7 @@ async function teamTask(env: Env, task: string, context: string): Promise<string
           tier: "staff",
           mode,
           maxTokens: 4000,
-          build: () => ({ messages: [{ role: "system", content: staffSystemPrompt(d.employeeId) }, { role: "user", content: staffUserPrompt(task, d.instruction, d.expectedOutput, ctx) }] as LlmMessage[] }),
+          build: () => ({ messages: [{ role: "system", content: staffSystemPrompt(d.employeeId) + note }, { role: "user", content: staffUserPrompt(task, d.instruction, d.expectedOutput, ctx) }] as LlmMessage[] }),
         });
         return r.content.trim() || "_(No report.)_";
       } catch {
@@ -139,12 +144,13 @@ async function teamTask(env: Env, task: string, context: string): Promise<string
     maxTokens: 8000,
     build: (m) =>
       m === "normal"
-        ? { messages: [{ role: "system", content: managerSystemPrompt(false) }, { role: "user", content: managerUserPrompt(task, rounds, true, ctx) }], tools: FINISH_ONLY_TOOLS }
-        : { messages: [{ role: "system", content: `${managerSystemPrompt(false)}\n\n${managerJsonProtocol(false, false)}` }, { role: "user", content: managerUserPrompt(task, rounds, true, ctx) }] },
+        ? { messages: [{ role: "system", content: (managerSystemPrompt(false) + note) }, { role: "user", content: managerUserPrompt(task, rounds, true, ctx) }], tools: FINISH_ONLY_TOOLS }
+        : { messages: [{ role: "system", content: `${(managerSystemPrompt(false) + note)}\n\n${managerJsonProtocol(false, false)}` }, { role: "user", content: managerUserPrompt(task, rounds, true, ctx) }] },
   });
   const final = merge.mode === "normal" ? decideFromToolCalls(merge.toolCalls, merge.content, false) : decideFromJsonText(merge.content, false);
-  if (final.type === "finish") return final.markdown;
-  return reports.join("\n\n");
+  const people: EmployeeId[] = ["jason", ...ds.map((d) => d.employeeId)];
+  if (final.type === "finish") return { markdown: final.markdown, people, mode: merge.mode };
+  return { markdown: reports.join("\n\n"), people, mode: merge.mode };
 }
 
 const TRIAL_USED =
