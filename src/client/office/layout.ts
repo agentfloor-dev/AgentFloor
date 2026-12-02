@@ -358,10 +358,14 @@ const F3_LOCAL: Furniture[] = [
   { kind: "bigPlant", x: 22, y: 0, w: 1, d: 1 },
   { kind: "mushroomLamp", x: 22, y: 7, w: 1, d: 1 },
   { kind: "plant", x: 8, y: 8, w: 1, d: 1 },
-  // Gaming nook: a console table under the TV, bean bags facing it, an arcade cabinet
+  // Game Studio, in the Gaming nook: the console table under the playtest TV, five desks facing it (three
+  // in front, two behind), and the arcade cabinet
   { kind: "consoleTable", x: 25, y: 0, w: 3, d: 1 },
-  { kind: "beanbag", x: 25, y: 3, w: 1, d: 1, walkable: true },
-  { kind: "beanbag", x: 27, y: 3, w: 1, d: 1, walkable: true },
+  { kind: "desk", x: 24, y: 2, w: 1, d: 1, seatSide: "+y", owner: "harper" },
+  { kind: "desk", x: 26, y: 2, w: 1, d: 1, seatSide: "+y", owner: "milo" },
+  { kind: "desk", x: 28, y: 2, w: 1, d: 1, seatSide: "+y", owner: "celeste" },
+  { kind: "desk", x: 25, y: 4, w: 1, d: 1, seatSide: "+y", owner: "ezra" },
+  { kind: "desk", x: 27, y: 4, w: 1, d: 1, seatSide: "+y", owner: "lena" },
   { kind: "arcade", x: 30, y: 0, w: 1, d: 1 },
   { kind: "plant", x: 23, y: 0, w: 1, d: 1 },
   // the lift lobby: the boba bar against the Creator corner's glass, plants
@@ -382,6 +386,9 @@ const F3_LOCAL: Furniture[] = [
   { kind: "bigPlant", x: 30, y: 6, w: 1, d: 1 },
   { kind: "beanbag", x: 25, y: 9, w: 1, d: 1, walkable: true },
   { kind: "beanbag", x: 28, y: 11, w: 1, d: 1, walkable: true },
+  // the Gaming nook's two bean bags moved here when Game Studio moved in
+  { kind: "beanbag", x: 25, y: 11, w: 1, d: 1, walkable: true },
+  { kind: "beanbag", x: 27, y: 9, w: 1, d: 1, walkable: true },
   { kind: "mushroomLamp", x: 30, y: 10, w: 1, d: 1 },
   { kind: "bigPlant", x: 23, y: 15, w: 1, d: 1 },
   { kind: "plant", x: 30, y: 15, w: 1, d: 1 },
@@ -558,6 +565,11 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   kai: up3({ x: 19, y: 4, facing: "-y" }),
   sasha: up3({ x: 13, y: 7, facing: "-y" }),
   nils: up3({ x: 17, y: 7, facing: "-y" }),
+  harper: up3({ x: 24, y: 3, facing: "-y" }),
+  milo: up3({ x: 26, y: 3, facing: "-y" }),
+  celeste: up3({ x: 28, y: 3, facing: "-y" }),
+  ezra: up3({ x: 25, y: 5, facing: "-y" }),
+  lena: up3({ x: 27, y: 5, facing: "-y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
   // the visitor's own hires sit at the free ends of the business wing's shared desk
   hire1: { x: 24, y: 1, facing: "+y" },
@@ -649,6 +661,11 @@ export const MEETING_STANDS: Spot[] = [
   { x: 15, y: 5, facing: "-x" },
   { x: 17, y: 4, facing: "-x" },
   { x: 17, y: 5, facing: "-x" },
+  // with Game Studio (64 people) a few more further along
+  { x: 18, y: 4, facing: "-x" },
+  { x: 18, y: 5, facing: "-x" },
+  { x: 19, y: 4, facing: "-x" },
+  { x: 19, y: 5, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [
@@ -685,8 +702,8 @@ export const LOUNGE_SPOTS: Spot[] = [
   up3({ x: 12, y: 14, facing: "-y" }),
   up3({ x: 19, y: 12, facing: "+y" }),
   up3({ x: 21, y: 14, facing: "+y" }),
-  up3({ x: 25, y: 3, facing: "-y" }),
-  up3({ x: 27, y: 3, facing: "-y" }),
+  up3({ x: 25, y: 11, facing: "+x" }),
+  up3({ x: 27, y: 9, facing: "+y" }),
   up3({ x: 25, y: 9, facing: "+x" }),
   up3({ x: 28, y: 11, facing: "-x" }),
 ];

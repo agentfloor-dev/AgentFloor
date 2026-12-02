@@ -15,6 +15,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Store kits from Commerce Desk | 1 |
 | Video kits from Creative Studio | 1 |
 | Agent kits from Agent Studio (up to 2 fixes each) | 1 |
+| Games from Game Studio (up to 2 fixes and 3 remixes each) | 1 |
 | Voice-overs and cold opens from Creative Studio | 3 |
 | Share links | 20 |
 | Voice messages (speak a task) | 20 |
@@ -27,6 +28,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Launch Studio's tools:** the landing page uses one website; Pablo's post pictures and moodboard use one image each; Jonas reading your numbers and changing a kit are team tasks. The calendar files, post cards, ad previews, HTML emails, press kit, tracking links and brand kit are made in your browser and use nothing.
 - **Onchain Desk's tools:** comparing two tokens uses one chat message; the beginner rewrite is a team task; a daily watchlist is one of your five schedules. The holder map, burn report, transaction diagram, approvals list, tokenomics and fact card use nothing.
 - **Agent Studio's tools:** each answer in the try-it-live chat uses one chat message. Sending failed tests to Elias (up to two times per agent) is part of the kit. The card, agent JSON, MCP config and ERC-8004 file are made in your browser and use nothing.
+- **Game Studio's tools:** Lena's playtest runs in your browser and uses nothing. Fixes and remixes are part of the game. Publishing a game uses one of your pages. The sprite sheet, cover, sound board and HTML download use nothing.
 - **Agents (MCP)** use the allowance of the account their key belongs to; without a key, a free trial of 3 questions and 1 team task a day. See [For other agents](/mcp).
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.

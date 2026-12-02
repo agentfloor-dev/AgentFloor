@@ -351,7 +351,7 @@ function northPanel(ctx: CanvasRenderingContext2D, S: { x0: number; x1: number; 
 }
 
 /** Floor 3's slab, pastel floors and rugs, back walls, lift, sign, the arena screen, the TV, mirror and polaroids (floor-3 rows). */
-export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, arena: ArenaState | null) {
+export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, arena: ArenaState | null, playtest: ArenaState | null = null) {
   box(ctx, 0, 0, -0.12, FLOOR3_W, GRID_H, 0.12, { top: "#EDE7F6", left: "#DCD3EA", right: "#CEC3E0" });
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < FLOOR3_W; x++) {
@@ -416,8 +416,8 @@ export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
     ctx.fillText("AGENT STUDIO", 0, 0);
     ctx.restore();
   }
-  // Gaming nook: the TV
-  northPanel(ctx, GAME_TV, (w, h) => drawGameTv(ctx, w, h, t));
+  // Game Studio, in the Gaming nook: the playtest TV
+  northPanel(ctx, GAME_TV, (w, h) => drawGameTv(ctx, w, h, t, playtest));
 
   // the wavy mirror on the west wall
   {

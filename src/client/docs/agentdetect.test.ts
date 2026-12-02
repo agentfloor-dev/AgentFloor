@@ -8,4 +8,8 @@ describe("routing", () => {
     expect(detectOutput("Build an app with a chatbot")).toBe("app");
     expect(detectOutput("Make a landing page for my AI agent")).toBe("site");
   });
+  it("sends game requests to Game Studio", () => {
+    expect(detectOutput("Make a game where a cat catches fish")).toBe("game");
+    expect(detectOutput("Build me a little platformer about a frog")).toBe("game");
+  });
 });

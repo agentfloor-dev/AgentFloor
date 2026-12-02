@@ -93,6 +93,8 @@ export interface Office3D {
   up3Keep: THREE.Object3D[];
   walls3: { south: THREE.Group; east: THREE.Group };
   drawArena: (s: ArenaState | null, t: number) => void;
+  /** Game Studio's playtest TV (null: its pong demo). */
+  drawPlaytest: (s: ArenaState | null, t: number) => void;
   setLift: (open: readonly [number, number, number]) => void;
   /** the glass lift shaft between the floors (stretched to the gap in the overview) */
   shaft: THREE.Object3D;
@@ -632,6 +634,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   // ---- floor 3: slab, pastel floors, rugs, walls, glass front, screens, mirror and polaroids ------------
   /** floor 3's glass front (south) and side (east): hidden in the overview when they face the camera */
   const walls3 = { south: new THREE.Group(), east: new THREE.Group() };
+  let drawTv3: (st: ArenaState | null, t: number) => void = () => {};
   const drawArena = (() => {
     const Y = FLOOR3_Y, FW = FLOOR3_W;
     box(FW + 0.4, 0.24, D + 0.4, mat("#DCD3EA", { r: 0.9 }), FW / 2, -0.12, Y + D / 2, up3);
@@ -715,12 +718,26 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     onAirM.position.set(4.5, 2.25, Y + 0.04);
     up3.add(onAirM);
     // the Gaming nook TV
-    const gtv = canvasTex(340, 100, (c, w, h) => drawGameTv(c, w, h, 0.6));
     const GT = GAME_TV;
+    const tvC = document.createElement("canvas");
+    tvC.width = 680; tvC.height = Math.round((680 * (GT.z1 - GT.z0) * 40) / ((GT.x1 - GT.x0) * 32));
+    const gtv = new THREE.CanvasTexture(tvC);
+    gtv.colorSpace = THREE.SRGBColorSpace;
     const gh = (GT.z1 - GT.z0) * 1.2;
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(GT.x1 - GT.x0, gh), new THREE.MeshBasicMaterial({ map: gtv, toneMapped: false }));
     gm.position.set((GT.x0 + GT.x1) / 2, GT.z0 * 1.2 + gh / 2 + 0.3, Y + 0.05);
     up3.add(gm);
+    up3Keep.push(gm);
+    const tk = tvC.width / ((GT.x1 - GT.x0) * 32);
+    drawTv3 = (st: ArenaState | null, t: number) => {
+      const c = tvC.getContext("2d")!;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, tvC.width, tvC.height);
+      c.setTransform(tk, 0, 0, tk, 0, 0);
+      drawGameTv(c, tvC.width / tk, tvC.height / tk, t, st);
+      gtv.needsUpdate = true;
+    };
+    drawTv3(null, 0.6);
     // the Agent Studio test arena screen, redrawn while an agent is built
     const AS = AGENT_SCREEN;
     const ac = document.createElement("canvas");
@@ -956,5 +973,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, drawArena, setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

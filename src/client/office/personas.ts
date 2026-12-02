@@ -519,6 +519,31 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#F1F5F9", monitors: 1, laptop: true, keyboard: "normal", props: { backLeft: "clock", frontLeft: "penCup", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.25, quirks: ["Ticking a launch checklist", "Writing down the off switch", "Checking the embed code"], idle: [30, 70], visit: "Going over the launch with" },
   },
+  milo: {
+    look: { headwear: "beanie", headwearColor: "#10B981", pants: "#27303F", shoes: "#F8FAFC", build: "regular" },
+    desk: { top: "#D1FAE5", monitors: 2, keyboard: "rgb", props: { backLeft: "figurine", frontLeft: "duck", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.3, stretch: 0.1, desk: 0.25, quirks: ["Sketching a game on a sticky note", "Losing level one on purpose", "Tuning the jump"], idle: [26, 60], visit: "Pitching a game idea to" },
+  },
+  harper: {
+    look: { glasses: "round", pants: "#334155", shoes: "#D97706", build: "slim" },
+    desk: { top: "#FEF3C7", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.35, sofa: 0.15, chat: 0.25, stretch: 0.15, desk: 0.3, quirks: ["Playing level two backwards", "Moving one platform a pixel", "Counting enemies"], idle: [28, 64], visit: "Walking through a level with" },
+  },
+  celeste: {
+    look: { headwear: "beret", headwearColor: "#DB2777", earrings: "#FDE68A", pants: "#1E293B", shoes: "#111827", build: "slim" },
+    desk: { top: "#FCE7F3", monitors: 1, tablet: true, keyboard: "normal", props: { backLeft: "plant", frontLeft: "penCup", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.1, desk: 0.3, quirks: ["Picking a third colour", "Redrawing the hero's eyes", "Zooming in on one pixel"], idle: [28, 66], visit: "Showing a sprite to" },
+  },
+  ezra: {
+    look: { hoodie: true, headwear: "headphones", headwearColor: "#0284C7", pants: "#1F2937", shoes: "#F8FAFC", build: "regular" },
+    desk: { top: "#E0F2FE", monitors: 1, keyboard: "rgb", props: { backLeft: "figurine", frontLeft: "energy", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.2, stretch: 0.1, desk: 0.3, quirks: ["Humming the level tune", "Making a coin sound brighter", "Tapping out a beat"], idle: [26, 62], visit: "Playing a new sound to" },
+  },
+  lena: {
+    look: { headwear: "headset", headwearColor: "#334155", pants: "#334155", shoes: "#8B5CF6", build: "slim" },
+    desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.15, desk: 0.3, quirks: ["Pressing only one button", "Writing a bug report", "Playing it to the end again"], idle: [26, 62], visit: "Reporting a bug to" },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

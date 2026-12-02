@@ -17,7 +17,7 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 
 /** Draw the arena in a w×h box (screen units, top left at 0,0). */
-export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: number, s: ArenaState | null, t: number) {
+export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: number, s: ArenaState | null, t: number, header = "TEST ARENA", idle = "waiting for the next agent") {
   rounded(ctx, 0, 0, w, h, 4);
   ctx.fillStyle = "#1E1B33";
   ctx.fill();
@@ -37,7 +37,7 @@ export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: num
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#C4B5FD";
   ctx.font = "700 6.5px 'Space Grotesk', Inter, sans-serif";
-  ctx.fillText("TEST ARENA", 6, 7);
+  ctx.fillText(header, 6, 7);
   const tests = s?.tests ?? [];
   if (!s) {
     // idle: five pastel dots taking turns, and a waiting line
@@ -51,7 +51,7 @@ export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: num
     ctx.fillStyle = "rgba(233,227,250,0.75)";
     ctx.font = "600 6px Inter, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("waiting for the next agent", w / 2, h / 2 + 10);
+    ctx.fillText(idle, w / 2, h / 2 + 10);
     ctx.textAlign = "start";
     ctx.restore();
     return;
@@ -96,8 +96,9 @@ export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: num
   ctx.restore();
 }
 
-/** The Gaming nook's TV: a slow pastel game of two paddles and a ball. */
-export function drawGameTv(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
+/** The Gaming nook's TV: Lena's playtest while Game Studio tests a game, otherwise a slow pastel game of two paddles and a ball. */
+export function drawGameTv(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, playtest: ArenaState | null = null) {
+  if (playtest) return drawArenaScreen(ctx, w, h, playtest, t, "PLAYTEST");
   rounded(ctx, 0, 0, w, h, 3);
   ctx.fillStyle = "#151325";
   ctx.fill();

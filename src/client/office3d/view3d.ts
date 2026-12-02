@@ -75,6 +75,8 @@ export class View3D {
   private launchSeen: unknown = undefined;
   private arenaSeen: unknown = undefined;
   private arenaBlink = -1;
+  private playtestSeen: unknown = undefined;
+  private playtestBlink = -1;
   private launchBlink = -1;
   private commerceSeen: unknown = undefined;
   private commerceBlink = -1;
@@ -441,6 +443,13 @@ export class View3D {
       this.arenaSeen = st.arena;
       this.arenaBlink = Math.floor(st.t * 3);
       this.office.drawArena(st.arena, st.t);
+    }
+    // the playtest TV animates its demo slowly when idle, and redraws as checks come in
+    const pk = st.playtest ? Math.floor(st.t * 3) : Math.floor(st.t * 4);
+    if (st.playtest !== this.playtestSeen || pk !== this.playtestBlink) {
+      this.playtestSeen = st.playtest;
+      this.playtestBlink = pk;
+      if (this.office.up3.visible) this.office.drawPlaytest(st.playtest, st.t);
     }
     up.position.y += (this.upHeight() - up.position.y) * Math.min(1, dt * 6);
     const gap = up.position.y - UP_Y;

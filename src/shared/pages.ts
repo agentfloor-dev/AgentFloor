@@ -12,7 +12,7 @@ export const PAGE_LIMITS = {
   galleryPage: 24,
 } as const;
 
-export const PAGE_KINDS = ["site", "app"] as const;
+export const PAGE_KINDS = ["site", "app", "game"] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
 export const pageSlugSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/);

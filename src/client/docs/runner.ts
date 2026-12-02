@@ -1,8 +1,10 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, GAME_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
+import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, type GameKit } from "../../shared/gamestudio";
+import { runPlaytest } from "../game/playtest";
 import { AGENT_LIMITS, AGENT_SECTIONS, agentMarkdown, parseDesign, parsePrompt, parseTests, parseTools, runScore, type AgentKit, type AgentTestCase, type AgentTestResult } from "../../shared/agentstudio";
 import { COMMERCE_REVIEW_BATCH, COMMERCE_REVIEW_MAX, COMMERCE_SECTIONS, listingProducts, productFacts, weekCompare, type CommerceLanguage, type CommerceRole, type ProductRow, type ReviewItem } from "../../shared/commerce";
 import { CREATIVE_SECTIONS, framesBrief, imageBrief, tables as creativeTables, type CreativeRole } from "../../shared/creative";
@@ -1372,6 +1374,164 @@ ${credit}`,
     } finally {
       useStore.setState({ running: false });
       for (const id of ["sasha", "elias"] as const) {
+        this.scene.setWorking(id, false);
+        this.scene.setBusy(id, false);
+        this.involved.delete(id);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Game Studio (floor 3): Jason takes the lift up to brief Milo; the game goes desk to desk (design →
+  // levels → pixel art → sound → code), Lena playtests it for real on the TV, and Milo brings it down.
+  // Failed checks go to Milo in one click; a remix changes the rules (both re-run the playtest).
+
+  /** The playtest TV in the Gaming nook (null: back to the pong demo). */
+  private playtestTv(title: string, step: string, checks: { name: string; pass: boolean | null }[]) {
+    this.scene.setPlaytest({ name: title, step, tests: checks.map((c) => ({ label: c.name, pass: c.pass })) });
+  }
+
+  /** What Milo's script is built from (no sprite pixels: the game reads those itself). */
+  private gameBrief(kit: Partial<GameKit>) {
+    return JSON.stringify({
+      design: kit.design,
+      levels: kit.levels,
+      sprites: kit.art ? Object.fromEntries(Object.entries(kit.art.sprites).map(([n, r]) => [n, `${r[0].length}x${r.length}`])) : undefined,
+      sfx: kit.sound ? Object.keys(kit.sound.sfx) : undefined,
+    }).slice(0, GAME_LIMITS.maxBrief - 1000);
+  }
+
+  async game(task: string, context?: string) {
+    const token = await this.begin(task, "game", `Game: ${task}`, undefined, (visitorId, t) => api.gameStart({ visitorId, task: t, context: context?.slice(0, 10_000) }));
+    if (!token) return;
+    const ctx = withProfile(context, 9000);
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const note = (m: Result["mode"]) => {
+      actions.noteMode(m);
+      if (m === "demo" || (m === "fallback" && mode === "normal")) mode = m;
+    };
+    const step = async <T,>(i: number, brief: string, use: (text: string) => T | null): Promise<T> => {
+      const sec = GAME_SECTIONS[i];
+      const prevWho = i > 0 ? GAME_SECTIONS[i - 1].who : null;
+      if (prevWho && prevWho !== sec.who) await this.handOff(prevWho, sec.who, `${GAME_SECTIONS[i - 1].title}: done`);
+      if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+      let k = 0;
+      this.work(sec.who, sec.status[0]);
+      window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        k = Math.min(sec.status.length - 1, k + 1);
+        this.work(sec.who, sec.status[k]);
+      }, 7000);
+      try {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          let res;
+          try {
+            res = await api.gameStep(sec.role, { token, task, context: ctx, brief });
+          } catch (err) {
+            if (!(err instanceof ApiFailure) || err.code !== "upstream" || attempt) throw err;
+            actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+            continue;
+          }
+          note(res.mode);
+          const v = use(res.text);
+          if (v !== null) {
+            actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+            return v;
+          }
+          if (!attempt) actions.log(`${name(sec.who)} is redoing that step.`, sec.who);
+        }
+        throw new ApiFailure("upstream", `${name(sec.who)} couldn't finish ${sec.title.toLowerCase()}. Try again in a minute.`);
+      } finally {
+        window.clearInterval(timer);
+      }
+    };
+    try {
+      actions.log("Jason took the lift to floor 3 to brief Game Studio.", JASON);
+      this.follow(JASON, 3);
+      await this.brief("milo", "make this game with Game Studio");
+      const design = await step(0, "", parseGameDesign);
+      const kit: Partial<GameKit> = { design };
+      kit.levels = await step(1, this.gameBrief(kit), (t) => {
+        const l = parseGameLevels(t);
+        return l.length === GAME_LIMITS.levels ? l : null;
+      });
+      kit.art = await step(2, this.gameBrief(kit), parseGameArt);
+      kit.sound = await step(3, this.gameBrief(kit), (t) => parseGameSound(t));
+      const code = await step(4, this.gameBrief(kit), (t) => parseGameCode(t));
+      const full: GameKit = { design, levels: kit.levels, art: kit.art, sound: kit.sound, code, runs: [], remixes: 0 };
+      // Lena plays it for real, on the TV
+      await this.handOff("milo", "lena", "Game ready to test");
+      this.work("lena", "Playtesting…");
+      actions.log(`Lena is playtesting ${design.title}.`, "lena");
+      this.playtestTv(design.title, "Lena is playing", PLAYTEST_NAMES.map((n) => ({ name: n, pass: null })));
+      const checks = await runPlaytest(full);
+      full.runs.push({ checks, at: Date.now(), after: "" });
+      const sc = gameScore(full.runs[0]);
+      this.playtestTv(design.title, `${sc.pass} of ${sc.total} passed`, checks);
+      actions.log(`${design.title} passed ${sc.pass} of ${sc.total} playtest checks.${sc.pass < sc.total ? " The failures can go to Milo from the result." : ""}`, "lena");
+      this.scene.setWorking("lena", false);
+      await this.handOff("lena", "milo", "Playtest done");
+      this.scene.setStatus("milo", "Taking the game down to Jason", "walk");
+      if (this.scene.getFloor() === 3) this.follow("milo", 1);
+      await this.report("milo");
+      const md = `# Game: ${design.title}\n\n*Made by Game Studio on floor 3: Milo (design and code), Harper (levels), Celeste (pixel art), Ezra (sound) and Lena (playtest). An original game: play it above, then publish it or remix the rules.*\n\n${gameMarkdown(full)}`;
+      this.finish({ title: `Game: ${design.title}`, markdown: md, task, mode, extra: { kind: "game", task, kit: full, token, tokenExp: Date.now() + GAME_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...GAME_IDS]);
+      window.setTimeout(() => this.scene.setPlaytest(null), 20_000);
+    } catch (err) {
+      this.scene.setPlaytest(null);
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  /** Milo changes the script (fixes Lena's failed checks, or a remix of the rules), then Lena plays it again. */
+  async gameChange(resultId: string, change: string, kind: "fix" | "remix") {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "game") return;
+    const ex = r.extra;
+    const kit = ex.kit;
+    const owner = useStore.getState().quota?.owner ?? false;
+    if (!ex.token || (ex.tokenExp ?? 0) < Date.now()) return actions.toast("This Game Studio session has ended. Download the game to keep it, or make a new one.");
+    const fixes = kit.runs.filter((x) => x.after.startsWith("Fix")).length;
+    if (!owner && kind === "fix" && fixes >= GAME_LIMITS.fixes) return actions.toast(`That's all ${GAME_LIMITS.fixes} fixes for this game.`);
+    if (!owner && kind === "remix" && kit.remixes >= GAME_LIMITS.remixes) return actions.toast(`That's all ${GAME_LIMITS.remixes} remixes for this game.`);
+    const s = useStore.getState();
+    if (s.running || s.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    for (const id of ["milo", "lena"] as const) this.claim(id);
+    try {
+      this.follow("milo", 3);
+      if (kind === "fix") {
+        await this.handOff("lena", "milo", "Bugs to fix");
+        actions.log("Lena sent her failed checks to Milo.", "lena");
+      } else actions.log(`You asked Milo: “${change.length > 80 ? `${change.slice(0, 79)}…` : change}”`, "milo");
+      this.work("milo", kind === "fix" ? "Fixing the game…" : "Changing the rules…");
+      const res = await api.gameCode({ token: ex.token, task: ex.task, brief: this.gameBrief(kit), code: kit.code, change });
+      actions.noteMode(res.mode);
+      const next: GameKit = { ...kit, code: res.code, remixes: kit.remixes + (kind === "remix" ? 1 : 0) };
+      await this.handOff("milo", "lena", "New version");
+      this.work("lena", "Playtesting again…");
+      this.playtestTv(kit.design.title, "Lena is playing again", PLAYTEST_NAMES.map((n) => ({ name: n, pass: null })));
+      const checks = await runPlaytest(next);
+      next.runs = [...kit.runs, { checks, at: Date.now(), after: kind === "fix" ? "Fix" : `Remix: ${change.slice(0, 120)}` }];
+      const sc = gameScore(next.runs[next.runs.length - 1]);
+      this.playtestTv(kit.design.title, `${sc.pass} of ${sc.total} passed`, checks);
+      actions.log(`${kit.design.title} now passes ${sc.pass} of ${sc.total} playtest checks.`, "lena");
+      actions.updateExtra(resultId, { ...ex, kit: next });
+      actions.updateResult(resultId, r.markdown.replace(/\n## [\s\S]*$/, "") + "\n\n" + gameMarkdown(next));
+      this.scene.setStatus("lena", `${sc.pass} of ${sc.total} passed`, "work", 5000);
+      if (sc.pass === sc.total) this.scene.cheer(["milo", "lena"]);
+      window.setTimeout(() => this.scene.setPlaytest(null), 20_000);
+    } catch (err) {
+      this.scene.setPlaytest(null);
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This Game Studio session has ended. Download the game to keep it, or make a new one.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      for (const id of ["milo", "lena"] as const) {
         this.scene.setWorking(id, false);
         this.scene.setBusy(id, false);
         this.involved.delete(id);

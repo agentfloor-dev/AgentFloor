@@ -59,13 +59,18 @@ export type EmployeeId =
   | "kai"
   | "sasha"
   | "nils"
+  | "milo"
+  | "harper"
+  | "celeste"
+  | "ezra"
+  | "lena"
   | "rosa"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -96,6 +101,8 @@ export interface Employee {
   onchain?: boolean;
   /** Member of Agent Studio, on floor 3 (Nora leads it). */
   agent?: boolean;
+  /** Member of Game Studio, on floor 3 (Milo leads it). */
+  game?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1084,6 +1091,91 @@ export const TEAM: Employee[] = [
     skin: "#8D5A3B",
   },
   {
+    id: "milo",
+    name: "Milo",
+    role: "Game Designer",
+    bio: "Leads Game Studio on floor 3. Sketches every game idea on a sticky note first, and won't ship one he hasn't lost at least ten times.",
+    room: "game",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    game: true,
+    skills: "Designing small original games: the core idea, the rules, the controls, how you win and lose, and what makes it fun to play again. Writes the game's code. Leads Game Studio; whole games come from the Game output.",
+    workingStatus: "Designing the game…",
+    shirt: "#A7F3D0",
+    hair: "#3B2416",
+    hairStyle: "short",
+    skin: "#C98E6A",
+  },
+  {
+    id: "harper",
+    name: "Harper",
+    role: "Level Designer",
+    bio: "Believes the first ten seconds decide everything. Plays every level backwards to find the unfair bits.",
+    room: "game",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    game: true,
+    skills: "Level design and game balance: difficulty curves, tile maps, enemy waves, timers and scoring that feel fair and get harder step by step.",
+    workingStatus: "Laying out the levels…",
+    shirt: "#FDE68A",
+    hair: "#E8D2A6",
+    hairStyle: "bun",
+    skin: "#F4D6C0",
+  },
+  {
+    id: "celeste",
+    name: "Celeste",
+    role: "Pixel Artist",
+    bio: "Draws twelve-by-twelve heroes with three colours and a lot of opinions. Keeps a palette of soft pastels taped to her monitor.",
+    room: "game",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    game: true,
+    skills: "Pixel art for games: characters, enemies, items and tiles as small sprites, colour palettes, game covers and sprite sheets.",
+    workingStatus: "Drawing pixels…",
+    shirt: "#F9A8D4",
+    hair: "#141414",
+    hairStyle: "bob",
+    skin: "#E8B996",
+  },
+  {
+    id: "ezra",
+    name: "Ezra",
+    role: "Sound Designer",
+    bio: "Makes every sound in the studio with one synth and a lot of patience. Hums the tune of whatever he's working on.",
+    room: "game",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    game: true,
+    skills: "Game sound: chiptune sound effects for jumps, coins and hits, short looping tunes, and audio that tells the player what just happened.",
+    workingStatus: "Tuning the bleeps…",
+    shirt: "#BAE6FD",
+    hair: "#7A4B2E",
+    hairStyle: "curly",
+    skin: "#8D5A3B",
+  },
+  {
+    id: "lena",
+    name: "Lena",
+    role: "Playtester",
+    bio: "Plays everything to the end, then plays it again pressing only one button. Keeps a notebook of every bug she has ever found.",
+    room: "game",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    game: true,
+    skills: "Playtesting games: whether they load, start and respond, whether you can win and lose, what's too hard or too easy, and clear bug reports.",
+    workingStatus: "Playtesting…",
+    shirt: "#C4B5FD",
+    hair: "#B4532A",
+    hairStyle: "ponytail",
+    skin: "#F3D9C4",
+  },
+  {
     id: "rosa",
     name: "Rosa",
     role: "Receptionist",
@@ -1143,6 +1235,7 @@ export const CREATIVE_IDS: EmployeeId[] = ["dante", "hazel", "soren", "valentina
 export const ONCHAIN_IDS: EmployeeId[] = ["viktor", "nadia", "ines", "felipe", "tobias", "mei"];
 /** Agent Studio (floor 3), in the order the agent kit moves through it. */
 export const AGENT_IDS: EmployeeId[] = ["nora", "elias", "kai", "sasha", "nils"];
+export const GAME_IDS: EmployeeId[] = ["milo", "harper", "celeste", "ezra", "lena"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

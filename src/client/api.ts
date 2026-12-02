@@ -266,6 +266,10 @@ export const api = {
       { method: "GET" },
     ),
   onchainBurns: (chain: string, token: string) => call<import("../shared/onchain").BurnReport>(`/api/onchain/burns?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  gameStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/gamestudio").GameStartRes>("/api/gamestudio/start", b, "game"),
+  gameStep: (role: import("../shared/gamestudio").GameRole, b: { token: string; task: string; context?: string; brief: string }) =>
+    post<{ text: string; mode: TextRes["mode"] }>(`/api/gamestudio/${role}`, b),
+  gameCode: (b: { token: string; task: string; brief: string; code: string; change: string }) => post<{ code: string; mode: TextRes["mode"] }>("/api/gamestudio/code", b),
   agentStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/agentstudio").AgentStartRes>("/api/agentstudio/start", b, "agent"),
   agentStep: (role: import("../shared/agentstudio").AgentRole, b: { token: string; task: string; context?: string; brief: string }) =>
     post<{ text: string; mode: TextRes["mode"] }>(`/api/agentstudio/${role}`, b),

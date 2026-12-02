@@ -1,10 +1,10 @@
 # Publish and the gallery
 
-Websites from Ravi and apps from App Studio can go online at their own address, and you can share them in the gallery for others to open and remix.
+Websites from Ravi, apps from App Studio and games from Game Studio can go online at their own address, and you can share them in the gallery for others to open and remix.
 
 ## Publish
 
-1. Open a website or app result and press **🌍 Publish**.
+1. Open a website, app or game result and press **🌍 Publish**.
 2. Check the title and the one-line description.
 3. Tick **Show it in the gallery** if you'd like others to find it.
 4. Press **Publish**. A quick safety check runs first.
@@ -12,7 +12,7 @@ Websites from Ravi and apps from App Studio can go online at their own address, 
 It goes online at **pages.agentfloor.works/p/your-page** for **30 days**.
 
 - **Copy link** to share it anywhere.
-- After you ask Ravi or Mateo for a change, press **Update online version**.
+- After you ask Ravi, Mateo or Milo for a change, press **Update online version**.
 - **Add to gallery** or **Remove from gallery** at any time.
 - **Unpublish** takes it offline straight away.
 

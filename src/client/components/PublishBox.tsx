@@ -4,7 +4,7 @@ import { actions, type Result } from "../store";
 
 /** Put a website or app prototype online (pages.agentfloor.works), and optionally in the gallery. */
 export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: string }) {
-  const ex = r.extra?.kind === "site" || r.extra?.kind === "app" ? r.extra : null;
+  const ex = r.extra?.kind === "site" || r.extra?.kind === "app" || r.extra?.kind === "game" ? r.extra : null;
   const busy = usePages((s) => s.busy);
   const [form, setForm] = useState(false);
   const [title, setTitle] = useState(r.title.slice(0, 80));

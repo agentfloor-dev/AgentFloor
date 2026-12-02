@@ -39,6 +39,8 @@ export interface Env {
   QUOTA_ONCHAIN?: string;
   AGENT_GLOBAL_PER_DAY?: string;
   QUOTA_AGENT?: string;
+  GAME_GLOBAL_PER_DAY?: string;
+  QUOTA_GAME?: string;
   RH_EXPLORER_URL?: string;
   /** Public Turnstile site key (wrangler var; .dev.vars uses Cloudflare's test key). */
   TURNSTILE_SITE_KEY?: string;

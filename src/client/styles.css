@@ -2950,3 +2950,10 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .ax-starters .chip { border: 1px solid #DDD6FE; background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; }
 .ax-input { display: flex; gap: 6px; }
 .ax-input input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 13px; }
+
+/* Game Studio: the game's extras */
+.game-extras section { margin: 14px 0; }
+.game-extras h4 { margin: 0 0 8px; font: 800 14px var(--display, inherit); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gx-play iframe { width: 100%; aspect-ratio: 16 / 10.5; border: 0; border-radius: 14px; background: #1E1B33; display: block; margin-bottom: 8px; }
+.gx-sheet { width: 100%; border-radius: 12px; display: block; margin-bottom: 8px; image-rendering: pixelated; }
+.gx-cover { width: 100%; max-width: 560px; border-radius: 12px; border: 1px solid var(--line); display: block; margin-bottom: 8px; }

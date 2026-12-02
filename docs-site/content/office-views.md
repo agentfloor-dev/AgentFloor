@@ -101,7 +101,7 @@ The office has three floors:
 
 - **Floor 1:** the team, App Studio and the Holder Lounge.
 - **Floor 2:** Launch Studio, Commerce Desk, Creative Studio, Onchain Desk, a lounge corner and a roof terrace.
-- **Floor 3:** the pastel floor. It sits on top of floor 2's rooms (the roof terrace stays open) and has Agent Studio with its test arena screen, the Creator corner (a podcast booth and a ring light), the Gaming nook, the boba bar by the lift, the Loft (a checkerboard rug, bean bags, swing chairs, a wavy mirror and a polaroid wall) and the vinyl corner.
+- **Floor 3:** the pastel floor. It sits on top of floor 2's rooms (the roof terrace stays open) and has Agent Studio with its test arena screen, Game Studio in the Gaming nook with its playtest TV and an arcade cabinet, the Creator corner (a podcast booth and a ring light), the boba bar by the lift, the Loft (a checkerboard rug, bean bags, swing chairs, a wavy mirror and a polaroid wall) and the vinyl corner.
 
 How to get around:
 

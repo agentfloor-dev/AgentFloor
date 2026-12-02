@@ -120,6 +120,18 @@ Five people who build AI agents for you. See [Agent Studio](/agent-studio). They
 | **Sasha** | Agent Evaluator | Test sets with tricks and edge cases, run for real with pass or fail. |
 | **Nils** | Deploy Engineer | Launch checklists, chat bubbles, MCP setup and ERC-8004 registration files. |
 
+## Game Studio (floor 3)
+
+Five people who make original browser games. See [Game Studio](/game-studio). They work in the Gaming nook on floor 3, facing the playtest TV.
+
+| | Role | Good for |
+|---|---|---|
+| **Milo** | Game Designer (lead) | Game ideas, rules, controls and the game's code. |
+| **Harper** | Level Designer | Levels, difficulty curves, tile maps and balance. |
+| **Celeste** | Pixel Artist | Sprites, palettes, sprite sheets and game covers. |
+| **Ezra** | Sound Designer | Chiptune sound effects and short looping tunes. |
+| **Lena** | Playtester | Real playtests with pass or fail, and clear bug reports. |
+
 ## Office
 
 | | Role | Good for |

@@ -1,5 +1,6 @@
 // Published pages and the gallery, in the browser: publish a website or app prototype, keep the
 // owner's delete links in this browser, update or unpublish, browse the gallery and remix an idea.
+import { gameHtml } from "../../shared/gamestudio";
 import { create } from "zustand";
 import { api, ApiFailure } from "../api";
 import { HERO_SRC } from "../../shared/site";
@@ -48,6 +49,7 @@ export function pageHtml(r: Result): string | null {
   const ex = r.extra;
   if (ex?.kind === "site") return ex.hero ? ex.html.split(HERO_SRC).join(ex.hero.dataUrl) : ex.html;
   if (ex?.kind === "app") return ex.html;
+  if (ex?.kind === "game") return gameHtml(ex.kit);
   return null;
 }
 
@@ -94,7 +96,7 @@ export const pagesUi = {
   remix(item: GalleryItem) {
     const idea = item.task || item.summary || item.title;
     useStore.setState({
-      outputKind: item.kind === "app" ? "app" : "site",
+      outputKind: item.kind === "app" ? "app" : item.kind === "game" ? "game" : "site",
       draft: `Remix of “${item.title}”: ${idea}`.slice(0, 1500),
       remixOf: item.slug,
       selected: null,
@@ -107,7 +109,7 @@ export const pagesUi = {
   async publish(r: Result, o: { title: string; summary: string; gallery: boolean }): Promise<boolean> {
     const ex = r.extra;
     const html = pageHtml(r);
-    if (!html || (ex?.kind !== "site" && ex?.kind !== "app")) return false;
+    if (!html || (ex?.kind !== "site" && ex?.kind !== "app" && ex?.kind !== "game")) return false;
     usePages.setState({ busy: true });
     try {
       const res = await api.publishPage({
@@ -137,7 +139,7 @@ export const pagesUi = {
   /** Put the latest version online, and/or switch the gallery listing. */
   async update(r: Result, o: { html?: boolean; gallery?: boolean }) {
     const ex = r.extra;
-    if ((ex?.kind !== "site" && ex?.kind !== "app") || !ex.published) return;
+    if ((ex?.kind !== "site" && ex?.kind !== "app" && ex?.kind !== "game") || !ex.published) return;
     const html = o.html ? pageHtml(r) ?? undefined : undefined;
     usePages.setState({ busy: true });
     try {
@@ -169,7 +171,7 @@ export const pagesUi = {
     forget(slug);
     if (resultId) {
       const r = useStore.getState().results.find((x) => x.id === resultId);
-      if (r && (r.extra?.kind === "site" || r.extra?.kind === "app")) actions.updateExtra(r.id, { ...r.extra, published: undefined });
+      if (r && (r.extra?.kind === "site" || r.extra?.kind === "app" || r.extra?.kind === "game")) actions.updateExtra(r.id, { ...r.extra, published: undefined });
     }
     usePages.setState({ busy: false });
     actions.toast("It's offline now.");
