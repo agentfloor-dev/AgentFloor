@@ -1828,6 +1828,8 @@ export class OfficeScene {
     }
     for (const p of PARTITIONS) {
       if (!on(p.axis === "x" ? p.from : p.at, p.axis === "x" ? p.at : (p.from + p.to) / 2)) continue;
+      // under floor 3, floor 2's outside wall stands where the glass between its rooms and the terrace is
+      if (part && p.axis === "x" && p.at === TERRACE_X) continue;
       for (let i = p.from; i < p.to; i++) {
         const k = p.at + i + 0.5;
         if (p.doors.includes(i)) items.push({ k, draw: () => glassDoor(ctx, p.axis, p.at, i, p.tint, this.doorOpen(`${p.axis}${p.at}:${i}`)) });
