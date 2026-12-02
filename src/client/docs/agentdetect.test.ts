@@ -12,4 +12,8 @@ describe("routing", () => {
     expect(detectOutput("Make a game where a cat catches fish")).toBe("game");
     expect(detectOutput("Build me a little platformer about a frog")).toBe("game");
   });
+  it("sends support requests to Support Desk", () => {
+    expect(detectOutput("Set up customer support for my mug shop")).toBe("support");
+    expect(detectOutput("Write a help center for our app")).toBe("support");
+  });
 });

@@ -2990,3 +2990,13 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .board-seats li { display: grid; grid-template-columns: 130px 60px 1fr 24px; gap: 8px; align-items: center; font-size: 13px; }
 .bs-bar { height: 8px; border-radius: 6px; background: #EEF2F6; overflow: hidden; } .bs-bar s { display: block; height: 100%; background: #2F5BEA; text-decoration: none; }
 .team-file { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
+
+/* Support Desk: the sorted inbox */
+.ticket-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ticket-list li { border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; padding: 8px 10px; background: var(--card); }
+.ticket-list li.tk-urgent { border-left-color: #DC2626; } .ticket-list li.tk-high { border-left-color: #F59E0B; } .ticket-list li.tk-normal { border-left-color: #60A5FA; } .ticket-list li.tk-low { border-left-color: #34D399; }
+.ticket-list summary { cursor: pointer; font-size: 13px; line-height: 1.45; }
+.tk-badge { display: inline-block; font: 800 11px var(--body, inherit); padding: 1px 8px; border-radius: 999px; margin-right: 6px; background: #E5E7EB; color: #374151; }
+.tk-urgent .tk-badge { background: #FEE2E2; color: #991B1B; } .tk-high .tk-badge { background: #FEF3C7; color: #92400E; } .tk-normal .tk-badge { background: #DBEAFE; color: #1E40AF; } .tk-low .tk-badge { background: #D1FAE5; color: #065F46; }
+.tk-sum { display: block; margin-top: 2px; }
+.tk-reply { white-space: pre-wrap; background: #F8FAFC; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }

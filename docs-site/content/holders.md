@@ -17,7 +17,7 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 | | Holder | Supporter |
 |---|---|---|
 | Balance | 100,000 $AGFL or more | 1,000,000 $AGFL or more |
-| Daily limits for tasks, images, websites, apps, launch kits, store kits, video kits, agent kits, games and voice-overs | 2× | 3× |
+| Daily limits for tasks, images, websites, apps, launch kits, store kits, video kits, agent kits, games, support kits and voice-overs | 2× | 3× |
 | Longest meeting recording (everyone else: 15 min) | 30 min | 45 min |
 | The Holder Lounge | ✓ | ✓ |
 | Formal wear and a gold name tag | ✓ | ✓ |

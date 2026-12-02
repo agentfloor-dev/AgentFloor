@@ -77,6 +77,7 @@ export type ResultExtra =
   | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
   | { kind: "agent"; task: string; kit: import("../shared/agentstudio").AgentKit; token?: string; tokenExp?: number }
+  | { kind: "support"; kit: import("../shared/supportdesk").SupportKit }
   | { kind: "prospects"; list: import("../shared/trust").Prospect[]; brief: string }
   | { kind: "board"; views: import("../shared/trust").AdvisorView[]; verdict: import("../shared/trust").BoardVerdict }
   | { kind: "game"; task: string; kit: import("../shared/gamestudio").GameKit; token?: string; tokenExp?: number; published?: PublishedPage; remixOf?: string }
@@ -133,7 +134,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "sales" | "board" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "sales" | "board" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;

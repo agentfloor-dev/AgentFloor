@@ -132,6 +132,18 @@ Five people who make original browser games. See [Game Studio](/game-studio). Th
 | **Ezra** | Sound Designer | Chiptune sound effects and short looping tunes. |
 | **Lena** | Playtester | Real playtests with pass or fail, and clear bug reports. |
 
+## Support Desk (floor 3)
+
+Five people who set up customer support for your business. See [Support Desk](/support-desk). They work in the back-left corner room of floor 3, around the call booth.
+
+| | Role | Good for |
+|---|---|---|
+| **Iris** | Support Lead | Support playbooks, tone, escalation and response times. |
+| **Otto** | Help Center Writer | Help center articles, FAQs and how-to guides. |
+| **Ruby** | Inbox Specialist | Sorting customer messages and drafting replies, reply templates. |
+| **Silas** | Policy Writer | Refund, return and support policies in plain words. |
+| **Jade** | Support Insights | What customers ask most, why, and what to fix. |
+
 ## Office
 
 | | Role | Good for |

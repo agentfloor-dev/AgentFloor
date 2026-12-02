@@ -6,7 +6,7 @@ import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, floorOf, floorY } from "../../shared/grid
 import { TERRACE_WALL_WIN_Z, TERRACE_WALL_WINDOWS } from "../office/layout";
 /** The 2D storey height (the 2D window heights are in it). */
 const UP_H_2D = 2.3;
-import { AGENT_SCREEN, F3_NORTH_WINDOWS, F3_WEST_WINDOWS, GAME_TV, POLAROIDS, WAVY_MIRROR } from "../office/layout";
+import { AGENT_SCREEN, SUPPORT_SCREEN, F3_NORTH_WINDOWS, F3_WEST_WINDOWS, GAME_TV, POLAROIDS, WAVY_MIRROR } from "../office/layout";
 import { drawArenaScreen, drawGameTv, type ArenaState } from "../office/agentboard";
 import { COMMERCE_BOARD, CREATIVE_BOARD, LAUNCH_BOARD } from "../office/studioboard";
 
@@ -95,6 +95,8 @@ export interface Office3D {
   drawArena: (s: ArenaState | null, t: number) => void;
   /** Game Studio's playtest TV (null: its pong demo). */
   drawPlaytest: (s: ArenaState | null, t: number) => void;
+  /** Support Desk's queue screen (null: all caught up). */
+  drawQueue: (s: ArenaState | null, t: number) => void;
   setLift: (open: readonly [number, number, number]) => void;
   /** the glass lift shaft between the floors (stretched to the gap in the overview) */
   shaft: THREE.Object3D;
@@ -636,6 +638,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   /** floor 3's glass front (south) and side (east): hidden in the overview when they face the camera */
   const walls3 = { south: new THREE.Group(), east: new THREE.Group() };
   let drawTv3: (st: ArenaState | null, t: number) => void = () => {};
+  let drawQueue3: (st: ArenaState | null, t: number) => void = () => {};
   const drawArena = (() => {
     const Y = FLOOR3_Y, FW = FLOOR3_W;
     box(FW + 0.4, 0.24, D + 0.4, mat("#DCD3EA", { r: 0.9 }), FW / 2, -0.12, Y + D / 2, up3);
@@ -712,11 +715,29 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     polM.position.set(0.03, 1.75, Y + (POLAROIDS.y0 + POLAROIDS.y1) / 2);
     polM.rotation.y = Math.PI / 2;
     up3.add(polM);
-    // ON AIR over the creator desk
-    const onAir = canvasTex(256, 64, (c, w, h) => { c.fillStyle = "#FFF1F2"; c.fillRect(0, 0, w, h); c.fillStyle = "#F472B6"; c.font = "800 40px 'Space Grotesk', Inter, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("ON AIR", w / 2, h / 2 + 2); });
-    const onAirM = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshStandardMaterial({ map: onAir, emissive: C("#ffffff"), emissiveMap: onAir, emissiveIntensity: 0.6 }));
-    onAirM.position.set(4.5, 2.25, Y + 0.04);
-    up3.add(onAirM);
+    // Support Desk's queue screen on the back wall
+    {
+      const QS = SUPPORT_SCREEN;
+      const qc = document.createElement("canvas");
+      qc.width = 680; qc.height = Math.round((680 * (QS.z1 - QS.z0) * 40) / ((QS.x1 - QS.x0) * 32));
+      const qt = new THREE.CanvasTexture(qc);
+      qt.colorSpace = THREE.SRGBColorSpace;
+      const qh = (QS.z1 - QS.z0) * 1.2;
+      const qm = new THREE.Mesh(new THREE.PlaneGeometry(QS.x1 - QS.x0, qh), new THREE.MeshBasicMaterial({ map: qt, toneMapped: false }));
+      qm.position.set((QS.x0 + QS.x1) / 2, QS.z0 * 1.2 + qh / 2, Y + 0.04);
+      up3.add(qm);
+      up3Keep.push(qm);
+      const qk = qc.width / ((QS.x1 - QS.x0) * 32);
+      drawQueue3 = (st: ArenaState | null, t: number) => {
+        const c = qc.getContext("2d")!;
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, qc.width, qc.height);
+        c.setTransform(qk, 0, 0, qk, 0, 0);
+        drawArenaScreen(c, qc.width / qk, qc.height / qk, st, t, "SUPPORT QUEUE", "all caught up");
+        qt.needsUpdate = true;
+      };
+      drawQueue3(null, 0);
+    }
     // the Gaming nook TV
     const GT = GAME_TV;
     const tvC = document.createElement("canvas");
@@ -973,5 +994,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), drawQueue: (st: ArenaState | null, t: number) => drawQueue3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

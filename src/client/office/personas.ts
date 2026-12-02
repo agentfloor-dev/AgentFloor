@@ -544,6 +544,31 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.15, desk: 0.3, quirks: ["Pressing only one button", "Writing a bug report", "Playing it to the end again"], idle: [26, 62], visit: "Reporting a bug to" },
   },
+  iris: {
+    look: { headwear: "headset", headwearColor: "#1E3A8A", earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Answering the angriest message first", "Rewriting a promise", "Checking response times"], idle: [26, 62], visit: "Going over a tricky ticket with" },
+  },
+  otto: {
+    look: { glasses: "round", pants: "#334155", shoes: "#D97706", build: "regular" },
+    desk: { top: "#FEF3C7", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.4, quirks: ["Shortening a help article", "Adding a screenshot note", "Testing a search word"], idle: [28, 66], visit: "Asking a question about the product to" },
+  },
+  ruby: {
+    look: { headwear: "headset", headwearColor: "#334155", pants: "#1E293B", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#FEE2E2", monitors: 2, keyboard: "compact", props: { backLeft: "flowers", frontLeft: "penCup", frontRight: "bigMug" } },
+    habits: { coffee: 0.35, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Tagging a message urgent", "Reading a reply out loud", "Saving a reply template"], idle: [24, 60], visit: "Asking for a second opinion from" },
+  },
+  silas: {
+    look: { jacket: "#065F46", beard: "#141414", beardStyle: "trim", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#D1FAE5", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "calculator", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.4, quirks: ["Crossing out legal jargon", "Checking a return window", "Writing one clear rule"], idle: [28, 66], visit: "Checking a policy with" },
+  },
+  jade: {
+    look: { glasses: "square", jacket: "#7C3AED", pants: "#334155", shoes: "#111827", build: "slim" },
+    desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.35, quirks: ["Counting the same question twice", "Drawing a chart", "Finding the root cause"], idle: [26, 64], visit: "Sharing a pattern with" },
+  },
   vera: {
     look: { glasses: "square", jacket: "#9F1239", pants: "#1F2937", shoes: "#111827", build: "slim" },
     desk: { top: "#FFE4E6", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },

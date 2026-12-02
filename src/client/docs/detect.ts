@@ -21,7 +21,10 @@ const GAME_RE = /\b(build|create|make|design|code|buat(?:kan|in)?|bikin(?:in|kan
 const SALES_RE = /\b(find|list|build)\b[^.?!\n]{0,40}\b(target companies|prospects|leads|potential (customers|clients))\b/i;
 const BOARD_RE = /\b(stress[- ]?test|poke holes in|tear apart|devil'?s advocate)\b[^.?!\n]{0,40}\b(idea|plan|startup|business)\b|\bboard of advisors\b/i;
 
+const SUPPORT_RE = /\b(customer (support|service)|help ?cent(er|re)|support (kit|desk|inbox)|refund policy|reply to (these|my) customers)\b/i;
+
 export function detectOutput(task: string): Exclude<OutputKind, "auto"> {
+  if (SUPPORT_RE.test(task)) return "support";
   if (BOARD_RE.test(task)) return "board";
   if (SALES_RE.test(task)) return "sales";
   if (GAME_RE.test(task)) return "game";

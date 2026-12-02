@@ -20,8 +20,8 @@ export type AiMode = "normal" | "fallback" | "demo";
 export interface QuotaInfo {
   day: string;
   resetsAt: string;
-  used: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number; onchain?: number; agent?: number; game?: number };
-  limits: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number; onchain?: number; agent?: number; game?: number };
+  used: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number; onchain?: number; agent?: number; game?: number; support?: number };
+  limits: { task: number; chat: number; meeting: number; image: number; site: number; app?: number; launch?: number; commerce?: number; creative?: number; onchain?: number; agent?: number; game?: number; support?: number };
   mode: AiMode;
   /** Longest meeting recording for this visitor (15, or more for verified holders). */
   meetingMinutes?: number;

@@ -15,6 +15,7 @@ import {
   LAUNCH_SCREEN,
   LIFT_DOOR,
   POLAROIDS,
+  SUPPORT_SCREEN,
   TERRACE_WALL_WIN_Z,
   TERRACE_WALL_WINDOWS,
   TERRACE_X,
@@ -351,7 +352,7 @@ function northPanel(ctx: CanvasRenderingContext2D, S: { x0: number; x1: number; 
 }
 
 /** Floor 3's slab, pastel floors and rugs, back walls, lift, sign, the arena screen, the TV, mirror and polaroids (floor-3 rows). */
-export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, arena: ArenaState | null, playtest: ArenaState | null = null) {
+export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, arena: ArenaState | null, playtest: ArenaState | null = null, queue: ArenaState | null = null) {
   box(ctx, 0, 0, -0.12, FLOOR3_W, GRID_H, 0.12, { top: "#EDE7F6", left: "#DCD3EA", right: "#CEC3E0" });
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < FLOOR3_W; x++) {
@@ -388,18 +389,17 @@ export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
   drawLiftDoor(ctx, liftOpen, 3);
   floorSign(ctx, 3, "#E9E3FA", "#7C6BC4");
 
-  // Creator corner: an ON AIR sign over the desk
+  // Support Desk: the queue screen (open tickets as they're sorted), and a small sign over it
+  northPanel(ctx, SUPPORT_SCREEN, (w, h) => drawArenaScreen(ctx, w, h, queue, t, "SUPPORT QUEUE", "all caught up"));
   {
-    const P = N;
-    poly(ctx, [P(3.7, 1.55), P(5.3, 1.55), P(5.3, 1.95), P(3.7, 1.95)], "#FFF1F2", "#F9A8B8", 2);
-    const c = P(4.5, 1.75);
+    const c = N((SUPPORT_SCREEN.x0 + SUPPORT_SCREEN.x1) / 2, SUPPORT_SCREEN.z1 + 0.13);
     ctx.save();
     ctx.transform(1, 0.5, 0, 1, c.x, c.y);
-    ctx.fillStyle = Math.sin(t * 2) > -0.6 ? "#F472B6" : "#F9C5D5";
-    ctx.font = "800 7px 'Space Grotesk', Inter, sans-serif";
+    ctx.fillStyle = "#1E3A8A";
+    ctx.font = "800 6.5px 'Space Grotesk', Inter, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("ON AIR", 0, 0);
+    ctx.fillText("SUPPORT DESK", 0, 0);
     ctx.restore();
   }
   // Agent Studio: the test arena screen

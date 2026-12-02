@@ -85,6 +85,8 @@ export const F3_WEST_WINDOWS: [number, number][] = [
 ];
 /** The polaroid wall on floor 3's west wall, in The Loft (y range in floor-3 rows). */
 export const POLAROIDS = { y0: 14, y1: 15.8 };
+/** Support Desk's queue screen on floor 3's back wall, between the call booth and the plant. */
+export const SUPPORT_SCREEN = { x0: 2.4, x1: 5.9, z0: 0.95, z1: 2.0 };
 /** The Agent Studio "test arena" screen on floor 3's back wall (x tiles, z height). */
 export const AGENT_SCREEN = { x0: 12.6, x1: 18.4, z0: 0.95, z1: 2.15 };
 /** The Gaming nook's TV on the back wall. */
@@ -346,11 +348,14 @@ const UPSTAIRS: Furniture[] = UP_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR2_Y }))
 
 /** Floor 3 furniture, written in floor-3 rows. */
 const F3_LOCAL: Furniture[] = [
-  // Creator corner: the podcast booth in the back corner, a ring light, a stream desk and a bean bag
+  // Support Desk (the old Creator corner): the booth in the back corner is now the call booth, five desks
+  // along the two sides face the middle, so the way in from the glass door stays open
   { kind: "podcastBooth", x: 0, y: 0, w: 2, d: 2 },
-  { kind: "desk", x: 4, y: 1, w: 1, d: 1, seatSide: "+y" },
-  { kind: "ringLight", x: 5, y: 1, w: 1, d: 1 },
-  { kind: "beanbag", x: 3, y: 4, w: 1, d: 1, walkable: true },
+  { kind: "desk", x: 6, y: 1, w: 1, d: 1, seatSide: "+x", owner: "iris" },
+  { kind: "desk", x: 6, y: 3, w: 1, d: 1, seatSide: "+x", owner: "otto" },
+  { kind: "desk", x: 6, y: 5, w: 1, d: 1, seatSide: "+x", owner: "ruby" },
+  { kind: "desk", x: 1, y: 3, w: 1, d: 1, seatSide: "-x", owner: "silas" },
+  { kind: "desk", x: 1, y: 5, w: 1, d: 1, seatSide: "-x", owner: "jade" },
   { kind: "plant", x: 7, y: 0, w: 1, d: 1 },
   // Agent Studio: five round pods facing the test arena screen (three at the back, two in front)
   { kind: "podDesk", x: 11, y: 3, w: 1, d: 1, seatSide: "+y", owner: "elias" },
@@ -571,6 +576,11 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   sasha: up3({ x: 13, y: 7, facing: "-y" }),
   nils: up3({ x: 17, y: 7, facing: "-y" }),
   vera: { x: 16, y: 3, facing: "-y" },
+  iris: up3({ x: 7, y: 1, facing: "-x" }),
+  otto: up3({ x: 7, y: 3, facing: "-x" }),
+  ruby: up3({ x: 7, y: 5, facing: "-x" }),
+  silas: up3({ x: 0, y: 3, facing: "+x" }),
+  jade: up3({ x: 0, y: 5, facing: "+x" }),
   harper: up3({ x: 23, y: 2, facing: "+x" }),
   celeste: up3({ x: 23, y: 4, facing: "+x" }),
   milo: up3({ x: 28, y: 1, facing: "-x" }),
@@ -583,8 +593,8 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   hire3: { x: 24, y: 4, facing: "-y" },
 };
 
-/** Chairs at desks nobody owns (the Creator corner's stream desk). */
-export const SPARE_CHAIRS: Spot[] = [up3({ x: 4, y: 2, facing: "-y" })];
+/** Chairs at desks nobody owns (none at the moment). */
+export const SPARE_CHAIRS: Spot[] = [];
 
 /** Employees who stand at their workplace instead of sitting (none at the moment). */
 export const STANDS_AT_HOME: Partial<Record<EmployeeId, true>> = {};
@@ -674,6 +684,12 @@ export const MEETING_STANDS: Spot[] = [
   { x: 19, y: 5, facing: "-x" },
   { x: 20, y: 5, facing: "-x" },
   { x: 20, y: 4, facing: "-x" },
+  // with Support Desk (69 people) a few more further along
+  { x: 21, y: 4, facing: "-x" },
+  { x: 21, y: 5, facing: "-x" },
+  { x: 22, y: 4, facing: "-x" },
+  { x: 22, y: 5, facing: "-x" },
+  { x: 23, y: 5, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [

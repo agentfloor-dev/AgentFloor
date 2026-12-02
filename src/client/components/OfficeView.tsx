@@ -605,6 +605,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🎮 Make a game with Game Studio
         </button>
       )}
+      {TEAM_BY_ID[id].support && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "support", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Tell Support Desk about your business (and paste customer messages if you have some) for a full support kit.");
+          }}
+        >
+          🎧 Get a support kit from Support Desk
+        </button>
+      )}
       {TEAM_BY_ID[id].commerce && (
         <button
           type="button"
@@ -669,7 +683,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -705,6 +719,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("onchain")}</b> chain kit from Onchain Desk</li>
         <li><b>{left("agent")}</b> agent kit from Agent Studio</li>
         <li><b>{left("game")}</b> game from Game Studio</li>
+        <li><b>{left("support")}</b> support kit from Support Desk</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

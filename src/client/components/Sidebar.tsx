@@ -101,6 +101,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
                   : outputKind === "launch"
                     ? "What are you launching? e.g. “A weekend croissant box from our bakery in Portland, pre-order online, pick up Saturday”"
+                  : outputKind === "support"
+                    ? "Tell Support Desk about your business, and paste customer messages if you have some. e.g. “We sell handmade ceramic mugs online, ship in the US, returns within 30 days”"
                   : outputKind === "sales"
                     ? "Who do you sell to? e.g. “Independent coffee roasters in the US that sell online, for our packaging design service”"
                   : outputKind === "board"
@@ -162,6 +164,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="onchain">Chain kit (Onchain Desk)</option>
                 <option value="agent">Agent kit (Agent Studio)</option>
                 <option value="game">Game (Game Studio)</option>
+                <option value="support">Support kit (Support Desk)</option>
                 <option value="sales">Target companies (sales desk)</option>
                 <option value="board">Board of Advisors (stress-test an idea)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>

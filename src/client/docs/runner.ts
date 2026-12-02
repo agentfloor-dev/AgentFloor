@@ -1,10 +1,11 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
+import { SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
 import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, GAME_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
@@ -1632,6 +1633,83 @@ ${credit}`,
       void this.scene.returnToDesks([JASON, ...ids]);
       this.fail(err);
     } finally {
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Support Desk (floor 3): Jason takes the lift up to brief Iris; the kit goes desk to desk (playbook →
+  // help center → inbox → policy → insights) while the queue screen fills with the sorted tickets, and
+  // Iris brings it down. Every reply is a draft for the visitor's OK.
+  async support(task: string, context?: string) {
+    const token = await this.begin(task, "support", `Support kit: ${task}`, undefined, (visitorId, t) => api.supportStart({ visitorId, task: t, context: context?.slice(0, 16_000) }));
+    if (!token) return;
+    const ctx = withProfile(context, 15_000);
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const kit: SupportKit = { business: shortTitle(task), sections: [], articles: [], tickets: [], macros: [] };
+    try {
+      actions.log("Jason took the lift to floor 3 to brief Support Desk.", JASON);
+      this.follow(JASON, 3);
+      await this.brief("iris", "set up customer support for this business");
+      for (let i = 0; i < SUPPORT_SECTIONS.length; i++) {
+        const sec = SUPPORT_SECTIONS[i];
+        if (i > 0) await this.handOff(SUPPORT_SECTIONS[i - 1].who, sec.who, `${SUPPORT_SECTIONS[i - 1].title}: done`);
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        let k = 0;
+        this.work(sec.who, sec.status[0]);
+        window.clearInterval(timer);
+        timer = window.setInterval(() => {
+          k = Math.min(sec.status.length - 1, k + 1);
+          this.work(sec.who, sec.status[k]);
+        }, 6000);
+        const brief = kit.sections.map((x) => x.markdown).join("\n\n").slice(-30_000);
+        if (sec.role === "inbox") this.scene.setQueue({ name: kit.business, step: "Ruby is sorting", tests: [] });
+        let res;
+        try {
+          res = await api.supportStep(sec.role, { token, task, context: ctx, brief });
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+          res = await api.supportStep(sec.role, { token, task, context: ctx, brief });
+        } finally {
+          window.clearInterval(timer);
+        }
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        let md = res.text;
+        if (sec.role === "help") {
+          kit.articles = parseArticles(res.text);
+          md = `## Help center\n\n${articlesMarkdown(kit.articles)}`;
+          actions.log(`Otto wrote ${kit.articles.length} help articles.`, "otto");
+        } else if (sec.role === "inbox") {
+          const inbox = parseInbox(res.text);
+          kit.tickets = inbox.tickets;
+          kit.macros = inbox.macros;
+          md = `## Inbox\n\n${inboxMarkdown(kit.tickets, kit.macros) || "No customer messages were pasted, so Ruby wrote reply templates only."}`;
+          // the queue screen fills with what she sorted: urgent ones first
+          if (kit.tickets.length) {
+            const urgent = kit.tickets.filter((t) => t.urgency === "urgent").length;
+            this.scene.setQueue({ name: "Inbox", step: "", summary: `${urgent} URGENT · ${kit.tickets.length} SORTED`, marks: ["✓", "!"], tests: kit.tickets.slice(0, 8).map((t) => ({ label: t.summary, pass: t.urgency !== "urgent" })) });
+          }
+          actions.log(kit.tickets.length ? `Ruby sorted ${kit.tickets.length} messages and drafted a reply to each.` : `Ruby wrote ${kit.macros.length} reply templates.`, "ruby");
+        }
+        kit.sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: md });
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+      }
+      this.scene.setWorking("jade", false);
+      await this.handOff("jade", "iris", "Insights are done");
+      this.scene.setStatus("iris", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 3) this.follow("iris", 1);
+      await this.report("iris");
+      const md = `# Support kit: ${kit.business}\n\n*Made by Support Desk on floor 3: Iris (playbook), Otto (help center), Ruby (inbox), Silas (policy) and Jade (insights). Written from what you told the team; fill in every [placeholder] and approve each reply before it goes to a customer.*\n\n${kit.sections.map((x) => x.markdown).join("\n\n")}`;
+      this.finish({ title: `Support kit: ${kit.business}`, markdown: md, task, mode, extra: { kind: "support", kit } }, [...SUPPORT_IDS]);
+      window.setTimeout(() => this.scene.setQueue(null), 25_000);
+    } catch (err) {
+      this.scene.setQueue(null);
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
       this.end();
     }
   }

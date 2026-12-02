@@ -2,7 +2,7 @@
 
 Five people on floor 3 who build an AI agent for you. Tell them what the agent should do. They design it, write its system prompt, choose its tools and test it for real. Then they get it ready to use wherever you need it.
 
-They work at five round pods in the middle of floor 3, facing the **test arena** screen. Floor 3 is the pastel floor: the Creator corner, Game Studio in the Gaming nook, the boba bar by the lift, the Loft and the vinyl corner.
+They work at five round pods in the middle of floor 3, facing the **test arena** screen. Floor 3 is the pastel floor: Support Desk, Game Studio in the Gaming nook, the boba bar by the lift, the Loft and the vinyl corner.
 
 | | Role | What they do |
 |---|---|---|

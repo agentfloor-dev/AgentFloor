@@ -65,13 +65,18 @@ export type EmployeeId =
   | "ezra"
   | "lena"
   | "vera"
+  | "iris"
+  | "otto"
+  | "ruby"
+  | "silas"
+  | "jade"
   | "rosa"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -104,6 +109,8 @@ export interface Employee {
   agent?: boolean;
   /** Member of Game Studio, on floor 3 (Milo leads it). */
   game?: boolean;
+  /** Member of Support Desk, on floor 3 (Iris leads it). */
+  support?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1177,6 +1184,91 @@ export const TEAM: Employee[] = [
     skin: "#F3D9C4",
   },
   {
+    id: "iris",
+    name: "Iris",
+    role: "Support Lead",
+    bio: "Leads Support Desk on floor 3. Answers the angriest message first, and never promises what the business can't keep.",
+    room: "support",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    support: true,
+    skills: "Customer support: tone and voice, channels, response-time targets, escalation paths, what never to promise, and a support playbook. Leads Support Desk; full support kits come from the Support kit output.",
+    workingStatus: "Writing the playbook…",
+    shirt: "#93C5FD",
+    hair: "#141414",
+    hairStyle: "bun",
+    skin: "#D9A87E",
+  },
+  {
+    id: "otto",
+    name: "Otto",
+    role: "Help Center Writer",
+    bio: "Turns long manuals into short answers. Believes every help article should fit on a phone screen.",
+    room: "support",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    support: true,
+    skills: "Help center articles, FAQs, how-to guides and onboarding docs, written from what the business really offers, short and easy to search.",
+    workingStatus: "Writing help articles…",
+    shirt: "#FDE68A",
+    hair: "#7A4B2E",
+    hairStyle: "short",
+    skin: "#F3D9C4",
+  },
+  {
+    id: "ruby",
+    name: "Ruby",
+    role: "Inbox Specialist",
+    bio: "Can sort a hundred messages before her tea cools. Writes replies that sound like a person, not a ticket system.",
+    room: "support",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    support: true,
+    skills: "Sorting customer messages by urgency and topic, drafting replies to each, and reply templates for the questions that come up again and again.",
+    workingStatus: "Sorting the inbox…",
+    shirt: "#FCA5A5",
+    hair: "#B4532A",
+    hairStyle: "long",
+    skin: "#F4D6C0",
+  },
+  {
+    id: "silas",
+    name: "Silas",
+    role: "Policy Writer",
+    bio: "Makes refund rules that customers can read in one breath. Keeps a red pen for every \"at our sole discretion\".",
+    room: "support",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    support: true,
+    skills: "Refund, return, shipping and support policies in plain words, with clear limits and steps. General information, not legal advice.",
+    workingStatus: "Writing the policy…",
+    shirt: "#A7F3D0",
+    hair: "#141414",
+    hairStyle: "short",
+    skin: "#8D5A3B",
+  },
+  {
+    id: "jade",
+    name: "Jade",
+    role: "Support Insights",
+    bio: "Reads every ticket for the pattern behind it. Her favourite question: what would stop this message from being sent at all?",
+    room: "support",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    support: true,
+    skills: "What customers ask most, why, and what to fix in the product or the website so they don't have to ask; support metrics worth tracking.",
+    workingStatus: "Finding the patterns…",
+    shirt: "#C4B5FD",
+    hair: "#3B2416",
+    hairStyle: "ponytail",
+    skin: "#C98E6A",
+  },
+  {
     id: "vera",
     name: "Vera",
     role: "Quality Lead",
@@ -1253,6 +1345,7 @@ export const ONCHAIN_IDS: EmployeeId[] = ["viktor", "nadia", "ines", "felipe", "
 /** Agent Studio (floor 3), in the order the agent kit moves through it. */
 export const AGENT_IDS: EmployeeId[] = ["nora", "elias", "kai", "sasha", "nils"];
 export const GAME_IDS: EmployeeId[] = ["milo", "harper", "celeste", "ezra", "lena"];
+export const SUPPORT_IDS: EmployeeId[] = ["iris", "otto", "ruby", "silas", "jade"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

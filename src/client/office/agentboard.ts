@@ -7,6 +7,10 @@ export interface ArenaState {
   /** who is working on it now (shown in the corner) */
   step: string;
   tests: { label: string; pass: boolean | null }[];
+  /** replaces the "n/m PASSED" line (the support queue counts tickets instead) */
+  summary?: string;
+  /** the marks on a passed and a failed chip (default ✓ and ✕) */
+  marks?: [string, string];
 }
 
 const PASTEL = ["#C4B5FD", "#A7F3D0", "#FBCFB8", "#FDE68A", "#BAE6FD"];
@@ -80,7 +84,7 @@ export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: num
     ctx.fillStyle = r.pass === null ? "rgba(255,255,255,0.8)" : "#1E1B33";
     ctx.font = "800 6px Inter, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(r.pass === null ? String(i + 1) : r.pass ? "✓" : "✕", x + cw / 2, y0 + 6);
+    ctx.fillText(r.pass === null ? String(i + 1) : r.pass ? s.marks?.[0] ?? "✓" : s.marks?.[1] ?? "✕", x + cw / 2, y0 + 6);
     ctx.textAlign = "start";
   });
   // the score, once there is one
@@ -90,7 +94,7 @@ export function drawArenaScreen(ctx: CanvasRenderingContext2D, w: number, h: num
     ctx.fillStyle = ok === done.length ? "#6EE7B7" : "#FBCFB8";
     ctx.font = "800 7px 'Space Grotesk', Inter, sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText(`${ok}/${done.length} PASSED`, w - 6, 17);
+    ctx.fillText(s.summary ?? `${ok}/${done.length} PASSED`, w - 6, 17);
     ctx.textAlign = "start";
   }
   ctx.restore();

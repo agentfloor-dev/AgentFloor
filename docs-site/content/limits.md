@@ -16,6 +16,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Video kits from Creative Studio | 1 |
 | Agent kits from Agent Studio (up to 2 fixes each) | 1 |
 | Games from Game Studio (up to 2 fixes and 3 remixes each) | 1 |
+| Support kits from Support Desk | 1 |
 | Voice-overs and cold opens from Creative Studio | 3 |
 | Share links | 20 |
 | Voice messages (speak a task) | 20 |

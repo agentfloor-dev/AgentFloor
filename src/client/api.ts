@@ -285,6 +285,9 @@ export const api = {
       { method: "GET" },
     ),
   onchainBurns: (chain: string, token: string) => call<import("../shared/onchain").BurnReport>(`/api/onchain/burns?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  supportStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/supportdesk").SupportStartRes>("/api/supportdesk/start", b, "support"),
+  supportStep: (role: import("../shared/supportdesk").SupportRole, b: { token: string; task: string; context?: string; brief: string }) =>
+    post<{ text: string; mode: TextRes["mode"] }>(`/api/supportdesk/${role}`, b),
   qaCheck: (b: { token: string; task: string; markdown: string }, signal?: AbortSignal) => post<{ text: string; mode: TextRes["mode"] }>("/api/trust/qa", b, signal),
   qaFix: (b: { token: string; task: string; markdown: string; notes: string }, signal?: AbortSignal) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/trust/qa/fix", b, signal),
   salesDesk: (b: { token: string; task: string; context?: string }) => post<{ text: string; sources: string[]; mode: TextRes["mode"] }>("/api/trust/sales", b),

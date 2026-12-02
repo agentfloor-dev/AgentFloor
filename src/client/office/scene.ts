@@ -242,6 +242,8 @@ export class OfficeScene {
   private arena: ArenaState | null = null;
   /** Game Studio's playtest TV (null: the TV plays its demo). */
   private playtest: ArenaState | null = null;
+  /** Support Desk's queue screen (null: all caught up). */
+  private queue: ArenaState | null = null;
   private floorListeners = new Set<(f: FloorId) => void>();
   /** how far each lift door is open (floor 1, floor 2) */
   private liftOpen: [number, number, number] = [0, 0, 0];
@@ -525,6 +527,10 @@ export class OfficeScene {
   /** Game Studio's playtest TV on floor 3 (null: the TV plays its demo). */
   setPlaytest(p: ArenaState | null) {
     this.playtest = p;
+  }
+  /** Support Desk's queue screen on floor 3 (null: all caught up). */
+  setQueue(q: ArenaState | null) {
+    this.queue = q;
   }
   /** The Launch Studio screen on floor 2. */
   setLaunch(patch: Partial<StudioState> | null) {
@@ -1628,6 +1634,7 @@ export class OfficeScene {
       lift: this.liftOpen as readonly [number, number, number],
       arena: this.arena,
       playtest: this.playtest,
+      queue: this.queue,
       doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
@@ -1712,7 +1719,7 @@ export class OfficeScene {
         }
         ctx.save();
         ctx.translate(0, -2 * UP_H * 40);
-        drawFloor3Static(ctx, this.look.theme, this.t, this.liftOpen[2], this.arena, this.playtest);
+        drawFloor3Static(ctx, this.look.theme, this.t, this.liftOpen[2], this.arena, this.playtest, this.queue);
         ctx.restore();
       }
     } else this.renderGround1(ctx);

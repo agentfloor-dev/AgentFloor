@@ -77,6 +77,8 @@ export class View3D {
   private arenaBlink = -1;
   private playtestSeen: unknown = undefined;
   private playtestBlink = -1;
+  private queueSeen: unknown = undefined;
+  private queueBlink = -1;
   private launchBlink = -1;
   private commerceSeen: unknown = undefined;
   private commerceBlink = -1;
@@ -450,6 +452,12 @@ export class View3D {
       this.playtestSeen = st.playtest;
       this.playtestBlink = pk;
       if (this.office.up3.visible) this.office.drawPlaytest(st.playtest, st.t);
+    }
+    const qk = st.queue ? Math.floor(st.t * 3) : -1;
+    if (st.queue !== this.queueSeen || qk !== this.queueBlink) {
+      this.queueSeen = st.queue;
+      this.queueBlink = qk;
+      this.office.drawQueue(st.queue, st.t);
     }
     up.position.y += (this.upHeight() - up.position.y) * Math.min(1, dt * 6);
     const gap = up.position.y - UP_Y;
