@@ -276,10 +276,10 @@ export function drawFloor2Facade(ctx: CanvasRenderingContext2D) {
  * plaster with its share of the windows, or the opening of the terrace door (the door itself is drawn
  * by the caller, like every glass door). Drawn in world rows, in floor 2's own picture.
  */
-export function terraceWallSlice(ctx: CanvasRenderingContext2D, i: number, door: boolean) {
-  const H = UP_H, l = i - FLOOR2_Y;
-  const P: Plane = (u, z) => iso(TERRACE_X, u + FLOOR2_Y, z);
-  const wins = TERRACE_WALL_WINDOWS.map(([a, b]) => [Math.max(a, l), Math.min(b, l + 1)] as [number, number]).filter(([a, b]) => b - a > 0.01);
+export function terraceWallSlice(ctx: CanvasRenderingContext2D, i: number, door: boolean, at = TERRACE_X, rowOffset = FLOOR2_Y, windows: [number, number][] = TERRACE_WALL_WINDOWS) {
+  const H = UP_H, l = i - rowOffset;
+  const P: Plane = (u, z) => iso(at, u + rowOffset, z);
+  const wins = windows.map(([a, b]) => [Math.max(a, l), Math.min(b, l + 1)] as [number, number]).filter(([a, b]) => b - a > 0.01);
   const [z0, z1] = TERRACE_WALL_WIN_Z;
   const holes: [number, number, number, number][] = door ? [[l, l + 1, 0, PARTITION_H]] : wins.map(([a, b]) => [a, b, z0, z1]);
   // plaster, with the holes cut through
@@ -300,7 +300,7 @@ export function terraceWallSlice(ctx: CanvasRenderingContext2D, i: number, door:
   // glass in the windows, framed only at the window's own ends, a mullion at its middle
   for (const [a, b] of door ? [] : wins) {
     poly(ctx, [P(a, z0), P(b, z0), P(b, z1), P(a, z1)], "rgba(186,220,250,0.16)");
-    const w = TERRACE_WALL_WINDOWS.find(([wa, wb]) => a >= wa - 0.001 && b <= wb + 0.001)!;
+    const w = windows.find(([wa, wb]) => a >= wa - 0.001 && b <= wb + 0.001)!;
     ctx.strokeStyle = "#5B6B80";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -329,7 +329,7 @@ export function terraceWallSlice(ctx: CanvasRenderingContext2D, i: number, door:
   // the band at the top, under floor 3
   poly(ctx, [P(l, H - 0.12), P(l + 1, H - 0.12), P(l + 1, H), P(l, H)], "#CBBDE8");
   // the wall's top edge, seen from above
-  poly(ctx, [P(l, H), P(l + 1, H), iso(TERRACE_X - 0.12, l + 1 + FLOOR2_Y, H), iso(TERRACE_X - 0.12, l + FLOOR2_Y, H)], "#E9E3F3");
+  poly(ctx, [P(l, H), P(l + 1, H), iso(at - 0.12, l + 1 + rowOffset, H), iso(at - 0.12, l + rowOffset, H)], "#E9E3F3");
 }
 
 /** Pastel paint on the lower part of a back wall (a wainscot), from u a to b. */

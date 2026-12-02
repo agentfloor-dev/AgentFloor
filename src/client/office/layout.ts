@@ -153,6 +153,8 @@ export interface Partition {
   tint: string;
   /** "glass" partition, a solid (low, cut-away) wall, or a storey-high outside wall with windows ("facade"). */
   material: "glass" | "wall" | "facade";
+  /** a facade's windows, in its own floor's rows (default: the terrace wall's) */
+  windows?: [number, number][];
 }
 
 export const PARTITIONS: Partition[] = [
@@ -171,6 +173,8 @@ export const PARTITIONS: Partition[] = [
   // Floor 2: the outside wall onto the roof terrace (storey high, with windows and one glass door), the
   // same wall that holds up floor 3
   { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + 16, doors: [FLOOR2_Y + 4], tint: "#A5D8FF", material: "facade" },
+  // Floor 3: its outside wall on the east, over the terrace, in the same style, with windows
+  { axis: "x", at: FLOOR3_W, from: FLOOR3_Y, to: FLOOR3_Y + 16, doors: [], tint: "#A5D8FF", material: "facade", windows: [[0.8, 2.6], [3.4, 5.4], [7.2, 9.8], [11.2, 14.4]] },
   // Floor 2: three rooms of the same size along the front, glass with a door on their entrance side,
   // solid walls between them: Commerce Desk (by the lift), Creative Studio, Onchain Desk
   { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: CREATIVE_X, doors: [1, 9], tint: "#A7F3D0", material: "glass" },
@@ -364,9 +368,9 @@ const F3_LOCAL: Furniture[] = [
   { kind: "consoleTable", x: 25, y: 0, w: 3, d: 1 },
   { kind: "desk", x: 24, y: 2, w: 1, d: 1, seatSide: "-x", owner: "harper" },
   { kind: "desk", x: 24, y: 4, w: 1, d: 1, seatSide: "-x", owner: "celeste" },
-  { kind: "desk", x: 29, y: 1, w: 1, d: 1, seatSide: "+x", owner: "milo" },
-  { kind: "desk", x: 29, y: 3, w: 1, d: 1, seatSide: "+x", owner: "ezra" },
-  { kind: "desk", x: 29, y: 5, w: 1, d: 1, seatSide: "+x", owner: "lena" },
+  { kind: "desk", x: 27, y: 1, w: 1, d: 1, seatSide: "+x", owner: "milo" },
+  { kind: "desk", x: 27, y: 3, w: 1, d: 1, seatSide: "+x", owner: "ezra" },
+  { kind: "desk", x: 27, y: 5, w: 1, d: 1, seatSide: "+x", owner: "lena" },
   { kind: "arcade", x: 30, y: 0, w: 1, d: 1 },
   { kind: "plant", x: 23, y: 0, w: 1, d: 1 },
   // the lift lobby: the boba bar against the Creator corner's glass, plants
@@ -568,9 +572,9 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   nils: up3({ x: 17, y: 7, facing: "-y" }),
   harper: up3({ x: 23, y: 2, facing: "+x" }),
   celeste: up3({ x: 23, y: 4, facing: "+x" }),
-  milo: up3({ x: 30, y: 1, facing: "-x" }),
-  ezra: up3({ x: 30, y: 3, facing: "-x" }),
-  lena: up3({ x: 30, y: 5, facing: "-x" }),
+  milo: up3({ x: 28, y: 1, facing: "-x" }),
+  ezra: up3({ x: 28, y: 3, facing: "-x" }),
+  lena: up3({ x: 28, y: 5, facing: "-x" }),
   rosa: { x: 1, y: 12, facing: "+y" },
   // the visitor's own hires sit at the free ends of the business wing's shared desk
   hire1: { x: 24, y: 1, facing: "+y" },

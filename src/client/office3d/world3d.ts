@@ -271,7 +271,8 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
       const plasterL = mat("#EEE8F6", { r: 0.95 }), glassL = mat("#BFD9FF", { op: 0.22, r: 0.05, m: 0.1, ds: true });
       const off = floorY(floorOf(p.from));
       const cuts = new Set<number>([p.from, p.to]);
-      for (const [a, b] of TERRACE_WALL_WINDOWS) cuts.add(a + off).add(b + off);
+      const wins = p.windows ?? TERRACE_WALL_WINDOWS;
+      for (const [a, b] of wins) cuts.add(a + off).add(b + off);
       for (const d of p.doors) cuts.add(d).add(d + 1);
       const us = [...cuts].filter((u) => u >= p.from && u <= p.to).sort((x, y) => x - y);
       const [wz0, wz1] = TERRACE_WALL_WIN_Z.map((z) => (z / UP_H_2D) * H_WALL);
@@ -285,7 +286,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
           B(0.15, 0.22, frameM, H_PART - 0.075, mid, len);
           continue;
         }
-        const win = TERRACE_WALL_WINDOWS.some(([wa, wb]) => a >= wa + off - 0.001 && b <= wb + off + 0.001);
+        const win = wins.some(([wa, wb]) => a >= wa + off - 0.001 && b <= wb + off + 0.001);
         if (!win) {
           B(H_WALL, 0.2, plasterL, H_WALL / 2, mid, len);
           continue;
@@ -670,7 +671,6 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     const chrome = mat("#B8BCD0", { m: 0.6, r: 0.3 });
     up3.add(walls3.south, walls3.east);
     store(walls3.south, "x", Y + D + 0.1, -0.2, FW + 0.2, [], chrome);
-    store(walls3.east, "z", FW + 0.1, Y, Y + D, [], chrome);
     // pastel paint along the bottom of the back walls, room by room
     for (const [a, b, col] of [[0, 8, "#FBD9C6"], [8, 23, "#E4DBFB"], [23, FW, "#CDEFE0"]] as const) box(b - a, 0.55, 0.02, mat(col, { r: 0.9 }), (a + b) / 2, 0.38, Y + 0.01, up3, { cast: false });
     for (const [a, b, col] of [[0, 6, "#FBD9C6"], [6, D, "#FBEFC4"]] as const) box(0.02, 0.55, b - a, mat(col, { r: 0.9 }), 0.01, 0.38, Y + (a + b) / 2, up3, { cast: false });
