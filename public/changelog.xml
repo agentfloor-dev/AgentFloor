@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 02 Dec 2026 10:30:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 02 Dec 2026 14:28:00 GMT</lastBuildDate>
+<item>
+<title>New for $AGFL holders</title>
+<link>https://agentfloor.works/changelog#2026-12-02-234e897</link>
+<guid isPermaLink="false">agentfloor-2026-12-02-234e897</guid>
+<pubDate>Wed, 02 Dec 2026 14:28:00 GMT</pubDate>
+<description>Six new perks for $AGFL holders, inside the office. When the day's AI budget runs out, holders keep the main models and App Studio from a small reserve of their own. Burn for more: send $AGFL from your own verified wallet to the burn address, paste the transaction, and every 25,000 $AGFL gives +5 team tasks that day; we only read the burn from the chain and never ask anyone to sign a transaction. A hold streak colours your name tag at 30, 90 and 180 days, and 90-day holders sit on the Holder Lounge sofa. MCP keys from an account with a verified wallet get the holder limits. Holders can place a velvet armchair, a brass lamp and a holder trophy in their own office, and pages they publish to the gallery say Built by a holder. Utility inside the office only: no ownership, returns or revenue share.</description>
+</item>
 <item>
 <title>The office gets the news</title>
 <link>https://agentfloor.works/changelog#2026-12-02-b9817c9</link>
