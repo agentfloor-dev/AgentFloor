@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 02 Dec 2026 19:06:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 02 Dec 2026 20:37:00 GMT</lastBuildDate>
+<item>
+<title>Trust and control</title>
+<link>https://agentfloor.works/changelog#2026-12-02-74e873e</link>
+<guid isPermaLink="false">agentfloor-2026-12-02-74e873e</guid>
+<pubDate>Wed, 02 Dec 2026 20:37:00 GMT</pubDate>
+<description>Seven things the people who use AgentFloor asked for. Every result now waits for your OK, with Approve, Edit and Reject, and anything that sends it out (email, share link, Drive, Notion, Canva, publish) asks for your approval first. A cost meter shows what each result's AI models cost, split by employee, and a cost cap you set stops a task before it spends more. Vera, the new Quality Lead on floor 1, checks every team task against a seven-point checklist before it's delivered, and Jason fixes what she flags. Employees remember you: say remember in a chat, and your feedback and earlier work are noted on their profile, in your browser only. Upload one file to get your own team of hires and recipes, or download yours. Diego's sales desk finds target companies on the web and drafts outreach to each company's team, never personal contact data. And a Board of Advisors (the investor, the customer, the competitor and the risk officer) stress-tests an idea, with a verdict and the cheapest tests to run next.</description>
+</item>
 <item>
 <title>Game Studio</title>
 <link>https://agentfloor.works/changelog#2026-12-02-6bc49a0</link>
