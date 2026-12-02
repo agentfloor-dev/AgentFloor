@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 02 Dec 2026 16:43:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 02 Dec 2026 19:06:00 GMT</lastBuildDate>
+<item>
+<title>Game Studio</title>
+<link>https://agentfloor.works/changelog#2026-12-02-6bc49a0</link>
+<guid isPermaLink="false">agentfloor-2026-12-02-6bc49a0</guid>
+<pubDate>Wed, 02 Dec 2026 19:06:00 GMT</pubDate>
+<description>Floor 3's Gaming nook is now Game Studio: five people who make an original browser game from one sentence. Milo designs it and writes its code, Harper lays out three levels that get harder, Celeste draws every sprite as pixel art, Ezra writes chiptune sound effects and a tune, and Lena playtests it for real in a locked sandbox, with eight pass or fail checks on the playtest TV. You play the game right in the result, on a computer or a phone. Failed checks go to Milo in one click, and you can remix the rules up to three times. Publish the game at its own link or in the gallery, download it as one HTML file, and get the sprite sheet, a cover for a post and a sound board. Original, family-friendly games only. One game a day is free, 2× or 3× for $AGFL holders. Floor 3 also gets an outside wall with windows over the terrace, like floor 2's.</description>
+</item>
 <item>
 <title>Floor 3 and Agent Studio</title>
 <link>https://agentfloor.works/changelog#2026-12-02-36aaf55</link>
