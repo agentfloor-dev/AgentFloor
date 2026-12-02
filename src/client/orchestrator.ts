@@ -13,6 +13,9 @@ import { guessSize, paint } from "./images/pablo";
 import { board, useBoard } from "./board/board";
 import type { CardSource } from "./board/cards";
 import { award } from "./progress/progress";
+import { memory } from "./trust/memory";
+import { costMeter } from "./trust/cost";
+import { parseQa, qaScore, type QaReport } from "../shared/trust";
 
 interface Deferred {
   promise: Promise<string>;
@@ -86,6 +89,7 @@ export class TaskRunner {
     this.cardSource = opts.source ?? "team";
     const { visitorId } = useStore.getState();
     useStore.setState({ running: true, tab: "activity" });
+    costMeter.reset();
     actions.log(`You assigned a task to Jason: “${task.length > 90 ? `${task.slice(0, 89)}…` : task}”`);
 
     let token: string;
@@ -183,6 +187,28 @@ export class TaskRunner {
       if (signal.aborted) return;
       if (!final) throw new ApiFailure("internal", "Jason couldn't finish this one. Please try again.");
 
+      // Vera checks it before it's marked done; one fix with her notes, then a second look
+      let qa: QaReport | undefined;
+      try {
+        qa = await this.veraCheck(token, task, final, signal, involved);
+        if (qa && qa.items.some((x) => !x.pass) && !signal.aborted) {
+          const notes = qa.items.filter((x) => !x.pass).map((x) => `- ${x.check}: ${x.note}`).join("\n");
+          actions.log(`Vera sent ${qa.items.filter((x) => !x.pass).length} note${qa.items.filter((x) => !x.pass).length > 1 ? "s" : ""} back to Jason.`, "vera");
+          this.scene.setStatus(JASON, "Fixing Vera's notes…", "work");
+          this.scene.setWorking(JASON, true);
+          costMeter.for(JASON);
+          const fixed = await api.qaFix({ token, task, markdown: final.slice(0, 40_000), notes: notes.slice(0, 4000) }, signal);
+          actions.noteMode(fixed.mode);
+          if (fixed.markdown.trim().length > 40) final = fixed.markdown;
+          qa = (await this.veraCheck(token, task, final, signal, involved, true)) ?? qa;
+        }
+      } catch (err) {
+        if (signal.aborted) return;
+        // a QA problem never loses the work: it's delivered without her stamp
+        actions.log(`Vera couldn't finish her check (${(err as Error).message}). The result is delivered without it.`, "vera");
+      }
+      if (signal.aborted) return;
+
       this.scene.setWorking(JASON, false);
       this.scene.setStatus(JASON, "Done! Result is ready", "work", 4000);
       this.scene.cheer([...involved]);
@@ -192,10 +218,13 @@ export class TaskRunner {
         task,
         mode: finalMode,
         extra: this.images.length ? { kind: "images", images: this.images } : undefined,
+        ...(qa ? { qa } : {}),
       });
       board.linkResult(this.cards, result.id);
       this.cards = [];
       award("task", { employees: [...involved] });
+      // everyone who worked on it remembers it in one line
+      for (const id of involved) memory.add(id, `Worked on “${result.title}”`, "task");
       actions.log("Jason delivered the final result.", JASON);
     } catch (err) {
       if ((err as Error).name === "AbortError" || signal.aborted) return;
@@ -222,6 +251,34 @@ export class TaskRunner {
       window.setTimeout(() => this.releaseIfCurrent(JASON, alexJob), signal.aborted ? 2500 : 4200);
       useStore.setState({ running: false });
       api.quota(visitorId).then(actions.setQuota).catch(() => {});
+    }
+  }
+
+  /** Vera's checklist: she reads the result at her desk, then walks it over to Jason. */
+  private async veraCheck(token: string, task: string, markdown: string, signal: AbortSignal, involved: Set<EmployeeId>, again = false): Promise<QaReport | undefined> {
+    const id: EmployeeId = "vera";
+    const job = this.claim(id);
+    involved.add(id);
+    const card = board.add(again ? "QA: second look" : "QA check", this.cardSource, { who: id, col: "doing" });
+    this.cards.push(card);
+    try {
+      if (!this.scene.isAtHome(id)) await this.scene.goHome(id);
+      this.scene.setStatus(id, again ? "Taking a second look…" : "Checking the result…", "work");
+      this.scene.setWorking(id, true);
+      this.scene.setStatus(JASON, "Vera is checking it…", "wait");
+      costMeter.for(id);
+      const res = await api.qaCheck({ token, task, markdown: markdown.slice(0, 40_000) }, signal);
+      actions.noteMode(res.mode);
+      const qa: QaReport = { ...parseQa(res.text), at: Date.now() };
+      const sc = qaScore(qa);
+      this.scene.setWorking(id, false);
+      this.scene.setStatus(id, sc.pass === sc.total ? `All ${sc.total} checks pass` : `${sc.pass} of ${sc.total} pass`, "work", 3000);
+      actions.log(`Vera's QA${again ? " (second look)" : ""}: ${sc.pass} of ${sc.total} checks pass.`, id);
+      board.move(card, "done");
+      return qa;
+    } finally {
+      this.scene.setWorking(id, false);
+      window.setTimeout(() => this.releaseIfCurrent(id, job), 3200);
     }
   }
 
@@ -369,7 +426,7 @@ export class TaskRunner {
         if (id === "hana") timer = window.setTimeout(() => this.scene.setStatus("hana", "📖 Reading sources…", "work"), 7000);
         if (id === "ingrid") timer = window.setTimeout(() => this.scene.setStatus("ingrid", "✅ Verifying claims…", "work"), 7000);
         const res = await api.staffStep(
-          { token, task, employeeId: id, instruction: d.instruction, expectedOutput: d.expectedOutput, context: this.context, ...(hireDef(id) ? { hire: hireDef(id) } : {}) },
+          { token, task, employeeId: id, instruction: d.instruction, expectedOutput: d.expectedOutput, context: this.context, ...(hireDef(id) ? { hire: hireDef(id) } : {}), ...(memory.block(id) ? { memory: memory.block(id) } : {}) },
           signal,
         );
         actions.noteMode(res.mode);

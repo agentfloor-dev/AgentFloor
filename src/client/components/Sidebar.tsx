@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { ReviewBar } from "./ReviewBar";
+import { approval } from "../trust/approval";
+import { askForChanges } from "./ResultExtras";
 import { DailyChallenge } from "./DailyChallenge";
 import { LIMITS } from "../../shared/api";
 import { TEAM, type EmployeeId } from "../../shared/team";
@@ -98,6 +101,10 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
                   : outputKind === "launch"
                     ? "What are you launching? e.g. “A weekend croissant box from our bakery in Portland, pre-order online, pick up Saturday”"
+                  : outputKind === "sales"
+                    ? "Who do you sell to? e.g. “Independent coffee roasters in the US that sell online, for our packaging design service”"
+                  : outputKind === "board"
+                    ? "What's the idea? e.g. “A subscription box of local snacks for remote teams, $39 a month”"
                   : outputKind === "game"
                     ? "Describe your game… e.g. “A cat catches falling fish and dodges pickles, three levels, cute pastel pixel art”"
                   : outputKind === "agent"
@@ -155,6 +162,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="onchain">Chain kit (Onchain Desk)</option>
                 <option value="agent">Agent kit (Agent Studio)</option>
                 <option value="game">Game (Game Studio)</option>
+                <option value="sales">Target companies (sales desk)</option>
+                <option value="board">Board of Advisors (stress-test an idea)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
               </select>
@@ -467,17 +476,15 @@ export function ResultPanel() {
           </select>
         </label>
       )}
+      <ReviewBar r={r} editing={editing} onEdit={() => setEditing((v) => !v)} onSendBack={(why) => askForChanges(r, why)} />
       <div className="result-actions">
-        <button type="button" className={`btn small ${editing ? "primary" : ""}`} onClick={() => setEditing((v) => !v)}>
-          {editing ? "Done editing" : "Edit"}
-        </button>
         <button type="button" className="btn small" onClick={() => void copy(false)}>Copy Markdown</button>
         <button type="button" className="btn small" onClick={() => void copy(true)}>Copy text</button>
         <button type="button" className="btn small" onClick={download}>Download .md</button>
         <button type="button" className="btn small" onClick={() => void downloadPdf(r)} title="A PDF with your logo and business name on top">PDF</button>
         <button type="button" className="btn small" onClick={() => void downloadWord(r)} title="An editable Word file with your logo and business name on top">Word</button>
-        <button type="button" className="btn small" onClick={email}>Email</button>
-        <button type="button" className="btn small primary" onClick={() => useShares.setState({ dialog: { resultId: r.id } })}>
+        <button type="button" className="btn small" onClick={() => approval.gate(r, "email it", email)}>Email</button>
+        <button type="button" className="btn small primary" onClick={() => approval.gate(r, "share a link", () => useShares.setState({ dialog: { resultId: r.id } }))}>
           Share link
         </button>
       </div>
@@ -529,7 +536,10 @@ export function ResultPanel() {
             id="result-edit"
             className="result-editor"
             value={r.markdown}
-            onChange={(e) => actions.updateResult(r.id, e.target.value)}
+            onChange={(e) => {
+              actions.updateResult(r.id, e.target.value);
+              approval.edited(r);
+            }}
           />
         </>
       )}

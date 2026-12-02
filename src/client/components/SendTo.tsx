@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { approval } from "../trust/approval";
 import { api, ApiFailure } from "../api";
 import { googleClientId, sendToDrive } from "../send/drive";
 import { CANVA_URL, canMakeSlides, downloadSlides, sendToGoogleSlides } from "../send/slides";
@@ -66,7 +67,7 @@ export function SendTo({ r }: { r: Result }) {
 
   return (
     <>
-      <button type="button" className={`btn small ${open ? "primary" : ""}`} onClick={() => setOpen(open ? "" : "menu")} title="Put it in Google Drive, Google Slides, Canva or Notion">
+      <button type="button" className={`btn small ${open ? "primary" : ""}`} onClick={() => (open ? setOpen("") : approval.gate(r, "send it out", () => setOpen("menu")))} title="Put it in Google Drive, Google Slides, Canva or Notion">
         Send to…
       </button>
       {open === "menu" && (

@@ -17,6 +17,7 @@ import { CommerceExtras } from "./CommerceExtras";
 import { OnchainExtras } from "./OnchainExtras";
 import { AgentExtras } from "./AgentExtras";
 import { GameExtras } from "./GameExtras";
+import { BoardExtras, ProspectsExtras } from "./TrustExtras";
 import { CreativeExtras } from "./CreativeExtras";
 import { ReplayExtras } from "./ReplayExtras";
 import { SiteExtras } from "./SiteExtras";
@@ -86,6 +87,10 @@ export function DocExtras({ r }: { r: Result }) {
       return <AgentExtras r={r} kit={ex} />;
     case "game":
       return <GameExtras r={r} kit={ex} />;
+    case "prospects":
+      return <ProspectsExtras r={r} ex={ex} />;
+    case "board":
+      return <BoardExtras ex={ex} />;
     case "replay":
       return <ReplayExtras replay={ex} />;
     case "creative":

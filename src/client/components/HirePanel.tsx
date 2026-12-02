@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { hireSchema, HIRE_LIMITS } from "../../shared/hires";
+import { hireNameOk, hireSchema, HIRE_LIMITS } from "../../shared/hires";
+import { parseTeamFile, teamFileJson } from "../../shared/trust";
+import { BUILT_IN_RECIPES, loadRecipes, saveRecipe } from "../recipes";
+import { downloadBlob } from "../meeting/docx";
 import { HIRE_IDS, TEAM_BY_ID, type Employee, type HairStyle, type HireId } from "../../shared/team";
 import { drawCharacter } from "../office/draw";
 import { hiresUi, useHires, type HireLook, type HireSpec } from "../hires/hires";
@@ -128,6 +131,7 @@ export function HirePanel() {
               ) : (
                 <p className="muted small">All {HIRE_IDS.length} desks are taken. Let someone go to hire someone new.</p>
               )}
+              <TeamFileBox />
             </>
           ) : (
             <div className="hire-form">
@@ -192,3 +196,66 @@ export function HirePanel() {
 
 /** For the profile card: is this one of your hires? */
 export const isCustom = (id: string) => !!TEAM_BY_ID[id as HireId]?.custom;
+
+/** A team from a single file: AgentFloor's team JSON, an Agent Studio agent file, or Markdown (one "## Name: Role" per person). */
+function TeamFileBox() {
+  const input = useRef<HTMLInputElement>(null);
+  const list = useHires((s) => s.list);
+  const load = async (f: File) => {
+    if (f.size > 200_000) return actions.toast("That file is too big for a team file (200 KB at most).");
+    const t = parseTeamFile(await f.text());
+    if (!t) return actions.toast("No one to hire in that file. Each person needs a name, a role and a line of skills.");
+    let hired = 0;
+    const skipped: string[] = [];
+    for (const h of t.hires) {
+      const slot = hiresUi.freeSlot();
+      if (!slot || !hireNameOk(h.name)) {
+        skipped.push(h.name);
+        continue;
+      }
+      const look: HireLook = {
+        shirt: h.look?.shirt ?? SHIRTS[(hired + 1) % SHIRTS.length],
+        hair: h.look?.hair ?? HAIRS[(hired + 2) % HAIRS.length],
+        hairStyle: (STYLES as string[]).includes(h.look?.hairStyle ?? "") ? (h.look!.hairStyle as HairStyle) : STYLES[hired % STYLES.length],
+        skin: h.look?.skin ?? SKINS[(hired + 1) % SKINS.length],
+      };
+      const spec: HireSpec = { id: slot, name: h.name, role: h.role.slice(0, HIRE_LIMITS.role), skills: h.skills.slice(0, HIRE_LIMITS.skills), look, hiredAt: Date.now() };
+      if (!hireSchema.safeParse({ id: spec.id, name: spec.name, role: spec.role, skills: spec.skills }).success) {
+        skipped.push(h.name);
+        continue;
+      }
+      hiresUi.save(spec);
+      hired++;
+    }
+    for (const r of t.recipes) saveRecipe(r.name, r.task);
+    const bits = [hired ? `${hired} hired` : "", t.recipes.length ? `${t.recipes.length} recipe${t.recipes.length > 1 ? "s" : ""} added` : "", skipped.length ? `skipped ${skipped.join(", ")} (no free desk, or the name is taken)` : ""].filter(Boolean);
+    actions.toast(`${t.team ? `${t.team}: ` : ""}${bits.join(" · ") || "Nothing new to add."}`);
+  };
+  const exportFile = () => {
+    const recipes = loadRecipes().filter((r) => !BUILT_IN_RECIPES.some((b) => b.id === r.id)).map((r) => ({ name: r.name, task: r.task }));
+    const file = teamFileJson("My AgentFloor team", list.map((h) => ({ name: h.name, role: h.role, skills: h.skills, look: { shirt: h.look.shirt, hair: h.look.hair, hairStyle: h.look.hairStyle, skin: h.look.skin } })), recipes);
+    downloadBlob(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }), "agentfloor-team.json");
+  };
+  return (
+    <div className="team-file">
+      <p className="muted small">
+        <b>A team from one file.</b> Upload a team file (JSON, or Markdown with one “## Name: Role” per person and their skills under it), or an agent file from Agent Studio. Up to three people get desks; recipes in it are added too.
+      </p>
+      <div className="result-actions">
+        <button type="button" className="btn small" onClick={() => input.current?.click()}>Upload a team file</button>
+        <button type="button" className="btn small" disabled={!list.length} onClick={exportFile}>Download my team</button>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void load(f);
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
+}

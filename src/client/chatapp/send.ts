@@ -1,5 +1,6 @@
 // Sending a message from the chat page: the same chat endpoint as the office (same quota and rules).
 // "The whole team" is Jason, the manager, who can hand the work to the team in the office.
+import { memory, rememberFrom } from "../trust/memory";
 import { LIMITS } from "../../shared/api";
 import { api, ApiFailure } from "../api";
 import { hireDef } from "../hires/hires";
@@ -24,12 +25,15 @@ export async function sendMessage(text: string, file?: { name: string; text: str
   convs.upsert(conv);
   useConversations.setState({ activeId: conv.id, pending: conv.id });
   const employeeId = conv.who === "team" ? "jason" : conv.who;
+  const keep = content ? rememberFrom(content) : null;
+  if (keep) memory.add(employeeId, keep, "you");
   try {
     const res = await api.chat({
       visitorId: useStore.getState().visitorId,
       employeeId,
       ...(hireDef(employeeId) ? { hire: hireDef(employeeId) } : {}),
       ...(conv.doc ? { document: conv.doc.text, documentName: conv.doc.name } : {}),
+      ...(memory.block(employeeId) ? { memory: memory.block(employeeId) } : {}),
       ...(currentProfileBlock() ? { profile: currentProfileBlock() } : {}),
       messages: historyFor(conv.messages),
     });

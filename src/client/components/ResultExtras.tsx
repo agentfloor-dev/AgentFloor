@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { workersOf } from "../trust/approval";
+import { memory } from "../trust/memory";
 import { services } from "../services";
 import { speak, useSpeech } from "../speech";
 import { actions, useStore, type Result } from "../store";
@@ -14,6 +16,20 @@ function asContext(tag: string, r: Result, note: string): string {
 }
 
 const REVISE_PRESETS = ["Make it shorter", "Add more detail", "Make it friendlier", "Make it more formal", "Turn it into bullet points", "Fix the grammar and spelling"];
+
+/** Ask the team to change a result (Leo for a plain document, the whole team for a kit). Your words are remembered by everyone who worked on it. */
+export function askForChanges(r: Result, text: string) {
+  const f = text.trim();
+  if (f.length < 3 || !services.tasks) return;
+  for (const id of workersOf(r)) memory.add(id, f, "feedback");
+  if (!r.extra && services.docs) {
+    void services.docs.reviseResult(r.id, f.slice(0, 800));
+    actions.toast("Leo is on it. The new version shows up as a new result.");
+    return;
+  }
+  const note = `The visitor asked for changes to the previous result above: "${f}". Rework it: keep what works, change what was asked, and deliver the complete revised version (not only the changes). Start with a level-1 heading: the original title followed by "(revised)". End with one short italic line crediting who revised it.`;
+  void services.tasks.run(`Revise "${r.title}": ${f}`.slice(0, 3900), asContext("previous_result", r, note));
+}
 
 /** Follow-ups on a result: ask for changes, make a content kit, hear it read out loud. */
 export function ResultExtras({ r }: { r: Result }) {
@@ -32,15 +48,7 @@ export function ResultExtras({ r }: { r: Result }) {
   const revise = (text = feedback) => {
     const f = text.trim();
     if (f.length < 3 || busy) return;
-    if (quick && services.docs) {
-      void services.docs.reviseResult(r.id, f.slice(0, 800));
-      actions.toast("Leo is on it. The new version shows up as a new result.");
-      setRevising(false);
-      setFeedback("");
-      return;
-    }
-    const note = `The visitor asked for changes to the previous result above: "${f}". Rework it: keep what works, change what was asked, and deliver the complete revised version (not only the changes). Start with a level-1 heading: the original title followed by "(revised)". End with one short italic line crediting who revised it.`;
-    void services.tasks!.run(`Revise "${r.title}": ${f}`.slice(0, 3900), asContext("previous_result", r, note));
+    askForChanges(r, f);
     setRevising(false);
     setFeedback("");
   };

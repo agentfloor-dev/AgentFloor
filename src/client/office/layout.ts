@@ -411,7 +411,7 @@ export const FURNITURE: Furniture[] = [
   { kind: "desk", x: 10, y: 2, w: 1, d: 1, seatSide: "+y", owner: "hana" },
   { kind: "desk", x: 12, y: 2, w: 1, d: 1, seatSide: "+y", owner: "leo" },
   { kind: "desk", x: 14, y: 2, w: 1, d: 1, seatSide: "+y", owner: "elena" },
-  { kind: "desk", x: 16, y: 2, w: 1, d: 1, seatSide: "+y" }, // Viktor's old desk (he leads Onchain Desk on floor 2 now)
+  { kind: "desk", x: 16, y: 2, w: 1, d: 1, seatSide: "+y", owner: "vera" }, // Vera's (Viktor's old desk: he leads Onchain Desk on floor 2 now)
   { kind: "desk", x: 10, y: 7, w: 1, d: 1, seatSide: "-y", owner: "kenji" },
   { kind: "desk", x: 12, y: 7, w: 1, d: 1, seatSide: "-y", owner: "pablo" },
   { kind: "desk", x: 14, y: 7, w: 1, d: 1, seatSide: "-y", owner: "chloe" },
@@ -570,6 +570,7 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   kai: up3({ x: 19, y: 4, facing: "-y" }),
   sasha: up3({ x: 13, y: 7, facing: "-y" }),
   nils: up3({ x: 17, y: 7, facing: "-y" }),
+  vera: { x: 16, y: 3, facing: "-y" },
   harper: up3({ x: 23, y: 2, facing: "+x" }),
   celeste: up3({ x: 23, y: 4, facing: "+x" }),
   milo: up3({ x: 28, y: 1, facing: "-x" }),
@@ -671,6 +672,8 @@ export const MEETING_STANDS: Spot[] = [
   { x: 18, y: 5, facing: "-x" },
   { x: 19, y: 4, facing: "-x" },
   { x: 19, y: 5, facing: "-x" },
+  { x: 20, y: 5, facing: "-x" },
+  { x: 20, y: 4, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [

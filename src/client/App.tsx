@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ApprovalDialog } from "./components/ReviewBar";
 import { listenForExtension } from "./extension";
 import { HirePanel } from "./components/HirePanel";
 import { api } from "./api";
@@ -319,6 +320,7 @@ export function App() {
       <HirePanel />
       <ProfilePanel />
       <ShareDialog />
+      <ApprovalDialog />
       <Confetti />
       <Tour scene={scene} />
       {toast && (

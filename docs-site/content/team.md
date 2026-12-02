@@ -138,6 +138,7 @@ Five people who make original browser games. See [Game Studio](/game-studio). Th
 |---|---|---|
 | **Grace** | Meeting Notetaker | Turns meeting recordings into minutes with decisions and action items. |
 | **Rosa** | Receptionist | Welcomes you and shows your free use for today. |
+| **Vera** | Quality Lead | Checks every team task against a checklist before it's delivered. See [Trust and control](/trust). |
 
 ## Holder Lounge
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { EmployeeMemory } from "./TrustSettings";
 import { FLOORS, type FloorId } from "../../shared/grid";
 import { api, setHolderPass } from "../api";
 import { setDecorTier } from "../office/arrange";
@@ -479,6 +480,7 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
         </div>
       </div>
       <p className="bio">{e.bio}</p>
+      {id !== "rosa" && <EmployeeMemory id={id} />}
       <p className="status-line">
         <StatusDot tone={status?.text ? status.tone : "idle"} /> {status?.text || "At their desk"}
       </p>

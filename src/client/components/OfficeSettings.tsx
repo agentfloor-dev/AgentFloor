@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TrustSettings } from "./TrustSettings";
 import { officeUi, readLogo, THEMES, useOfficeLook, type OfficeLook } from "../office/theme";
 import { actions } from "../store";
 import { arrangeUi } from "../office/arrange";
@@ -86,6 +87,7 @@ export function OfficeSettings() {
               </label>
             </div>
           </div>
+          <TrustSettings />
         </div>
         <div className="arrange-cta">
           <div>

@@ -544,6 +544,11 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.15, desk: 0.3, quirks: ["Pressing only one button", "Writing a bug report", "Playing it to the end again"], idle: [26, 62], visit: "Reporting a bug to" },
   },
+  vera: {
+    look: { glasses: "square", jacket: "#9F1239", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#FFE4E6", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.25, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Ticking a checklist", "Reading a result twice", "Underlining one word"], idle: [30, 70], visit: "Going over a checklist with" },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

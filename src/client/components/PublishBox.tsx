@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { approval } from "../trust/approval";
 import { pageHtml, pagesUi, usePages } from "../pages/pages";
 import { actions, type Result } from "../store";
 
@@ -57,7 +58,7 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
   if (!form)
     return (
       <div className="result-actions">
-        <button type="button" className="btn small" onClick={() => setForm(true)} title="Put it online at its own address, and share it in the gallery if you like">
+        <button type="button" className="btn small" onClick={() => approval.gate(r, "publish it", () => setForm(true))} title="Put it online at its own address, and share it in the gallery if you like">
           🌍 Publish
         </button>
       </div>

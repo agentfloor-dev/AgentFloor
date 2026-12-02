@@ -2957,3 +2957,36 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .gx-play iframe { width: 100%; aspect-ratio: 16 / 10.5; border: 0; border-radius: 14px; background: #1E1B33; display: block; margin-bottom: 8px; }
 .gx-sheet { width: 100%; border-radius: 12px; display: block; margin-bottom: 8px; image-rendering: pixelated; }
 .gx-cover { width: 100%; max-width: 560px; border-radius: 12px; border: 1px solid var(--line); display: block; margin-bottom: 8px; }
+
+/* Trust: the review bar on every result, the cost meter and Vera's QA */
+.review-bar { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0 10px; background: var(--card); }
+.review-bar.waiting { border-color: #FCD34D; background: #FFFBEB; }
+.review-bar.approved { border-color: #A7F3D0; background: #F0FDF8; }
+.review-bar.rejected { border-color: #FCA5A5; background: #FEF2F2; }
+.rb-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rb-state { font: 800 13px var(--body, inherit); margin-right: auto; }
+.rb-reject { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.rb-reject input { flex: 1; min-width: 160px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; }
+.rb-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; }
+.rb-meta summary { cursor: pointer; color: var(--muted); }
+.rb-meta summary b { color: var(--text, #0F172A); }
+.rb-meta b.ok { color: #047857; } .rb-meta b.warn { color: #B45309; }
+.rb-meta ul { margin: 6px 0 0; padding-left: 18px; }
+.approval-modal { max-width: 460px; padding: 20px 22px; display: grid; gap: 10px; }
+.approval-modal h3 { margin: 0; font: 800 18px var(--display, inherit); }
+.mem-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.mem-list li { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; line-height: 1.4; }
+.mem-list li span { flex: 1; }
+.mem-list li i { font-style: normal; font-size: 11px; color: var(--muted); }
+.mem-add { display: flex; gap: 6px; }
+.mem-add input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font: inherit; font-size: 12.5px; }
+
+.prospect-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.prospect-list li { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.board-verdict { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border-radius: 12px; background: #FEF3C7; margin-bottom: 8px; }
+.board-verdict.go { background: #D1FAE5; } .board-verdict.not-yet { background: #FEE2E2; }
+.board-verdict span { font-size: 12px; color: var(--muted); } .board-verdict b { font: 800 18px var(--display, inherit); } .board-verdict i { margin-left: auto; font-style: normal; font-weight: 800; }
+.board-seats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.board-seats li { display: grid; grid-template-columns: 130px 60px 1fr 24px; gap: 8px; align-items: center; font-size: 13px; }
+.bs-bar { height: 8px; border-radius: 6px; background: #EEF2F6; overflow: hidden; } .bs-bar s { display: block; height: 100%; background: #2F5BEA; text-decoration: none; }
+.team-file { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }

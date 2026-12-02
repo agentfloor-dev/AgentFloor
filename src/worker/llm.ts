@@ -1,4 +1,5 @@
 // OpenRouter gateway with budget tracking and graceful fallback: normal → free model → demo.
+import { addCost } from "./costctx";
 import type { AiMode } from "../shared/api";
 import type { Env } from "./env";
 import { adjustSpend, reserveSpend } from "./quota";
@@ -177,6 +178,7 @@ export async function callLLM(
         throw err;
       });
       await adjustSpend(env.DB, r.cost - held);
+      addCost(r.cost);
       // usage log for Workers Logs: model, cost and latency only, never content
       console.log(JSON.stringify({ evt: "llm", model, tier: opts.tier, cost: Number(r.cost.toFixed(5)), ms: Date.now() - started }));
       return { content: r.content, toolCalls: r.toolCalls, mode: "normal" };

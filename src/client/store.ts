@@ -2,7 +2,8 @@ import { create } from "zustand";
 import type { AiMode, QuotaInfo } from "../shared/api";
 import type { MeetingInfo, Minutes, MinutesTemplate, Transcript } from "../shared/meeting";
 import type { EmployeeId } from "../shared/team";
-import { getVisitorId } from "./api";
+import { getVisitorId, setCostGuard } from "./api";
+import { costMeter } from "./trust/cost";
 import type { Tone } from "./office/scene";
 import { notify, type Notice } from "./notices";
 import type { AnalysisPlan, DeckSpec, QueryResult, SheetProfile, WorkbookSpec } from "../shared/docs";
@@ -76,6 +77,8 @@ export type ResultExtra =
   | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
   | { kind: "agent"; task: string; kit: import("../shared/agentstudio").AgentKit; token?: string; tokenExp?: number }
+  | { kind: "prospects"; list: import("../shared/trust").Prospect[]; brief: string }
+  | { kind: "board"; views: import("../shared/trust").AdvisorView[]; verdict: import("../shared/trust").BoardVerdict }
   | { kind: "game"; task: string; kit: import("../shared/gamestudio").GameKit; token?: string; tokenExp?: number; published?: PublishedPage; remixOf?: string }
   | {
       kind: "creative";
@@ -130,7 +133,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "sales" | "board" | "debate" | "project";
 
 export interface MeetingResult {
   minutes: Minutes;
@@ -155,6 +158,12 @@ export interface Result {
   savedPath?: string;
   /** shared with you by someone in your private room */
   sharedBy?: string;
+  /** what the AI models cost for this result, in all and per employee */
+  cost?: import("../shared/trust").TaskCost;
+  /** your review: approved, edited or rejected (no review yet: waiting for your OK) */
+  review?: { state: "approved" | "rejected"; at: number; edited?: boolean; note?: string };
+  /** Vera's QA check */
+  qa?: import("../shared/trust").QaReport;
 }
 
 export type MeetingStep = "setup" | "recording" | "stopped" | "transcribing" | "speakers" | "writing";
@@ -297,7 +306,9 @@ export const actions = {
     useStore.setState((s) => ({ results: s.results.map((r) => (r.id === id ? { ...r, savedPath } : r)) }));
   },
   addResult(r: Omit<Result, "id" | "createdAt">) {
-    const res: Result = { ...r, id: crypto.randomUUID(), createdAt: Date.now() };
+    // the cost meter hands over what this task cost (a result without AI work costs nothing)
+    const cost = r.cost ?? costMeter.take();
+    const res: Result = { ...r, ...(cost.usd > 0 ? { cost } : {}), id: crypto.randomUUID(), createdAt: Date.now() };
     useStore.setState((s) => ({
       results: [res, ...s.results].slice(0, 20),
       currentResultId: res.id,
@@ -326,3 +337,6 @@ export function titleOf(markdown: string, fallback: string): string {
   const t = (m?.[1] ?? fallback).replace(/[*_`]/g, "").trim();
   return t.length > 80 ? `${t.slice(0, 79)}…` : t;
 }
+
+// the cost cap applies while a task or a studio job runs
+setCostGuard(() => useStore.getState().running);

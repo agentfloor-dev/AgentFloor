@@ -80,6 +80,8 @@ export const staffStepSchema = z.object({
   context: z.string().max(LIMITS.contextChars).optional(),
   /** when the employee is one the visitor hired: who they are */
   hire: hireSchema.optional(),
+  /** what this employee remembers about the visitor (notes kept in their browser) */
+  memory: z.string().max(2000).optional(),
 });
 
 export const chatSchema = z.object({
@@ -97,6 +99,8 @@ export const chatSchema = z.object({
     .max(LIMITS.chatHistory),
   /** The visitor's business profile (reference block), when they filled one in. */
   profile: profileText,
+  /** what this employee remembers about the visitor (notes kept in their browser) */
+  memory: z.string().max(2000).optional(),
   /** A document the visitor shared in the chat (extracted text, page markers for PDFs). */
   document: z.string().max(80_000).optional(),
   documentName: z.string().max(200).optional(),
@@ -144,6 +148,6 @@ export interface ChatRes {
 
 export interface ApiError {
   error: string;
-  code: "quota" | "invalid" | "token" | "upstream" | "internal" | "human";
+  code: "quota" | "invalid" | "token" | "upstream" | "internal" | "human" | "cap";
   quota?: QuotaInfo;
 }

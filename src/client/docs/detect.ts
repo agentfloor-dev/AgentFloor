@@ -18,7 +18,12 @@ const AGENT_RE = /\b(build|create|make|design|set up|buat(?:kan|in)?|bikin(?:in|
 /** "Make me a game about …": Game Studio. */
 const GAME_RE = /\b(build|create|make|design|code|buat(?:kan|in)?|bikin(?:in|kan)?)\b[^.?!\n]{0,40}\b(game|mini-?game|arcade game|platformer)\b/i;
 
+const SALES_RE = /\b(find|list|build)\b[^.?!\n]{0,40}\b(target companies|prospects|leads|potential (customers|clients))\b/i;
+const BOARD_RE = /\b(stress[- ]?test|poke holes in|tear apart|devil'?s advocate)\b[^.?!\n]{0,40}\b(idea|plan|startup|business)\b|\bboard of advisors\b/i;
+
 export function detectOutput(task: string): Exclude<OutputKind, "auto"> {
+  if (BOARD_RE.test(task)) return "board";
+  if (SALES_RE.test(task)) return "sales";
   if (GAME_RE.test(task)) return "game";
   if (AGENT_RE.test(task) && !APP_RE.test(task) && !SITE_WORD_RE.test(task)) return "agent";
   if (SITE_RE.test(task) && SITE_WORD_RE.test(task)) return "site";

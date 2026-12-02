@@ -64,6 +64,7 @@ export type EmployeeId =
   | "celeste"
   | "ezra"
   | "lena"
+  | "vera"
   | "rosa"
   | "hire1"
   | "hire2"
@@ -1174,6 +1175,22 @@ export const TEAM: Employee[] = [
     hair: "#B4532A",
     hairStyle: "ponytail",
     skin: "#F3D9C4",
+  },
+  {
+    id: "vera",
+    name: "Vera",
+    role: "Quality Lead",
+    bio: "Reads every result twice before it leaves the office: once as the team, once as you. Keeps a checklist on a clipboard and a red pen she rarely needs.",
+    room: "open",
+    tier: "staff",
+    delegatable: false,
+    chattable: true,
+    skills: "Quality checks: whether a result answers the request, covers every part, invents nothing, has the right format, length and language, and gives clear next steps. Checks every team task before it's marked done.",
+    workingStatus: "Checking the result…",
+    shirt: "#FDA4AF",
+    hair: "#3B2416",
+    hairStyle: "long",
+    skin: "#C98E6A",
   },
   {
     id: "rosa",

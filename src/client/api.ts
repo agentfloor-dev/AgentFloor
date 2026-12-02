@@ -11,6 +11,11 @@ import type {
   TaskStartReq,
   TaskStartRes,
 } from "../shared/api";
+import { costMeter, useCost } from "./trust/cost";
+import { fmtUsd } from "../shared/trust";
+/** Set by the app: whether a task is running now (the cap applies to running tasks only). */
+let costGuard: () => boolean = () => false;
+export const setCostGuard = (f: () => boolean) => (costGuard = f);
 import type { MeetingInfo, MeetingStartRes, MinutesRes, MinutesTemplate, TranscribeRes } from "../shared/meeting";
 import type { AnalysisPlan, DeckSpec, TextRes, WorkbookSpec } from "../shared/docs";
 import type { ImageBrief, ImageQuality, ImageRes, ImageSize } from "../shared/images";
@@ -89,6 +94,10 @@ let holderPass: string | null = null;
 export const setHolderPass = (p: string | null) => (holderPass = p);
 
 async function call<T>(path: string, init: RequestInit): Promise<T> {
+  // your cost cap: a running task stops before it spends more (the meter counts what came back so far)
+  if (costMeter.overCap() && costGuard()) {
+    throw new ApiFailure("cap", `This task reached your cost cap of ${fmtUsd(useCost.getState().cap ?? 0)}. Raise it in Office → Cost cap to let it go on.`);
+  }
   let res: Response;
   try {
     const jsonBody = typeof init.body === "string";
@@ -101,6 +110,16 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
     throw new ApiFailure("network", "Can't reach the office right now. Check your connection and try again.");
+  }
+  const usd = Number(res.headers.get("X-AI-Cost"));
+  if (usd > 0) {
+    let who: string | undefined;
+    try {
+      who = typeof init.body === "string" ? (JSON.parse(init.body) as { employeeId?: string }).employeeId : undefined;
+    } catch {
+      who = undefined;
+    }
+    costMeter.add(path, usd, who);
   }
   const data = (await res.json().catch(() => null)) as (T & Partial<ApiError>) | null;
   if (!res.ok || !data) {
@@ -266,6 +285,10 @@ export const api = {
       { method: "GET" },
     ),
   onchainBurns: (chain: string, token: string) => call<import("../shared/onchain").BurnReport>(`/api/onchain/burns?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  qaCheck: (b: { token: string; task: string; markdown: string }, signal?: AbortSignal) => post<{ text: string; mode: TextRes["mode"] }>("/api/trust/qa", b, signal),
+  qaFix: (b: { token: string; task: string; markdown: string; notes: string }, signal?: AbortSignal) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/trust/qa/fix", b, signal),
+  salesDesk: (b: { token: string; task: string; context?: string }) => post<{ text: string; sources: string[]; mode: TextRes["mode"] }>("/api/trust/sales", b),
+  boardSeat: (b: { token: string; task: string; context?: string; seat: number; brief: string }) => post<{ text: string; mode: TextRes["mode"] }>("/api/trust/board", b),
   gameStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/gamestudio").GameStartRes>("/api/gamestudio/start", b, "game"),
   gameStep: (role: import("../shared/gamestudio").GameRole, b: { token: string; task: string; context?: string; brief: string }) =>
     post<{ text: string; mode: TextRes["mode"] }>(`/api/gamestudio/${role}`, b),

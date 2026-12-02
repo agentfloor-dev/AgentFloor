@@ -29,6 +29,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Onchain Desk's tools:** comparing two tokens uses one chat message; the beginner rewrite is a team task; a daily watchlist is one of your five schedules. The holder map, burn report, transaction diagram, approvals list, tokenomics and fact card use nothing.
 - **Agent Studio's tools:** each answer in the try-it-live chat uses one chat message. Sending failed tests to Elias (up to two times per agent) is part of the kit. The card, agent JSON, MCP config and ERC-8004 file are made in your browser and use nothing.
 - **Game Studio's tools:** Lena's playtest runs in your browser and uses nothing. Fixes and remixes are part of the game. Publishing a game uses one of your pages. The sprite sheet, cover, sound board and HTML download use nothing.
+- **Trust and control:** Vera's check, Jason's fix and her second look are part of the team task. A target-company list and a board meeting each use one team task. The cost meter, approvals, memory and team files use nothing. See [Trust and control](/trust).
 - **Agents (MCP)** use the allowance of the account their key belongs to; without a key, a free trial of 3 questions and 1 team task a day. See [For other agents](/mcp).
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.

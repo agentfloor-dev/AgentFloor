@@ -1,4 +1,5 @@
 import { currentProfileBlock } from "./profile/profile";
+import { memory, rememberFrom } from "./trust/memory";
 import { hireDef } from "./hires/hires";
 import { LIMITS } from "../shared/api";
 import type { EmployeeId } from "../shared/team";
@@ -45,6 +46,8 @@ export async function sendChat(scene: OfficeScene, id: EmployeeId, text: string)
   const s = useStore.getState();
   if (s.chatPending) return;
   const history: ChatMsg[] = [...(s.chats[id] ?? []), { role: "user", content }];
+  const keep = rememberFrom(content);
+  if (keep) memory.add(id, keep, "you");
   useStore.setState({ chats: { ...s.chats, [id]: history }, chatPending: id });
 
   const canAnimate = !s.running;
@@ -61,6 +64,7 @@ export async function sendChat(scene: OfficeScene, id: EmployeeId, text: string)
       ...(hireDef(id) ? { hire: hireDef(id) } : {}),
       ...(doc ? { document: doc.text, documentName: doc.name } : {}),
       ...(id === "lucia" ? { board: boardSummary() } : {}),
+      ...(memory.block(id) ? { memory: memory.block(id) } : {}),
       ...(currentProfileBlock() ? { profile: currentProfileBlock() } : {}),
       messages: history
         .filter((m) => !m.note)

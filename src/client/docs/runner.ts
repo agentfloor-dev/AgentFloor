@@ -1,4 +1,7 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
+import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
+import { costMeter } from "../trust/cost";
+import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
 import { AGENT_IDS, GAME_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
@@ -47,6 +50,14 @@ interface Job {
 }
 
 /** The visitor's business profile in front of any other reference material. */
+/** A task's first line as a title: up to about 60 characters, cut at a word. */
+function shortTitle(task: string): string {
+  const line = task.split("\n")[0].trim();
+  if (line.length <= 60) return line;
+  const cut = line.slice(0, 60);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 30 ? cut.lastIndexOf(" ") : 60).replace(/[,;:.\s]+$/, "")}…`;
+}
+
 function withProfile(context: string | undefined, max: number): string | undefined {
   return [currentProfileBlock(), context].filter(Boolean).join("\n\n").slice(0, max) || undefined;
 }
@@ -111,6 +122,7 @@ export class DocRunner {
       return null;
     }
     useStore.setState({ running: true, tab: "activity" });
+    costMeter.reset();
     actions.log(`You gave Jason a job: ${label}`);
     try {
       const start = await starter(s.visitorId, label.slice(0, 4000).padEnd(3, "."));
@@ -152,6 +164,7 @@ export class DocRunner {
   }
 
   private work(id: EmployeeId, status: string) {
+    costMeter.for(id);
     this.scene.setStatus(id, status, "work");
     this.scene.setWorking(id, true);
   }
@@ -189,6 +202,7 @@ export class DocRunner {
 
   private finish(result: Omit<Result, "id" | "createdAt">, who: EmployeeId[]) {
     const res = actions.addResult(result);
+    for (const id of new Set([JASON, ...who])) memory.add(id, `Worked on “${res.title}”`, "task");
     this.complete(res.id, [JASON, ...who]);
     this.scene.setStatus(JASON, "Done! Result is ready", "work", 4000);
     this.scene.cheer([JASON, ...who]);
@@ -1540,6 +1554,89 @@ ${credit}`,
   }
 
   // ------------------------------------------------------------------------------------------
+  // The sales desk: Diego finds target companies on the web and drafts outreach to each one's team,
+  // for you to approve and send yourself. Companies only: never a person's name or contact details.
+  async sales(task: string, context?: string) {
+    const token = await this.begin(task, "doc", `Target companies: ${task}`);
+    if (!token) return;
+    try {
+      const short = shortTitle(task);
+      await this.brief("diego", "find companies that fit and draft the outreach");
+      this.work("diego", "Searching for companies…");
+      const t = window.setTimeout(() => this.work("diego", "Writing the outreach drafts…"), 9000);
+      const res = await api.salesDesk({ token, task, context: withProfile(context, 9000) }).finally(() => window.clearTimeout(t));
+      actions.noteMode(res.mode);
+      const list = parseProspects(res.text, res.sources);
+      if (!list.length) throw new ApiFailure("upstream", "Diego didn't find companies that fit. Describe your ideal customer more concretely (what they do, where, how big) and try again.");
+      const brief = String(trustJson(res.text)?.brief ?? "").slice(0, 200);
+      actions.log(`Diego found ${list.length} target companies${res.sources.length ? ` from ${res.sources.length} web sources` : ""}.`, "diego");
+      await this.report("diego");
+      const md = `# Target companies: ${short}\n\n*From the sales desk: Diego found these companies on the web and drafted outreach to each one's team. Companies only, no personal contact data. Approve the drafts, then send them yourself from the company's own contact page.*\n\n${prospectsMarkdown(list, brief)}`;
+      this.finish({ title: `Target companies: ${short}`, markdown: md, task, mode: res.mode, extra: { kind: "prospects", list, brief } }, ["diego"]);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // The Board of Advisors: Lukas (the investor), Chloe (the customer), Diego (the competitor) and Amara (the
+  // risk officer) stress-test your idea in the meeting room, one after another; Jason gives the verdict.
+  async advisors(task: string, context?: string) {
+    const token = await this.begin(task, "doc", `Board: ${task}`);
+    if (!token) return;
+    const ids = BOARD.map((b) => b.who);
+    for (const id of ids) this.claim(id);
+    try {
+      const short = shortTitle(task);
+      actions.log("Jason called the Board of Advisors to the meeting room.", JASON);
+      for (const id of [JASON, ...ids]) this.scene.setStatus(id, "Heading to the board meeting", "walk");
+      await this.scene.gatherInMeetingRoom([JASON, ...ids]);
+      const views: AdvisorView[] = [];
+      let mode: Result["mode"] = "normal";
+      for (let i = 0; i < BOARD.length; i++) {
+        const b = BOARD[i];
+        this.work(b.who, `${b.seat}: stress-testing…`);
+        let v: AdvisorView | null = null;
+        // one more try when a seat's answer can't be read
+        for (let attempt = 0; attempt < 2 && !v; attempt++) {
+          const res = await api.boardSeat({ token, task, context: withProfile(context, 9000), seat: i, brief: JSON.stringify(views) });
+          actions.noteMode(res.mode);
+          if (res.mode !== "normal") mode = res.mode;
+          v = parseAdvisor(res.text, i);
+        }
+        this.scene.setWorking(b.who, false);
+        if (!v) {
+          actions.log(`${name(b.who)} passed on this one.`, b.who);
+          continue;
+        }
+        views.push(v);
+        this.scene.say(b.who, v.question || v.verdict, 4.5);
+        this.scene.setStatus(b.who, `${b.seat}: ${v.score}/10`, "work", 5000);
+        actions.log(`${b.seat} (${name(b.who)}): ${v.score}/10. “${v.question.slice(0, 140)}”`, b.who);
+        await sleep(1500);
+      }
+      if (!views.length) throw new ApiFailure("upstream", "The board couldn't meet this time. Try again in a minute.");
+      this.work(JASON, "Weighing the board's views…");
+      const chair = await api.boardSeat({ token, task, context: withProfile(context, 9000), seat: BOARD.length, brief: JSON.stringify(views) });
+      actions.noteMode(chair.mode);
+      const verdict = parseBoardVerdict(chair.text) ?? { decision: "not yet" as const, summary: "The board couldn't agree on a verdict; read each seat's view below.", conditions: [], nextTests: [] };
+      this.scene.setWorking(JASON, false);
+      this.scene.say(JASON, verdict.decision === "go" ? "The board says go." : verdict.decision === "go with conditions" ? "Go, with conditions." : "Not yet: test these first.", 4);
+      await sleep(1800);
+      void this.scene.returnToDesks([JASON, ...ids]);
+      const md = `# Board of Advisors: ${short}\n\n*Four seats stress-tested the idea like a skeptical investor panel: Lukas (the investor), Chloe (the customer), Diego (the competitor) and Amara (the risk officer). Jason chaired. Opinions to think with, not professional financial or legal advice.*\n\n${boardMarkdown(views, verdict)}`;
+      this.finish({ title: `Board of Advisors: ${short}`, markdown: md, task, mode, extra: { kind: "board", views, verdict } }, ids);
+    } catch (err) {
+      void this.scene.returnToDesks([JASON, ...ids]);
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
   // Commerce Desk (floor 2): Jason takes the lift up to brief Owen, the kit moves round the long desk
   // (plan → listings → prices → replies → stock → reviews), Owen brings it down to Jason. A product
   // or review spreadsheet is turned into figures by code first (margins, stock cover, ratings).
@@ -2275,6 +2372,7 @@ ${credit}`,
       return false;
     }
     useStore.setState({ running: true, tab: "activity" });
+    costMeter.reset();
     return true;
   }
 
