@@ -2,7 +2,7 @@
 // Saved in this browser; a read-only copy can be shared with a link. Desks stay where they are, since
 // the team's paths depend on them, and nothing may cut anyone off from their desk.
 import { create } from "zustand";
-import { FLOOR2_Y, floorOf, LIFT, LIFT_UP } from "../../shared/grid";
+import { FLOOR2_Y, floorOf, LIFT, LIFT_3, LIFT_UP, liftOn } from "../../shared/grid";
 import { DOORS, HOME_SEATS, isWalkable, MEETING_SEATS, MEETING_STANDS, BREAK_SPOTS, COFFEE_SPOTS, LOUNGE_SPOTS, setDecorBlocked, type Tile } from "./layout";
 import { findPath } from "./path";
 
@@ -38,7 +38,7 @@ export const tilesOf = (it: DecorItem): Tile[] => (DECOR[it.kind].size === 2 ? [
 /** Tiles nothing may cover: seats, meeting and break spots, doorways and the lift. */
 const RESERVED = (() => {
   const s = new Set<string>();
-  for (const t of [...Object.values(HOME_SEATS), ...MEETING_SEATS, ...MEETING_STANDS, ...BREAK_SPOTS, ...COFFEE_SPOTS, ...LOUNGE_SPOTS, LIFT, LIFT_UP]) s.add(tileKey(t.x, t.y));
+  for (const t of [...Object.values(HOME_SEATS), ...MEETING_SEATS, ...MEETING_STANDS, ...BREAK_SPOTS, ...COFFEE_SPOTS, ...LOUNGE_SPOTS, LIFT, LIFT_UP, LIFT_3]) s.add(tileKey(t.x, t.y));
   for (const d of DOORS) {
     const x = Math.floor(d.cx), y = Math.floor(d.cy);
     for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) s.add(tileKey(x + dx, y + dy));
@@ -96,7 +96,7 @@ export function canPlace(items: DecorItem[], it: DecorItem): string | null {
   // try it: every desk on this floor must still be reachable from the lift
   applyBlocked([...items, it]);
   try {
-    const from = fl === 2 ? LIFT_UP : LIFT;
+    const from = liftOn(fl);
     for (const s of Object.values(HOME_SEATS)) {
       if (floorOf(s.y) !== fl) continue;
       if (!findPath(from, { x: s.x, y: s.y })) return "That would block someone's way to their desk.";

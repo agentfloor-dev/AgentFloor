@@ -54,13 +54,18 @@ export type EmployeeId =
   | "ines"
   | "tobias"
   | "mei"
+  | "nora"
+  | "elias"
+  | "kai"
+  | "sasha"
+  | "nils"
   | "rosa"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -89,6 +94,8 @@ export interface Employee {
   creative?: boolean;
   /** Member of Onchain Desk, on floor 2 (Viktor leads it). */
   onchain?: boolean;
+  /** Member of Agent Studio, on floor 3 (Nora leads it). */
+  agent?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -992,6 +999,91 @@ export const TEAM: Employee[] = [
     skin: "#EBC39F",
   },
   {
+    id: "nora",
+    name: "Nora",
+    role: "Agent Designer",
+    bio: "Leads Agent Studio on floor 3. Starts every agent with one question, \"what should it never do?\", and keeps a wall of sticky notes in four pastel colours.",
+    room: "agent",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    agent: true,
+    skills: "Designing AI agents: what an agent is for, who it helps, its personality and voice, the jobs it should and shouldn't do, the tools it needs and where it will live. Writes the agent card. Leads Agent Studio; full agent kits come from the Agent kit output.",
+    workingStatus: "Designing the agent…",
+    shirt: "#C4B5FD",
+    hair: "#2B1B12",
+    hairStyle: "bob",
+    skin: "#E8B996",
+  },
+  {
+    id: "elias",
+    name: "Elias",
+    role: "Prompt Engineer",
+    bio: "Rewrites one instruction twenty times until the agent stops guessing. Drinks taro boba and tests every prompt out loud.",
+    room: "agent",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    agent: true,
+    skills: "Writing system prompts for AI agents: role, goals, tone, step-by-step rules, what to refuse and how, and example conversations. Turns failed tests into precise fixes.",
+    workingStatus: "Writing the instructions…",
+    shirt: "#FBCFB8",
+    hair: "#C08A4E",
+    hairStyle: "curly",
+    skin: "#F3D9C4",
+  },
+  {
+    id: "kai",
+    name: "Kai",
+    role: "Tools & MCP Engineer",
+    bio: "Headphones on, three terminals open. Wires agents up to the tools they need and nothing more, and names every config file on purpose.",
+    room: "agent",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    agent: true,
+    skills: "Agent tooling: which tools an agent needs, tool definitions and JSON schemas, MCP server configs for Claude Desktop, Cursor and other clients, and agent files other agents can read.",
+    workingStatus: "Wiring up the tools…",
+    shirt: "#A7F3D0",
+    hair: "#141414",
+    hairStyle: "spiky",
+    skin: "#D9A87E",
+  },
+  {
+    id: "sasha",
+    name: "Sasha",
+    role: "Agent Evaluator",
+    bio: "Tries to trick every agent before anyone else can. Keeps a list of the sneakiest prompts she has ever seen and adds to it daily.",
+    room: "agent",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    agent: true,
+    skills: "Testing AI agents: test sets with normal questions, edge cases, trick prompts and things the agent must refuse, run against the agent with pass or fail and a reason for each.",
+    workingStatus: "Trying to trick the agent…",
+    shirt: "#FDE68A",
+    hair: "#E3C58F",
+    hairStyle: "ponytail",
+    skin: "#F4D6C0",
+  },
+  {
+    id: "nils",
+    name: "Nils",
+    role: "Deploy Engineer",
+    bio: "Calm, careful and fond of checklists. Gets agents live on websites, in offices and behind APIs, and always writes down how to switch them off.",
+    room: "agent",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    agent: true,
+    skills: "Putting AI agents to work: website chat widgets, hiring an agent into the office, API and MCP setup, onchain agent registration files (ERC-8004), and a safe launch checklist.",
+    workingStatus: "Getting it live…",
+    shirt: "#CBD5E1",
+    hair: "#7A4B2E",
+    hairStyle: "short",
+    skin: "#8D5A3B",
+  },
+  {
     id: "rosa",
     name: "Rosa",
     role: "Receptionist",
@@ -1049,6 +1141,8 @@ export const COMMERCE_IDS: EmployeeId[] = ["owen", "margot", "arjun", "elif", "s
 /** Creative Studio (floor 2), in the order the video kit moves through it. */
 export const CREATIVE_IDS: EmployeeId[] = ["dante", "hazel", "soren", "valentina", "kwame"];
 export const ONCHAIN_IDS: EmployeeId[] = ["viktor", "nadia", "ines", "felipe", "tobias", "mei"];
+/** Agent Studio (floor 3), in the order the agent kit moves through it. */
+export const AGENT_IDS: EmployeeId[] = ["nora", "elias", "kai", "sasha", "nils"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

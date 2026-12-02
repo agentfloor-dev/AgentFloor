@@ -11,10 +11,20 @@ export const inLounge = (x: number, y: number) => x >= HOLDER_LOUNGE.x0 && x < H
  * as it is). A tile with y >= FLOOR2_Y is on floor 2; its position on that floor is y - FLOOR2_Y.
  */
 export const FLOOR2_Y = 80;
-export type FloorId = 1 | 2;
-export const floorOf = (y: number): FloorId => (y >= FLOOR2_Y ? 2 : 1);
-/** The lift: the same spot on both floors (in front of its doors on the west wall). */
+/** Floor 3 (Agent Studio and the Gen Z floor) lives FLOOR3_Y rows down, on top of floor 2's interior only:
+ *  it is FLOOR3_W tiles wide (x 0–30), so floor 2's roof terrace stays open beside it. */
+export const FLOOR3_Y = 160;
+export const FLOOR3_W = 31;
+export type FloorId = 1 | 2 | 3;
+export const FLOORS: FloorId[] = [1, 2, 3];
+export const floorOf = (y: number): FloorId => (y >= FLOOR3_Y ? 3 : y >= FLOOR2_Y ? 2 : 1);
+/** The first row of a floor in the shared tile space. */
+export const floorY = (f: FloorId) => (f === 3 ? FLOOR3_Y : f === 2 ? FLOOR2_Y : 0);
+/** The lift: the same spot on every floor (in front of its doors on the west wall). */
 export const LIFT = { x: 0, y: 10 } as const;
 export const LIFT_UP = { x: LIFT.x, y: LIFT.y + FLOOR2_Y } as const;
-/** Is this position inside a floor (floor 1, or floor 2 in its own rows)? */
-export const inBuilding = (x: number, y: number) => x >= 0 && x < GRID_W && ((y >= 0 && y < GRID_H) || (y >= FLOOR2_Y && y < FLOOR2_Y + GRID_H));
+export const LIFT_3 = { x: LIFT.x, y: LIFT.y + FLOOR3_Y } as const;
+export const liftOn = (f: FloorId) => (f === 3 ? LIFT_3 : f === 2 ? LIFT_UP : LIFT);
+/** Is this position inside a floor (floor 1, floor 2 or floor 3, each in its own rows)? */
+export const inBuilding = (x: number, y: number) =>
+  x >= 0 && ((x < GRID_W && ((y >= 0 && y < GRID_H) || (y >= FLOOR2_Y && y < FLOOR2_Y + GRID_H))) || (x < FLOOR3_W && y >= FLOOR3_Y && y < FLOOR3_Y + GRID_H));

@@ -40,6 +40,8 @@ import {
   STANDS_AT_HOME,
   STRETCH_SPOTS,
   STUDIO_SCREEN,
+  SPARE_CHAIRS,
+  TERRACE_X,
   COMMERCE_SCREEN,
   CREATIVE_SCREEN,
   DOORS,
@@ -60,9 +62,10 @@ import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, 
 import type { LobbyNews } from "../../shared/news";
 import type { DayStats } from "./statsboard";
 import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
-import { FLOOR2_Y, floorOf, LIFT, LIFT_UP, type FloorId } from "../../shared/grid";
+import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
-import { drawFloor1Facade, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
+import type { ArenaState } from "./agentboard";
+import { drawFloor1Facade, drawFloor2Facade, drawFloor3Static, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -185,12 +188,14 @@ export interface Char {
   mug: boolean;
   playing: boolean;
   /** inside the lift, on the way to another floor */
-  ride: { until: number; to: { x: number; y: number } } | null;
+  ride: { until: number; to: { x: number; y: number }; from: FloorId } | null;
 }
 
 const WALK_SPEED = 2.6; // tiles per second
 /** Seconds inside the lift between the floors. */
 const RIDE_S = 1.7;
+/** How many storeys above the ground floor a floor is drawn in 2D (height units). */
+const rise = (f: FloorId) => (f - 1) * UP_H;
 const now = () => performance.now() / 1000;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -231,9 +236,13 @@ export class OfficeScene {
   private glassCanvas = new Map<string, { canvas: HTMLCanvasElement; drawn: { s: StudioState; blink: number } | null }>();
   /** Which floor the 2D view shows. */
   private floor: FloorId = 1;
+  /** While floor 3 is shown, floor 2 is drawn in two parts (its rooms, then the terrace): which one. */
+  private xPart: ((x: number) => boolean) | null = null;
+  /** The Agent Studio test arena screen (null: waiting for an agent). */
+  private arena: ArenaState | null = null;
   private floorListeners = new Set<(f: FloorId) => void>();
   /** how far each lift door is open (floor 1, floor 2) */
-  private liftOpen: [number, number] = [0, 0];
+  private liftOpen: [number, number, number] = [0, 0, 0];
   /** how far each sliding door is open, 0 (closed) to 1 */
   private doors = new Map<string, number>();
   private milestone: number | null = null;
@@ -375,10 +384,10 @@ export class OfficeScene {
   }
   /** The floor tile under a screen point (on the floor being shown). */
   private tileAt(px: number, py: number) {
-    const up = this.floor === 2 ? this.shift(FLOOR2_Y) : { x: 0, y: 0 };
+    const up = this.shift(floorY(this.floor));
     const w = { x: (px - this.ox) / this.scale - up.x, y: (py - this.oy) / this.scale - up.y };
     const a = w.x / (TW / 2), b = w.y / (TH / 2);
-    return { x: Math.floor((a + b) / 2), y: Math.floor((b - a) / 2) + (this.floor === 2 ? FLOOR2_Y : 0) };
+    return { x: Math.floor((a + b) / 2), y: Math.floor((b - a) / 2) + floorY(this.floor) };
   }
 
   // ---- office life: the cat, nights on the visitor's clock, winter decor ------------------------
@@ -441,9 +450,9 @@ export class OfficeScene {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (m.width !== Math.round(w * dpr)) m.width = Math.round(w * dpr);
     if (m.height !== Math.round(h * dpr)) m.height = Math.round(h * dpr);
-    const other: FloorId = this.floor === 1 ? 2 : 1;
+    const other: FloorId = this.miniFloor();
     const minX = iso(-1, GRID_H + 1).x, maxX = iso(GRID_W + 1, -1).x;
-    const minY = iso(0, 0, 2.3 + (other === 2 ? UP_H : 0)).y - 10, maxY = iso(GRID_W, GRID_H + 1).y;
+    const minY = iso(0, 0, 2.3 + rise(other)).y - 10, maxY = iso(GRID_W, GRID_H + 1).y;
     const scale = Math.min(w / (maxX - minX), h / (maxY - minY));
     const saved = { ctx: this.ctx, canvas: this.canvas, ox: this.ox, oy: this.oy, scale: this.scale, dpr: this.dpr, floor: this.floor };
     this.ctx = m.getContext("2d")!;
@@ -466,6 +475,7 @@ export class OfficeScene {
   }
   setFloor(f: FloorId) {
     if (f === this.floor) return;
+    this.lastFloor = this.floor;
     this.floor = f;
     this.hovered = null;
     if (this.selected && floorOf(this.chars.get(this.selected)?.y ?? 0) !== f) {
@@ -481,7 +491,7 @@ export class OfficeScene {
   }
   /** Who is working, walking or riding on each floor (the floor switcher shows it). */
   floorActivity(): Record<FloorId, number> {
-    const out: Record<FloorId, number> = { 1: 0, 2: 0 };
+    const out: Record<FloorId, number> = { 1: 0, 2: 0, 3: 0 };
     for (const c of this.chars.values()) if (c.busy) out[floorOf(c.ride ? c.ride.to.y : c.y)]++;
     return out;
   }
@@ -491,9 +501,15 @@ export class OfficeScene {
     return floorOf(c.ride ? c.ride.to.y : c.y);
   }
 
-  /** World offset of floor 2 in the 2D view: its rows are drawn on top of floor 1, one storey up. */
+  /** World offset of an upper floor in the 2D view: its rows are drawn on top of the one below, a storey up each. */
   private shift(y: number) {
-    return floorOf(y) === 2 ? { x: FLOOR2_Y * 32, y: -FLOOR2_Y * 16 - UP_H * 40 } : { x: 0, y: 0 };
+    const f = floorOf(y), fy = floorY(f);
+    return { x: fy * 32, y: -fy * 16 - rise(f) * 40 };
+  }
+  /** The floor the mini view shows: the one you were last on, else the next one down. */
+  private lastFloor: FloorId = 2;
+  miniFloor(): FloorId {
+    return this.lastFloor !== this.floor ? this.lastFloor : this.floor === 1 ? 2 : 1;
   }
   /** Is this position on the floor being shown? */
   private shown(y: number) {
@@ -861,7 +877,7 @@ export class OfficeScene {
     Object.assign(this, saved);
     const r = this.canvas.getBoundingClientRect();
     const focus = iso(x + 0.5, ly + 0.5);
-    if (floor === 2) focus.y -= UP_H * 40;
+    focus.y -= rise(floor) * 40;
     this.camTarget = { scale, ox: r.width / 2 - focus.x * scale, oy: r.height * 0.52 - focus.y * scale };
     if (cut) Object.assign(this, this.camTarget);
   }
@@ -910,7 +926,7 @@ export class OfficeScene {
     const minX = iso(-1, GRID_H + 2.5).x;
     const maxX = iso(GRID_W + 3, -1).x;
     // floor 2 sits one storey higher in the picture
-    const minY = iso(0, 0, 2.3 + (this.floor === 2 ? UP_H : 0)).y - 90;
+    const minY = iso(0, 0, 2.3 + rise(this.floor)).y - 90;
     const maxY = iso(GRID_W, GRID_H + 3).y;
     const s = Math.min(r.width / (maxX - minX), r.height / (maxY - minY));
     if (r.width < 640) {
@@ -918,7 +934,7 @@ export class OfficeScene {
       // (drag to look around, or zoom out)
       this.scale = Math.max(0.42, Math.min(0.9, r.width / 720));
       const focus = iso(9.5, 9.5);
-      if (this.floor === 2) focus.y -= UP_H * 40;
+      focus.y -= rise(this.floor) * 40;
       this.ox = r.width / 2 - focus.x * this.scale;
       this.oy = r.height * 0.55 - focus.y * this.scale;
       return;
@@ -1042,7 +1058,7 @@ export class OfficeScene {
           }
           // an empty spot on the floor: your avatar walks there
           if (!hit && !this.selected && this.visitors.me()) {
-            const up = this.floor === 2 ? this.shift(FLOOR2_Y) : { x: 0, y: 0 };
+            const up = this.shift(floorY(this.floor));
             const w = { x: (p.x - this.ox) / this.scale - up.x, y: (p.y - this.oy) / this.scale - up.y };
             const a = w.x / (TW / 2), b = w.y / (TH / 2);
             this.visitors.goTo({ x: Math.floor((a + b) / 2), y: Math.floor((b - a) / 2) });
@@ -1168,7 +1184,7 @@ export class OfficeScene {
   }
 
   private updateDoors(dt: number) {
-    for (const f of [1, 2] as const) {
+    for (const f of FLOOR_IDS) {
       const cur = this.liftOpen[f - 1], target = this.nearLift(f) ? 1 : 0;
       this.liftOpen[f - 1] = target > cur ? Math.min(1, cur + dt * 3) : Math.max(0, cur - dt * 1.5);
     }
@@ -1184,10 +1200,10 @@ export class OfficeScene {
 
   /** Someone is at the lift on this floor, or riding to or from it. */
   private nearLift(f: FloorId): boolean {
-    const L = f === 1 ? LIFT : LIFT_UP;
+    const L = liftOn(f);
     const close = (x: number, y: number) => Math.abs(x - (L.x + 0.5)) < 1.3 && Math.abs(y - (L.y + 0.5)) < 1.1;
     for (const c of this.chars.values()) {
-      if (c.ride && (floorOf(c.ride.to.y) === f ? c.ride.until - now() < 0.6 : c.ride.until - now() > RIDE_S - 0.5)) return true;
+      if (c.ride && ((floorOf(c.ride.to.y) === f && c.ride.until - now() < 0.6) || (c.ride.from === f && c.ride.until - now() > RIDE_S - 0.5))) return true;
       if (!c.ride && close(c.x, c.y)) return true;
     }
     for (const w of this.visitors.all()) if (close(w.x, w.y)) return true;
@@ -1258,7 +1274,7 @@ export class OfficeScene {
           if (c.path.length) c.path.shift();
         }
       } else if (c.path.length && isRide({ x: Math.floor(c.x), y: Math.floor(c.y) }, c.path[0])) {
-        c.ride = { until: tnow + RIDE_S, to: c.path[0] };
+        c.ride = { until: tnow + RIDE_S, to: c.path[0], from: floorOf(c.y) };
         c.facing = "-x";
       } else if (c.path.length) {
         const next = c.path[0];
@@ -1599,7 +1615,8 @@ export class OfficeScene {
       night: this.nightK,
       winter: this.winter(),
       floor: this.floor,
-      lift: this.liftOpen as readonly [number, number],
+      lift: this.liftOpen as readonly [number, number, number],
+      arena: this.arena,
       doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
@@ -1648,20 +1665,43 @@ export class OfficeScene {
     if (this.winter()) drawSnowGround(ctx, WORLD);
     for (const it of this.backItems) it.draw(ctx, this.t);
 
-    if (this.floor === 2) {
+    if (this.floor >= 2) {
       // floor 1 with its people, then its front walls with see-through windows, then floor 2 on top
+      const top = this.floor;
       this.floor = 1;
       try {
         this.renderGround1(ctx);
         this.renderItems(ctx, false);
       } finally {
-        this.floor = 2;
+        this.floor = top;
       }
       drawFloor1Facade(ctx);
       ctx.save();
       ctx.translate(0, -UP_H * 40);
       drawUpperStatic(ctx, this.look.theme, this.t, this.liftOpen[1], this.launch, this.level);
       ctx.restore();
+      if (top === 3) {
+        // floor 2's rooms (seen through its windows), its front walls, then the terrace in front of them,
+        // then floor 3 on top of the rooms
+        this.floor = 2;
+        try {
+          this.xPart = (x) => x <= TERRACE_X;
+          this.renderItems(ctx, false);
+          ctx.save();
+          ctx.translate(0, -UP_H * 40);
+          drawFloor2Facade(ctx);
+          ctx.restore();
+          this.xPart = (x) => x >= TERRACE_X;
+          this.renderItems(ctx, false);
+        } finally {
+          this.xPart = null;
+          this.floor = 3;
+        }
+        ctx.save();
+        ctx.translate(0, -2 * UP_H * 40);
+        drawFloor3Static(ctx, this.look.theme, this.t, this.liftOpen[2], this.arena);
+        ctx.restore();
+      }
     } else this.renderGround1(ctx);
     this.renderItems(ctx);
     this.renderAmbience(ctx);
@@ -1692,7 +1732,7 @@ export class OfficeScene {
       }
       drawNight(ctx, W, H, this.nightK, glows);
     }
-    if (this.winter()) drawSnow(ctx, W, H, this.t, this.dpr, buildingHull(toScreen, this.floor === 2 ? 2.3 + UP_H : 2.3));
+    if (this.winter()) drawSnow(ctx, W, H, this.t, this.dpr, buildingHull(toScreen, 2.3 + rise(this.floor)));
   }
 
   /** Floor 1's slab, floors, back walls and everything on them. */
@@ -1756,9 +1796,11 @@ export class OfficeScene {
   /** Furniture, people, glass and decorations of the floor being shown, depth-sorted. */
   private renderItems(ctx: CanvasRenderingContext2D, outside = true) {
     const items: { k: number; draw: () => void }[] = [];
-    const on = (y: number) => this.shown(y);
+    // part of floor 2 only (the rooms or the terrace), when floor 3 is drawn over it
+    const part = this.xPart;
+    const on = (y: number, x?: number) => this.shown(y) && (!part || x === undefined || part(x));
     for (const f of FURNITURE) {
-      if (!on(f.y)) continue;
+      if (!on(f.y, f.x + f.w / 2)) continue;
       if (this.level >= 8 && f.kind === "cabinet" && f.x === TROPHY_TILE.x && f.y === TROPHY_TILE.y) continue; // became the trophy shelf
       const owner = f.owner ? this.chars.get(f.owner) : undefined;
       let glow = 0.3;
@@ -1770,15 +1812,16 @@ export class OfficeScene {
         .filter(([id]) => !STANDS_AT_HOME[id as EmployeeId])
         .map(([, s]) => s),
       ...MEETING_SEATS,
+      ...SPARE_CHAIRS,
     ];
     for (const s of chairSpots) {
-      if (!on(s.y)) continue;
+      if (!on(s.y, s.x + 0.5)) continue;
       const base = s.x + s.y + 1;
       items.push({ k: base - 0.05, draw: () => chairSeat(ctx, s.x, s.y) });
       items.push({ k: base + chairBackDepth(s.facing), draw: () => chairBack(ctx, s.x, s.y, s.facing) });
     }
     for (const p of PARTITIONS) {
-      if (!on(p.axis === "x" ? p.from : p.at)) continue;
+      if (!on(p.axis === "x" ? p.from : p.at, p.axis === "x" ? p.at : (p.from + p.to) / 2)) continue;
       for (let i = p.from; i < p.to; i++) {
         const k = p.at + i + 0.5;
         if (p.doors.includes(i)) items.push({ k, draw: () => glassDoor(ctx, p.axis, p.at, i, p.tint, this.doorOpen(`${p.axis}${p.at}:${i}`)) });
@@ -1824,7 +1867,7 @@ export class OfficeScene {
       }
     }
     for (const c of this.chars.values()) {
-      if (c.ride || !on(c.y)) continue;
+      if (c.ride || !on(c.y, c.x)) continue;
       // someone sitting ON furniture (the sofa) is drawn after it, not behind it
       const onFurniture = c.sitting && (c.sitOffset.x !== 0 || c.sitOffset.y !== 0);
       // someone on a sofa is drawn just after the sofa piece they sit on, however long it is
@@ -1841,30 +1884,32 @@ export class OfficeScene {
     if (this.floor === 1) items.push(...decorItems(ctx, this.level, this.t, this.trophies));
     // your own decor (rugs first, under everything), and the one you're about to place
     for (const it of shownItems()) {
-      if (!on(it.y)) continue;
+      if (!on(it.y, it.x + 0.5)) continue;
       items.push({ k: it.kind === "rug" ? -1e6 : it.x + it.y + 0.5, draw: () => drawDecorItem(ctx, it, this.t) });
     }
     const st = useArrange.getState();
-    if (st.editing && this.arrangeHover && on(this.arrangeHover.y)) {
+    if (st.editing && this.arrangeHover && on(this.arrangeHover.y, this.arrangeHover.x)) {
       const ghost = { kind: st.tool, x: this.arrangeHover.x, y: this.arrangeHover.y };
       items.push({ k: 1e6, draw: () => drawDecorItem(ctx, ghost, this.t, true) });
     }
-    if (on(this.cat.y)) {
+    if (on(this.cat.y, this.cat.x)) {
       const cp = this.cat.drawPos();
       items.push({ k: cp.x + cp.y + 0.02 + (this.cat.sofa ? 1.2 : 0), draw: () => drawCat(ctx, this.cat, this.t) });
     }
     if (this.floor === 1 && this.winter()) items.push({ k: WINTER_TREE.x + WINTER_TREE.y + 1, draw: () => drawWinterTree(ctx, this.t) });
     items.sort((a, b) => a.k - b.k);
-    if (this.floor === 2) {
-      const d = this.shift(FLOOR2_Y);
+    if (this.floor >= 2) {
+      const d = this.shift(floorY(this.floor));
       ctx.save();
       ctx.translate(d.x, d.y);
       for (const it of items) it.draw();
       ctx.restore();
-      ctx.save();
-      ctx.translate(0, -UP_H * 40);
-      railings(ctx, this.level, this.t);
-      ctx.restore();
+      if (this.floor === 2 && (!part || part(GRID_W))) {
+        ctx.save();
+        ctx.translate(0, -UP_H * 40);
+        railings(ctx, this.level, this.t);
+        ctx.restore();
+      }
     } else for (const it of items) it.draw();
 
     if (!outside) return;

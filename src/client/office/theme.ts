@@ -12,9 +12,9 @@ export const THEMES: { id: OfficeTheme; name: string; swatch: string }[] = [
 
 /** floor tile colours per zone, [even, odd] */
 export const FLOORS: Record<OfficeTheme, Record<ZoneId, [string, string]>> = {
-  classic: { open: ["#EEDFC7", "#E9D8BE"], meeting: ["#DCE4F3", "#D5DEEF"], boss: ["#E7E1F3", "#E1DAEF"], glass: ["#E2EEF0", "#DAE9EC"], wing: ["#EEE6D6", "#E8DECB"], studio: ["#E6EAEE", "#DFE4E9"], upper: ["#F1E9DC", "#ECE2D2"], terrace: ["#C9A27A", "#BF9870"], commerce: ["#E4F2EA", "#DCEDE3"], creative: ["#EEE9FB", "#E7E1F8"], onchain: ["#E2F5EC", "#D9F0E5"] },
-  wood: { open: ["#CFA57A", "#C79C70"], meeting: ["#C4CFE3", "#BCC8DD"], boss: ["#CDB79C", "#C5AE92"], glass: ["#C9DAD8", "#C1D3D1"], wing: ["#D3AE86", "#CBA57C"], studio: ["#C3C7CB", "#BBC0C5"], upper: ["#D9B48C", "#D1AB82"], terrace: ["#A9825C", "#9F7953"], commerce: ["#C9D9C8", "#C1D2C0"], creative: ["#CFC7DE", "#C7BFD8"], onchain: ["#BFD8CB", "#B7D1C3"] },
-  night: { open: ["#3B4357", "#363E51"], meeting: ["#33405E", "#2F3B58"], boss: ["#3E3757", "#393251"], glass: ["#2F4A52", "#2B444B"], wing: ["#40424F", "#3A3C48"], studio: ["#353B46", "#313641"], upper: ["#3D4558", "#383F52"], terrace: ["#4A4036", "#443A31"], commerce: ["#30473F", "#2C4139"], creative: ["#3B3554", "#36304D"], onchain: ["#24443A", "#203D34"] },
+  classic: { open: ["#EEDFC7", "#E9D8BE"], meeting: ["#DCE4F3", "#D5DEEF"], boss: ["#E7E1F3", "#E1DAEF"], glass: ["#E2EEF0", "#DAE9EC"], wing: ["#EEE6D6", "#E8DECB"], studio: ["#E6EAEE", "#DFE4E9"], upper: ["#F1E9DC", "#ECE2D2"], terrace: ["#C9A27A", "#BF9870"], commerce: ["#E4F2EA", "#DCEDE3"], creative: ["#EEE9FB", "#E7E1F8"], onchain: ["#E2F5EC", "#D9F0E5"], creator: ["#FBE6DA", "#F7DECF"], agentstudio: ["#EFE8FB", "#E8DFF8"], gaming: ["#DFF3E9", "#D6EEE1"], loft: ["#F7F0E1", "#F2E9D6"] },
+  wood: { open: ["#CFA57A", "#C79C70"], meeting: ["#C4CFE3", "#BCC8DD"], boss: ["#CDB79C", "#C5AE92"], glass: ["#C9DAD8", "#C1D3D1"], wing: ["#D3AE86", "#CBA57C"], studio: ["#C3C7CB", "#BBC0C5"], upper: ["#D9B48C", "#D1AB82"], terrace: ["#A9825C", "#9F7953"], commerce: ["#C9D9C8", "#C1D2C0"], creative: ["#CFC7DE", "#C7BFD8"], onchain: ["#BFD8CB", "#B7D1C3"], creator: ["#E3C4B0", "#DBBCA7"], agentstudio: ["#D3C9E3", "#CBC0DD"], gaming: ["#C3DACD", "#BBD3C5"], loft: ["#DDC39F", "#D5BA95"] },
+  night: { open: ["#3B4357", "#363E51"], meeting: ["#33405E", "#2F3B58"], boss: ["#3E3757", "#393251"], glass: ["#2F4A52", "#2B444B"], wing: ["#40424F", "#3A3C48"], studio: ["#353B46", "#313641"], upper: ["#3D4558", "#383F52"], terrace: ["#4A4036", "#443A31"], commerce: ["#30473F", "#2C4139"], creative: ["#3B3554", "#36304D"], onchain: ["#24443A", "#203D34"], creator: ["#4A3A3A", "#443535"], agentstudio: ["#3C3557", "#373050"], gaming: ["#2C4540", "#283F3A"], loft: ["#45403A", "#3F3A35"] },
 };
 
 export interface OfficeLook {
@@ -109,3 +109,6 @@ export function drawOfficeScreen(ctx: CanvasRenderingContext2D, w: number, h: nu
   }
   ctx.restore();
 }
+
+/** Floor 3's bean bags, in its pastels (picked by position). */
+export const F3_BEANBAGS = ["#C4B5FD", "#FBCFB8", "#A7F3D0", "#FDE68A"];

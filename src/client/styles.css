@@ -2902,10 +2902,10 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .news-list .tone.bad { background: rgba(220,38,38,.12); color: #B91C1C; }
 .news-alert { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(220,38,38,.08); }
 .news-alert b { color: #B91C1C; margin-right: 4px; }
-.news-pill { position: absolute; left: 296px; bottom: 14px; z-index: 9; display: flex; gap: 6px; align-items: center; height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text, #0F172A); font: 800 13px var(--body, inherit); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); cursor: pointer; }
+.news-pill { position: absolute; left: 332px; bottom: 14px; z-index: 9; display: flex; gap: 6px; align-items: center; height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text, #0F172A); font: 800 13px var(--body, inherit); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); cursor: pointer; }
 .news-pill .np-dot { width: 8px; height: 8px; border-radius: 50%; background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .2); }
 .news-modal { max-width: 620px; }
-@media (max-width: 860px) { .news-pill { left: 224px; bottom: 30px; height: 40px; padding: 0 12px; } }
+@media (max-width: 860px) { .news-pill { left: 260px; bottom: 30px; height: 40px; padding: 0 12px; } }
 .arrange-tool.holder { border-color: #F5C451 !important; }
 .arrange-holder { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #F5C451; color: #3B2A00; }
 .gallery-card .gc-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

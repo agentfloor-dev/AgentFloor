@@ -2,7 +2,7 @@
 // on what. The cameras are the rooms of both floors, aimed at the middle of their desks; the next one
 // is the room where most is happening that wasn't on screen lately.
 import { create } from "zustand";
-import { FLOOR2_Y, type FloorId } from "../../shared/grid";
+import { FLOOR2_Y, FLOOR3_Y, floorOf, floorY, type FloorId } from "../../shared/grid";
 import { TEAM } from "../../shared/team";
 import { HOME_SEATS, zoneAt, type ZoneId } from "./layout";
 
@@ -28,6 +28,7 @@ const LABEL: Partial<Record<ZoneId, string>> = {
   commerce: "Commerce Desk",
   creative: "Creative Studio",
   onchain: "Onchain Desk",
+  agentstudio: "Agent Studio",
 };
 
 /** The cameras: one per room with desks (aimed at the middle of them), plus the meeting room and the terrace. */
@@ -37,11 +38,11 @@ export function camShots(): CamShot[] {
     const s = HOME_SEATS[e.id];
     if (!s || e.id === "rosa") continue;
     const zone = zoneAt(s.x, s.y);
-    const floor: FloorId = s.y >= FLOOR2_Y ? 2 : 1;
+    const floor: FloorId = floorOf(s.y);
     const key = `${floor}:${zone}`;
     const g = seats.get(key) ?? { floor, xs: [], ys: [] };
     g.xs.push(s.x);
-    g.ys.push(s.y - (floor === 2 ? FLOOR2_Y : 0));
+    g.ys.push(s.y - floorY(floor));
     seats.set(key, g);
   }
   const mean = (a: number[]) => a.reduce((p, q) => p + q, 0) / a.length;
@@ -61,10 +62,11 @@ export function camShots(): CamShot[] {
       x: mean(g.xs),
       y: mean(g.ys),
       zoom: spread > 10 ? 1.7 : 2.2,
-      inRoom: (x, y) => (y >= FLOOR2_Y ? 2 : 1) === g.floor && zoneAt(x, y) === zone,
+      inRoom: (x, y) => floorOf(y) === g.floor && zoneAt(x, y) === zone,
     });
   }
-  shots.push({ id: "terrace", label: "Roof terrace", floor: 2, x: 34.5, y: 6, zoom: 2.1, inRoom: (x, y) => y >= FLOOR2_Y && zoneAt(x, y) === "terrace" });
+  shots.push({ id: "terrace", label: "Roof terrace", floor: 2, x: 34.5, y: 6, zoom: 2.1, inRoom: (x, y) => floorOf(y) === 2 && zoneAt(x, y) === "terrace" });
+  shots.push({ id: "loft", label: "The Loft", floor: 3, x: 15, y: 12, zoom: 2.0, inRoom: (x, y) => y >= FLOOR3_Y && zoneAt(x, y) === "loft" });
   return shots;
 }
 

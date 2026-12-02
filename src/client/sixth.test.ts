@@ -45,7 +45,7 @@ describe("hire your own", () => {
     expect(isHireId("hana")).toBe(false);
   });
   it("takes a first name that isn't already on the team", () => {
-    expect(hireNameOk("Nora")).toBe(true);
+    expect(hireNameOk("Juniper")).toBe(true);
     expect(hireNameOk("José")).toBe(true);
     expect(hireNameOk("Mary-Jane")).toBe(true);
     expect(hireNameOk("Hana")).toBe(false);
@@ -54,9 +54,9 @@ describe("hire your own", () => {
     expect(hireNameOk("A")).toBe(false);
   });
   it("checks the whole hire", () => {
-    expect(hireSchema.safeParse({ id: "hire1", name: "Nora", role: "Copy Editor", skills: "Tightening drafts and fixing tone." }).success).toBe(true);
-    expect(hireSchema.safeParse({ id: "hire4", name: "Nora", role: "Copy Editor", skills: "Tightening drafts and fixing tone." }).success).toBe(false);
-    expect(hireSchema.safeParse({ id: "hire1", name: "Nora", role: "Copy Editor", skills: "short" }).success).toBe(false);
+    expect(hireSchema.safeParse({ id: "hire1", name: "Juniper", role: "Copy Editor", skills: "Tightening drafts and fixing tone." }).success).toBe(true);
+    expect(hireSchema.safeParse({ id: "hire4", name: "Juniper", role: "Copy Editor", skills: "Tightening drafts and fixing tone." }).success).toBe(false);
+    expect(hireSchema.safeParse({ id: "hire1", name: "Juniper", role: "Copy Editor", skills: "short" }).success).toBe(false);
   });
 });
 

@@ -1,6 +1,6 @@
 // Your own office's decor in 3D (the same items as the 2D view): rebuilt when the list changes.
 import * as THREE from "three";
-import { floorOf } from "../../shared/grid";
+import { floorOf, type FloorId } from "../../shared/grid";
 import type { DecorItem } from "../office/arrange";
 
 const mat = (c: string, o: { r?: number; m?: number; e?: string } = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.7, metalness: o.m ?? 0, ...(o.e ? { emissive: o.e, emissiveIntensity: 0.9 } : {}) });
@@ -14,7 +14,7 @@ function add(g: THREE.Group, geo: THREE.BufferGeometry, m: THREE.Material, x: nu
 }
 
 /** Build the items for one floor into a group (positions in tile units; floor 2 items use their own rows). */
-export function buildDecor3D(items: DecorItem[], floor: 1 | 2): THREE.Group {
+export function buildDecor3D(items: DecorItem[], floor: FloorId): THREE.Group {
   const g = new THREE.Group();
   for (const it of items) {
     if (floorOf(it.y) !== floor) continue;

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
-import { FLOOR2_Y, floorOf, LIFT, LIFT_UP } from "../../shared/grid";
+import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, floorOf, inBuilding, LIFT, LIFT_3, LIFT_UP } from "../../shared/grid";
 import {
   BOSS_VISITOR_SPOTS,
+  zoneAt,
   BREAK_SPOTS,
   MEETING_STANDS,
   STRETCH_SPOTS,
@@ -125,5 +126,28 @@ describe("office layout & pathfinding", () => {
     const local = findPath(HOME_SEATS.hana, HOME_SEATS.omar)!;
     expect(local.every((t) => t.y < FLOOR2_Y)).toBe(true);
   });
-});
 
+  it("floor 3: one ride up from floor 1 or 2, desk to desk on the floor, everything inside its walls", () => {
+    expect(isWalkable(LIFT_3.x, LIFT_3.y)).toBe(true);
+    for (const from of [HOME_SEATS.jason, HOME_SEATS.marcus]) {
+      const p = findPath(from, visitSpotFor("nora"))!;
+      expect(p).not.toBeNull();
+      expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
+      expect(floorOf(p[p.length - 1].y)).toBe(3);
+    }
+    expect(findPath(HOME_SEATS.nora, visitSpotFor("jason"))).not.toBeNull();
+    for (let i = 1; i < AGENT_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[AGENT_IDS[i - 1]], visitSpotFor(AGENT_IDS[i]))!;
+      expect(p, `${AGENT_IDS[i - 1]} → ${AGENT_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR3_Y)).toBe(true);
+    }
+    for (const id of AGENT_IDS) {
+      const s = HOME_SEATS[id]!;
+      expect(floorOf(s.y)).toBe(3);
+      expect(zoneAt(s.x, s.y)).toBe("agentstudio");
+    }
+    // floor 3 is narrower: nothing past its east wall
+    expect(inBuilding(FLOOR3_W, FLOOR3_Y + 5)).toBe(false);
+    expect(isWalkable(FLOOR3_W, FLOOR3_Y + 5)).toBe(false);
+  });
+});

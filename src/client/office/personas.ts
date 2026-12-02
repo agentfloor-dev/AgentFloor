@@ -493,6 +493,32 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#F0F9FF", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "books", frontLeft: "sketchbook", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.2, quirks: ["Updating the glossary", "Rewriting a sentence simpler", "Reading a FAQ out loud"], idle: [25, 60], visit: "Asking a question for the FAQ to" },
   },
+  // Agent Studio (floor 3): pastel and relaxed
+  nora: {
+    look: { glasses: "round", earrings: "#F9A8D4", pants: "#334155", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#F5F0FF", monitors: 2, keyboard: "compact", props: { backLeft: "flowers", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.3, stretch: 0.1, desk: 0.2, quirks: ["Moving a sticky note", "Asking \"what should it never do?\"", "Sketching an agent card"], idle: [25, 60], visit: "Checking the agent card with" },
+  },
+  elias: {
+    look: { jacket: "#F97362", pants: "#1E293B", shoes: "#111827", build: "regular" },
+    desk: { top: "#FFF4EE", monitors: 1, laptop: true, keyboard: "compact", props: { backLeft: "duck", frontLeft: "notebook", frontRight: "bigMug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.25, quirks: ["Rewriting one instruction again", "Reading a prompt out loud", "Grabbing a taro boba"], idle: [25, 60], visit: "Testing a prompt on" },
+  },
+  kai: {
+    look: { hoodie: true, headwear: "headphones", headwearColor: "#10B981", pants: "#27303F", shoes: "#F8FAFC", build: "slim" },
+    desk: { top: "#ECFDF5", monitors: 2, keyboard: "normal", props: { backLeft: "figurine", frontLeft: "phone", frontRight: "energy" } },
+    habits: { coffee: 0.2, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.35, quirks: ["Renaming a config file", "Checking a JSON schema", "One more terminal"], idle: [30, 70], visit: "Showing a tool to" },
+  },
+  sasha: {
+    look: { glasses: "square", pants: "#334155", shoes: "#D97706", build: "slim" },
+    desk: { top: "#FFFBEB", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.25, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.25, quirks: ["Writing a sneaky test", "Trying to trick an agent", "Adding a trap to the list"], idle: [25, 60], visit: "Running a test past" },
+  },
+  nils: {
+    look: { jacket: "#1F2937", beard: "#141414", beardStyle: "trim", pants: "#1F2937", shoes: "#111827", build: "broad" },
+    desk: { top: "#F1F5F9", monitors: 1, laptop: true, keyboard: "normal", props: { backLeft: "clock", frontLeft: "penCup", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.25, quirks: ["Ticking a launch checklist", "Writing down the off switch", "Checking the embed code"], idle: [30, 70], visit: "Going over the launch with" },
+  },
   rosa: {
     look: { headwear: "headset", headwearColor: "#334155", earrings: "#FFB020", pants: "#1E293B", shoes: "#111827" },
     habits: { coffee: 0, sofa: 0, chat: 0, stretch: 0, desk: 1, quirks: ["At the front desk"], idle: [60, 120], visit: "" },

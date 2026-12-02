@@ -1,9 +1,26 @@
 // Floor 2 in the 2D view: floor 1 seen from outside as the building's ground storey, floor 2 on top
 // of it (its own slab, floors, back walls, the lift, the Launch Studio screen and the roof terrace),
 // and the lift doors on the west wall of both floors.
-import { FLOOR2_Y, GRID_H, GRID_W } from "../../shared/grid";
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, GRID_H, GRID_W, type FloorId } from "../../shared/grid";
+import { drawArenaScreen, drawGameTv, type ArenaState } from "./agentboard";
 import { backWallX, backWallY, box, flatRect, floorTile, iso, poly } from "./draw";
-import { LAUNCH_SCREEN, LIFT_DOOR, TERRACE_X, UP_NORTH_WINDOWS, UP_WEST_WINDOWS, zoneAt } from "./layout";
+import {
+  AGENT_SCREEN,
+  AS_X0,
+  AS_X1,
+  F3_NORTH_WINDOWS,
+  F3_ROOMS_Y,
+  F3_WEST_WINDOWS,
+  GAME_TV,
+  LAUNCH_SCREEN,
+  LIFT_DOOR,
+  POLAROIDS,
+  TERRACE_X,
+  UP_NORTH_WINDOWS,
+  UP_WEST_WINDOWS,
+  WAVY_MIRROR,
+  zoneAt,
+} from "./layout";
 import { drawStudioScreen, LAUNCH_BOARD, type StudioState } from "./studioboard";
 import { FLOORS, type OfficeTheme } from "./theme";
 
@@ -21,9 +38,11 @@ const WIN_Z: [number, number] = [0.45, 1.95];
  * Floor 1's front walls, drawn over floor 1 itself (seen from floor 2): plaster with big
  * see-through windows and the glass entrance, so you can look inside.
  */
-export function drawFloor1Facade(ctx: CanvasRenderingContext2D) {
+type Plane = (u: number, z: number) => { x: number; y: number };
+
+/** A storey-high outside wall on a plane, with holes (windows, doors) cut through it. */
+function facadeFace(ctx: CanvasRenderingContext2D, P: Plane, a: number, b: number, holes: [number, number, number, number][], fill: string) {
   const H = UP_H;
-  const face = (P: (u: number, z: number) => { x: number; y: number }, a: number, b: number, holes: [number, number, number, number][], fill: string) => {
     ctx.beginPath();
     const q = [P(a, 0), P(b, 0), P(b, H), P(a, H)];
     ctx.moveTo(q[0].x, q[0].y);
@@ -40,8 +59,10 @@ export function drawFloor1Facade(ctx: CanvasRenderingContext2D) {
     ctx.strokeStyle = "rgba(15,23,42,0.10)";
     ctx.lineWidth = 1;
     ctx.stroke();
-  };
-  const glass = (P: (u: number, z: number) => { x: number; y: number }, u0: number, u1: number, z0: number, z1: number, mullions: number) => {
+}
+
+/** See-through glass in an outside wall, with mullions. */
+function facadeGlass(ctx: CanvasRenderingContext2D, P: Plane, u0: number, u1: number, z0: number, z1: number, mullions: number) {
     poly(ctx, [P(u0, z0), P(u1, z0), P(u1, z1), P(u0, z1)], "rgba(186,220,250,0.16)", "#5B6B80", 2);
     poly(ctx, [P(u0 + 0.25, z0 + 0.15), P(u0 + 0.6, z0 + 0.15), P(u0 + 1.0, z1 - 0.15), P(u0 + 0.65, z1 - 0.15)], "rgba(255,255,255,0.22)");
     for (let k = 1; k < mullions; k++) {
@@ -54,7 +75,12 @@ export function drawFloor1Facade(ctx: CanvasRenderingContext2D) {
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
-  };
+}
+
+export function drawFloor1Facade(ctx: CanvasRenderingContext2D) {
+  const H = UP_H;
+  const face = (P: Plane, a: number, b: number, holes: [number, number, number, number][], fill: string) => facadeFace(ctx, P, a, b, holes, fill);
+  const glass = (P: Plane, u0: number, u1: number, z0: number, z1: number, mullions: number) => facadeGlass(ctx, P, u0, u1, z0, z1, mullions);
   const S = (u: number, z: number) => iso(u, GRID_H, z);
   const E = (u: number, z: number) => iso(GRID_W, u, z);
   face(S, 0, GRID_W, [...SOUTH_WINDOWS.map(([a, b]) => [a, b, WIN_Z[0], WIN_Z[1]] as [number, number, number, number]), [ENTRANCE[0], ENTRANCE[1], 0, 2.0]], "#EDE6DA");
@@ -92,17 +118,7 @@ export function drawUpperStatic(ctx: CanvasRenderingContext2D, theme: OfficeThem
   backWallY(ctx, 0, TERRACE_X, UP_NORTH_WINDOWS);
   backWallX(ctx, 0, GRID_H, UP_WEST_WINDOWS);
   drawLiftDoor(ctx, liftOpen, 2);
-  // "Floor 2" on the wall next to the lift
-  poly(ctx, [iso(0.01, 8.6, 1.95), iso(0.01, 9.75, 1.95), iso(0.01, 9.75, 1.45), iso(0.01, 8.6, 1.45)], "#0F172A");
-  ctx.save();
-  const o = iso(0.01, 9.75, 1.95);
-  ctx.transform(1, -0.5, 0, 1, o.x, o.y);
-  ctx.fillStyle = "#FFB020";
-  ctx.font = "700 9px 'Space Grotesk', Inter, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("FLOOR 2", (1.15 * 32) / 2, 10);
-  ctx.restore();
+  floorSign(ctx, 2, "#0F172A", "#FFB020");
   // the Launch Studio screen
   const S = LAUNCH_SCREEN;
   const so = iso(S.x0, 0.02, S.z1);
@@ -199,7 +215,7 @@ export function railings(ctx: CanvasRenderingContext2D, level = 1, t = 0) {
 }
 
 /** The lift on the west wall: steel frame, two doors that part (`open` 0–1), a floor indicator. */
-export function drawLiftDoor(ctx: CanvasRenderingContext2D, open: number, floor: 1 | 2) {
+export function drawLiftDoor(ctx: CanvasRenderingContext2D, open: number, floor: FloorId) {
   const { y0, y1 } = LIFT_DOOR;
   const P = (y: number, z: number) => iso(0.012, y, z);
   const top = 1.62;
@@ -224,4 +240,167 @@ export function drawLiftDoor(ctx: CanvasRenderingContext2D, open: number, floor:
   ctx.textBaseline = "middle";
   ctx.fillText(String(floor), c.x, c.y);
   ctx.textAlign = "start";
+}
+
+/** "FLOOR n" on the wall next to the lift. */
+function floorSign(ctx: CanvasRenderingContext2D, n: FloorId, bg: string, fg: string) {
+  poly(ctx, [iso(0.01, 8.6, 1.95), iso(0.01, 9.75, 1.95), iso(0.01, 9.75, 1.45), iso(0.01, 8.6, 1.45)], bg);
+  ctx.save();
+  const o = iso(0.01, 9.75, 1.95);
+  ctx.transform(1, -0.5, 0, 1, o.x, o.y);
+  ctx.fillStyle = fg;
+  ctx.font = "700 9px 'Space Grotesk', Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`FLOOR ${n}`, (1.15 * 32) / 2, 10);
+  ctx.restore();
+}
+
+/** Floor 2's outside walls under floor 3 (the interior, x 0 to the terrace), seen from floor 3, in floor-2 rows. */
+export function drawFloor2Facade(ctx: CanvasRenderingContext2D) {
+  const H = UP_H;
+  const S: Plane = (u, z) => iso(u, GRID_H, z);
+  const E: Plane = (u, z) => iso(TERRACE_X, u, z);
+  const south: [number, number][] = [[3.4, 7.4], [10, 14], [16.6, 20.6], [23.2, 27.2]];
+  const east: [number, number][] = [[0.6, 3.6], [6.4, 8.6], [10.4, 14.4]];
+  // the terrace door (where the glass door is inside)
+  const door: [number, number] = [4.05, 4.95];
+  const hole = ([a, b]: [number, number]) => [a, b, WIN_Z[0], WIN_Z[1]] as [number, number, number, number];
+  facadeFace(ctx, S, 0, TERRACE_X, south.map(hole), "#EEE8F6");
+  facadeFace(ctx, E, 0, GRID_H, [...east.map(hole), [door[0], door[1], 0, 1.75]], "#DED6EC");
+  for (const [a, b] of south) facadeGlass(ctx, S, a, b, WIN_Z[0], WIN_Z[1], 2);
+  for (const [a, b] of east) facadeGlass(ctx, E, a, b, WIN_Z[0], WIN_Z[1], 2);
+  facadeGlass(ctx, E, door[0], door[1], 0, 1.75, 1);
+  // the band between floors 2 and 3, in soft lavender
+  poly(ctx, [S(0, H - 0.12), S(TERRACE_X, H - 0.12), S(TERRACE_X, H), S(0, H)], "#D9CCF2");
+  poly(ctx, [E(0, H - 0.12), E(GRID_H, H - 0.12), E(GRID_H, H), E(0, H)], "#CBBDE8");
+}
+
+/** Pastel paint on the lower part of a back wall (a wainscot), from u a to b. */
+function wainscot(ctx: CanvasRenderingContext2D, P: Plane, a: number, b: number, color: string) {
+  poly(ctx, [P(a, 0.1), P(b, 0.1), P(b, 0.62), P(a, 0.62)], color);
+  poly(ctx, [P(a, 0.6), P(b, 0.6), P(b, 0.64), P(a, 0.64)], "rgba(255,255,255,0.7)");
+}
+
+/** A panel hung on floor 3's back wall, drawn by `draw` in its own w×h box. */
+function northPanel(ctx: CanvasRenderingContext2D, S: { x0: number; x1: number; z0: number; z1: number }, draw: (w: number, h: number) => void) {
+  const o = iso(S.x0, 0.02, S.z1);
+  ctx.save();
+  ctx.transform(1, 0.5, 0, 1, o.x, o.y);
+  const w = (S.x1 - S.x0) * 32, h = (S.z1 - S.z0) * 40;
+  ctx.fillStyle = "rgba(15,23,42,0.14)";
+  ctx.fillRect(1.5, 1.5, w, h);
+  draw(w, h);
+  ctx.restore();
+}
+
+/** Floor 3's slab, pastel floors and rugs, back walls, lift, sign, the arena screen, the TV, mirror and polaroids (floor-3 rows). */
+export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, arena: ArenaState | null) {
+  box(ctx, 0, 0, -0.12, FLOOR3_W, GRID_H, 0.12, { top: "#EDE7F6", left: "#DCD3EA", right: "#CEC3E0" });
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < FLOOR3_W; x++) {
+      const z = zoneAt(x, y + FLOOR3_Y);
+      floorTile(ctx, x, y, FLOORS[theme][z][(x + y) % 2 === 0 ? 0 : 1]);
+    }
+  }
+  // The Loft's checkerboard rug (lavender and cream)
+  const R = { x: 10.2, y: 10.3, w: 7.8, d: 5 };
+  flatRect(ctx, R.x - 0.12, R.y - 0.12, R.w + 0.24, R.d + 0.24, "#B9A7F0");
+  for (let i = 0; i < R.w / 0.65; i++) {
+    for (let j = 0; j < R.d / 0.625; j++) {
+      flatRect(ctx, R.x + i * 0.65, R.y + j * 0.625, 0.65, 0.625, (i + j) % 2 ? "#FFF7EC" : "#DCCFFB", 0.006);
+    }
+  }
+  // the vinyl corner's butter rug, the gaming nook's mint one, the creator corner's peach one
+  flatRect(ctx, 24.5, 8.4, 5.6, 4.4, "#F5DE9A");
+  flatRect(ctx, 24.7, 8.6, 5.2, 4.0, "#FFF1C2");
+  flatRect(ctx, 24.4, 2.4, 4.2, 2.4, "#BFEBD8");
+  flatRect(ctx, 2.4, 3.3, 3.4, 2.2, "#FBD9C6");
+  // lift lobby mat
+  flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(196,181,253,0.35)");
+
+  // back walls: lavender white, with pastel paint along the bottom of each room
+  backWallY(ctx, 0, FLOOR3_W, F3_NORTH_WINDOWS, "#F7F3FC");
+  backWallX(ctx, 0, GRID_H, F3_WEST_WINDOWS, "#F2EDF9");
+  const N: Plane = (u, z) => iso(u, 0.01, z);
+  const W: Plane = (u, z) => iso(0.01, u, z);
+  wainscot(ctx, N, 0, AS_X0, "#FBD9C6");
+  wainscot(ctx, N, AS_X0, AS_X1, "#E4DBFB");
+  wainscot(ctx, N, AS_X1, FLOOR3_W, "#CDEFE0");
+  wainscot(ctx, W, 0, F3_ROOMS_Y, "#FBD9C6");
+  wainscot(ctx, W, F3_ROOMS_Y, GRID_H, "#FBEFC4");
+  drawLiftDoor(ctx, liftOpen, 3);
+  floorSign(ctx, 3, "#E9E3FA", "#7C6BC4");
+
+  // Creator corner: an ON AIR sign over the desk
+  {
+    const P = N;
+    poly(ctx, [P(3.7, 1.55), P(5.3, 1.55), P(5.3, 1.95), P(3.7, 1.95)], "#FFF1F2", "#F9A8B8", 2);
+    const c = P(4.5, 1.75);
+    ctx.save();
+    ctx.transform(1, 0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = Math.sin(t * 2) > -0.6 ? "#F472B6" : "#F9C5D5";
+    ctx.font = "800 7px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("ON AIR", 0, 0);
+    ctx.restore();
+  }
+  // Agent Studio: the test arena screen
+  northPanel(ctx, AGENT_SCREEN, (w, h) => drawArenaScreen(ctx, w, h, arena, t));
+  // a little "AGENT STUDIO" sign over it
+  {
+    const c = N((AGENT_SCREEN.x0 + AGENT_SCREEN.x1) / 2, AGENT_SCREEN.z1 + 0.13);
+    ctx.save();
+    ctx.transform(1, 0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = "#7C6BC4";
+    ctx.font = "800 6.5px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("AGENT STUDIO", 0, 0);
+    ctx.restore();
+  }
+  // Gaming nook: the TV
+  northPanel(ctx, GAME_TV, (w, h) => drawGameTv(ctx, w, h, t));
+
+  // the wavy mirror on the west wall
+  {
+    const { y0, y1 } = WAVY_MIRROR;
+    const z0 = 0.35, z1 = 1.95, n = 18;
+    const pts: { x: number; y: number }[] = [];
+    for (let k = 0; k <= n; k++) {
+      const z = z0 + ((z1 - z0) * k) / n;
+      pts.push(W(y0 + 0.08 * Math.sin(k * 1.1), z));
+    }
+    for (let k = n; k >= 0; k--) {
+      const z = z0 + ((z1 - z0) * k) / n;
+      pts.push(W(y1 + 0.08 * Math.sin(k * 1.1 + 1.6), z));
+    }
+    poly(ctx, pts, "#C4B5FD");
+    const c = W((y0 + y1) / 2, (z0 + z1) / 2);
+    const inner = pts.map((p) => ({ x: c.x + (p.x - c.x) * 0.86, y: c.y + (p.y - c.y) * 0.93 }));
+    poly(ctx, inner, "#E8EEF6");
+    poly(ctx, [W(y0 + 0.3, 0.6), W(y0 + 0.5, 0.6), W(y0 + 0.85, 1.6), W(y0 + 0.65, 1.6)], "rgba(255,255,255,0.75)");
+  }
+  // the polaroid wall in The Loft
+  {
+    const { y0, y1 } = POLAROIDS;
+    const cols = 4, rows = 3, cw = (y1 - y0) / cols;
+    const photo = ["#FBCFB8", "#C4B5FD", "#A7F3D0", "#FDE68A", "#BAE6FD", "#F9A8D4"];
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        const u = y0 + i * cw + 0.06, z = 0.95 + j * 0.34 + ((i + j) % 2) * 0.04;
+        poly(ctx, [W(u, z), W(u + cw - 0.12, z), W(u + cw - 0.12, z + 0.28), W(u, z + 0.28)], "#FFFFFF", "rgba(15,23,42,0.12)", 0.8);
+        poly(ctx, [W(u + 0.04, z + 0.08), W(u + cw - 0.16, z + 0.08), W(u + cw - 0.16, z + 0.25), W(u + 0.04, z + 0.25)], photo[(i * 3 + j) % photo.length]);
+      }
+    }
+    // string with clips over the photos
+    ctx.strokeStyle = "rgba(124,107,196,0.6)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    const a = W(y0 - 0.05, 2.0), b = W(y1 + 0.05, 2.0);
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
 }

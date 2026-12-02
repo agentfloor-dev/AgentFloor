@@ -25,6 +25,7 @@ import { APP_LIMITS, mergeFiles, type AppArch, type AppDesign, type AppFile, typ
 import { briefs, keepsDemoStore, needsFix, specMarkdown, type AppBuild, type Draft } from "../studio/studio";
 import { BRING_LIMITS, bringMarkdown, changeSummary, pickCode, type AppVersion } from "../../shared/appkit";
 import type { QuotaInfo } from "../../shared/api";
+import type { FloorId } from "../../shared/grid";
 import { FOLDER_LEAD, type FolderMode } from "../../shared/folder";
 import { collect } from "../files/collect";
 import { baseName, displayPath, isLocal, join, write } from "../files/fs";
@@ -922,7 +923,7 @@ ${credit}`,
   // (plan → brand → SEO → social → ads → email → PR → metrics), Marcus brings it down to Jason.
 
   /** The view follows someone to another floor (unless you switch floors yourself meanwhile). */
-  private follow(id: EmployeeId, f: 1 | 2) {
+  private follow(id: EmployeeId, f: FloorId) {
     const from = this.scene.getFloor();
     const tick = window.setInterval(() => {
       if (this.scene.getFloor() !== from && this.scene.getFloor() !== f) return window.clearInterval(tick);

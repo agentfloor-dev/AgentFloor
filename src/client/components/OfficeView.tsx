@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FLOORS, type FloorId } from "../../shared/grid";
 import { api, setHolderPass } from "../api";
 import { setDecorTier } from "../office/arrange";
 import { ArrangeBar } from "./ArrangeBar";
@@ -387,31 +388,36 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
 /** The other floor, live, in a corner of the 2D view. Click it to go there. */
 function MiniFloor({ scene }: { scene: OfficeScene }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [floor, setFloor] = useState(scene.getFloor());
+  const [other, setOther] = useState(scene.miniFloor());
   useEffect(() => {
     scene.setMini(ref.current);
-    const off = scene.onFloor(setFloor);
+    const off = scene.onFloor(() => setOther(scene.miniFloor()));
     return () => {
       off();
       scene.setMini(null);
     };
   }, [scene]);
-  const other = floor === 1 ? 2 : 1;
   return (
     <button type="button" className="mini-floor" onClick={() => scene.setFloor(other)} title={`Go to floor ${other}`} aria-label={`Live view of floor ${other}. Go there.`}>
       <canvas ref={ref} aria-hidden="true" />
       <span className="mf-label">
         <span className="live-dot" aria-hidden="true" /> Floor {other}
-        {other === 2 ? " · Launch, Commerce, Creative, Onchain" : " · the team"}
+        {other === 3 ? " · Agent Studio, the Loft" : other === 2 ? " · Launch, Commerce, Creative, Onchain" : " · the team"}
       </span>
     </button>
   );
 }
 
-/** Floor 1 / Floor 2. A dot shows when someone is working on the other floor. */
-function FloorSwitch({ scene, onChange }: { scene: OfficeScene; onChange: (f: 1 | 2) => void }) {
+const FLOOR_TITLES: Record<FloorId, string> = {
+  1: "Floor 1: the team, App Studio and the Holder Lounge",
+  2: "Floor 2: Launch Studio, Commerce Desk, Creative Studio, Onchain Desk and the roof terrace",
+  3: "Floor 3: Agent Studio, the Creator corner, the Gaming nook and the Loft",
+};
+
+/** Floor 1 / 2 / 3. A dot shows when someone is working on another floor. */
+function FloorSwitch({ scene, onChange }: { scene: OfficeScene; onChange: (f: FloorId) => void }) {
   const [floor, setFloor] = useState(scene.getFloor());
-  const [busy, setBusy] = useState<Record<1 | 2, number>>({ 1: 0, 2: 0 });
+  const [busy, setBusy] = useState<Record<FloorId, number>>({ 1: 0, 2: 0, 3: 0 });
   useEffect(() => {
     const off = scene.onFloor((f) => {
       setFloor(f);
@@ -426,8 +432,8 @@ function FloorSwitch({ scene, onChange }: { scene: OfficeScene; onChange: (f: 1 
   return (
     <div className="floor-switch" role="group" aria-label="Floor">
       <span className="fs-label" aria-hidden="true">FLOOR</span>
-      {([1, 2] as const).map((f) => (
-        <button key={f} type="button" aria-pressed={floor === f} title={f === 2 ? "Floor 2: Launch Studio, Commerce Desk, Creative Studio, Onchain Desk and the roof terrace" : "Floor 1: the team, App Studio and the Holder Lounge"} onClick={() => scene.setFloor(f)}>
+      {FLOORS.map((f) => (
+        <button key={f} type="button" aria-pressed={floor === f} title={FLOOR_TITLES[f]} onClick={() => scene.setFloor(f)}>
           {f}
           {floor !== f && busy[f] > 0 && <span className="fs-dot" aria-label={`${busy[f]} working on floor ${f}`} />}
         </button>

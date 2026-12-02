@@ -5,8 +5,8 @@
 // Grid units are tiles.
 import type { EmployeeId } from "../../shared/team";
 
-import { FLOOR2_Y, GRID_H, GRID_W, HOLDER_LOUNGE, inBuilding } from "../../shared/grid";
-export { FLOOR2_Y };
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, GRID_H, GRID_W, HOLDER_LOUNGE, inBuilding } from "../../shared/grid";
+export { FLOOR2_Y, FLOOR3_Y, FLOOR3_W };
 export { GRID_H, GRID_W };
 
 /** Facing directions in grid space. "+y"/"+x" face the viewer, "-x"/"-y" face away. */
@@ -23,9 +23,16 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain" | "creator" | "agentstudio" | "gaming" | "loft";
 
 export function zoneAt(x: number, y: number): ZoneId {
+  if (y >= FLOOR3_Y) {
+    const ly = y - FLOOR3_Y;
+    if (x < AS_X0 && ly < F3_ROOMS_Y) return "creator";
+    if (x >= AS_X1 && ly < F3_ROOMS_Y) return "gaming";
+    if (x >= AS_X0 && x < AS_X1 && ly < AS_FRONT_Y) return "agentstudio";
+    return "loft";
+  }
   if (y >= FLOOR2_Y) {
     const ly = y - FLOOR2_Y;
     if (x >= TERRACE_X) return "terrace";
@@ -56,6 +63,35 @@ export const ONCHAIN_X = 20;
 export const ROOMS_Y = 9;
 /** Floor 2: Commerce Desk, behind the mint glass, from this row (floor-2 rows) to the front, west of the Launch room. */
 export const COMMERCE_Y = 11;
+/**
+ * Floor 3 (FLOOR3_W wide, on top of floor 2's interior): Creator corner (back left), Agent Studio (back
+ * middle, x AS_X0–AS_X1, to row AS_FRONT_Y), the Gaming nook (back right); in front, the lift lobby with
+ * the boba bar, The Loft and the vinyl corner, all open.
+ */
+export const AS_X0 = 8;
+export const AS_X1 = 23;
+export const AS_FRONT_Y = 9;
+/** Creator corner and the Gaming nook end at this floor-3 row. */
+export const F3_ROOMS_Y = 6;
+export const F3_NORTH_WINDOWS: [number, number][] = [
+  [9, 10.5],
+  [19.8, 21.3],
+  [23.5, 24.6],
+  [28.9, 29.9],
+];
+export const F3_WEST_WINDOWS: [number, number][] = [
+  [2.4, 3.9],
+  [6.6, 8.1],
+];
+/** The polaroid wall on floor 3's west wall, in The Loft (y range in floor-3 rows). */
+export const POLAROIDS = { y0: 14, y1: 15.8 };
+/** The Agent Studio "test arena" screen on floor 3's back wall (x tiles, z height). */
+export const AGENT_SCREEN = { x0: 12.6, x1: 18.4, z0: 0.95, z1: 2.15 };
+/** The Gaming nook's TV on the back wall. */
+export const GAME_TV = { x0: 25, x1: 28.4, z0: 0.75, z1: 1.75 };
+/** The wavy mirror on floor 3's west wall (y range in floor-3 rows). */
+export const WAVY_MIRROR = { y0: 12.2, y1: 13.6 };
+
 /** Floor 2 windows (its own back walls, in floor-2 rows: y on that floor). */
 export const UP_NORTH_WINDOWS: [number, number][] = [
   [1.5, 3],
@@ -135,6 +171,13 @@ export const PARTITIONS: Partition[] = [
   { axis: "y", at: FLOOR2_Y + ROOMS_Y, from: ONCHAIN_X, to: TERRACE_X, doors: [21], tint: "#6EE7B7", material: "glass" },
   { axis: "x", at: CREATIVE_X, from: FLOOR2_Y + ROOMS_Y, to: FLOOR2_Y + 16, doors: [], tint: "#DDD6FE", material: "wall" },
   { axis: "x", at: ONCHAIN_X, from: FLOOR2_Y + ROOMS_Y, to: FLOOR2_Y + 16, doors: [], tint: "#6EE7B7", material: "wall" },
+  // Floor 3: Creator corner and the Gaming nook have glass fronts with a door; Agent Studio a glass front
+  // with two doors; solid walls where the three back rooms meet
+  { axis: "y", at: FLOOR3_Y + F3_ROOMS_Y, from: 0, to: AS_X0, doors: [5], tint: "#F8C9B0", material: "glass" },
+  { axis: "x", at: AS_X0, from: FLOOR3_Y, to: FLOOR3_Y + AS_FRONT_Y, doors: [], tint: "#C4B5FD", material: "wall" },
+  { axis: "y", at: FLOOR3_Y + AS_FRONT_Y, from: AS_X0, to: AS_X1, doors: [11, 19], tint: "#C4B5FD", material: "glass" },
+  { axis: "x", at: AS_X1, from: FLOOR3_Y, to: FLOOR3_Y + AS_FRONT_Y, doors: [], tint: "#A7F3D0", material: "wall" },
+  { axis: "y", at: FLOOR3_Y + F3_ROOMS_Y, from: AS_X1, to: FLOOR3_W, doors: [26], tint: "#A7F3D0", material: "glass" },
 ];
 
 /**
@@ -193,7 +236,16 @@ export type FurnitureKind =
   | "printer"
   | "beanbag"
   | "podcastBooth"
-  | "greenScreen";
+  | "greenScreen"
+  // floor 3 (the Gen Z floor)
+  | "podDesk"
+  | "ringLight"
+  | "bobaBar"
+  | "swingChair"
+  | "mushroomLamp"
+  | "vinylStand"
+  | "consoleTable"
+  | "arcade";
 
 export interface Furniture {
   kind: FurnitureKind;
@@ -280,6 +332,56 @@ const UP_LOCAL: Furniture[] = [
   { kind: "bigPlant", x: 37, y: 15, w: 1, d: 1 },
 ];
 const UPSTAIRS: Furniture[] = UP_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR2_Y }));
+
+/** Floor 3 furniture, written in floor-3 rows. */
+const F3_LOCAL: Furniture[] = [
+  // Creator corner: the podcast booth in the back corner, a ring light, a stream desk and a bean bag
+  { kind: "podcastBooth", x: 0, y: 0, w: 2, d: 2 },
+  { kind: "desk", x: 4, y: 1, w: 1, d: 1, seatSide: "+y" },
+  { kind: "ringLight", x: 5, y: 1, w: 1, d: 1 },
+  { kind: "beanbag", x: 3, y: 4, w: 1, d: 1, walkable: true },
+  { kind: "plant", x: 7, y: 0, w: 1, d: 1 },
+  // Agent Studio: five round pods facing the test arena screen (three at the back, two in front)
+  { kind: "podDesk", x: 11, y: 3, w: 1, d: 1, seatSide: "+y", owner: "elias" },
+  { kind: "podDesk", x: 15, y: 3, w: 1, d: 1, seatSide: "+y", owner: "nora" },
+  { kind: "podDesk", x: 19, y: 3, w: 1, d: 1, seatSide: "+y", owner: "kai" },
+  { kind: "podDesk", x: 13, y: 6, w: 1, d: 1, seatSide: "+y", owner: "sasha" },
+  { kind: "podDesk", x: 17, y: 6, w: 1, d: 1, seatSide: "+y", owner: "nils" },
+  { kind: "bigPlant", x: 8, y: 0, w: 1, d: 1 },
+  { kind: "bigPlant", x: 22, y: 0, w: 1, d: 1 },
+  { kind: "mushroomLamp", x: 22, y: 7, w: 1, d: 1 },
+  { kind: "plant", x: 8, y: 8, w: 1, d: 1 },
+  // Gaming nook: a console table under the TV, bean bags facing it, an arcade cabinet
+  { kind: "consoleTable", x: 25, y: 0, w: 3, d: 1 },
+  { kind: "beanbag", x: 25, y: 3, w: 1, d: 1, walkable: true },
+  { kind: "beanbag", x: 27, y: 3, w: 1, d: 1, walkable: true },
+  { kind: "arcade", x: 30, y: 0, w: 1, d: 1 },
+  { kind: "plant", x: 23, y: 0, w: 1, d: 1 },
+  // the lift lobby: the boba bar against the Creator corner's glass, plants
+  { kind: "bobaBar", x: 2, y: 6, w: 2, d: 1 },
+  { kind: "plant", x: 0, y: 7, w: 1, d: 1 },
+  { kind: "bigPlant", x: 5, y: 15, w: 1, d: 1 },
+  // The Loft: a sofa against the studio glass, bean bags on the checkerboard rug, swing chairs, mushroom lamps
+  { kind: "sofa", x: 14, y: 9, w: 3, d: 1 },
+  { kind: "coffeeTable", x: 14, y: 11, w: 3, d: 1 },
+  { kind: "beanbag", x: 10, y: 12, w: 1, d: 1, walkable: true },
+  { kind: "beanbag", x: 12, y: 14, w: 1, d: 1, walkable: true },
+  { kind: "swingChair", x: 19, y: 12, w: 1, d: 1, walkable: true },
+  { kind: "swingChair", x: 21, y: 14, w: 1, d: 1, walkable: true },
+  { kind: "mushroomLamp", x: 8, y: 9, w: 1, d: 1 },
+  { kind: "bigPlant", x: 8, y: 15, w: 1, d: 1 },
+  // the vinyl corner
+  { kind: "vinylStand", x: 28, y: 6, w: 2, d: 1 },
+  { kind: "bigPlant", x: 30, y: 6, w: 1, d: 1 },
+  { kind: "beanbag", x: 25, y: 9, w: 1, d: 1, walkable: true },
+  { kind: "beanbag", x: 28, y: 11, w: 1, d: 1, walkable: true },
+  { kind: "mushroomLamp", x: 30, y: 10, w: 1, d: 1 },
+  { kind: "bigPlant", x: 23, y: 15, w: 1, d: 1 },
+  { kind: "plant", x: 30, y: 15, w: 1, d: 1 },
+];
+const FLOOR3: Furniture[] = F3_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR3_Y }));
+/** A spot on floor 3, given in floor-3 rows. */
+const up3 = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR3_Y });
 /** A spot on floor 2, given in floor-2 rows. */
 const up = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR2_Y });
 
@@ -385,6 +487,7 @@ export const FURNITURE: Furniture[] = [
   { kind: "bigPlant", x: 37, y: 15, w: 1, d: 1 },
   { kind: "plant", x: 30, y: 11, w: 1, d: 1 },
   ...UPSTAIRS,
+  ...FLOOR3,
 ];
 
 /** Where each employee sits when at their desk. */
@@ -442,12 +545,21 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   elif: up({ x: 3, y: 15, facing: "-y" }),
   sven: up({ x: 5, y: 15, facing: "-y" }),
   beatriz: up({ x: 7, y: 15, facing: "-y" }),
+  // Agent Studio (floor 3): everyone faces the test arena screen
+  elias: up3({ x: 11, y: 4, facing: "-y" }),
+  nora: up3({ x: 15, y: 4, facing: "-y" }),
+  kai: up3({ x: 19, y: 4, facing: "-y" }),
+  sasha: up3({ x: 13, y: 7, facing: "-y" }),
+  nils: up3({ x: 17, y: 7, facing: "-y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
   // the visitor's own hires sit at the free ends of the business wing's shared desk
   hire1: { x: 24, y: 1, facing: "+y" },
   hire2: { x: 28, y: 1, facing: "+y" },
   hire3: { x: 24, y: 4, facing: "-y" },
 };
+
+/** Chairs at desks nobody owns (the Creator corner's stream desk). */
+export const SPARE_CHAIRS: Spot[] = [up3({ x: 4, y: 2, facing: "-y" })];
 
 /** Employees who stand at their workplace instead of sitting (none at the moment). */
 export const STANDS_AT_HOME: Partial<Record<EmployeeId, true>> = {};
@@ -526,6 +638,10 @@ export const MEETING_STANDS: Spot[] = [
   { x: 15, y: 4, facing: "-x" },
   { x: 16, y: 4, facing: "-x" },
   { x: 16, y: 5, facing: "-x" },
+  // with Agent Studio (59 people) a few more along the aisle
+  { x: 15, y: 5, facing: "-x" },
+  { x: 17, y: 4, facing: "-x" },
+  { x: 17, y: 5, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [
@@ -554,6 +670,18 @@ export const LOUNGE_SPOTS: Spot[] = [
   up({ x: 36, y: 10, facing: "-x", sitOffset: { x: 0.72, y: 0 } }),
   up({ x: 36, y: 11, facing: "-x", sitOffset: { x: 0.72, y: 0 } }),
   up({ x: 33, y: 11, facing: "+x" }),
+  // floor 3: The Loft sofa, bean bags, swing chairs, the gaming bean bags
+  up3({ x: 14, y: 10, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up3({ x: 15, y: 10, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up3({ x: 16, y: 10, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up3({ x: 10, y: 12, facing: "+x" }),
+  up3({ x: 12, y: 14, facing: "-y" }),
+  up3({ x: 19, y: 12, facing: "+y" }),
+  up3({ x: 21, y: 14, facing: "+y" }),
+  up3({ x: 25, y: 3, facing: "-y" }),
+  up3({ x: 27, y: 3, facing: "-y" }),
+  up3({ x: 25, y: 9, facing: "+x" }),
+  up3({ x: 28, y: 11, facing: "-x" }),
 ];
 
 export const COFFEE_SPOTS: Spot[] = [
@@ -565,6 +693,9 @@ export const COFFEE_SPOTS: Spot[] = [
   // floor 2 pantry
   up({ x: 19, y: 2, facing: "-y" }),
   up({ x: 20, y: 2, facing: "-y" }),
+  // floor 3: the boba bar
+  up3({ x: 2, y: 7, facing: "-y" }),
+  up3({ x: 3, y: 7, facing: "-y" }),
 ];
 
 /** Extra places to hang out when the whole team takes a break (sofa and coffee bar fill first). */
@@ -601,7 +732,13 @@ export const BREAK_SPOTS: Spot[] = [
   up({ x: 26, y: 7, facing: "-y" }),
   up({ x: 29, y: 7, facing: "-y" }),
   up({ x: 28, y: 3, facing: "+y" }),
-];
+  // floor 3: the lobby, The Loft, the vinyl corner
+  up3({ x: 5, y: 9, facing: "+x" }),
+  up3({ x: 6, y: 13, facing: "-y" }),
+  up3({ x: 17, y: 14, facing: "-y" }),
+  up3({ x: 26, y: 12, facing: "-x" }),
+  up3({ x: 29, y: 8, facing: "-y" }),
+]; 
 
 export const STRETCH_SPOTS: Tile[] = [
   { x: 9, y: 4 },
@@ -616,6 +753,9 @@ export const STRETCH_SPOTS: Tile[] = [
   { x: 29, y: FLOOR2_Y + 8 },
   { x: 35, y: FLOOR2_Y + 4 },
   { x: 11, y: FLOOR2_Y + 13 },
+  { x: 6, y: FLOOR3_Y + 11 },
+  { x: 18, y: FLOOR3_Y + 13 },
+  { x: 27, y: FLOOR3_Y + 13 },
 ];
 
 // ---------------------------------------------------------------------------------------------

@@ -1,6 +1,8 @@
 // Procedural isometric drawing: projection, boxes, furniture and characters.
 import { TEAM_BY_ID, type Employee, type HairStyle } from "../../shared/team";
 import type { Facing, Furniture } from "./layout";
+import { FLOOR3_Y } from "../../shared/grid";
+import { F3_BEANBAGS } from "./theme";
 import { PERSONAS, type DeskProp, type DeskStyle, type Look, type Slot } from "./personas";
 
 export const TW = 64; // tile width in px
@@ -83,8 +85,8 @@ export function flatRect(ctx: CanvasRenderingContext2D, x: number, y: number, w:
 const WALL_H = 2.3;
 
 /** Back wall along y = 0 (x from a to b), seen from the interior (+y face). */
-export function backWallY(ctx: CanvasRenderingContext2D, a: number, b: number, windows: [number, number][]) {
-  box(ctx, a, -0.18, 0, b - a, 0.18, WALL_H, { top: "#D9D4CC", left: "#F6F2EC", right: "#E7E1D8" });
+export function backWallY(ctx: CanvasRenderingContext2D, a: number, b: number, windows: [number, number][], face = "#F6F2EC") {
+  box(ctx, a, -0.18, 0, b - a, 0.18, WALL_H, { top: "#D9D4CC", left: face, right: "#E7E1D8" });
   for (const [wa, wb] of windows) {
     poly(ctx, [iso(wa, 0, 0.75), iso(wb, 0, 0.75), iso(wb, 0, 1.9), iso(wa, 0, 1.9)], "#CFE6FF", "#B9C7D8", 2);
     poly(ctx, [iso(wa + 0.15, 0, 0.9), iso(wa + 0.45, 0, 0.9), iso(wa + 0.85, 0, 1.75), iso(wa + 0.55, 0, 1.75)], "rgba(255,255,255,0.55)");
@@ -96,8 +98,8 @@ export function backWallY(ctx: CanvasRenderingContext2D, a: number, b: number, w
 }
 
 /** Back wall along x = 0 (y from a to b), seen from the interior (+x face). */
-export function backWallX(ctx: CanvasRenderingContext2D, a: number, b: number, windows: [number, number][]) {
-  box(ctx, -0.18, a, 0, 0.18, b - a, WALL_H, { top: "#D9D4CC", left: "#E7E1D8", right: "#EFEAE2" });
+export function backWallX(ctx: CanvasRenderingContext2D, a: number, b: number, windows: [number, number][], face = "#EFEAE2") {
+  box(ctx, -0.18, a, 0, 0.18, b - a, WALL_H, { top: "#D9D4CC", left: "#E7E1D8", right: face });
   for (const [wa, wb] of windows) {
     poly(ctx, [iso(0, wa, 0.75), iso(0, wb, 0.75), iso(0, wb, 1.9), iso(0, wa, 1.9)], "#CFE6FF", "#B9C7D8", 2);
     poly(ctx, [iso(0, wa + 0.15, 0.9), iso(0, wa + 0.45, 0.9), iso(0, wa + 0.85, 1.75), iso(0, wa + 0.55, 1.75)], "rgba(255,255,255,0.55)");
@@ -653,6 +655,26 @@ function personalDesk(ctx: CanvasRenderingContext2D, f: Furniture, glow: number,
       }
       return;
     }
+  } else if (f.kind === "podDesk") {
+    // a round pod desk on one pedestal (floor 3)
+    const c0 = iso(f.x + 0.5, f.y + 0.5, 0), c1 = iso(f.x + 0.5, f.y + 0.5, 0.62), c2 = iso(f.x + 0.5, f.y + 0.5, 0.68);
+    ctx.fillStyle = "rgba(15,23,42,0.14)";
+    ctx.beginPath();
+    ctx.ellipse(c0.x, c0.y, 15, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    box(ctx, f.x + 0.44, f.y + 0.44, 0, 0.12, 0.12, 0.62, { top: "#CBD5E1", left: "#E2E8F0", right: "#CBD5E1" });
+    ctx.fillStyle = shade(style.top, -0.16);
+    ctx.beginPath();
+    ctx.ellipse(c1.x, c1.y, 24, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(c1.x - 24, c2.y, 48, c1.y - c2.y);
+    ctx.fillStyle = style.top;
+    ctx.strokeStyle = "rgba(15,23,42,0.1)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(c2.x, c2.y, 24, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   } else {
     legs(ctx, f.x + 0.06, f.y + 0.1, 0.88, 0.8, 0.62);
     box(ctx, f.x + 0.04, f.y + 0.08, 0.62, 0.92, 0.84, 0.06, { top: style.top, left: shade(style.top, -0.1), right: shade(style.top, -0.18), stroke: "rgba(15,23,42,0.08)" });
@@ -686,8 +708,145 @@ function personalDesk(ctx: CanvasRenderingContext2D, f: Furniture, glow: number,
 export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow = 0, t = 0) {
   switch (f.kind) {
     case "desk":
+    case "podDesk":
       personalDesk(ctx, f, glow, t);
       return;
+    case "ringLight": {
+      // a ring light on a tripod
+      const rx = f.x + 0.5, ry = f.y + 0.5;
+      for (const [dx, dy] of [[-0.2, 0.15], [0.2, 0.15], [0, -0.2]]) poly(ctx, [iso(rx, ry, 1.0), iso(rx + dx, ry + dy, 0), iso(rx + dx + 0.03, ry + dy, 0)], undefined, "#94A3B8", 1.5);
+      box(ctx, rx - 0.015, ry - 0.015, 0.9, 0.03, 0.03, 0.75, { top: "#CBD5E1", left: "#94A3B8", right: "#94A3B8" });
+      const c = iso(rx, ry, 1.85);
+      ctx.save();
+      ctx.lineWidth = 3.4;
+      ctx.strokeStyle = "#FFF7E0";
+      ctx.shadowColor = "rgba(255,240,190,0.95)";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, 8, 10, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      box(ctx, rx - 0.04, ry - 0.02, 1.72, 0.08, 0.04, 0.14, DARK); // the phone in the middle
+      return;
+    }
+    case "bobaBar": {
+      // a pastel counter with the tea dispensers, cups of boba and a little menu
+      box(ctx, f.x + 0.05, f.y + 0.1, 0, f.w - 0.1, 0.8, 0.8, { top: "#FDF2F8", left: "#F8C9B0", right: "#EFB79B" });
+      box(ctx, f.x + 0.02, f.y + 0.06, 0.8, f.w - 0.04, 0.88, 0.05, { top: "#FFFDF9", left: "#E7DCCF", right: "#D9CDBF" });
+      ["#C4B5FD", "#A7F3D0", "#FDE68A"].forEach((col, i) => {
+        box(ctx, f.x + 0.18 + i * 0.32, f.y + 0.2, 0.85, 0.22, 0.22, 0.42, { top: "#F1F5F9", left: col, right: shade(col, -0.1) });
+      });
+      for (const [cx, cy] of [[f.x + 1.35, f.y + 0.55], [f.x + 1.62, f.y + 0.4]]) {
+        box(ctx, cx, cy, 0.85, 0.13, 0.13, 0.22, { top: "#F8FAFC", left: "#E9D5C2", right: "#DCC4AE" });
+        circle(ctx, cx + 0.06, cy + 0.12, 0.88, 1.4, "#3B2A1E");
+        poly(ctx, [iso(cx + 0.065, cy + 0.065, 1.07), iso(cx + 0.1, cy + 0.03, 1.27)], undefined, "#F472B6", 1.6);
+      }
+      // the menu card on the counter's front
+      const m = iso(f.x + 0.9, f.y + 0.9, 0.5);
+      ctx.fillStyle = "#2B2540";
+      ctx.fillRect(m.x - 10, m.y - 8, 20, 14);
+      ctx.fillStyle = "#F6E7A8";
+      ctx.font = "700 5px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("BOBA", m.x, m.y + 1);
+      ctx.textAlign = "start";
+      return;
+    }
+    case "swingChair": {
+      // a rattan egg chair hanging from the ceiling, with a mint cushion
+      const top = iso(f.x + 0.5, f.y + 0.4, 2.25), hook = iso(f.x + 0.5, f.y + 0.4, 1.45);
+      ctx.strokeStyle = "#7C5A43";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(top.x, top.y);
+      ctx.lineTo(hook.x, hook.y);
+      ctx.stroke();
+      const c = iso(f.x + 0.5, f.y + 0.45, 0.75);
+      ctx.fillStyle = "#E9C98F";
+      ctx.strokeStyle = "#B88A4A";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y - 6, 17, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (let k = -2; k <= 2; k++) {
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y - 6, Math.abs(k) * 6 + 1, 22, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(184,138,74,0.35)";
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#3B2A1E";
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y - 2, 12, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#CBEBDD";
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 6, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    case "mushroomLamp": {
+      // a peach mushroom lamp with a warm glow
+      const g = iso(f.x + 0.5, f.y + 0.5, 1.0);
+      const grad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, 34);
+      grad.addColorStop(0, "rgba(255,214,170,0.5)");
+      grad.addColorStop(1, "rgba(255,214,170,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(g.x - 34, g.y - 34, 68, 68);
+      box(ctx, f.x + 0.42, f.y + 0.42, 0, 0.16, 0.16, 0.7, { top: "#FFFDF9", left: "#F1E9DC", right: "#E3D8C6" });
+      const c = iso(f.x + 0.5, f.y + 0.5, 0.95);
+      ctx.fillStyle = "#F8C9B0";
+      ctx.strokeStyle = "#E3A98A";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, 15, 11, 0, Math.PI, 0);
+      ctx.lineTo(c.x + 15, c.y + 2);
+      ctx.ellipse(c.x, c.y + 2, 15, 4, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      for (const [dx, dy, r] of [[-6, -5, 2.2], [4, -7, 1.8], [8, -2, 1.4]]) {
+        ctx.fillStyle = "#FFFDF9";
+        ctx.beginPath();
+        ctx.arc(c.x + dx, c.y + dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+    case "vinylStand": {
+      // a low record cabinet with a turntable and a crate of records
+      box(ctx, f.x + 0.05, f.y + 0.15, 0, f.w - 0.1, 0.7, 0.55, { top: "#C49A6C", left: "#B08756", right: "#9A7447" });
+      for (let i = 0; i < 6; i++) box(ctx, f.x + 0.15 + i * 0.12, f.y + 0.2, 0.1, 0.06, 0.6, 0.38, { top: ["#2B2540", "#C4B5FD", "#F8C9B0", "#A7F3D0", "#2B2540", "#FDE68A"][i], left: "#1F1A33", right: "#1F1A33" });
+      box(ctx, f.x + 1.05, f.y + 0.25, 0.55, 0.7, 0.55, 0.08, { top: "#F1F5F9", left: "#CBD5E1", right: "#94A3B8" });
+      const r = iso(f.x + 1.35, f.y + 0.52, 0.64);
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, 11, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#F8C9B0";
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, 3.5, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    case "consoleTable": {
+      // a low media table under the gaming TV: two consoles and controllers
+      box(ctx, f.x + 0.05, f.y + 0.2, 0, f.w - 0.1, 0.6, 0.45, { top: "#FFFDF9", left: "#E9E1F7", right: "#D9CCF5" });
+      box(ctx, f.x + 0.4, f.y + 0.3, 0.45, 0.6, 0.35, 0.12, DARK);
+      box(ctx, f.x + 1.3, f.y + 0.3, 0.45, 0.25, 0.35, 0.42, { top: "#F8FAFC", left: "#E2E8F0", right: "#CBD5E1" });
+      for (const [cx, col] of [[f.x + 2.0, "#A7F3D0"], [f.x + 2.4, "#F8C9B0"]] as [number, string][]) box(ctx, cx, f.y + 0.4, 0.45, 0.22, 0.12, 0.05, { top: col, left: shade(col, -0.1), right: shade(col, -0.18) });
+      return;
+    }
+    case "arcade": {
+      // a retro arcade cabinet, screen glowing
+      box(ctx, f.x + 0.15, f.y + 0.2, 0, 0.7, 0.65, 1.75, { top: "#2B2540", left: "#8B5CF6", right: "#6D48D7" });
+      const s = [iso(f.x + 0.25, f.y + 0.85, 1.05), iso(f.x + 0.75, f.y + 0.85, 1.05), iso(f.x + 0.75, f.y + 0.85, 1.55), iso(f.x + 0.25, f.y + 0.85, 1.55)];
+      poly(ctx, s, Math.floor(t * 2) % 2 ? "#22D3EE" : "#67E8F9");
+      box(ctx, f.x + 0.15, f.y + 0.85, 0.8, 0.7, 0.22, 0.08, { top: "#1F1A33", left: "#2B2540", right: "#1F1A33" });
+      circle(ctx, f.x + 0.35, f.y + 0.95, 0.9, 1.8, "#F472B6");
+      circle(ctx, f.x + 0.6, f.y + 0.95, 0.9, 1.5, "#FDE68A");
+      return;
+    }
     case "bossDesk": {
       box(ctx, f.x + 0.05, f.y + 0.1, 0, f.w - 0.1, f.d - 0.2, 0.62, { top: "#8B5E3C", left: "#7A5134", right: "#6A452C" });
       box(ctx, f.x, f.y + 0.05, 0.62, f.w, f.d - 0.1, 0.07, { top: "#A0714C", left: "#8B5E3C", right: "#7A5134" });
@@ -732,7 +891,8 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
       return;
     }
     case "sofa": {
-      const base = "#5B7FD6";
+      // floor 3's sofa is lavender
+      const base = f.y >= FLOOR3_Y ? "#B9A7F0" : "#5B7FD6";
       // an L-shaped sofa's back run leaves out the right arm and runs on into its corner seat
       const open = f.arms === "left";
       const w = open ? f.w - 0.05 : f.w - 0.1;
@@ -823,7 +983,7 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
     }
     case "beanbag": {
       const c = iso(f.x + 0.5, f.y + 0.5, 0);
-      const col = f.x < 27 ? "#14B8A6" : "#F59E0B";
+      const col = f.y >= FLOOR3_Y ? F3_BEANBAGS[(f.x + f.y) % 4] : f.x < 27 ? "#14B8A6" : "#F59E0B";
       ctx.fillStyle = "rgba(15,23,42,0.18)";
       ctx.beginPath();
       ctx.ellipse(c.x, c.y + 1, 17, 8, 0, 0, Math.PI * 2);
@@ -850,14 +1010,17 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
     }
     case "podcastBooth": {
       // a padded corner booth: foam walls, a little desk with two mics and an ON AIR light
-      const wall = { top: "#475569", left: "#334155", right: "#1E293B" };
-      box(ctx, f.x + 0.05, f.y + 0.05, 0, f.w - 0.1, f.d - 0.1, 0.04, { top: "#1E293B", left: "#0F172A", right: "#0F172A" });
+      // (floor 3's booth is lavender, with peach foam)
+      const soft = f.y >= FLOOR3_Y;
+      const wall = soft ? { top: "#D8CCFA", left: "#C4B5FD", right: "#B3A1F5" } : { top: "#475569", left: "#334155", right: "#1E293B" };
+      const foam = soft ? { top: "#FDE2D3", left: "#FBCFB8", right: "#F5BFA3" } : { top: "#64748B", left: "#526174", right: "#3E4A5C" };
+      box(ctx, f.x + 0.05, f.y + 0.05, 0, f.w - 0.1, f.d - 0.1, 0.04, soft ? { top: "#EDE7F6", left: "#DCD3EA", right: "#CEC3E0" } : { top: "#1E293B", left: "#0F172A", right: "#0F172A" });
       box(ctx, f.x + 0.05, f.y + 0.05, 0.04, f.w - 0.1, 0.12, 1.55, wall);
       box(ctx, f.x + 0.05, f.y + 0.05, 0.04, 0.12, f.d - 0.1, 1.55, wall);
       // foam squares on both walls
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-        box(ctx, f.x + 0.25 + i * 0.42, f.y + 0.17, 0.3 + j * 0.42, 0.3, 0.03, 0.3, { top: "#64748B", left: "#526174", right: "#3E4A5C" });
-        box(ctx, f.x + 0.17, f.y + 0.25 + i * 0.42, 0.3 + j * 0.42, 0.03, 0.3, 0.3, { top: "#64748B", left: "#526174", right: "#3E4A5C" });
+        box(ctx, f.x + 0.25 + i * 0.42, f.y + 0.17, 0.3 + j * 0.42, 0.3, 0.03, 0.3, foam);
+        box(ctx, f.x + 0.17, f.y + 0.25 + i * 0.42, 0.3 + j * 0.42, 0.03, 0.3, 0.3, foam);
       }
       // ON AIR
       box(ctx, f.x + 0.75, f.y + 0.18, 1.66, 0.5, 0.04, 0.16, { top: "#7F1D1D", left: "#991B1B", right: "#7F1D1D" });

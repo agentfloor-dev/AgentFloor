@@ -6,7 +6,7 @@ import { DurableObject } from "cloudflare:workers";
 import { forTier, sanitizeAvatar, type AvatarSpec } from "../shared/avatar";
 import { readPassInfo } from "./holder";
 import { PRESENCE, type ClientMsg, type Peer, type PFacing, type PPos, type ServerMsg } from "../shared/presence";
-import { FLOOR2_Y, GRID_H, GRID_W, inBuilding, inLounge } from "../shared/grid";
+import { floorOf, floorY, GRID_H, GRID_W, inBuilding, inLounge } from "../shared/grid";
 import type { Env } from "./env";
 
 interface Tag {
@@ -34,7 +34,7 @@ function cleanPos(p: unknown, tier = 0): PPos | null {
   if (!p || typeof p !== "object") return null;
   const o = p as Record<string, unknown>;
   const x = Number(o.x), y = Number(o.y);
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !inBuilding(Math.min(x, GRID_W - 0.01), Math.min(y, y >= FLOOR2_Y ? FLOOR2_Y + GRID_H - 0.01 : GRID_H - 0.01))) return null;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !inBuilding(Math.min(x, GRID_W - 0.01), Math.min(y, floorY(floorOf(y)) + GRID_H - 0.01))) return null;
   if (!tier && inLounge(Math.floor(x), Math.floor(y))) return null;
   const f = FACINGS.includes(o.f as PFacing) ? (o.f as PFacing) : "+y";
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, f, m: o.m === true };

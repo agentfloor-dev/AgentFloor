@@ -272,8 +272,8 @@ export class Visitors {
   }
 
   /** depth-sorted draw items, merged with the furniture, the staff and the guests */
-  items(ctx: CanvasRenderingContext2D, t: number, now: number, shown: (y: number) => boolean = () => true) {
-    return this.all().filter((w) => shown(w.y) && !(w.me && this.riding)).map((w) => ({
+  items(ctx: CanvasRenderingContext2D, t: number, now: number, shown: (y: number, x?: number) => boolean = () => true) {
+    return this.all().filter((w) => shown(w.y, w.x) && !(w.me && this.riding)).map((w) => ({
       k: w.x + w.y + 0.02,
       draw: () => {
         const p = iso(w.x, w.y);

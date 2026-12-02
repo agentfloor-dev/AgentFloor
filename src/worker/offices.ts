@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requestHolderTier } from "./holderctx";
 import type { ApiError } from "../shared/api";
 import { visitorIdSchema } from "../shared/api";
-import { GRID_W, FLOOR2_Y, GRID_H } from "../shared/grid";
+import { GRID_W, FLOOR2_Y, FLOOR3_Y, FLOOR3_W, GRID_H } from "../shared/grid";
 import type { Env } from "./env";
 import { keys, parse } from "./http";
 import { consume, quotaInfo } from "./quota";
@@ -21,13 +21,15 @@ async function ensure(db: D1Database) {
   ready = true;
 }
 
-const okY = (y: number) => (y >= 0 && y < GRID_H) || (y >= FLOOR2_Y && y < FLOOR2_Y + GRID_H);
+const okY = (y: number) => (y >= 0 && y < GRID_H) || (y >= FLOOR2_Y && y < FLOOR2_Y + GRID_H) || (y >= FLOOR3_Y && y < FLOOR3_Y + GRID_H);
+/** floor 3 is narrower than the floors under it */
+const okXY = (x: number, y: number) => okY(y) && (y < FLOOR3_Y || x < FLOOR3_W);
 const HOLDER_DECOR: string[] = ["armchair", "brassLamp", "trophy"];
 const itemSchema = z.object({
   kind: z.enum(["plant", "bigPlant", "lamp", "shelf", "beanbag", "rug", "armchair", "brassLamp", "trophy"]),
   x: z.number().int().min(0).max(GRID_W - 1),
   y: z.number().int().refine(okY),
-});
+}).refine((i) => okXY(i.x, i.y), "off the floor");
 const shareSchema = z.object({ visitorId: visitorIdSchema, items: z.array(itemSchema).min(1).max(40) });
 
 officeRoutes.post("/", async (c) => {

@@ -8,7 +8,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { EmployeeId } from "../../shared/team";
 import { canStep, GRID_H, GRID_W, isWalkable, type Facing } from "../office/layout";
-import { FLOOR2_Y, floorOf } from "../../shared/grid";
+import { FLOOR3_W, floorOf, floorY, type FloorId } from "../../shared/grid";
 import type { Char, Hotspot, OfficeScene } from "../office/scene";
 import { titleFor, type Guest } from "../office/guests";
 import type { Walker } from "../office/visitors";
@@ -69,10 +69,12 @@ export class View3D {
   private nightSeen = -1;
   private cat: THREE.Group | null = null;
   private decorKey = "";
-  private decor: [THREE.Group, THREE.Group] | null = null;
+  private decor: THREE.Group[] | null = null;
   private catParts: { body: THREE.Object3D; head: THREE.Object3D; tail: THREE.Object3D } | null = null;
   private statsSeen: unknown = undefined;
   private launchSeen: unknown = undefined;
+  private arenaSeen: unknown = undefined;
+  private arenaBlink = -1;
   private launchBlink = -1;
   private commerceSeen: unknown = undefined;
   private commerceBlink = -1;
@@ -145,9 +147,11 @@ export class View3D {
     s.add(sun, sun.target);
 
     this.office = buildOffice3D(s, { shadows: !low, low });
-    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor, ...this.office.doorPanels, this.office.up, this.office.shaft]);
+    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor, ...this.office.doorPanels, this.office.up, this.office.up3, this.office.shaft, ...Object.values(this.office.walls3)]);
     freeze(this.office.root, keep);
     freeze(this.office.up, new Set([...this.office.upKeep, ...this.office.doorPanels, ...this.office.ceiling]));
+    freeze(this.office.up3, new Set([...this.office.up3Keep, ...this.office.doorPanels, ...this.office.ceiling, ...Object.values(this.office.walls3)]));
+    for (const w of Object.values(this.office.walls3)) freeze(w, new Set());
     for (const w of Object.values(this.office.walls)) freeze(w, new Set([this.office.banner, ...this.office.doorPanels]));
     for (const lv of this.office.levels) freeze(lv, new Set(this.office.hotspots));
 
@@ -185,7 +189,7 @@ export class View3D {
       // start where the overview was looking, at eye height, on a free tile
       const t = this.controls.target;
       const me = this.sim.visitors.me();
-      const tile = me && floorOf(me.y) === this.floor ? this.nearestFree(me.x, me.y - (this.floor === 2 ? FLOOR2_Y : 0)) : this.nearestFree(t.x, t.z);
+      const tile = me && floorOf(me.y) === this.floor ? this.nearestFree(me.x, me.y - floorY(this.floor)) : this.nearestFree(t.x, t.z);
       this.walk.x = tile.x + 0.5; this.walk.z = tile.y + 0.5;
       this.walk.yaw = Math.atan2(-(t.x - this.camera.position.x), -(t.z - this.camera.position.z));
       this.walk.pitch = -0.05;
@@ -199,14 +203,23 @@ export class View3D {
     for (const l of this.modeListeners) l(m);
   }
   /** Which floor the 3D view shows (floor 2 is built on top of floor 1). */
-  private floor: 1 | 2 = 1;
+  private floor: FloorId = 1;
   /** How high floor 2 stands right now (higher in the overview, where both floors show). */
   private upHeight() {
     return UP_Y + (this.mode === "walk" ? 0 : EXPLODE);
   }
-  setFloor(f: 1 | 2) {
+  /** How high a floor stands. */
+  private heightOf(f: FloorId) {
+    return (f - 1) * this.upHeight();
+  }
+  /** Is a floor in the picture? Walking: only yours. The overview: floors 1 and 2, and 3 when you're on it
+   *  (it would hide floor 2's rooms otherwise). */
+  private showsFloor(f: FloorId) {
+    return this.mode === "walk" ? f === this.floor : f <= Math.max(2, this.floor);
+  }
+  setFloor(f: FloorId) {
     if (f === this.floor) return;
-    const dy = (f === 2 ? 1 : -1) * this.upHeight();
+    const dy = this.heightOf(f) - this.heightOf(this.floor);
     this.floor = f;
     if (this.mode === "overview") {
       this.camera.position.y += dy;
@@ -220,11 +233,12 @@ export class View3D {
   }
   /** Where a tile-space position stands in 3D (floor-2 rows go up one storey). */
   private at(x: number, y: number) {
-    return floorOf(y) === 2 ? { x, y: this.upHeight(), z: y - FLOOR2_Y } : { x, y: 0, z: y };
+    const f = floorOf(y);
+    return { x, y: this.heightOf(f), z: y - floorY(f) };
   }
   resetView() {
     // both floors, seen from the south-east and a little lower, so floor 1 shows under floor 2
-    const h = this.floor === 2 ? this.upHeight() : 0;
+    const h = this.heightOf(this.floor);
     this.camera.position.set(GRID_W / 2 + 14, 19 + h, 37);
     this.controls.target.set(GRID_W / 2 + 1, h + 0.5, 7);
     this.controls.update();
@@ -268,7 +282,7 @@ export class View3D {
     const fx = Math.floor(x), fz = Math.floor(z);
     for (let r = 0; r < 12; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
       const tx = fx + dx, tz = fz + dz;
-      if (tx >= 0 && tz >= 0 && tx < GRID_W && tz < GRID_H && isWalkable(tx, tz + (this.floor === 2 ? FLOOR2_Y : 0))) return { x: tx, y: tz };
+      if (tx >= 0 && tz >= 0 && tx < GRID_W && tz < GRID_H && isWalkable(tx, tz + floorY(this.floor))) return { x: tx, y: tz };
     }
     return { x: 5, y: 12 };
   }
@@ -285,10 +299,11 @@ export class View3D {
         g.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
       }
     }
-    const one = buildDecor3D(items, 1), two = buildDecor3D(items, 2);
+    const one = buildDecor3D(items, 1), two = buildDecor3D(items, 2), three = buildDecor3D(items, 3);
     this.office.root.add(one);
     this.office.up.add(two);
-    this.decor = [one, two];
+    this.office.up3.add(three);
+    this.decor = [one, two, three];
   }
 
   /** Evenings on the visitor's clock: the sky darkens, the sun drops, the lamps warm up. */
@@ -420,7 +435,13 @@ export class View3D {
     this.office.setLift(st.lift);
     // floor 2 stands on floor 1 when you walk, and floats above it in the overview
     const up = this.office.up;
-    up.visible = this.mode !== "walk" || this.floor === 2;
+    up.visible = this.mode !== "walk" || this.floor >= 2;
+    this.office.up3.visible = this.floor === 3;
+    if (st.arena !== this.arenaSeen || (st.arena && Math.floor(st.t * 3) !== this.arenaBlink)) {
+      this.arenaSeen = st.arena;
+      this.arenaBlink = Math.floor(st.t * 3);
+      this.office.drawArena(st.arena, st.t);
+    }
     up.position.y += (this.upHeight() - up.position.y) * Math.min(1, dt * 6);
     const gap = up.position.y - UP_Y;
     this.office.shaft.visible = gap > 0.05;
@@ -453,6 +474,8 @@ export class View3D {
       const cp = this.camera.position;
       const w = this.office.walls;
       w.north.visible = cp.z > 0; w.west.visible = cp.x > 0; w.south.visible = cp.z < GRID_H; w.east.visible = cp.x < GRID_W;
+      this.office.walls3.south.visible = cp.z < GRID_H;
+      this.office.walls3.east.visible = cp.x < FLOOR3_W;
       for (const c of this.office.ceiling) c.visible = false;
     } else {
       const bx = this.walk.x, bz = this.walk.z;
@@ -460,11 +483,11 @@ export class View3D {
       // in walk mode the camera is you: your avatar stands where you stand (and others see you there)
       const fx = -Math.sin(this.walk.yaw), fz = -Math.cos(this.walk.yaw);
       const facing: Facing = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? "+x" : "-x") : fz > 0 ? "+y" : "-y";
-      this.sim.visitors.drive({ x: this.walk.x, y: this.walk.z + (this.floor === 2 ? FLOOR2_Y : 0), facing, moving: Math.hypot(this.walk.x - bx, this.walk.z - bz) > 0.0005 });
-      for (const w of Object.values(this.office.walls)) w.visible = true;
+      this.sim.visitors.drive({ x: this.walk.x, y: this.walk.z + floorY(this.floor), facing, moving: Math.hypot(this.walk.x - bx, this.walk.z - bz) > 0.0005 });
+      for (const w of [...Object.values(this.office.walls), ...Object.values(this.office.walls3)]) w.visible = true;
       for (const c of this.office.ceiling) c.visible = true;
       const { x, z, yaw, pitch } = this.walk;
-      const eye = 1.55 + (this.floor === 2 ? UP_Y : 0);
+      const eye = 1.55 + this.heightOf(this.floor);
       this.camera.position.set(x, eye, z);
       this.camera.lookAt(x - Math.sin(yaw) * Math.cos(pitch), eye + Math.sin(pitch), z - Math.cos(yaw) * Math.cos(pitch));
     }
@@ -479,7 +502,7 @@ export class View3D {
     const a = this.at(c.x + c.sitOffset.x, c.y + c.sitOffset.y);
     f.root.position.set(a.x, a.y, a.z);
     // everyone shows (both floors are in the picture); names and statuses only on the floor you picked
-    f.root.visible = !c.ride && (this.mode !== "walk" || floorOf(c.y) === this.floor);
+    f.root.visible = !c.ride && this.showsFloor(floorOf(c.y));
     if (!f.root.visible || floorOf(c.y) !== this.floor) {
       this.setBubble(p, "", "bubble");
       return;
@@ -526,7 +549,7 @@ export class View3D {
       this.scene3.add(p.fig.root);
     }
     // your own figure is hidden while the walk camera is you, and everyone is shown on their own floor
-    p.fig.root.visible = !(w.me && w.driven) && (this.mode !== "walk" || floorOf(w.y) === this.floor);
+    p.fig.root.visible = !(w.me && w.driven) && this.showsFloor(floorOf(w.y));
     const wa = this.at(w.x, w.y);
     p.fig.root.position.set(wa.x, wa.y, wa.z);
     this.turn(p, ROT[w.facing], dt);
@@ -592,7 +615,7 @@ export class View3D {
       const a = { x: Math.floor(this.walk.x), y: Math.floor(this.walk.z) }, b = { x: Math.floor(nx), y: Math.floor(nz) };
       if (b.x < 0 || b.y < 0 || b.x >= GRID_W || b.y >= GRID_H) return false;
       if (a.x === b.x && a.y === b.y) return true;
-      const off = this.floor === 2 ? FLOOR2_Y : 0;
+      const off = floorY(this.floor);
       const A = { x: a.x, y: a.y + off }, Bt = { x: b.x, y: b.y + off };
       if (!this.sim.visitors.canEnter(Bt.x, Bt.y)) return false; // the Holder Lounge
       return isWalkable(Bt.x, Bt.y) && (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 1 || canStep(A, Bt));
