@@ -89,6 +89,13 @@ export const POLAROIDS = { y0: 14, y1: 15.8 };
 export const AGENT_SCREEN = { x0: 12.6, x1: 18.4, z0: 0.95, z1: 2.15 };
 /** The Gaming nook's TV on the back wall. */
 export const GAME_TV = { x0: 25, x1: 28.4, z0: 0.75, z1: 1.75 };
+/** Windows in floor 2's outside wall onto the terrace (floor-2 rows), and their height. */
+export const TERRACE_WALL_WINDOWS: [number, number][] = [
+  [0.6, 3.6],
+  [6.4, 8.6],
+  [10.4, 14.4],
+];
+export const TERRACE_WALL_WIN_Z: [number, number] = [0.45, 1.95];
 /** The wavy mirror on floor 3's west wall (y range in floor-3 rows). */
 export const WAVY_MIRROR = { y0: 12.2, y1: 13.6 };
 
@@ -144,8 +151,8 @@ export interface Partition {
   to: number;
   doors: number[];
   tint: string;
-  /** "glass" partition or a solid (low, cut-away) wall. */
-  material: "glass" | "wall";
+  /** "glass" partition, a solid (low, cut-away) wall, or a storey-high outside wall with windows ("facade"). */
+  material: "glass" | "wall" | "facade";
 }
 
 export const PARTITIONS: Partition[] = [
@@ -161,9 +168,9 @@ export const PARTITIONS: Partition[] = [
   { axis: "x", at: STUDIO_X, from: 0, to: 9, doors: [7], tint: "#7DD3C0", material: "glass" },
   // ...and a solid wall where App Studio meets the Holder Lounge
   { axis: "x", at: STUDIO_X, from: 9, to: 16, doors: [], tint: "#E9B949", material: "wall" },
-  // Floor 2: glass out to the roof terrace (one door), and a wall where Onchain Desk meets the terrace
-  { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + ROOMS_Y, doors: [FLOOR2_Y + 4], tint: "#A5D8FF", material: "glass" },
-  { axis: "x", at: TERRACE_X, from: FLOOR2_Y + ROOMS_Y, to: FLOOR2_Y + 16, doors: [], tint: "#6EE7B7", material: "wall" },
+  // Floor 2: the outside wall onto the roof terrace (storey high, with windows and one glass door), the
+  // same wall that holds up floor 3
+  { axis: "x", at: TERRACE_X, from: FLOOR2_Y, to: FLOOR2_Y + 16, doors: [FLOOR2_Y + 4], tint: "#A5D8FF", material: "facade" },
   // Floor 2: three rooms of the same size along the front, glass with a door on their entrance side,
   // solid walls between them: Commerce Desk (by the lift), Creative Studio, Onchain Desk
   { axis: "y", at: FLOOR2_Y + COMMERCE_Y, from: 0, to: CREATIVE_X, doors: [1, 9], tint: "#A7F3D0", material: "glass" },

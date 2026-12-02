@@ -2,7 +2,10 @@
 // 1 tile = 1 metre. Tile (x, y) → world (X = x, Z = y), Y is up.
 import * as THREE from "three";
 import { COMMERCE_SCREEN, CREATIVE_SCREEN, DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, LAUNCH_SCREEN, LIFT_DOOR, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, SPARE_CHAIRS, TERRACE_X, UP_NORTH_WINDOWS, UP_WEST_WINDOWS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
-import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, floorOf } from "../../shared/grid";
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, floorOf, floorY } from "../../shared/grid";
+import { TERRACE_WALL_WIN_Z, TERRACE_WALL_WINDOWS } from "../office/layout";
+/** The 2D storey height (the 2D window heights are in it). */
+const UP_H_2D = 2.3;
 import { AGENT_SCREEN, F3_NORTH_WINDOWS, F3_WEST_WINDOWS, GAME_TV, POLAROIDS, WAVY_MIRROR } from "../office/layout";
 import { drawArenaScreen, drawGameTv, type ArenaState } from "../office/agentboard";
 import { COMMERCE_BOARD, CREATIVE_BOARD, LAUNCH_BOARD } from "../office/studioboard";
@@ -261,6 +264,37 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     root = groupFor(p.axis === "x" ? p.from : p.at);
     const glassM = new THREE.MeshStandardMaterial({ color: C(p.tint), transparent: true, opacity: 0.2, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
     const frameM = mat("#3A4458", { r: 0.5, m: 0.4 }), wallM = mat("#F1ECE3", { r: 0.95 });
+    if (p.material === "facade") {
+      // a storey-high outside wall (floor 2 onto the terrace): lavender plaster, windows, and the door's opening
+      const plasterL = mat("#EEE8F6", { r: 0.95 }), glassL = mat("#BFD9FF", { op: 0.22, r: 0.05, m: 0.1, ds: true });
+      const off = floorY(floorOf(p.from));
+      const cuts = new Set<number>([p.from, p.to]);
+      for (const [a, b] of TERRACE_WALL_WINDOWS) cuts.add(a + off).add(b + off);
+      for (const d of p.doors) cuts.add(d).add(d + 1);
+      const us = [...cuts].filter((u) => u >= p.from && u <= p.to).sort((x, y) => x - y);
+      const [wz0, wz1] = TERRACE_WALL_WIN_Z.map((z) => (z / UP_H_2D) * H_WALL);
+      const B = (h: number, d: number, m: THREE.Material, y: number, mid: number, len: number, cast = true) => box(d, h, len, m, p.at, y, mid, root, { cast });
+      for (let k = 0; k < us.length - 1; k++) {
+        const a = us[k], b = us[k + 1], mid = (a + b) / 2, len = b - a;
+        if (len < 0.01) continue;
+        if (p.doors.some((d) => a >= d && b <= d + 1)) {
+          // over the door: plaster from the door's top to the ceiling, posts on both sides
+          B(H_WALL - H_PART, 0.2, plasterL, H_PART + (H_WALL - H_PART) / 2, mid, len);
+          B(0.15, 0.22, frameM, H_PART - 0.075, mid, len);
+          continue;
+        }
+        const win = TERRACE_WALL_WINDOWS.some(([wa, wb]) => a >= wa + off - 0.001 && b <= wb + off + 0.001);
+        if (!win) {
+          B(H_WALL, 0.2, plasterL, H_WALL / 2, mid, len);
+          continue;
+        }
+        B(wz0, 0.2, plasterL, wz0 / 2, mid, len);
+        B(H_WALL - wz1, 0.2, plasterL, wz1 + (H_WALL - wz1) / 2, mid, len);
+        B(wz1 - wz0, 0.04, glassL, (wz0 + wz1) / 2, mid, len, false);
+        B(0.06, 0.24, frameM, wz0, mid, len);
+      }
+      continue;
+    }
     for (let i = p.from; i < p.to; i++) {
       const a = i + 0.5;
       if (p.doors.includes(i)) {

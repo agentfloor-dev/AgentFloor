@@ -3,7 +3,7 @@
 // and the lift doors on the west wall of both floors.
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, GRID_H, GRID_W, type FloorId } from "../../shared/grid";
 import { drawArenaScreen, drawGameTv, type ArenaState } from "./agentboard";
-import { backWallX, backWallY, box, flatRect, floorTile, iso, poly } from "./draw";
+import { backWallX, backWallY, box, flatRect, floorTile, iso, PARTITION_H, poly } from "./draw";
 import {
   AGENT_SCREEN,
   AS_X0,
@@ -15,6 +15,8 @@ import {
   LAUNCH_SCREEN,
   LIFT_DOOR,
   POLAROIDS,
+  TERRACE_WALL_WIN_Z,
+  TERRACE_WALL_WINDOWS,
   TERRACE_X,
   UP_NORTH_WINDOWS,
   UP_WEST_WINDOWS,
@@ -256,24 +258,78 @@ function floorSign(ctx: CanvasRenderingContext2D, n: FloorId, bg: string, fg: st
   ctx.restore();
 }
 
-/** Floor 2's outside walls under floor 3 (the interior, x 0 to the terrace), seen from floor 3, in floor-2 rows. */
+/** Floor 2's south outside wall under floor 3 (the rooms, x 0 to the terrace), seen from floor 3, in floor-2 rows.
+ *  Its wall onto the terrace is drawn with the rooms, tile by tile (see `terraceWallSlice`). */
 export function drawFloor2Facade(ctx: CanvasRenderingContext2D) {
   const H = UP_H;
   const S: Plane = (u, z) => iso(u, GRID_H, z);
-  const E: Plane = (u, z) => iso(TERRACE_X, u, z);
   const south: [number, number][] = [[3.4, 7.4], [10, 14], [16.6, 20.6], [23.2, 27.2]];
-  const east: [number, number][] = [[0.6, 3.6], [6.4, 8.6], [10.4, 14.4]];
-  // the terrace door (where the glass door is inside)
-  const door: [number, number] = [4.05, 4.95];
   const hole = ([a, b]: [number, number]) => [a, b, WIN_Z[0], WIN_Z[1]] as [number, number, number, number];
   facadeFace(ctx, S, 0, TERRACE_X, south.map(hole), "#EEE8F6");
-  facadeFace(ctx, E, 0, GRID_H, [...east.map(hole), [door[0], door[1], 0, 1.75]], "#DED6EC");
   for (const [a, b] of south) facadeGlass(ctx, S, a, b, WIN_Z[0], WIN_Z[1], 2);
-  for (const [a, b] of east) facadeGlass(ctx, E, a, b, WIN_Z[0], WIN_Z[1], 2);
-  facadeGlass(ctx, E, door[0], door[1], 0, 1.75, 1);
   // the band between floors 2 and 3, in soft lavender
   poly(ctx, [S(0, H - 0.12), S(TERRACE_X, H - 0.12), S(TERRACE_X, H), S(0, H)], "#D9CCF2");
-  poly(ctx, [E(0, H - 0.12), E(GRID_H, H - 0.12), E(GRID_H, H), E(0, H)], "#CBBDE8");
+}
+
+/**
+ * One tile of floor 2's outside wall onto the terrace (x = TERRACE_X, world row i), storey high: lavender
+ * plaster with its share of the windows, or the opening of the terrace door (the door itself is drawn
+ * by the caller, like every glass door). Drawn in world rows, in floor 2's own picture.
+ */
+export function terraceWallSlice(ctx: CanvasRenderingContext2D, i: number, door: boolean) {
+  const H = UP_H, l = i - FLOOR2_Y;
+  const P: Plane = (u, z) => iso(TERRACE_X, u + FLOOR2_Y, z);
+  const wins = TERRACE_WALL_WINDOWS.map(([a, b]) => [Math.max(a, l), Math.min(b, l + 1)] as [number, number]).filter(([a, b]) => b - a > 0.01);
+  const [z0, z1] = TERRACE_WALL_WIN_Z;
+  const holes: [number, number, number, number][] = door ? [[l, l + 1, 0, PARTITION_H]] : wins.map(([a, b]) => [a, b, z0, z1]);
+  // plaster, with the holes cut through
+  ctx.beginPath();
+  // a hair wider than the tile, so neighbouring slices meet without a seam
+  const q = [P(l - 0.015, 0), P(l + 1.015, 0), P(l + 1.015, H), P(l - 0.015, H)];
+  ctx.moveTo(q[0].x, q[0].y);
+  for (const p of q.slice(1)) ctx.lineTo(p.x, p.y);
+  ctx.closePath();
+  for (const [u0, u1, a, b] of holes) {
+    const r = [P(u0, a), P(u0, b), P(u1, b), P(u1, a)];
+    ctx.moveTo(r[0].x, r[0].y);
+    for (const p of r.slice(1)) ctx.lineTo(p.x, p.y);
+    ctx.closePath();
+  }
+  ctx.fillStyle = "#DED6EC";
+  ctx.fill("evenodd");
+  // glass in the windows, framed only at the window's own ends, a mullion at its middle
+  for (const [a, b] of door ? [] : wins) {
+    poly(ctx, [P(a, z0), P(b, z0), P(b, z1), P(a, z1)], "rgba(186,220,250,0.16)");
+    const w = TERRACE_WALL_WINDOWS.find(([wa, wb]) => a >= wa - 0.001 && b <= wb + 0.001)!;
+    ctx.strokeStyle = "#5B6B80";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [u0, u1] of [[a, b]]) {
+      const top0 = P(u0, z1), top1 = P(u1, z1), bot0 = P(u0, z0), bot1 = P(u1, z0);
+      ctx.moveTo(top0.x, top0.y);
+      ctx.lineTo(top1.x, top1.y);
+      ctx.moveTo(bot0.x, bot0.y);
+      ctx.lineTo(bot1.x, bot1.y);
+    }
+    for (const u of [w[0], w[1]]) {
+      if (u < a - 0.001 || u > b + 0.001) continue;
+      const p0 = P(u, z0), p1 = P(u, z1);
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+    }
+    const mid = (w[0] + w[1]) / 2;
+    if (mid >= a && mid <= b) {
+      const p0 = P(mid, z0), p1 = P(mid, z1);
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+    }
+    ctx.stroke();
+    if (a === w[0]) poly(ctx, [P(a + 0.25, z0 + 0.15), P(a + 0.6, z0 + 0.15), P(a + 1.0, z1 - 0.15), P(a + 0.65, z1 - 0.15)], "rgba(255,255,255,0.22)");
+  }
+  // the band at the top, under floor 3
+  poly(ctx, [P(l, H - 0.12), P(l + 1, H - 0.12), P(l + 1, H), P(l, H)], "#CBBDE8");
+  // the wall's top edge, seen from above
+  poly(ctx, [P(l, H), P(l + 1, H), iso(TERRACE_X - 0.12, l + 1 + FLOOR2_Y, H), iso(TERRACE_X - 0.12, l + FLOOR2_Y, H)], "#E9E3F3");
 }
 
 /** Pastel paint on the lower part of a back wall (a wainscot), from u a to b. */

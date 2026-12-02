@@ -65,7 +65,7 @@ import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type Stu
 import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
 import type { ArenaState } from "./agentboard";
-import { drawFloor1Facade, drawFloor2Facade, drawFloor3Static, drawLiftDoor, drawUpperStatic, railings, UP_H } from "./upstairs";
+import { drawFloor1Facade, drawFloor2Facade, drawFloor3Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -1828,8 +1828,6 @@ export class OfficeScene {
     }
     for (const p of PARTITIONS) {
       if (!on(p.axis === "x" ? p.from : p.at, p.axis === "x" ? p.at : (p.from + p.to) / 2)) continue;
-      // under floor 3, floor 2's outside wall stands where the glass between its rooms and the terrace is
-      if (part && p.axis === "x" && p.at === TERRACE_X) continue;
       for (let i = p.from; i < p.to; i++) {
         const k = p.at + i + 0.5;
         if (p.doors.includes(i)) items.push({ k, draw: () => glassDoor(ctx, p.axis, p.at, i, p.tint, this.doorOpen(`${p.axis}${p.at}:${i}`)) });
@@ -1847,7 +1845,8 @@ export class OfficeScene {
           });
         }
         // the sign hangs over the last segment; the glass (or wall) is still drawn there, as everywhere
-        if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
+        if (p.material === "facade") items.push({ k: k - 0.01, draw: () => terraceWallSlice(ctx, i, p.doors.includes(i)) });
+        else if (p.material === "wall") items.push({ k, draw: () => wallSegment(ctx, p.axis, p.at, i) });
         else items.push({ k, draw: () => glassSegment(ctx, p.axis, p.at, i, p.tint) });
         // the Commerce Desk and Creative Studio screens hang on their glass, one tile-wide slice per
         // segment (so the people on either side of the glass overlap them the right way)
