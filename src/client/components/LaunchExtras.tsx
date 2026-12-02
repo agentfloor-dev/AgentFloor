@@ -243,8 +243,8 @@ function PostImages({ r, kit, base, brand }: { r: Result; kit: Launch; base: str
       </header>
       {posts.length > 0 && (
         <ul className="post-list">
-          {posts.slice(0, 8).map((p) => (
-            <li key={`${p.day}-${p.platform}`}>
+          {posts.slice(0, 8).map((p, i) => (
+            <li key={`${i}-${p.day}-${p.platform}`}>
               <span className="d">Day {p.day}</span>
               <span className="p">{p.platform}</span>
               <span className="h">{p.hook || p.copy}</span>
@@ -263,8 +263,8 @@ function PostImages({ r, kit, base, brand }: { r: Result; kit: Launch; base: str
       )}
       <div className="result-actions commerce-row">
         <select value={text} onChange={(e) => setText(e.target.value)} aria-label="Words on the card">
-          {lines.map((l) => (
-            <option key={l} value={l}>
+          {lines.map((l, i) => (
+            <option key={`${i}-${l}`} value={l}>
               {l.length > 60 ? `${l.slice(0, 58)}…` : l}
             </option>
           ))}
@@ -548,7 +548,7 @@ function Tracking({ r, kit, base, name }: { r: Result; kit: Launch; base: string
       {links.length > 0 ? (
         <ul className="utm-list">
           {links.map((l, i) => (
-            <li key={l.source}>
+            <li key={`${i}-${l.source}`}>
               <span>{l.source}</span>
               <code>{l.url}</code>
               <button
