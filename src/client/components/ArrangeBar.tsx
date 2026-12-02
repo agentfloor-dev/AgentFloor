@@ -43,9 +43,10 @@ export function ArrangeBar() {
     <div className="arrange-bar" role="toolbar" aria-label="Arrange your office">
       <div className="arrange-tools">
         {(Object.keys(DECOR) as DecorKind[]).map((k) => (
-          <button key={k} type="button" className={`arrange-tool${tool === k ? " on" : ""}`} aria-pressed={tool === k} onClick={() => arrangeUi.tool(k)} title={DECOR[k].label}>
+          <button key={k} type="button" className={`arrange-tool${tool === k ? " on" : ""}${DECOR[k].holder ? " holder" : ""}`} aria-pressed={tool === k} onClick={() => arrangeUi.tool(k)} title={DECOR[k].holder ? `${DECOR[k].label}: for verified $AGFL holders` : DECOR[k].label}>
             <span aria-hidden="true">{DECOR[k].icon}</span>
             {DECOR[k].label}
+            {DECOR[k].holder && <em className="arrange-holder">Holders</em>}
           </button>
         ))}
       </div>

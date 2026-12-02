@@ -35,7 +35,7 @@ export function GalleryPanel() {
             <h2>{viewing ? viewing.item.title : "Built on AgentFloor"}</h2>
             <p className="muted small">
               {viewing
-                ? `${viewing.item.kind === "app" ? "App by App Studio" : "Website by Ravi"} · ${ago(viewing.item.createdAt)}${viewing.item.remixes ? ` · remixed ${viewing.item.remixes}×` : ""}`
+                ? `${viewing.item.kind === "app" ? "App by App Studio" : "Website by Ravi"}${viewing.item.holder ? " · built by a holder" : ""} · ${ago(viewing.item.createdAt)}${viewing.item.remixes ? ` · remixed ${viewing.item.remixes}×` : ""}`
                 : "Websites and apps visitors built with the team and chose to share. Open one, then remix the idea into your own."}
             </p>
           </div>
@@ -81,7 +81,10 @@ export function GalleryPanel() {
                   <div className="gallery-grid">
                     {items.map((it) => (
                       <button key={it.slug} type="button" className={`gallery-card gc-${it.kind}`} onClick={() => void pagesUi.view(it.slug)}>
-                        <span className="gc-kind">{it.kind === "app" ? "APP" : "WEBSITE"}</span>
+                        <span className="gc-tags">
+                          <span className="gc-kind">{it.kind === "app" ? "APP" : "WEBSITE"}</span>
+                          {it.holder && <span className="gc-holder" title="Published by a verified $AGFL holder">Built by a holder</span>}
+                        </span>
                         <b>{it.title}</b>
                         <span className="gc-sum">{it.summary || it.task}</span>
                         <span className="muted small">{ago(it.createdAt)}{it.remixes ? ` · ${it.remixes} remix${it.remixes > 1 ? "es" : ""}` : ""}</span>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api";
+import { api, setHolderPass } from "../api";
+import { setDecorTier } from "../office/arrange";
 import { ArrangeBar } from "./ArrangeBar";
 import { arrangeUi } from "../office/arrange";
 import { Presentation } from "./Presentation";
@@ -133,12 +134,15 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
 
   // verified holder: formal wear, a gold tag and the lounge for your avatar; others see it via the pass
   const tier = useHolder((st) => st.status?.tier ?? 0);
+  const streak = useHolder((st) => (st.status?.tier ? st.status.streakLevel ?? 0 : 0));
   const pass = useHolder((st) => st.status?.pass ?? null);
   useEffect(() => {
-    scene?.visitors.setMyTier(tier);
-  }, [scene, tier]);
+    scene?.visitors.setMyTier(tier, streak);
+    setDecorTier(tier);
+  }, [scene, tier, streak]);
   useEffect(() => {
     presenceRef.current?.setPass(pass);
+    setHolderPass(pass);
   }, [pass]);
   useEffect(() => {
     if (!scene) return;

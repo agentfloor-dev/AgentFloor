@@ -10,7 +10,8 @@ Any address you see anywhere else is not ours unless it matches that page. This 
 
 - DM you first;
 - ask for your seed phrase or private keys;
-- ask you to send tokens or approve a transaction.
+- ask you to approve a transaction;
+- ask you to send tokens to anyone. The one exception goes to no one: the optional **Burn for more** in the Holders panel, where you send $AGFL from your own wallet to the burn address `0x000000000000000000000000000000000000dEaD` (nobody holds its keys) and paste the transaction hash. See [Holder perks](/holders#burn-for-more).
 
 The only wallet action on agentfloor.works is signing the free AgentFloor message in the optional Holders panel. It starts with *"AgentFloor: verify that this wallet holds $AGFL."* and is not a transaction. See [Holder perks](/holders).
 

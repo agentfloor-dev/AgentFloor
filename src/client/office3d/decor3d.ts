@@ -50,6 +50,34 @@ export function buildDecor3D(items: DecorItem[], floor: 1 | 2): THREE.Group {
         for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) add(g, new THREE.BoxGeometry(0.13, 0.32 - (k % 2) * 0.06, 0.26), mat(cols[(row * 4 + k) % 5]), cx - 0.27 + k * 0.18, 0.3 + row * 0.52, cz + 0.08);
         break;
       }
+      case "armchair": {
+        const v = mat("#9F1239", { r: 0.9 });
+        const gold = mat("#E0B23A", { m: 0.8, r: 0.3 });
+        for (const [fx, fz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) add(g, new THREE.CylinderGeometry(0.04, 0.03, 0.14, 8), gold, cx + fx, 0.07, cz + fz);
+        add(g, new THREE.BoxGeometry(0.7, 0.24, 0.7), v, cx, 0.26, cz);
+        add(g, new THREE.BoxGeometry(0.7, 0.5, 0.16), v, cx, 0.63, cz - 0.27);
+        add(g, new THREE.BoxGeometry(0.14, 0.18, 0.56), v, cx - 0.28, 0.47, cz + 0.05);
+        add(g, new THREE.BoxGeometry(0.14, 0.18, 0.56), v, cx + 0.28, 0.47, cz + 0.05);
+        break;
+      }
+      case "brassLamp": {
+        const brass = mat("#E0B23A", { m: 0.85, r: 0.3 });
+        add(g, new THREE.CylinderGeometry(0.16, 0.18, 0.05, 16), brass, cx, 0.03, cz);
+        add(g, new THREE.CylinderGeometry(0.025, 0.025, 1.45, 8), brass, cx, 0.78, cz);
+        add(g, new THREE.CylinderGeometry(0.18, 0.26, 0.3, 16, 1, true), mat("#166534", { e: "#14532D" }), cx, 1.6, cz);
+        const light = new THREE.PointLight("#FFC56E", 3.2, 4, 2);
+        light.position.set(cx, 1.5, cz);
+        g.add(light);
+        break;
+      }
+      case "trophy": {
+        add(g, new THREE.BoxGeometry(0.5, 0.5, 0.5), mat("#1F2937", { r: 0.5 }), cx, 0.25, cz);
+        const gold = mat("#F2C14E", { m: 0.9, r: 0.25 });
+        add(g, new THREE.CylinderGeometry(0.1, 0.12, 0.1, 16), gold, cx, 0.55, cz);
+        add(g, new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), gold, cx, 0.68, cz);
+        add(g, new THREE.CylinderGeometry(0.2, 0.08, 0.3, 18), gold, cx, 0.9, cz);
+        break;
+      }
       case "rug": {
         const r = add(g, new THREE.BoxGeometry(1.84, 0.012, 1.84), mat("#7C3AED", { r: 1 }), it.x + 1, 0.008, it.y + 1);
         r.castShadow = false;

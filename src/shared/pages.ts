@@ -59,6 +59,8 @@ export interface GalleryItem {
   createdAt: number;
   remixes: number;
   url: string;
+  /** published from a verified $AGFL holder's browser */
+  holder?: boolean;
 }
 
 /** Turn a title into the readable part of a slug ("Recipe Box!" → "recipe-box"). */

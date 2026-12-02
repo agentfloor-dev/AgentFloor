@@ -47,6 +47,11 @@ export interface Env {
   MODEL_FREE_FALLBACK: string;
   REASONING_EFFORT: string;
   DAILY_BUDGET_USD: string;
+  /** Extra AI budget a day that only verified holders use once the public budget runs out (default 2). */
+  HOLDER_RESERVE_USD?: string;
+  /** Burn for more: $AGFL per pack (default 25000) and the extra tasks it gives (default 5). */
+  BURN_PACK_AGFL?: string;
+  BURN_PACK_TASKS?: string;
   QUOTA_TASKS: string;
   QUOTA_CHATS: string;
   QUOTA_MEETINGS: string;

@@ -1,6 +1,7 @@
 // The 3D view of the office. It draws the same simulation the 2D office runs (OfficeScene), so every
 // feature keeps working: it reads where everyone is and what they're doing, and sends clicks back.
 import { buildDecor3D } from "./decor3d";
+import { STREAK_TAG, type StreakLevel } from "../../shared/holder";
 import { shownItems } from "../office/arrange";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -530,7 +531,10 @@ export class View3D {
     p.fig.root.position.set(wa.x, wa.y, wa.z);
     this.turn(p, ROT[w.facing], dt);
     poseFigure(p.fig, w.moving || w.path.length ? "walk" : "stand", t, w.walkPhase, {});
-    const html = p.fig.root.visible ? `<span class="guest-pill" style="${w.me ? "background:#2F5BEA;color:#fff" : "background:#fff;color:#0F172A"}">${esc(w.me ? "You" : w.spec.name || "Visitor")}</span>` : "";
+    // holders: the streak colour (gold, then deeper with a longer hold streak), the same as the 2D tags
+    const tag = w.tier > 0 ? STREAK_TAG[Math.min(3, Math.max(0, w.streak ?? 0)) as StreakLevel] : null;
+    const style = w.me ? `background:#2F5BEA;color:#fff${tag ? `;box-shadow:0 0 0 2px ${tag.bg}` : ""}` : tag ? `background:${tag.bg};color:${tag.fg}` : "background:#fff;color:#0F172A";
+    const html = p.fig.root.visible ? `<span class="guest-pill" style="${style}">${esc(w.me ? "You" : w.spec.name || "Visitor")}</span>` : "";
     this.setBubble(p, floorOf(w.y) === this.floor ? html : "", "bubble guest-bubble");
   }
 

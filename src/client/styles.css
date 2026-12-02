@@ -2906,3 +2906,21 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .news-pill .np-dot { width: 8px; height: 8px; border-radius: 50%; background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .2); }
 .news-modal { max-width: 620px; }
 @media (max-width: 860px) { .news-pill { left: 224px; bottom: 30px; height: 40px; padding: 0 12px; } }
+.arrange-tool.holder { border-color: #F5C451 !important; }
+.arrange-holder { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #F5C451; color: #3B2A00; }
+.gallery-card .gc-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.gc-holder { display: inline-block; font: 800 10px var(--body, inherit); letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: #F5C451; color: #3B2A00; }
+
+/* hold streak and burn for more */
+.hh-streak { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; }
+.hh-badge { font: 800 11px var(--body, inherit); padding: 3px 9px; border-radius: 999px; }
+.hh-streak-days { font-size: 13px; }
+.hh-streak-bar { position: relative; height: 8px; border-radius: 6px; background: rgba(127,127,127,.15); margin: 10px 0 8px; }
+.hh-streak-bar em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, #E8A23B, #7C2D12); }
+.hh-streak-bar i { position: absolute; top: -3px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--card, #fff); border: 2px solid rgba(127,127,127,.4); z-index: 1; }
+.hh-streak-bar i.on { border-color: #B45309; background: #F5C451; }
+.hh-burn { margin-top: 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; padding: 8px 12px; }
+.hh-burn summary { cursor: pointer; font-weight: 700; }
+.hh-burn code { font-size: 11px; word-break: break-all; }
+.hh-tx { flex: 1; min-width: 0; font: 13px "SF Mono", Menlo, monospace; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line, #d1d5db); background: var(--bg, #fff); color: inherit; }
+.hh-ok { color: #15803D; font-size: 13px; }

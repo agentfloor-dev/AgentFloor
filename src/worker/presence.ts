@@ -4,7 +4,7 @@
 // Nothing is stored: no IPs are kept (only a salted hash, for the per-IP cap), ids are random.
 import { DurableObject } from "cloudflare:workers";
 import { forTier, sanitizeAvatar, type AvatarSpec } from "../shared/avatar";
-import { readPass } from "./holder";
+import { readPassInfo } from "./holder";
 import { PRESENCE, type ClientMsg, type Peer, type PFacing, type PPos, type ServerMsg } from "../shared/presence";
 import { FLOOR2_Y, GRID_H, GRID_W, inBuilding, inLounge } from "../shared/grid";
 import type { Env } from "./env";
@@ -15,6 +15,8 @@ interface Tag {
   spec: AvatarSpec | null;
   pos: PPos | null;
   tier: number;
+  /** hold-streak level 0–3 (name tag colour, a lounge seat at 2+) */
+  streak?: number;
   /** private room (invite link): results and team status are shared */
   priv: boolean;
   lastResult: number;
@@ -70,7 +72,7 @@ export class Presence extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const t = this.tag(ws);
-      if (t?.spec) out.push({ id: t.id, spec: forTier(t.spec, t.tier), pos: t.pos, tier: t.tier });
+      if (t?.spec) out.push({ id: t.id, spec: forTier(t.spec, t.tier), pos: t.pos, tier: t.tier, streak: t.streak ?? 0 });
     }
     return out;
   }
@@ -117,13 +119,13 @@ export class Presence extends DurableObject<Env> {
     }
     switch (m.t) {
       case "hello": {
-        t.tier = await readPass(this.env, m.pass);
+        ({ tier: t.tier, streak: t.streak } = await readPassInfo(this.env, m.pass));
         t.spec = sanitizeAvatar(m.spec);
         t.pos = cleanPos(m.pos, t.tier);
         ws.serializeAttachment(t);
         const n = this.ctx.getWebSockets().length;
         this.send(ws, { t: "init", you: t.id, peers: this.peers(ws), n });
-        if (t.spec) this.broadcast({ t: "join", peer: { id: t.id, spec: forTier(t.spec, t.tier), pos: t.pos, tier: t.tier } }, ws);
+        if (t.spec) this.broadcast({ t: "join", peer: { id: t.id, spec: forTier(t.spec, t.tier), pos: t.pos, tier: t.tier, streak: t.streak ?? 0 } }, ws);
         this.broadcast({ t: "count", n }, ws);
         break;
       }
@@ -132,15 +134,15 @@ export class Presence extends DurableObject<Env> {
         const had = !!t.spec;
         t.spec = spec;
         ws.serializeAttachment(t);
-        if (spec && had) this.broadcast({ t: "spec", id: t.id, spec: forTier(spec, t.tier), tier: t.tier }, ws);
-        else if (spec) this.broadcast({ t: "join", peer: { id: t.id, spec: forTier(spec, t.tier), pos: t.pos, tier: t.tier } }, ws);
+        if (spec && had) this.broadcast({ t: "spec", id: t.id, spec: forTier(spec, t.tier), tier: t.tier, streak: t.streak ?? 0 }, ws);
+        else if (spec) this.broadcast({ t: "join", peer: { id: t.id, spec: forTier(spec, t.tier), pos: t.pos, tier: t.tier, streak: t.streak ?? 0 } }, ws);
         else if (had) this.broadcast({ t: "leave", id: t.id }, ws);
         break;
       }
       case "pass": {
-        t.tier = await readPass(this.env, m.pass);
+        ({ tier: t.tier, streak: t.streak } = await readPassInfo(this.env, m.pass));
         ws.serializeAttachment(t);
-        if (t.spec) this.broadcast({ t: "spec", id: t.id, spec: forTier(t.spec, t.tier), tier: t.tier }, ws);
+        if (t.spec) this.broadcast({ t: "spec", id: t.id, spec: forTier(t.spec, t.tier), tier: t.tier, streak: t.streak ?? 0 }, ws);
         break;
       }
       case "pos": {

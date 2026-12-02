@@ -20,7 +20,7 @@ The delete rights live in this browser: **Gallery › My pages** lists everythin
 
 ## The gallery
 
-Press **Gallery** in the office toolbar (or in the menu on a phone). Open any page to try it as a phone, tablet or desktop, or open the full page.
+Press **Gallery** in the office toolbar (or in the menu on a phone). Open any page to try it as a phone, tablet or desktop, or open the full page. Pages published from a verified $AGFL holder's browser carry a **Built by a holder** tag.
 
 **Remix this idea** puts the original idea in your task box, with the right output already chosen. Change it to make it yours, then give it to the team. A remix uses your own daily build.
 

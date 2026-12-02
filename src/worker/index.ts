@@ -40,7 +40,7 @@ import { clientNet, keys, parse, secret, tokenError, useTaskStep, type C } from 
 import { HOLDER_ONLY_IDS, isHireId } from "../shared/team";
 import { ROOM_ID } from "../shared/presence";
 import { extraRoutes } from "./extras";
-import { holderRoutes, holderTier, pollAdmin, taskHolderTier } from "./holder";
+import { holderRoutes, holderTier, pollAdmin, readPassInfo, taskHolderTier } from "./holder";
 import { voiceRoutes } from "./voice";
 import { meetingRoutes } from "./meeting";
 import { docRoutes } from "./docs";
@@ -63,6 +63,7 @@ import { accountRoutes, kickScheduler, runDue } from "./account";
 import { notionRoutes } from "./notion";
 import { folderRoutes } from "./folder";
 import { checkOwner, isOwnerRequest, OWNER_STEPS, runAs } from "./owner";
+import { runAsHolder } from "./holderctx";
 import { chatPass, humanError, validChatPass, verifyHuman } from "./human";
 import { directoryRoutes } from "./directory";
 import { researchRoutes } from "./research";
@@ -104,7 +105,10 @@ app.use("/api/*", async (c, next) => {
   await ensureSchema(c.env.DB);
   kickScheduler(c);
   const owner = await checkOwner(c.env, c.req.header("X-Owner-Token"));
-  await runAs(owner, () => next());
+  // a verified holder's signed pass: they keep the main models in light mode (see quota.currentMode)
+  const pass = c.req.header("X-Holder-Pass");
+  const tier = pass ? (await readPassInfo(c.env, pass)).tier : 0;
+  await runAs(owner, () => runAsHolder(tier, () => next()));
 });
 
 // the MCP server for other agents: no Origin rule (agents call from servers), but the same size cap,

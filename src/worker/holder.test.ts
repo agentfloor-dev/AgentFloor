@@ -50,3 +50,27 @@ describe("Theo, the holder-only strategist", () => {
     expect(decideFromToolCalls(call, "", true, ["theo"]).type).toBe("delegate");
   });
 });
+
+import { makePass, readPass, readPassInfo } from "./holder";
+import { streakLevel } from "../shared/holder";
+import type { Env } from "./env";
+
+describe("holder pass with a streak level", () => {
+  const env = { TOKEN_SECRET: "test-secret-that-is-long-enough-1234567890" } as unknown as Env;
+  it("round-trips the tier and the streak level", async () => {
+    const p = await makePass(env, 1, 2);
+    expect(await readPassInfo(env, p)).toEqual({ tier: 1, streak: 2 });
+    expect(await readPass(env, p)).toBe(1);
+  });
+  it("still reads passes without a streak", async () => {
+    expect(await readPassInfo(env, await makePass(env, 2))).toEqual({ tier: 2, streak: 0 });
+  });
+  it("rejects a pass whose streak was changed", async () => {
+    const p = await makePass(env, 1, 1);
+    expect(await readPassInfo(env, p.replace(/\.1$/, ".3"))).toEqual({ tier: 0, streak: 0 });
+    expect(await readPassInfo(env, p.replace(/\.1$/, ""))).toEqual({ tier: 0, streak: 0 });
+  });
+  it("maps days to streak levels", () => {
+    expect([0, 29, 30, 89, 90, 179, 180, 400].map(streakLevel)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+  });
+});

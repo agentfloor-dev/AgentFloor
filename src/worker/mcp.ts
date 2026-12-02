@@ -13,7 +13,8 @@ import { accountForKey } from "./apikeys";
 import { callLLM, DemoModeError, type LlmMessage } from "./llm";
 import { decideFromJsonText, decideFromToolCalls } from "./manager";
 import { FINISH_ONLY_TOOLS, managerJsonProtocol, managerSystemPrompt, managerTools, managerUserPrompt, staffSystemPrompt, staffUserPrompt } from "./prompts";
-import { consume, currentMode } from "./quota";
+import { accountTier, consume, currentMode } from "./quota";
+import { runAsHolder } from "./holderctx";
 import { headlines, newsOn, tokenNews, topicNews } from "./news";
 import { newsMarkdown, type NewsStory } from "../shared/news";
 
@@ -262,6 +263,9 @@ mcpRoutes.post("/", async (c) => {
     return c.json(err(null, -32700, "Parse error"), 400);
   }
   const { ipKey } = await keys(c, "mcp");
+  // a key from a holder's account (a verified wallet linked to it): bigger limits, and the main models in light mode
+  const tier = accountId ? await accountTier(c.env, accountId) : 0;
+  return runAsHolder(tier, async () => {
   if (Array.isArray(body)) {
     // one message at a time, and at most one tool call per batch: the team's work is paid for, so a batch
     // can't start ten jobs at once
@@ -279,4 +283,5 @@ mcpRoutes.post("/", async (c) => {
   }
   const res = await handle(c.env, accountId, ipKey, body);
   return res ? c.json(res) : c.body(null, 202);
+  });
 });

@@ -25,6 +25,7 @@ import { num } from "./env";
 import { keys, parse, secret } from "./http";
 import { callLLM } from "./llm";
 import { consume, currentMode, ensureSchema, quotaInfo, refund, utcDay } from "./quota";
+import { requestHolderTier } from "./holderctx";
 import { humanError, verifyHuman } from "./human";
 import { esc, messagePage, SHARE_HEADERS } from "./shareRender";
 import { adminApi } from "./shares";
@@ -32,6 +33,14 @@ import { randomId, sha256Hex } from "./token";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
+
+/** "Built by a holder": pages published from a verified $AGFL holder's browser (column added once per worker). */
+let holderColumn = false;
+async function ensureHolderColumn(db: D1Database) {
+  if (holderColumn) return;
+  await db.prepare("ALTER TABLE pages ADD COLUMN holder INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+  holderColumn = true;
+}
 
 interface PageRow {
   slug: string;
@@ -48,6 +57,7 @@ interface PageRow {
   hidden: number;
   gallery: number;
   remixes: number;
+  holder?: number;
 }
 
 /** Where published pages live: a separate origin (prod: https://pages.agentfloor.works). */
@@ -160,13 +170,15 @@ pagesApi.post("/", async (c) => {
   const token = randomId();
   const t = nowS();
   const expiresAt = t + PAGE_LIMITS.days * DAY;
+  await ensureHolderColumn(c.env.DB);
+  const byHolder = requestHolderTier() > 0 ? 1 : 0;
   let slug = "";
   for (let i = 0; i < 5 && !slug; i++) {
     const s = `${slugBase(body.title)}-${randomId().slice(0, 4)}`;
     const r = await c.env.DB.prepare(
-      "INSERT OR IGNORE INTO pages (slug, kind, title, summary, task, html, created_at, updated_at, expires_at, delete_token_hash, report_count, hidden, gallery, remixes, bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, 0, ?)",
+      "INSERT OR IGNORE INTO pages (slug, kind, title, summary, task, html, created_at, updated_at, expires_at, delete_token_hash, report_count, hidden, gallery, remixes, bytes, holder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, 0, ?, ?)",
     )
-      .bind(s, body.kind, body.title, body.summary, body.task, html, t, t, expiresAt, await hashToken(c.env, token), body.gallery ? 1 : 0, html.length)
+      .bind(s, body.kind, body.title, body.summary, body.task, html, t, t, expiresAt, await hashToken(c.env, token), body.gallery ? 1 : 0, html.length, byHolder)
       .run();
     if ((r.meta.changes ?? 0) === 1) slug = s;
   }
@@ -221,8 +233,9 @@ export const galleryApi = new Hono<{ Bindings: Env }>();
 
 galleryApi.get("/", async (c) => {
   const before = Number(c.req.query("before")) || nowS() + 1;
+  await ensureHolderColumn(c.env.DB);
   const rows = await c.env.DB.prepare(
-    `SELECT slug, kind, title, summary, task, created_at, remixes FROM pages WHERE gallery = 1 AND hidden = 0 AND expires_at > ? AND created_at < ? ORDER BY created_at DESC LIMIT ${PAGE_LIMITS.galleryPage}`,
+    `SELECT slug, kind, title, summary, task, created_at, remixes, holder FROM pages WHERE gallery = 1 AND hidden = 0 AND expires_at > ? AND created_at < ? ORDER BY created_at DESC LIMIT ${PAGE_LIMITS.galleryPage}`,
   )
     .bind(nowS(), before)
     .all<Omit<PageRow, "html">>();
@@ -235,6 +248,7 @@ galleryApi.get("/", async (c) => {
     createdAt: r.created_at,
     remixes: r.remixes,
     url: pageUrl(c, r.slug),
+    ...(r.holder ? { holder: true } : {}),
   }));
   return c.json({ items }, 200, { "Cache-Control": "public, max-age=30" });
 });
@@ -242,7 +256,7 @@ galleryApi.get("/", async (c) => {
 galleryApi.get("/:slug", async (c) => {
   const row = await getPage(c.env, c.req.param("slug"));
   if (!row || !row.gallery || row.hidden || row.expires_at < nowS()) return c.json<ApiError>({ error: "This page isn't in the gallery.", code: "invalid" }, 404);
-  const item: GalleryItem = { slug: row.slug, kind: row.kind, title: row.title, summary: row.summary, task: row.task, createdAt: row.created_at, remixes: row.remixes, url: pageUrl(c, row.slug) };
+  const item: GalleryItem = { slug: row.slug, kind: row.kind, title: row.title, summary: row.summary, task: row.task, createdAt: row.created_at, remixes: row.remixes, url: pageUrl(c, row.slug), ...(row.holder ? { holder: true } : {}) };
   return c.json({ item, html: row.html });
 });
 

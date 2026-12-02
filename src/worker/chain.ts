@@ -490,3 +490,23 @@ export async function balanceAt(env: Env, token: string, holder: string, block: 
     return /execution reverted|revert/i.test((e as Error).message) ? 0n : null;
   }
 }
+
+/**
+ * A burn of `token` in one transaction: who sent it, how much went to the burn addresses (0x…dEaD and the
+ * zero address) from that sender, and when (block time, seconds). Null when the transaction isn't found.
+ */
+export async function burnReceipt(env: Env, hash: string, token: string): Promise<{ success: boolean; from: string; burned: bigint; time: number } | null> {
+  const receipt = await rpc<{ status?: string; from?: string; blockNumber?: string; logs?: { address: string; topics: string[]; data: string }[] } | null>(env, "eth_getTransactionReceipt", [hash]);
+  if (!receipt || !receipt.from || !receipt.blockNumber) return null;
+  const from = receipt.from.toLowerCase();
+  const t = token.toLowerCase();
+  let burned = 0n;
+  for (const log of receipt.logs ?? []) {
+    if (log.address.toLowerCase() !== t || log.topics[0] !== TRANSFER || log.topics.length !== 3) continue;
+    const src = `0x${log.topics[1].slice(26)}`.toLowerCase();
+    const dst = `0x${log.topics[2].slice(26)}`.toLowerCase();
+    if (src === from && (dst === DEAD || dst === ZERO)) burned += big(log.data);
+  }
+  const block = await rpc<{ timestamp?: string } | null>(env, "eth_getBlockByNumber", [receipt.blockNumber, false]);
+  return { success: receipt.status === "0x1", from, burned, time: block?.timestamp ? Number(big(block.timestamp)) : 0 };
+}

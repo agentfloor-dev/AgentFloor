@@ -2,7 +2,7 @@
 // browser's tier (re-checked by the server every few hours).
 import { create } from "zustand";
 import type { HolderStatus, Poll } from "../../shared/holder";
-import { api, ApiFailure } from "../api";
+import { api, ApiFailure, setHolderPass } from "../api";
 import { actions, useStore } from "../store";
 
 interface HolderState {
@@ -14,6 +14,10 @@ interface HolderState {
 }
 
 export const useHolder = create<HolderState>(() => ({ status: null, poll: null, open: false, busy: "", error: "" }));
+// every API call carries this browser's signed holder pass (holders keep the main models in light mode)
+useHolder.subscribe((st, prev) => {
+  if (st.status?.pass !== prev.status?.pass) setHolderPass(st.status?.pass ?? null);
+});
 
 type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown>; disconnect?: () => Promise<void> };
 const wallet = (): Eip1193 | null => (window as unknown as { ethereum?: Eip1193 }).ethereum ?? null;

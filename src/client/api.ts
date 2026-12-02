@@ -84,6 +84,10 @@ export function leaveOwnerMode() {
   location.reload();
 }
 
+/** The browser's signed holder pass (set by the holder panel): holders keep the main models in light mode. */
+let holderPass: string | null = null;
+export const setHolderPass = (p: string | null) => (holderPass = p);
+
 async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -92,7 +96,7 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
     const account = accountToken();
     res = await fetch(path, {
       ...init,
-      headers: { ...(jsonBody ? { "Content-Type": "application/json" } : {}), ...(owner ? { "X-Owner-Token": owner } : {}), ...(account ? { "X-Account": account } : {}), ...init.headers },
+      headers: { ...(jsonBody ? { "Content-Type": "application/json" } : {}), ...(owner ? { "X-Owner-Token": owner } : {}), ...(account ? { "X-Account": account } : {}), ...(holderPass ? { "X-Holder-Pass": holderPass } : {}), ...init.headers },
     });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
@@ -163,6 +167,8 @@ export const api = {
   holderVerify: (b: { visitorId: string; message: string; signature: string }) => post<HolderStatus>("/api/holder/verify", b),
   holderUnlink: (visitorId: string) => post<HolderStatus>("/api/holder/unlink", { visitorId }),
   holderVote: (b: { visitorId: string; pollId: number; option: number }) => post<{ poll: Poll | null }>("/api/holder/vote", b),
+  /** Burn for more: claim extra tasks for a burn the visitor made from their verified wallet. */
+  holderBurn: (b: { visitorId: string; tx: string }) => post<import("../shared/holder").BurnClaimRes>("/api/holder/burn", b),
   /** A short spoken request, as text (the audio is not kept). */
   voice: async (visitorId: string, audio: Blob) => {
     let token: string | null;

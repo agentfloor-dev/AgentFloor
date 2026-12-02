@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
-import { PARTNERS, TIER_FACTOR, TIER_NAME } from "../../shared/holder";
+import { PARTNERS, STREAK_DAYS, STREAK_NAME, STREAK_TAG, TIER_FACTOR, TIER_NAME } from "../../shared/holder";
+import { api, ApiFailure } from "../api";
 import { holderUi, useHolder } from "../holder/holder";
+import { actions, useStore } from "../store";
 
 const fmt = (s: string | number | null | undefined) => (s === null || s === undefined ? "–" : Number(s).toLocaleString("en-US"));
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 const PERKS: { what: string; holder: string; supporter: string }[] = [
   { what: "Daily limits for tasks, images and websites", holder: `${TIER_FACTOR[1]}×`, supporter: `${TIER_FACTOR[2]}×` },
+  { what: "The best AI in light mode (App Studio stays open)", holder: "✓", supporter: "✓" },
+  { what: "MCP keys from your account: bigger limits", holder: `${TIER_FACTOR[1]}×`, supporter: `${TIER_FACTOR[2]}×` },
+  { what: "Holder-only furniture for your own office", holder: "✓", supporter: "✓" },
+  { what: "\"Built by a holder\" on pages you publish", holder: "✓", supporter: "✓" },
   { what: "The Holder Lounge (walk in with your avatar)", holder: "✓", supporter: "✓" },
   { what: "Formal wear and a gold name tag", holder: "✓", supporter: "✓" },
   { what: "Theo, the holder-only senior strategist", holder: "✓", supporter: "✓" },
@@ -81,6 +87,7 @@ function Status() {
           Your tokens count once you've held them for {status.holdHours} hours. We re-check automatically, so just come back later.
         </p>
       )}
+      {status.tier > 0 && <Streak days={status.streakDays ?? 0} />}
       {status.partner && (
         <p className="hh-note">
           Partner perks from {status.partner.symbol}: Holder-tier limits while this wallet keeps at least 0.1% of its supply. They don't stack with AGFL tiers: you get whichever is higher.
@@ -101,7 +108,88 @@ function Status() {
         </button>
       </div>
       {error && <p className="hh-error">{error}</p>}
+      <Burn />
     </div>
+  );
+}
+
+/** The hold streak: days kept without a break, the next badge, and what each one gives. */
+function Streak({ days }: { days: number }) {
+  const next = STREAK_DAYS.find((d) => d > days);
+  const level = days >= 180 ? 3 : days >= 90 ? 2 : days >= 30 ? 1 : 0;
+  return (
+    <div className="hh-streak">
+      <div className="hh-row">
+        {level > 0 && (
+          <span className="hh-badge" style={{ background: STREAK_TAG[level as 1 | 2 | 3].bg, color: STREAK_TAG[level as 1 | 2 | 3].fg }}>
+            {STREAK_NAME[level as 1 | 2 | 3]}
+          </span>
+        )}
+        <span className="hh-streak-days">
+          <b>{days}</b> day{days === 1 ? "" : "s"} holding
+        </span>
+      </div>
+      <div className="hh-streak-bar" aria-hidden="true">
+        {STREAK_DAYS.map((d) => (
+          <i key={d} className={days >= d ? "on" : ""} style={{ left: `${(d / 180) * 100}%` }} title={`${d} days`} />
+        ))}
+        <em style={{ width: `${Math.min(100, (days / 180) * 100)}%` }} />
+      </div>
+      <p className="muted small">
+        {next ? `${next - days} more day${next - days === 1 ? "" : "s"} to the ${next}-day badge. ` : "Every streak badge unlocked. "}
+        30 days: a bronze name tag. 90 days: a deeper tag and a seat on the Holder Lounge sofa (stop on it with your avatar). 180 days: the darkest tag. Counted from your first verification; a check below the minimum resets it.
+      </p>
+    </div>
+  );
+}
+
+/** Burn for more: paste a burn you made yourself; we only read it from the chain. */
+function Burn() {
+  const status = useHolder((s) => s.status);
+  const [tx, setTx] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const pack = status?.burn;
+  if (!status?.address || !pack) return null;
+  const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+  const claim = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await api.holderBurn({ visitorId: useStore.getState().visitorId, tx: tx.trim() });
+      setMsg({ ok: true, text: `Done: ${r.burned} $AGFL burned, +${r.tasks} tasks for today.` });
+      setTx("");
+      try {
+        actions.setQuota(await api.quota(useStore.getState().visitorId));
+      } catch {
+        /* the pill updates on the next request */
+      }
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof ApiFailure ? err.message : "That didn't work. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details className="hh-burn">
+      <summary>Burn for more tasks</summary>
+      <ol className="hh-steps">
+        <li>
+          In <b>your own wallet</b> ({short(status.address)}), send $AGFL on Robinhood Chain to the burn address <code>0x000000000000000000000000000000000000dEaD</code>. Every {pack.packAgfl.toLocaleString("en-US")} $AGFL is one pack: <b>+{pack.packTasks} tasks today</b> (up to {pack.maxPacks} packs per burn).
+        </li>
+        <li>Paste the transaction hash here once it's confirmed (within 48 hours).</li>
+      </ol>
+      <div className="hh-connect-row">
+        <input className="hh-tx" placeholder="0x… transaction hash" value={tx} onChange={(e) => setTx(e.target.value)} spellCheck={false} />
+        <button type="button" className="btn small primary" disabled={busy || !/^0x[0-9a-fA-F]{64}$/.test(tx.trim())} onClick={() => void claim()}>
+          {busy ? "Reading the chain…" : "Claim"}
+        </button>
+      </div>
+      {msg && <p className={msg.ok ? "hh-ok" : "hh-error"}>{msg.text}</p>}
+      <p className="muted small">
+        AgentFloor never asks you to sign a transaction, and never asks you to send tokens anywhere except the burn address above. Burned tokens can never move again; every burn shows in the <a href="/token" target="_blank" rel="noopener">burn report</a>.
+      </p>
+    </details>
   );
 }
 

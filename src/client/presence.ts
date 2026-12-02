@@ -86,14 +86,14 @@ export function startPresence(scene: OfficeScene, getSpec: () => AvatarSpec | nu
     switch (m.t) {
       case "init":
         scene.visitors.clearOthers();
-        for (const p of m.peers) scene.visitors.upsertOther(p.id, p.spec, toPos(p.pos), now, p.tier);
+        for (const p of m.peers) scene.visitors.upsertOther(p.id, p.spec, toPos(p.pos), now, p.tier, p.streak);
         usePresence.setState({ n: m.n, connected: true });
         break;
       case "join":
-        scene.visitors.upsertOther(m.peer.id, m.peer.spec, toPos(m.peer.pos), now, m.peer.tier);
+        scene.visitors.upsertOther(m.peer.id, m.peer.spec, toPos(m.peer.pos), now, m.peer.tier, m.peer.streak);
         break;
       case "spec":
-        scene.visitors.upsertOther(m.id, m.spec, null, now, m.tier);
+        scene.visitors.upsertOther(m.id, m.spec, null, now, m.tier, m.streak);
         break;
       case "pos": {
         const o = scene.visitors.all().find((w) => !w.me && w.id === m.id);

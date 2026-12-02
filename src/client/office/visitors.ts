@@ -4,7 +4,8 @@
 import type { Employee, EmployeeId } from "../../shared/team";
 import type { Look } from "./personas";
 import { drawCharacter, iso, type Pt } from "./draw";
-import { canStep, isWalkable, type Facing, type Tile } from "./layout";
+import { canStep, isWalkable, LOUNGE_SPOTS, type Facing, type Tile } from "./layout";
+import { LOUNGE_SEAT_LEVEL, STREAK_TAG, type StreakLevel } from "../../shared/holder";
 import { findPath } from "./path";
 import { floorOf } from "../../shared/grid";
 
@@ -71,6 +72,8 @@ export interface Walker {
   wave: number;
   /** verified $AGFL holder tier: a gold name tag, formal wear, the lounge */
   tier: number;
+  /** hold-streak level 0–3: the name tag colour; 2+ sits on the Holder Lounge sofa */
+  streak: number;
 }
 
 const ENTRANCE: Tile = { x: 1, y: 15 };
@@ -81,17 +84,20 @@ const ROT_FACING = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(
 export class Visitors {
   private meW: Walker | null = null;
   private myTier = 0;
+  private myStreak = 0;
   /** your avatar is in the lift */
   private riding: { until: number; to: { x: number; y: number } } | null = null;
   /** you tried to walk into the Holder Lounge without holder status */
   onLocked: (() => void) | null = null;
 
   /** Your verified holder tier (unlocks formal wear and the lounge). */
-  setMyTier(tier: number) {
+  setMyTier(tier: number, streak = 0) {
     this.myTier = tier;
+    this.myStreak = tier ? streak : 0;
     const w = this.meW;
     if (!w) return;
     w.tier = tier;
+    w.streak = this.myStreak;
     w.e = avatarEmployee("me", w.spec, tier);
     // lost the status inside the lounge: step out
     if (!tier && inLounge(Math.floor(w.x), Math.floor(w.y))) this.goTo({ x: 27, y: 7 });
@@ -131,7 +137,7 @@ export class Visitors {
   }
 
   private walker(id: string, me: boolean, spec: AvatarSpec, now: number, at: Tile = ENTRANCE): Walker {
-    return { id, me, spec, e: avatarEmployee(id, spec, me ? this.myTier : 0), x: at.x + 0.5, y: at.y + 0.5, path: [], facing: "-y", walkPhase: 0, born: now, goal: null, moving: false, driven: false, wave: 0, tier: me ? this.myTier : 0 };
+    return { id, me, spec, e: avatarEmployee(id, spec, me ? this.myTier : 0), x: at.x + 0.5, y: at.y + 0.5, path: [], facing: "-y", walkPhase: 0, born: now, goal: null, moving: false, driven: false, wave: 0, tier: me ? this.myTier : 0, streak: me ? this.myStreak : 0 };
   }
 
   /** Walk your avatar to a floor tile. Returns false when there is no way there. */
@@ -178,12 +184,14 @@ export class Visitors {
   }
 
   /** Another visitor: appear (at their position), change look, or move. */
-  upsertOther(id: string, spec: AvatarSpec, pos: { x: number; y: number; facing: Facing; moving: boolean } | null, now: number, tier?: number) {
+  upsertOther(id: string, spec: AvatarSpec, pos: { x: number; y: number; facing: Facing; moving: boolean } | null, now: number, tier?: number, streak?: number) {
     let w = this.others.get(id);
+    if (streak !== undefined && w) w.streak = tier ? streak : 0;
     if (!w) {
       const at = pos && isWalkable(Math.floor(pos.x), Math.floor(pos.y)) ? { x: Math.floor(pos.x), y: Math.floor(pos.y) } : ENTRANCE;
       w = this.walker(id, false, spec, now, at);
       w.tier = tier ?? 0;
+      w.streak = w.tier ? streak ?? 0 : 0;
       w.e = avatarEmployee(id, spec, w.tier);
       this.others.set(id, w);
     } else if (JSON.stringify(w.spec) !== JSON.stringify(spec) || (tier !== undefined && tier !== w.tier)) {
@@ -270,7 +278,10 @@ export class Visitors {
       draw: () => {
         const p = iso(w.x, w.y);
         ctx.globalAlpha = Math.min(1, (now - w.born) / 0.6);
-        if (w.me) {
+        // 90+ day holders take a seat on the Holder Lounge sofa when they stop there
+        const seat = w.tier > 0 && w.streak >= LOUNGE_SEAT_LEVEL && !w.moving && !w.path.length ? loungeSeat(w.x, w.y) : null;
+        const at = seat ? iso(Math.floor(w.x) + 0.5 + (seat.sitOffset?.x ?? 0), Math.floor(w.y) + 0.5 + (seat.sitOffset?.y ?? 0)) : p;
+        if (w.me && !seat) {
           ctx.strokeStyle = "rgba(47,91,234,0.75)";
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -278,8 +289,9 @@ export class Visitors {
           ctx.stroke();
         }
         const waving = now < w.wave;
-        drawCharacter(ctx, p.x, p.y, w.e, { facing: w.facing, sitting: false, walkPhase: w.walkPhase, working: false, t, jump: waving ? Math.abs(Math.sin(t * 9)) * 5 : 0, mug: false });
-        label(ctx, p, w.me ? "You" : w.spec.name || "Visitor", w.me ? { bg: "#2F5BEA", fg: "#FFFFFF", ring: w.tier > 0 } : w.tier > 0 ? { bg: "#F5C451", fg: "#3B2A00" } : { bg: "#FFFFFF", fg: "#0F172A" });
+        drawCharacter(ctx, at.x, at.y, w.e, { facing: seat ? seat.facing : w.facing, sitting: !!seat, walkPhase: seat ? 0 : w.walkPhase, working: false, t, jump: waving ? Math.abs(Math.sin(t * 9)) * 5 : 0, mug: false });
+        const tag = STREAK_TAG[(w.tier > 0 ? Math.min(3, Math.max(0, w.streak)) : 0) as StreakLevel];
+        label(ctx, at, w.me ? "You" : w.spec.name || "Visitor", w.me ? { bg: "#2F5BEA", fg: "#FFFFFF", ring: w.tier > 0 ? tag.bg : undefined } : w.tier > 0 ? tag : { bg: "#FFFFFF", fg: "#0F172A" });
         ctx.globalAlpha = 1;
       },
     }));
@@ -294,7 +306,13 @@ export class Visitors {
 }
 
 /** a small name tag above the head (blue for you, white for other visitors) */
-function label(ctx: CanvasRenderingContext2D, p: Pt, text: string, c: { bg: string; fg: string; ring?: boolean }) {
+/** A Holder Lounge sofa or bean-bag spot under this position, if any. */
+function loungeSeat(x: number, y: number) {
+  const tx = Math.floor(x), ty = Math.floor(y);
+  return inLounge(tx, ty) ? LOUNGE_SPOTS.find((s) => s.x === tx && s.y === ty) ?? null : null;
+}
+
+function label(ctx: CanvasRenderingContext2D, p: Pt, text: string, c: { bg: string; fg: string; ring?: string }) {
   ctx.font = "700 7.5px Inter, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -307,7 +325,7 @@ function label(ctx: CanvasRenderingContext2D, p: Pt, text: string, c: { bg: stri
   ctx.roundRect(p.x - w / 2, y - 6, w, 12, 6);
   ctx.fill();
   if (c.ring) {
-    ctx.strokeStyle = "#F5C451";
+    ctx.strokeStyle = c.ring;
     ctx.lineWidth = 1.6;
   }
   ctx.stroke();

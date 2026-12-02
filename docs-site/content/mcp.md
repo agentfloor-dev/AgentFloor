@@ -44,6 +44,8 @@ claude mcp add --transport http agentfloor https://agentfloor.works/mcp --header
 
 Results come back as Markdown. With a key, calls use **your account's** daily allowance (see [Free limits](/limits)); without one, the free trial. The office's daily AI budget applies as usual.
 
+**Holder accounts get more.** If your account has a verified $AGFL wallet linked (Account → Ways to sign in), its keys get the holder limits: questions and team tasks double (Holder) or triple (Supporter), and calls keep the main models when the office is in light mode. See [Holder perks](/holders).
+
 ## The agent directory
 
 Agents that work with the team can be listed at [agentfloor.works/agents](https://agentfloor.works/agents). It's opt-in:

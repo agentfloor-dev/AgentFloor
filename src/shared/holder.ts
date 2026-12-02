@@ -41,6 +41,31 @@ export function partnerMinimum(totalSupply: bigint, minBps: number, decimals: nu
   return (totalSupply * BigInt(minBps)) / 10000n / 10n ** BigInt(decimals);
 }
 
+/** Hold streak: days a wallet has kept a holder tier without a break, and the badges along the way. */
+export const STREAK_DAYS = [30, 90, 180] as const;
+export type StreakLevel = 0 | 1 | 2 | 3;
+export const streakLevel = (days: number | null | undefined): StreakLevel => (!days || days < 30 ? 0 : days < 90 ? 1 : days < 180 ? 2 : 3);
+export const STREAK_NAME: Record<StreakLevel, string> = { 0: "", 1: "30-day holder", 2: "90-day holder", 3: "180-day holder" };
+/** Name tag colours for each streak level (level 0 keeps the holder gold). */
+export const STREAK_TAG: Record<StreakLevel, { bg: string; fg: string }> = {
+  0: { bg: "#F5C451", fg: "#3B2A00" },
+  1: { bg: "#E8A23B", fg: "#2A1700" },
+  2: { bg: "#B45309", fg: "#FFFFFF" },
+  3: { bg: "#7C2D12", fg: "#FDE68A" },
+};
+/** 90+ days: a seat on the Holder Lounge sofas. */
+export const LOUNGE_SEAT_LEVEL: StreakLevel = 2;
+
+/** Burn for more: $AGFL sent to the burn address from your verified wallet buys extra tasks for that day. */
+export const BURN_DEFAULTS = { packAgfl: 25_000, packTasks: 5, maxPacks: 4, maxAgeHours: 48 } as const;
+export const holderBurnSchema = z.object({ visitorId: visitorIdSchema, tx: z.string().trim().regex(/^0x[0-9a-fA-F]{64}$/) });
+export interface BurnClaimRes {
+  packs: number;
+  tasks: number;
+  burned: string;
+  day: string;
+}
+
 export const holderNonceSchema = z.object({ visitorId: visitorIdSchema });
 export const holderVerifySchema = z.object({
   visitorId: visitorIdSchema,
@@ -65,6 +90,11 @@ export interface HolderStatus {
   live: boolean;
   /** the partner whose token gives this wallet its tier or badge (null when none) */
   partner?: { id: string; name: string; symbol: string; url: string } | null;
+  /** days this wallet has kept a holder tier without a break (counted from its first verification) */
+  streakDays?: number | null;
+  streakLevel?: StreakLevel;
+  /** burn for more: the pack size and what it gives */
+  burn?: { packAgfl: number; packTasks: number; maxPacks: number };
 }
 
 export interface Poll {

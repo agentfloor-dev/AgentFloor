@@ -48,13 +48,15 @@ export interface Peer {
   pos: PPos | null;
   /** verified $AGFL holder tier (0 none, 1 Holder, 2 Supporter) */
   tier: number;
+  /** hold-streak level 0–3 */
+  streak?: number;
 }
 
 /** server → browser */
 export type ServerMsg =
   | { t: "init"; you: string; peers: Peer[]; n: number }
   | { t: "join"; peer: Peer }
-  | { t: "spec"; id: string; spec: AvatarSpec; tier: number }
+  | { t: "spec"; id: string; spec: AvatarSpec; tier: number; streak?: number }
   | { t: "pos"; id: string; pos: PPos }
   | { t: "wave"; id: string }
   | { t: "leave"; id: string }

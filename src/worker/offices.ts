@@ -2,6 +2,7 @@
 // and bean bags, opened with a link. Kept for 90 days; uses the share allowance.
 import { Hono } from "hono";
 import { z } from "zod";
+import { requestHolderTier } from "./holderctx";
 import type { ApiError } from "../shared/api";
 import { visitorIdSchema } from "../shared/api";
 import { GRID_W, FLOOR2_Y, GRID_H } from "../shared/grid";
@@ -21,8 +22,9 @@ async function ensure(db: D1Database) {
 }
 
 const okY = (y: number) => (y >= 0 && y < GRID_H) || (y >= FLOOR2_Y && y < FLOOR2_Y + GRID_H);
+const HOLDER_DECOR: string[] = ["armchair", "brassLamp", "trophy"];
 const itemSchema = z.object({
-  kind: z.enum(["plant", "bigPlant", "lamp", "shelf", "beanbag", "rug"]),
+  kind: z.enum(["plant", "bigPlant", "lamp", "shelf", "beanbag", "rug", "armchair", "brassLamp", "trophy"]),
   x: z.number().int().min(0).max(GRID_W - 1),
   y: z.number().int().refine(okY),
 });
@@ -31,6 +33,10 @@ const shareSchema = z.object({ visitorId: visitorIdSchema, items: z.array(itemSc
 officeRoutes.post("/", async (c) => {
   const body = await parse(c, shareSchema);
   if (body instanceof Response) return body;
+  // holder-only pieces: only a verified holder's browser can share a layout with them
+  if (body.items.some((i) => HOLDER_DECOR.includes(i.kind)) && !requestHolderTier()) {
+    return c.json<ApiError>({ error: "This layout has holder-only pieces (velvet armchair, brass lamp, holder trophy). Verify your $AGFL wallet to share it, or take them out.", code: "invalid" }, 403);
+  }
   await ensure(c.env.DB);
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
   if (!(await consume(c.env, "share", visitorKey, ipKey))) return c.json<ApiError>({ error: "That's enough sharing for today. Try again tomorrow.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);

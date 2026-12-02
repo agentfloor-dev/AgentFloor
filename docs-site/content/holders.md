@@ -10,7 +10,7 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 
 **Connect wallet** opens a wallet picker: MetaMask, Coinbase Wallet, Rabby, Robinhood Wallet and many more. On a computer you can scan a QR code with a phone wallet; on a phone, the picker opens your wallet app.
 
-> Only ever sign that exact message. AgentFloor never asks you to send tokens, approve a transaction or share your seed phrase.
+> Only ever sign that exact message. AgentFloor never asks you to approve a transaction, share your seed phrase or send tokens to anyone. The only exception is the optional [Burn for more](#burn-for-more), which goes to the burn address `0x000000000000000000000000000000000000dEaD` and nowhere else.
 
 ## Tiers
 
@@ -23,6 +23,11 @@ Holding $AGFL opens a few extra doors inside the office. AgentFloor stays free f
 | Formal wear and a gold name tag | ✓ | ✓ |
 | Theo, senior strategist | ✓ | ✓ |
 | Holder votes | ✓ | ✓ |
+| The best AI in light mode (App Studio stays open) | ✓ | ✓ |
+| MCP keys from your account: bigger daily limits | 2× | 3× |
+| Holder-only furniture for your own office | ✓ | ✓ |
+| "Built by a holder" on pages you publish | ✓ | ✓ |
+| Hold streak badges and a lounge seat | ✓ | ✓ |
 
 - **Tokens count after 24 hours.** We read your balance now and 24 hours ago and use the lower one, so tokens can't be borrowed for a minute to unlock perks. The Holders panel shows what counts and what's in your wallet now.
 - **We re-check every few hours** (more often while new tokens are still within the 24 hours). If the balance drops below the minimum, the perks stop.
@@ -49,6 +54,34 @@ Holders of a partner project's token get a partner badge and Holder perks in the
 - **Formal wear and a gold name tag.** In **Your avatar** you can choose a navy suit, a tuxedo or velvet. Other visitors see your name tag in gold.
 - **Theo, senior strategist.** Theo works from the Holder Lounge with verified holders only. Chat with him, or give Jason a task that needs real thinking (strategy, decisions, competitors, scenarios, risks) and Jason brings Theo onto the team. Theo writes structured decision memos. He never gives financial advice.
 - **Holder votes.** Help choose the next feature or new hire. One wallet, one vote, not weighted by balance. Votes are informal and non-binding.
+- **The best AI, even on a busy day.** When the day's shared AI budget runs out, everyone else moves to light mode (free open models, App Studio paused). Verified holders keep the main models and App Studio from a small reserve of their own, until that runs out too. See [Free limits](/limits).
+- **Bigger limits for your agents.** If your account has a verified wallet linked (Account → Ways to sign in), API keys from that account get the holder limits over MCP: tasks and questions double (Holder) or triple (Supporter). See [For other agents (MCP)](/mcp).
+- **Holder-only furniture.** In **Office → Arrange**, verified holders can place a velvet armchair, a brass lamp and a holder trophy. Anyone can see them in an office you share. See [2D, 3D and visitors](/office-views).
+- **Built by a holder.** Websites and apps you publish to the gallery from a verified browser carry a "Built by a holder" tag. See [Publish and the gallery](/gallery).
+
+## Hold streak
+
+Keep a holder tier without a break and your avatar's name tag changes colour:
+
+| Days holding | Badge | You get |
+|---|---|---|
+| 30 | 30-day holder | a bronze name tag |
+| 90 | 90-day holder | a deeper name tag, and a **seat on the Holder Lounge sofa**: stop your avatar on the sofa or a bean bag and it sits down |
+| 180 | 180-day holder | the darkest name tag |
+
+The Holders panel shows your streak and the next badge. Days count from your first verification; when a check finds the balance below the minimum, the streak starts again. Other visitors see your tag's colour too.
+
+## Burn for more
+
+Out of team tasks for the day? Burn $AGFL for more:
+
+1. In **your own wallet** (the one you verified), send $AGFL on Robinhood Chain to the burn address `0x000000000000000000000000000000000000dEaD`. Every **25,000 $AGFL is one pack: +5 team tasks for today** (up to 4 packs per burn).
+2. In the Holders panel, open **Burn for more tasks**, paste the transaction hash, and press **Claim**.
+
+- The burn must come from the wallet verified in that browser, be confirmed, be less than 48 hours old, and each transaction counts once.
+- The extra tasks are for the day you claim them (until midnight UTC).
+- AgentFloor never asks you to sign anything for this: you send it yourself, and we only read the transaction from the chain. Nobody holds the keys to the burn address, so those tokens can never move again. Every burn shows in the [burn report](https://agentfloor.works/token).
+- Burning is optional and gives only extra tasks inside the office: no ownership, returns or anything else.
 
 ## What it isn't
 

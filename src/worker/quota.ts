@@ -2,6 +2,7 @@ import type { AiMode, QuotaInfo } from "../shared/api";
 import { num, type Env } from "./env";
 import { isOwnerRequest } from "./owner";
 import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from "../shared/holder";
+import { requestHolderTier } from "./holderctx";
 import { meetingMaxSeconds } from "../shared/meeting";
 
 export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover";
@@ -141,7 +142,8 @@ export async function addSpend(db: D1Database, usd: number, day = utcDay()): Pro
  */
 export async function reserveSpend(env: Env, usd: number, day = utcDay()): Promise<boolean> {
   if (!(usd > 0)) return true;
-  const budget = isOwnerRequest() ? Number.MAX_SAFE_INTEGER : num(env.DAILY_BUDGET_USD, 1);
+  // verified holders may go on into a small reserve after the public budget is used up
+  const budget = isOwnerRequest() ? Number.MAX_SAFE_INTEGER : num(env.DAILY_BUDGET_USD, 1) + (requestHolderTier() > 0 ? holderReserve(env) : 0);
   const row = await env.DB.prepare(
     "INSERT INTO budget_daily (day, spend_usd) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET spend_usd = spend_usd + excluded.spend_usd WHERE spend_usd < ? RETURNING spend_usd",
   )
@@ -156,14 +158,31 @@ export async function adjustSpend(db: D1Database, delta: number, day = utcDay())
   await db.prepare("UPDATE budget_daily SET spend_usd = MAX(spend_usd + ?, 0) WHERE day = ?").bind(delta, day).run();
 }
 
+/** Extra AI budget a day that only verified holders can use once the public budget is gone. */
+export const holderReserve = (env: Env) => num(env.HOLDER_RESERVE_USD, 2);
+
 export async function currentMode(env: Env): Promise<AiMode> {
   // the owner always gets the main models; their spend still counts in the daily total
   const spend = isOwnerRequest() ? 0 : await getSpend(env.DB);
-  return decideMode(Boolean(env.OPENROUTER_API_KEY), env.MOCK_AI === "1", spend, num(env.DAILY_BUDGET_USD, 1));
+  // verified holders keep the main models in light mode, until their own reserve is used up too
+  const budget = num(env.DAILY_BUDGET_USD, 1) + (requestHolderTier() > 0 ? holderReserve(env) : 0);
+  return decideMode(Boolean(env.OPENROUTER_API_KEY), env.MOCK_AI === "1", spend, budget);
+}
+
+/** An MCP key's account: the holder tier of the wallet linked to that account (its freshest check). */
+export async function accountTier(env: Env, accountId: string): Promise<HolderTier> {
+  const row = await env.DB.prepare(
+    "SELECT MAX(h.tier) AS tier FROM accounts a JOIN holder_links h ON h.address = a.address WHERE a.id = ? AND a.address IS NOT NULL AND h.checked_at >= ?",
+  )
+    .bind(accountId, Math.floor(Date.now() / 1000) - HOLDER_VALID_HOURS * 3600)
+    .first<{ tier: number | null }>()
+    .catch(() => null);
+  return (row?.tier === 2 ? 2 : row?.tier === 1 ? 1 : 0) as HolderTier;
 }
 
 /** The visitor's verified $AGFL holder tier (0 when not verified or the check is too old). */
 async function tierOf(env: Env, visitorKey: string): Promise<HolderTier> {
+  if (visitorKey.startsWith("mcp:")) return accountTier(env, visitorKey.slice(4));
   const row = await env.DB.prepare("SELECT tier, checked_at FROM holder_links WHERE visitor_key = ?")
     .bind(visitorKey)
     .first<{ tier: number; checked_at: number }>()
@@ -172,22 +191,44 @@ async function tierOf(env: Env, visitorKey: string): Promise<HolderTier> {
   return (row.tier === 2 ? 2 : row.tier === 1 ? 1 : 0) as HolderTier;
 }
 
-/** Verified $AGFL holders get bigger limits for some kinds (see shared/holder.ts). */
-function limitsForTier(env: Env, tier: HolderTier): Record<QuotaKind, number> {
+/** Verified $AGFL holders get bigger limits for some kinds (see shared/holder.ts); a holder's MCP key also gets more questions. */
+function limitsForTier(env: Env, tier: HolderTier, mcp = false): Record<QuotaKind, number> {
   const l = limitsFrom(env);
   const k = TIER_FACTOR[tier];
   if (k > 1) for (const kind of BOOSTED_KINDS) l[kind] = Math.round(l[kind] * k);
+  if (k > 1 && mcp) l.chat = Math.round(l.chat * k);
   return l;
 }
 
+let bonusReady = false;
+/** Extra units for today, bought by burning $AGFL (see holder.ts /burn). */
+export async function ensureBonusSchema(db: D1Database) {
+  if (bonusReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS bonus_daily (key TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, extra INTEGER NOT NULL, PRIMARY KEY (key, day, kind))").run();
+  bonusReady = true;
+}
+async function bonusFor(env: Env, visitorKey: string, day: string): Promise<Partial<Record<QuotaKind, number>>> {
+  await ensureBonusSchema(env.DB);
+  const rows = await env.DB.prepare("SELECT kind, extra FROM bonus_daily WHERE key = ? AND day = ?").bind(visitorKey, day).all<{ kind: QuotaKind; extra: number }>().catch(() => null);
+  const out: Partial<Record<QuotaKind, number>> = {};
+  for (const r of rows?.results ?? []) out[r.kind] = (out[r.kind] ?? 0) + r.extra;
+  return out;
+}
+export async function addBonus(env: Env, visitorKey: string, kind: QuotaKind, extra: number, day = utcDay()) {
+  await ensureBonusSchema(env.DB);
+  await env.DB.prepare("INSERT INTO bonus_daily (key, day, kind, extra) VALUES (?, ?, ?, ?) ON CONFLICT(key, day, kind) DO UPDATE SET extra = extra + excluded.extra").bind(visitorKey, day, kind, extra).run();
+}
+
 async function limitsFor(env: Env, visitorKey: string): Promise<Record<QuotaKind, number>> {
-  return limitsForTier(env, await tierOf(env, visitorKey));
+  const [tier, bonus] = await Promise.all([tierOf(env, visitorKey), bonusFor(env, visitorKey, utcDay())]);
+  const l = limitsForTier(env, tier, visitorKey.startsWith("mcp:"));
+  for (const [k, n] of Object.entries(bonus)) l[k as QuotaKind] += n ?? 0;
+  return l;
 }
 
 export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo> {
   const day = utcDay();
-  const [u, mode, tier] = await Promise.all([usageFor(env.DB, visitorKey, day), currentMode(env), tierOf(env, visitorKey)]);
-  const l = limitsForTier(env, tier);
+  const [u, mode, tier, l] = await Promise.all([usageFor(env.DB, visitorKey, day), currentMode(env), tierOf(env, visitorKey), limitsFor(env, visitorKey)]);
   if (isOwnerRequest()) for (const k of KINDS) l[k] = 9999;
   return {
     day,

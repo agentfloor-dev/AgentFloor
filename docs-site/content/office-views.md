@@ -36,6 +36,7 @@ It's saved in this browser only, so other visitors see their own office.
 Press **🎨 Office**, then **Arrange** under *Arrange your office*. Pick something from the bar and click a free spot on the floor:
 
 - **Plant**, **Big plant**, **Floor lamp**, **Bookshelf**, **Bean bag** and **Rug** (2×2), on floor 1 or floor 2, up to 40 things.
+- Verified $AGFL holders also get a **Velvet armchair**, a **Brass lamp** and a **Holder trophy** (marked *Holders* in the bar). Anyone can see them in an office you share; sharing a layout with them needs a verified browser. See [Holder perks](/holders).
 - Click something you placed to remove it, or press **Clear**. Press **Done** when you finish.
 - Nothing can go on a seat, a doorway, the lift or a spot where people stand, and nothing may cut anyone off from their desk: the office tells you why when a spot doesn't work. The desks themselves stay where they are.
 - It shows in 2D and 3D, and is saved in this browser.
@@ -68,6 +69,7 @@ When other people have the office open at the same time, their avatars appear on
 
 - The **"N here now"** pill counts everyone who has the office open, including people without an avatar.
 - **Click another visitor to wave.** Your avatar waves back at them.
+- **Gold name tags** belong to verified $AGFL holders. A deeper colour means a longer [hold streak](/holders#hold-streak) (30, 90 and 180 days), and 90-day holders sit down on the Holder Lounge sofa.
 - Only your avatar, its name and its position are shared, live. Nothing is stored. If you don't want to be seen, don't step in, or press **Leave the office**.
 - The room holds up to 60 people at once. A tab left in the background for a minute gives up its place.
 

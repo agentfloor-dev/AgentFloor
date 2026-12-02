@@ -5,11 +5,11 @@ import { Hono } from "hono";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import type { ApiError } from "../shared/api";
-import { HOLDER_HOLD_HOURS, HOLDER_RECHECK_HOURS, HOLDER_VALID_HOURS, PARTNERS, partnerById, partnerMinimum, holderNonceSchema, holderVerifySchema, holderVoteSchema, type HolderStatus, type HolderTier, type Poll } from "../shared/holder";
-import { balanceAt, blockHoursAgo, tokenMeta } from "./chain";
+import { BURN_DEFAULTS, HOLDER_HOLD_HOURS, HOLDER_RECHECK_HOURS, HOLDER_VALID_HOURS, PARTNERS, partnerById, partnerMinimum, holderBurnSchema, holderNonceSchema, holderVerifySchema, holderVoteSchema, streakLevel, type BurnClaimRes, type HolderStatus, type HolderTier, type Poll, type StreakLevel } from "../shared/holder";
+import { balanceAt, blockHoursAgo, burnReceipt, tokenMeta } from "./chain";
 import { num, type Env } from "./env";
 import { keys, parse, secret } from "./http";
-import { consume } from "./quota";
+import { addBonus, consume, utcDay } from "./quota";
 import { hmac, randomId, sha256Hex } from "./token";
 
 const NONCE_TTL = 10 * 60;
@@ -91,23 +91,52 @@ interface LinkRow {
   partner?: string | null;
 }
 
-/** A signed, short-lived proof of the tier (for the presence room, which has no database). */
-export async function makePass(env: Env, tier: HolderTier): Promise<string> {
+/**
+ * A signed, short-lived proof of the tier and the hold-streak level, for the presence room (which has no
+ * database) and for every API call (X-Holder-Pass). Format: tier.exp.random.sig[.streak]
+ */
+export async function makePass(env: Env, tier: HolderTier, streak: StreakLevel = 0): Promise<string> {
   const exp = nowS() + PASS_TTL;
   const r = randomId(8);
-  return `${tier}.${exp}.${r}.${await hmac(secret(env), `pass:${tier}.${exp}.${r}`)}`;
+  const s = streak ? `.s${streak}` : "";
+  return `${tier}.${exp}.${r}.${await hmac(secret(env), `pass:${tier}.${exp}.${r}${s}`)}${streak ? `.${streak}` : ""}`;
+}
+
+export async function readPassInfo(env: Env, pass: unknown): Promise<{ tier: HolderTier; streak: StreakLevel }> {
+  const none = { tier: 0 as HolderTier, streak: 0 as StreakLevel };
+  if (typeof pass !== "string" || pass.length > 200) return none;
+  const [t, e, r, sig, st] = pass.split(".");
+  const tier = Number(t), exp = Number(e), streak = st === undefined ? 0 : Number(st);
+  if (!(tier === 1 || tier === 2) || !(exp > nowS()) || !r || !sig || !(streak >= 0 && streak <= 3 && Number.isInteger(streak))) return none;
+  const want = await hmac(secret(env), `pass:${tier}.${exp}.${r}${streak ? `.s${streak}` : ""}`);
+  if (want.length !== sig.length) return none;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ sig.charCodeAt(i);
+  return diff === 0 ? { tier: tier as HolderTier, streak: streak as StreakLevel } : none;
 }
 
 export async function readPass(env: Env, pass: unknown): Promise<HolderTier> {
-  if (typeof pass !== "string" || pass.length > 200) return 0;
-  const [t, e, r, sig] = pass.split(".");
-  const tier = Number(t), exp = Number(e);
-  if (!(tier === 1 || tier === 2) || !(exp > nowS()) || !r || !sig) return 0;
-  const want = await hmac(secret(env), `pass:${tier}.${exp}.${r}`);
-  if (want.length !== sig.length) return 0;
-  let diff = 0;
-  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ sig.charCodeAt(i);
-  return diff === 0 ? (tier as HolderTier) : 0;
+  return (await readPassInfo(env, pass)).tier;
+}
+
+// ---- hold streak: since when a wallet has kept a holder tier without a break -------------------------
+let sinceReady = false;
+async function ensureSince(db: D1Database) {
+  if (sinceReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS holder_since (address TEXT PRIMARY KEY, since INTEGER NOT NULL)").run();
+  sinceReady = true;
+}
+/** Record a fresh check: a tier keeps (or starts) the streak, no tier ends it. */
+async function noteStreak(env: Env, address: string, tier: number) {
+  await ensureSince(env.DB);
+  if (tier > 0) await env.DB.prepare("INSERT OR IGNORE INTO holder_since (address, since) VALUES (?, ?)").bind(address, nowS()).run();
+  else await env.DB.prepare("DELETE FROM holder_since WHERE address = ?").bind(address).run();
+}
+async function streakDays(env: Env, address: string | null | undefined): Promise<number | null> {
+  if (!address) return null;
+  await ensureSince(env.DB);
+  const r = await env.DB.prepare("SELECT since FROM holder_since WHERE address = ?").bind(address).first<{ since: number }>().catch(() => null);
+  return r ? Math.floor((nowS() - r.since) / 86400) : null;
 }
 
 /** The tier a browser holds right now (0 when not verified or the check is too old). */
@@ -164,6 +193,8 @@ async function status(env: Env, row: LinkRow | null): Promise<HolderStatus> {
   const live = !!env.AGFL_ADDRESS?.trim();
   const fresh = !!row && row.checked_at >= nowS() - VALID_FOR;
   const tier = (fresh ? row!.tier : 0) as HolderTier;
+  const days = tier > 0 ? await streakDays(env, row?.address) : null;
+  const level = streakLevel(days);
   return {
     tier,
     address: row?.address ?? null,
@@ -172,9 +203,12 @@ async function status(env: Env, row: LinkRow | null): Promise<HolderStatus> {
     holdHours: holdHours(env),
     mins: mins(env),
     checkedAt: row ? row.checked_at * 1000 : null,
-    pass: tier > 0 ? await makePass(env, tier) : null,
+    pass: tier > 0 ? await makePass(env, tier, level) : null,
     live,
     partner: fresh ? partnerView(row?.partner) : null,
+    streakDays: days,
+    streakLevel: level,
+    burn: burnPack(env),
   };
 }
 
@@ -190,6 +224,7 @@ async function linkBrowser(env: Env, visitorKey: string, address: string, h: Awa
       "INSERT INTO holder_links (visitor_key, address, tier, balance, balance_now, checked_at, linked_at, partner) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(visitor_key) DO UPDATE SET address = excluded.address, tier = excluded.tier, balance = excluded.balance, balance_now = excluded.balance_now, checked_at = excluded.checked_at, linked_at = excluded.linked_at, partner = excluded.partner",
     ).bind(visitorKey, address, h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), t, t, h.partner),
   ]);
+  await noteStreak(env, address, h.tier);
 }
 
 /** The wallet linked to the signed-in account (X-Account), if there is one. */
@@ -273,12 +308,67 @@ holderRoutes.get("/status", async (c) => {
       const h = await readHolding(c.env, token, row.address);
       await ensurePartnerColumn(c.env.DB);
       await c.env.DB.prepare("UPDATE holder_links SET tier = ?, balance = ?, balance_now = ?, checked_at = ?, partner = ? WHERE visitor_key = ?").bind(h.tier, whole(h.held, h.decimals), whole(h.now, h.decimals), nowS(), h.partner, visitorKey).run();
+      await noteStreak(c.env, row.address, h.tier);
       row = { ...row, tier: h.tier, balance: whole(h.held, h.decimals), balance_now: whole(h.now, h.decimals), checked_at: nowS(), partner: h.partner };
     } catch (err) {
       console.error("[holder] re-check failed:", (err as Error).message); // keep the last result until it runs out
     }
   }
   return c.json(await status(c.env, row ?? null));
+});
+
+// ---- burn for more: $AGFL burned from the verified wallet buys extra tasks for today ----------------
+
+const burnPack = (env: Env) => ({ packAgfl: num(env.BURN_PACK_AGFL, BURN_DEFAULTS.packAgfl), packTasks: num(env.BURN_PACK_TASKS, BURN_DEFAULTS.packTasks), maxPacks: BURN_DEFAULTS.maxPacks });
+
+let burnReady = false;
+async function ensureBurnClaims(db: D1Database) {
+  if (burnReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS burn_claims (tx TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, address TEXT NOT NULL, packs INTEGER NOT NULL, burned TEXT NOT NULL, day TEXT NOT NULL, claimed_at INTEGER NOT NULL)").run();
+  burnReady = true;
+}
+
+/**
+ * The visitor burned $AGFL themselves, from their own wallet, to the burn address, and pastes the
+ * transaction. We never ask anyone to sign a transaction: we only read it from the chain. It must come
+ * from the wallet verified in this browser, be recent, and be claimed once.
+ */
+holderRoutes.post("/burn", async (c) => {
+  const body = await parse(c, holderBurnSchema);
+  if (body instanceof Response) return body;
+  const token = c.env.AGFL_ADDRESS?.trim();
+  if (!token) return c.json<ApiError>({ error: "$AGFL isn't live yet.", code: "invalid" }, 503);
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  const link = await c.env.DB.prepare("SELECT address FROM holder_links WHERE visitor_key = ?").bind(visitorKey).first<{ address: string }>();
+  if (!link) return c.json<ApiError>({ error: "Verify your wallet first (Connect wallet above), then burn from that wallet.", code: "invalid" }, 403);
+  if (!(await consume(c.env, "verify", visitorKey, ipKey))) return c.json<ApiError>({ error: "Too many checks today. Try again tomorrow.", code: "quota" }, 429);
+  await ensureBurnClaims(c.env.DB);
+  const tx = body.tx.toLowerCase();
+  const done = await c.env.DB.prepare("SELECT 1 AS x FROM burn_claims WHERE tx = ?").bind(tx).first();
+  if (done) return c.json<ApiError>({ error: "That burn was already used.", code: "invalid" }, 409);
+  let r: Awaited<ReturnType<typeof burnReceipt>>;
+  try {
+    r = await burnReceipt(c.env, tx, token);
+  } catch (err) {
+    console.error("[holder] burn read failed:", (err as Error).message);
+    return c.json<ApiError>({ error: "We couldn't read the chain right now. Please try again in a minute.", code: "upstream" }, 502);
+  }
+  if (!r) return c.json<ApiError>({ error: "That transaction isn't on Robinhood Chain yet. Wait until it's confirmed, then try again.", code: "invalid" }, 404);
+  if (!r.success) return c.json<ApiError>({ error: "That transaction failed on the chain, so nothing was burned.", code: "invalid" }, 400);
+  if (r.from !== link.address.toLowerCase()) return c.json<ApiError>({ error: "That burn came from another wallet. Burn from the wallet you verified here.", code: "invalid" }, 403);
+  if (r.time && r.time < nowS() - BURN_DEFAULTS.maxAgeHours * 3600) return c.json<ApiError>({ error: `That burn is older than ${BURN_DEFAULTS.maxAgeHours} hours. Burns count once, soon after they happen.`, code: "invalid" }, 400);
+  const meta = await tokenMeta(c.env, token);
+  const unit = 10n ** BigInt(meta?.decimals ?? 18);
+  const pack = burnPack(c.env);
+  const packs = Math.min(pack.maxPacks, Number(r.burned / (BigInt(pack.packAgfl) * unit)));
+  if (packs < 1) return c.json<ApiError>({ error: `That transaction burned ${whole(r.burned, meta?.decimals ?? 18)} $AGFL. One pack is ${pack.packAgfl.toLocaleString("en-US")} $AGFL sent to the burn address.`, code: "invalid" }, 400);
+  const day = utcDay();
+  const ins = await c.env.DB.prepare("INSERT OR IGNORE INTO burn_claims (tx, visitor_key, address, packs, burned, day, claimed_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(tx, visitorKey, link.address, packs, whole(r.burned, meta?.decimals ?? 18), day, nowS())
+    .run();
+  if ((ins.meta.changes ?? 0) !== 1) return c.json<ApiError>({ error: "That burn was already used.", code: "invalid" }, 409);
+  await addBonus(c.env, visitorKey, "task", packs * pack.packTasks, day);
+  return c.json<BurnClaimRes>({ packs, tasks: packs * pack.packTasks, burned: whole(r.burned, meta?.decimals ?? 18), day });
 });
 
 holderRoutes.post("/unlink", async (c) => {

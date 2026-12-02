@@ -34,6 +34,36 @@ export function drawDecorItem(ctx: CanvasRenderingContext2D, it: DecorItem, t: n
       }
       break;
     }
+    case "armchair": {
+      // velvet armchair: seat, back and arms, deep burgundy with gold feet
+      const v = { top: "#9F1239", left: "#881337", right: "#701A2E" };
+      for (const [fx, fy] of [[0.2, 0.2], [0.72, 0.2], [0.2, 0.72], [0.72, 0.72]]) box(ctx, x + fx, y + fy, 0, 0.08, 0.08, 0.14, { top: "#FCD34D", left: "#D4A72C", right: "#B8901F" });
+      box(ctx, x + 0.16, y + 0.16, 0.14, 0.68, 0.68, 0.26, v);
+      box(ctx, x + 0.16, y + 0.16, 0.4, 0.68, 0.16, 0.5, v);
+      box(ctx, x + 0.16, y + 0.32, 0.4, 0.14, 0.52, 0.16, v);
+      box(ctx, x + 0.7, y + 0.32, 0.4, 0.14, 0.52, 0.16, v);
+      break;
+    }
+    case "brassLamp": {
+      const glow = iso(x + 0.5, y + 0.5, 1.6);
+      const g = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, 52);
+      g.addColorStop(0, "rgba(255,200,110,0.5)");
+      g.addColorStop(1, "rgba(255,200,110,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(glow.x - 52, glow.y - 52, 104, 104);
+      const brass = { top: "#FCD34D", left: "#D4A72C", right: "#B8901F" };
+      box(ctx, x + 0.34, y + 0.34, 0, 0.32, 0.32, 0.05, brass);
+      box(ctx, x + 0.47, y + 0.47, 0.05, 0.06, 0.06, 1.45, brass);
+      box(ctx, x + 0.26, y + 0.26, 1.45, 0.48, 0.48, 0.34, { top: "#FFF7D6", left: "#14532D", right: "#166534" });
+      break;
+    }
+    case "trophy": {
+      box(ctx, x + 0.24, y + 0.24, 0, 0.52, 0.52, 0.5, { top: "#1F2937", left: "#111827", right: "#0B1220" });
+      box(ctx, x + 0.4, y + 0.4, 0.5, 0.2, 0.2, 0.12, { top: "#FCD34D", left: "#D4A72C", right: "#B8901F" });
+      box(ctx, x + 0.46, y + 0.46, 0.62, 0.08, 0.08, 0.2, { top: "#FCD34D", left: "#D4A72C", right: "#B8901F" });
+      box(ctx, x + 0.32, y + 0.32, 0.82, 0.36, 0.36, 0.34, { top: "#FDE68A", left: "#F59E0B", right: "#D97706" });
+      break;
+    }
     case "rug":
       flatRect(ctx, x + 0.08, y + 0.08, 1.84, 1.84, "#7C3AED");
       flatRect(ctx, x + 0.22, y + 0.22, 1.56, 1.56, "#EDE9FE");
