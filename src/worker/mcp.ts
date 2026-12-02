@@ -14,6 +14,8 @@ import { callLLM, DemoModeError, type LlmMessage } from "./llm";
 import { decideFromJsonText, decideFromToolCalls } from "./manager";
 import { FINISH_ONLY_TOOLS, managerJsonProtocol, managerSystemPrompt, managerTools, managerUserPrompt, staffSystemPrompt, staffUserPrompt } from "./prompts";
 import { consume, currentMode } from "./quota";
+import { headlines, newsOn, tokenNews, topicNews } from "./news";
+import { newsMarkdown, type NewsStory } from "../shared/news";
 
 export const mcpRoutes = new Hono<{ Bindings: Env }>();
 
@@ -57,6 +59,20 @@ const TOOLS = [
       required: ["task"],
       additionalProperties: false,
     },
+  },
+  {
+    name: "chain_news",
+    title: "Verified Robinhood Chain news",
+    description: "Verified crypto and Robinhood Chain news from AgentFloor's partner newsroom Paparazzi (paparazzi.fun): the latest headlines, stories about one token (a symbol like ETH or a contract address), or stories about a topic. Each story has its date, a trust score (0–100), how many outlets reported it, and a link. News and facts only, never a buy or sell signal. Free: uses nothing from the daily allowance.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        token: { type: "string", description: "optional: a token symbol (e.g. ETH) or a 0x contract address", maxLength: 60 },
+        topic: { type: "string", description: "optional: a topic in a few words (e.g. stablecoin regulation)", maxLength: 200 },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
   },
 ];
 
@@ -154,6 +170,26 @@ async function callTool(env: Env, accountId: string | null, ipKey: string, name:
   // machine share one network allowance); without a key, the trial's own small counts
   const visitorKey = `mcp:${accountId}`;
   const take = async (kind: "chat" | "task") => (accountId ? consume(env, kind, visitorKey, ipKey) : trialTake(env, kind, ipKey));
+  if (name === "chain_news") {
+    if (!newsOn(env)) return text("The news feed isn't available right now.", true);
+    const token = str(args.token, 60);
+    const topic = str(args.topic, 200);
+    let stories: NewsStory[] = [];
+    let alerts: Awaited<ReturnType<typeof tokenNews>>["alerts"] = [];
+    if (token) {
+      const address = /^0x[0-9a-fA-F]{40}$/.test(token) ? token.toLowerCase() : null;
+      const n = await tokenNews(env, { address, symbol: address ? null : token.replace(/^\$/, "") }, 8);
+      stories = n.stories;
+      alerts = n.alerts;
+    } else if (topic) stories = await topicNews(env, topic, 8);
+    else stories = await headlines(env, 8);
+    const md = newsMarkdown(stories, alerts);
+    const view = (x: NewsStory) => ({ headline: x.headline, summary: x.summary, url: x.url, published_at: x.publishedAt, trust_score: x.trust, source_count: x.sources, assets: x.assets });
+    return {
+      ...text(md || "No verified stories match that right now."),
+      structuredContent: { stories: stories.map(view), alerts: alerts.map((a) => ({ title: a.title, body: a.body, url: a.url, at: a.at })), credit: "via Paparazzi (paparazzi.fun)" },
+    };
+  }
   if (name === "list_team") {
     const list = TEAM.filter((e) => CALLABLE.includes(e.id)).map((e) => ({ id: e.id, name: e.name, role: e.role, good_at: e.skills }));
     return { ...text(list.map((e) => `- ${e.name} (id ${e.id}, ${e.role}): ${e.good_at}`).join("\n")), structuredContent: { team: list } };
@@ -183,7 +219,7 @@ async function handle(env: Env, accountId: string | null, ipKey: string, m: Rpc)
         protocolVersion: typeof m.params?.protocolVersion === "string" ? m.params.protocolVersion : PROTOCOL,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "agentfloor", title: "AgentFloor", version: "1.0.0" },
-        instructions: `AgentFloor is an office of AI employees. Use list_team to see who is there, ask_employee for one person's work, and run_team_task to give the manager a whole task. Results are Markdown. Everything the team writes is AI-generated: check facts, numbers and claims.${accountId ? "" : " You're on the free trial (no key): 3 questions and 1 team task a day from your network. A free API key from agentfloor.works gives more."}`,
+        instructions: `AgentFloor is an office of AI employees. Use list_team to see who is there, ask_employee for one person's work, run_team_task to give the manager a whole task, and chain_news for verified crypto and Robinhood Chain news (free). Results are Markdown. Everything the team writes is AI-generated: check facts, numbers and claims.${accountId ? "" : " You're on the free trial (no key): 3 questions and 1 team task a day from your network. A free API key from agentfloor.works gives more."}`,
       });
     case "ping":
       return ok(m.id, {});

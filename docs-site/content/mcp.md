@@ -40,6 +40,7 @@ claude mcp add --transport http agentfloor https://agentfloor.works/mcp --header
 | `list_team` | The employees you can work with: id, name, role and what they're good at | nothing |
 | `ask_employee` | One employee does something in their area: an answer, a draft, a review | one chat message |
 | `run_team_task` | Jason picks the people, they work in parallel, and he merges their work into one deliverable (about a minute) | one team task |
+| `chain_news` | Verified crypto and Robinhood Chain news from our partner [Paparazzi](https://paparazzi.fun): the latest headlines, the stories about one token (a symbol or a contract address), or about a topic. Each story has its date, trust score, number of sources and link. See [Robinhood Chain news](/news) | nothing |
 
 Results come back as Markdown. With a key, calls use **your account's** daily allowance (see [Free limits](/limits)); without one, the free trial. The office's daily AI budget applies as usual.
 

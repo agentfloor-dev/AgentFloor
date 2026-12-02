@@ -32,6 +32,8 @@ import { leaveOwnerMode, ownerToken } from "../api";
 import { CityCam } from "./CityCam";
 import { PlanReview } from "./PlanReview";
 import { cityCam, useCityCam } from "../office/citycam";
+import { NewsPill } from "./NewsPanel";
+import type { LobbyNews } from "../../shared/news";
 
 function setView(v: "2d" | "3d") {
   useStore.setState({ view: v });
@@ -51,6 +53,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const selected = useStore((s) => s.selected);
   const chatWith = useStore((s) => s.chatWith);
   const [guest, setGuest] = useState<HolderGuest | null>(null);
+  const [news, setNews] = useState<LobbyNews | null>(null);
   const view = useStore((s) => s.view);
   const camOn = useCityCam((s) => s.on);
   // City Cam is a 2D view; ?cam in the address starts in it (for a second screen or a stream)
@@ -244,6 +247,30 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     };
   }, [scene]);
 
+  // verified Robinhood Chain news for the lobby screen and the News button (Paparazzi, cached by the worker)
+  useEffect(() => {
+    if (!scene) return;
+    let stop = false;
+    const load = async () => {
+      if (document.hidden) return;
+      try {
+        const n = await api.newsLobby();
+        if (stop) return;
+        const shown = !n.off && (n.stories.length || n.breaking.length) ? n : null;
+        scene.setNews(shown);
+        setNews(shown);
+      } catch {
+        // keep the last headlines
+      }
+    };
+    void load();
+    const id = setInterval(load, 5 * 60 * 1000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [scene]);
+
   // the 3D view: loaded only when chosen; it draws the same simulation, so every feature keeps working
   useEffect(() => {
     if (!scene || view !== "3d") return;
@@ -333,6 +360,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
         </div>
       )}
       {scene && <FloorSwitch scene={scene} onChange={(f) => v3?.setFloor(f)} />}
+      {scene && news && <NewsPill news={news} />}
       {scene && view === "2d" && <MiniFloor scene={scene} />}
       <div className="view-toggle" role="group" aria-label="Office view">
         <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>2D</button>

@@ -2892,3 +2892,17 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .app-versions b { font-family: "SF Mono", Menlo, monospace; margin-right: 4px; }
 .follow-up select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line, #d1d5db); background: var(--bg, #fff); color: inherit; }
 .bring-code { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 0; }
+
+/* Paparazzi news */
+.news-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.news-list li { display: flex; flex-direction: column; gap: 2px; }
+.news-list li a { font-weight: 600; font-size: 13.5px; }
+.news-list .tone { font-style: normal; font-size: 11px; font-weight: 700; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(100,116,139,.14); }
+.news-list .tone.good { background: rgba(22,163,74,.14); color: #15803D; }
+.news-list .tone.bad { background: rgba(220,38,38,.12); color: #B91C1C; }
+.news-alert { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(220,38,38,.08); }
+.news-alert b { color: #B91C1C; margin-right: 4px; }
+.news-pill { position: absolute; left: 296px; bottom: 14px; z-index: 9; display: flex; gap: 6px; align-items: center; height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text, #0F172A); font: 800 13px var(--body, inherit); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); cursor: pointer; }
+.news-pill .np-dot { width: 8px; height: 8px; border-radius: 50%; background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .2); }
+.news-modal { max-width: 620px; }
+@media (max-width: 860px) { .news-pill { left: 224px; bottom: 30px; height: 40px; padding: 0 12px; } }

@@ -11,6 +11,7 @@ import { buildWorkbook, tablesToXlsx } from "../docs/workbook";
 import { slugify } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
 import { canvasBlob, factCard, holderChart, HOLDER_KINDS, txDiagram } from "../onchain/media";
+import { ago, NEWS_HOME, TONE_LABEL, type TokenNews } from "../../shared/news";
 import { services } from "../services";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 
@@ -95,6 +96,7 @@ export function OnchainExtras({ r, kit }: { r: Result; kit: Onchain }) {
           <HolderMap key={`h-${t.chain}-${t.address}`} t={t} readAt={view.readAt} base={base} />
         ))}
         {token && <Burns t={token} />}
+        {token && <TokenNewsCard t={token} />}
         {view.txs.map((tx) => (
           <TxPicture key={tx.hash} tx={tx} base={base} />
         ))}
@@ -223,6 +225,63 @@ function Burns({ t }: { t: ViewToken }) {
         </div>
       )}
       {err && <p className="studio-err small">{err}</p>}
+    </section>
+  );
+}
+
+// ---- Paparazzi: verified news about the token -------------------------------------------------------------------
+function TokenNewsCard({ t }: { t: ViewToken }) {
+  const [news, setNews] = useState<TokenNews | null>(null);
+  useEffect(() => {
+    let live = true;
+    api
+      .newsToken({ address: t.address, symbol: t.symbol, name: t.name })
+      .then((n) => live && !n.off && setNews(n))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [t.address, t.symbol, t.name]);
+  if (!news) return null;
+  const sym = (t.symbol ?? "").toUpperCase();
+  return (
+    <section className="studio-card">
+      <header>
+        <b>In the news</b>
+        <span className="muted small">
+          Verified stories about {t.symbol ?? "this token"} from our partner newsroom Paparazzi, with each story's trust score and how many outlets reported it. News, not a buy or sell signal.
+        </span>
+      </header>
+      {news.alerts.map((a) => (
+        <p key={a.id} className="news-alert small">
+          <b>Alert</b> {a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer">{a.title}</a> : a.title}
+          {a.body ? <span className="muted"> · {a.body}</span> : null}
+        </p>
+      ))}
+      {news.stories.length ? (
+        <ul className="news-list">
+          {news.stories.map((s) => {
+            const tone = s.assets.find((x) => x.symbol === sym)?.tone;
+            return (
+              <li key={s.id}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">
+                  {s.headline}
+                </a>
+                <span className="muted small">
+                  {ago(s.publishedAt)}
+                  {s.trust != null ? ` · trust ${s.trust}/100` : ""} · {s.sources} source{s.sources === 1 ? "" : "s"}
+                  {tone ? <em className={`tone ${tone}`}>{TONE_LABEL[tone]}</em> : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        !news.alerts.length && <p className="muted small">No verified stories about {t.symbol ?? "this token"} right now.</p>
+      )}
+      <p className="muted small">
+        News via <a href={NEWS_HOME} target="_blank" rel="noopener noreferrer">Paparazzi</a>. The desk read these stories too.
+      </p>
     </section>
   );
 }

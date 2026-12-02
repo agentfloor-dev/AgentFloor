@@ -14,6 +14,8 @@ Any address you see anywhere else is not ours unless it matches that page. This 
 
 The only wallet action on agentfloor.works is signing the free AgentFloor message in the optional Holders panel. It starts with *"AgentFloor: verify that this wallet holds $AGFL."* and is not a transaction. See [Holder perks](/holders).
 
+The token page also shows the ledger read live from the chain, the burn report, and verified stories that name AgentFloor or $AGFL from our partner newsroom [Paparazzi](https://paparazzi.fun) (see [Robinhood Chain news](/news)).
+
 ## What it is, and what it isn't
 
 - It is a token for people who like what we're building.

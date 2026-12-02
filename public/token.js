@@ -73,6 +73,25 @@
     .then(showBurns)
     .catch(() => {});
 
+  // news that names AgentFloor or $AGFL, verified by our partner Paparazzi (news only, never a signal)
+  function showNews(n) {
+    const el = $("token-news");
+    if (!el || !n || n.off) return;
+    const stories = Array.isArray(n.stories) ? n.stories.slice(0, 6) : [];
+    const day = (iso) => (iso ? String(iso).slice(0, 10) : "");
+    const list = stories.length
+      ? `<ul class="news">${stories
+          .map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.headline)}</a><span>${esc(day(s.publishedAt))}${s.trust != null ? ` · trust ${esc(s.trust)}/100` : ""} · ${esc(s.sources)} source${s.sources === 1 ? "" : "s"}</span></li>`)
+          .join("")}</ul>`
+      : `<p>No stories about AgentFloor yet. When Paparazzi covers AgentFloor or $AGFL, it shows up here.</p>`;
+    el.innerHTML = `<h2>In the news</h2>${list}<p class="token-read">Verified stories via <a href="https://paparazzi.fun" target="_blank" rel="noopener">Paparazzi</a>, our partner newsroom. News, not financial advice.</p>`;
+    el.hidden = false;
+  }
+  fetch("/api/news/agentfloor")
+    .then((r) => (r.ok ? r.json() : null))
+    .then(showNews)
+    .catch(() => {});
+
   // the page also carries the address as a fallback, in case the API is unreachable
   const fallback = box.dataset.address?.trim()
     ? { live: true, address: box.dataset.address.trim(), explorer: box.dataset.explorer || null, launchpad: box.dataset.launchpad || null, chain: "Robinhood Chain" }

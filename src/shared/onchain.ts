@@ -117,6 +117,9 @@ export interface WatchSnap {
   address: string;
   chain: string | null;
   kind: "token" | "wallet" | "contract" | "empty";
+  /** a token's symbol and name, for news about it (not compared between runs) */
+  symbol?: string | null;
+  name?: string | null;
   owner?: string | null;
   renounced?: boolean | null;
   supply?: string;

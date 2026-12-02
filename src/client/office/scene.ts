@@ -57,6 +57,7 @@ import { findPath } from "./path";
 import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
+import type { LobbyNews } from "../../shared/news";
 import type { DayStats } from "./statsboard";
 import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
 import { FLOOR2_Y, floorOf, LIFT, LIFT_UP, type FloorId } from "../../shared/grid";
@@ -220,6 +221,8 @@ export class OfficeScene {
   private trophies = 0;
   private art: HTMLImageElement | null = null;
   private stats: DayStats | null = null;
+  /** verified Robinhood Chain news for the lobby screen (Paparazzi), or null */
+  private news: LobbyNews | null = null;
   private studio: StudioState = STUDIO_IDLE;
   private launch: StudioState = STUDIO_IDLE;
   private commerce: StudioState = STUDIO_IDLE;
@@ -416,6 +419,11 @@ export class OfficeScene {
   /** Today's numbers for the lobby screen. */
   setStats(stats: DayStats | null) {
     this.stats = stats;
+  }
+
+  /** Headlines and breaking alerts for the lobby screen (it takes turns with the day's numbers). */
+  setNews(news: LobbyNews | null) {
+    this.news = news && (news.stories.length || news.breaking.length) ? news : null;
   }
 
   /** Draw the other floor into this canvas too (null to stop). */
@@ -1582,6 +1590,7 @@ export class OfficeScene {
       level: this.level,
       trophies: this.trophies,
       stats: this.stats,
+      news: this.news,
       studio: this.studio,
       launch: this.launch,
       commerce: this.commerce,
@@ -1730,7 +1739,7 @@ export class OfficeScene {
       ctx.restore();
     }
     drawDecorWalls(ctx, this.level, this.t, this.art);
-    drawStatsWall(ctx, this.stats, this.t);
+    drawStatsWall(ctx, this.stats, this.t, this.news);
     {
       const S = STUDIO_SCREEN;
       const o = iso(S.x0, 0.02, S.z1);

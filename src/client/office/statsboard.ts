@@ -1,5 +1,7 @@
-// The lobby screen behind reception: what visitors did on the floor today. One drawing routine,
-// used on the 2D wall (tiny local pixels) and as the 3D wall texture (scaled up).
+// The lobby screen behind reception: what visitors did on the floor today, and (when there is any)
+// verified Robinhood Chain news from our partner Paparazzi, taking turns. One drawing routine, used on
+// the 2D wall (tiny local pixels) and as the 3D wall texture (scaled up).
+import { ago, type LobbyNews } from "../../shared/news";
 
 export interface DayStats {
   day: string;
@@ -25,9 +27,48 @@ const CELLS: { key: keyof Omit<DayStats, "day">; label: string; color: string }[
 
 const fmt = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
-/** Draw the screen into a w × h box at the origin. `t` drives the live dot. */
-export function drawStatsScreen(ctx: CanvasRenderingContext2D, w: number, h: number, stats: DayStats | null, t: number) {
+/** Seconds of the 30-second loop given to the day's numbers; the rest is the news. */
+const STATS_PART = 12;
+const NEWS_SLOT = 6;
+
+/** What the screen shows at time t: the numbers, or one news item (breaking alerts first). */
+export function screenPage(t: number, news: LobbyNews | null | undefined): { kind: "stats" } | { kind: "news"; breaking: boolean; title: string; when: string } {
+  const items = news ? [...news.breaking.map((b) => ({ breaking: true, title: b.title, when: b.at })), ...news.stories.map((s) => ({ breaking: false, title: s.headline, when: s.publishedAt }))] : [];
+  const p = ((t % 30) + 30) % 30;
+  if (!items.length || p < STATS_PART) return { kind: "stats" };
+  const loop = Math.floor(t / 30);
+  const i = (loop * 3 + Math.floor((p - STATS_PART) / NEWS_SLOT)) % items.length;
+  return { kind: "news", ...items[i] };
+}
+
+/** Lines of at most `max` px, at most `lines` of them (the last trimmed with …). */
+function wrapText(ctx: CanvasRenderingContext2D, text: string, max: number, lines: number): string[] {
+  const out: string[] = [];
+  let cur = "";
+  const words = text.split(/\s+/).filter(Boolean);
+  for (let i = 0; i < words.length; i++) {
+    const tryLine = cur ? `${cur} ${words[i]}` : words[i];
+    if (ctx.measureText(tryLine).width <= max || !cur) cur = tryLine;
+    else {
+      out.push(cur);
+      cur = words[i];
+      if (out.length === lines) {
+        let last = out[lines - 1];
+        while (last.length > 1 && ctx.measureText(`${last}…`).width > max) last = last.slice(0, -1);
+        out[lines - 1] = `${last}…`;
+        return out;
+      }
+    }
+  }
+  if (cur) out.push(cur);
+  return out.slice(0, lines);
+}
+
+/** Draw the screen into a w × h box at the origin. `t` drives the live dot and which page shows. */
+export function drawStatsScreen(ctx: CanvasRenderingContext2D, w: number, h: number, stats: DayStats | null, t: number, news?: LobbyNews | null) {
   const u = h / 30; // design grid: 30 units tall
+  const page = screenPage(t, news);
+  if (page.kind === "news") return drawNewsPage(ctx, w, h, u, page, t);
   ctx.save();
   // bezel and glass
   ctx.fillStyle = "#0B1220";
@@ -74,5 +115,42 @@ export function drawStatsScreen(ctx: CanvasRenderingContext2D, w: number, h: num
     ctx.fillStyle = "#94A3B8";
     ctx.fillText(c.label, x + 2 * u, y + ch * 0.8);
   });
+  ctx.restore();
+}
+
+/** One news item: a BREAKING chip for alerts, the headline, when, and the credit. */
+function drawNewsPage(ctx: CanvasRenderingContext2D, w: number, h: number, u: number, page: { breaking: boolean; title: string; when: string }, t: number) {
+  ctx.save();
+  ctx.fillStyle = "#0B1220";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, 1.6 * u);
+  ctx.fill();
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, "#1E3A8A");
+  g.addColorStop(1, "#0F1B44");
+  ctx.fillStyle = g;
+  ctx.fillRect(1.2 * u, 1.2 * u, w - 2.4 * u, h - 2.4 * u);
+  ctx.textBaseline = "middle";
+  ctx.font = `800 ${2.6 * u}px Inter, sans-serif`;
+  ctx.fillStyle = "#93C5FD";
+  ctx.fillText(page.breaking ? "BREAKING" : "ROBINHOOD CHAIN NEWS", 3 * u, 4.6 * u);
+  if (page.breaking) {
+    const on = Math.floor(t * 2) % 2 === 0;
+    ctx.fillStyle = on ? "#DC2626" : "#991B1B";
+    const bw = ctx.measureText("BREAKING").width;
+    ctx.fillRect(2.2 * u, 2.6 * u, bw + 1.6 * u, 4 * u);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("BREAKING", 3 * u, 4.6 * u);
+  }
+  ctx.font = `700 ${2.1 * u}px Inter, sans-serif`;
+  ctx.fillStyle = "#FDE68A";
+  const credit = "VIA PAPARAZZI";
+  ctx.fillText(credit, w - 3 * u - ctx.measureText(credit).width, 4.6 * u);
+  ctx.font = `700 ${3.5 * u}px 'Space Grotesk', Inter, sans-serif`;
+  ctx.fillStyle = "#FFFFFF";
+  wrapText(ctx, page.title, w - 6 * u, 3).forEach((l, i) => ctx.fillText(l, 3 * u, 11 * u + i * 4.6 * u));
+  ctx.font = `600 ${2.1 * u}px Inter, sans-serif`;
+  ctx.fillStyle = "#94A3B8";
+  ctx.fillText(ago(page.when) || "today", 3 * u, h - 3.6 * u);
   ctx.restore();
 }

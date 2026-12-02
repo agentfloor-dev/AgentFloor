@@ -40,6 +40,8 @@ import { ensureDirectorySchema } from "./directory";
 import { chainsMentioned } from "./multichain";
 import { WATCH_MAX, watchAddresses, watchSection, type WatchSnap } from "../shared/onchain";
 import { checkAddress, ensureWatchSchema, loadSnapshots, saveSnapshots } from "./watch";
+import { headlines, newsOn, tokenNews } from "./news";
+import { newsLines, newsMarkdown, NEWS_CREDIT } from "../shared/news";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -648,7 +650,16 @@ async function runWatch(env: Env, row: ScheduleRow, t: number) {
   const hint = chainsMentioned(row.prompt);
   const checked = await Promise.all(addresses.map((a) => checkAddress(env, a, prev.get(a) ?? null, hint)));
   const title = `Watchlist: ${today()}`;
-  const markdown = `# ${title}\n\n${checked.map((x) => watchSection(x.snap, x.changes)).join("\n\n")}\n\n*Checked by Viktor (Chain Analyst), ${today()}. Read-only, facts only, not financial advice.*`;
+  // Paparazzi's alerts and stories about each watched token (news only; quiet when there is none)
+  const news = await Promise.all(
+    checked.map((x) => (x.snap.kind === "token" && newsOn(env) ? tokenNews(env, { address: x.snap.address, symbol: x.snap.symbol ?? null, name: x.snap.name ?? null }, 3).catch(() => null) : Promise.resolve(null))),
+  );
+  const sections = checked.map((x, i) => {
+    const n = news[i];
+    const md = n ? newsMarkdown(n.stories, n.alerts) : "";
+    return `${watchSection(x.snap, x.changes)}${md ? `\n\n**In the news**\n\n${md}` : ""}`;
+  });
+  const markdown = `# ${title}\n\n${sections.join("\n\n")}\n\n*Checked by Viktor (Chain Analyst), ${today()}. Read-only, facts only, not financial advice.*`;
   const id = `sched-${row.id}-${t}`;
   const now = Date.now();
   const data = JSON.stringify({ id, title, markdown, task: "Watchlist", createdAt: now, mode: "normal", scheduled: { id: row.id, title: row.title, who: row.who } });
@@ -708,7 +719,10 @@ export async function runSchedule(env: Env, row: ScheduleRow): Promise<{ ok: tru
         const h = Math.max(0, Math.round((s.at - t) / 3600));
         return `- ${s.title} (${TEAM_BY_ID[s.who]?.name ?? "the team"}), ${new Date(s.at * 1000).toISOString().slice(11, 16)} UTC, ${h ? `in about ${h} hour${h === 1 ? "" : "s"}` : "now"}`;
       });
-      user = `<results_last_24_hours>\n${lines.join("\n") || "(no results in the last 24 hours)"}\n</results_last_24_hours>\n\n<scheduled_today>\n${soon.join("\n") || "(nothing else scheduled today)"}\n</scheduled_today>\n\n${row.prompt ? `<note>\n${row.prompt}\n</note>\n\n` : ""}Write this morning's brief for the visitor: a level-1 heading "${title}", then ## Yesterday (what the team made for them, specific, one line each), ## Today (what else runs today, with when: say "in about N hours" rather than UTC times), ## Suggestions (three short, concrete things they could give the team today). Never invent results or schedules that aren't listed. If nothing happened yesterday, say so warmly in one line and keep the whole brief short. Under 250 words.`;
+      // the top three Robinhood Chain and crypto headlines, verified by our partner Paparazzi
+      const top = newsOn(env) ? await headlines(env, 3).catch(() => []) : [];
+      const news = top.length ? `<headlines>\nVerified news ${NEWS_CREDIT}, read just now:\n${newsLines(top)}\n</headlines>\n\n` : "";
+      user = `${news}<results_last_24_hours>\n${lines.join("\n") || "(no results in the last 24 hours)"}\n</results_last_24_hours>\n\n<scheduled_today>\n${soon.join("\n") || "(nothing else scheduled today)"}\n</scheduled_today>\n\n${row.prompt ? `<note>\n${row.prompt}\n</note>\n\n` : ""}Write this morning's brief for the visitor: a level-1 heading "${title}", then ## Yesterday (what the team made for them, specific, one line each), ## Today (what else runs today, with when: say "in about N hours" rather than UTC times), ## Suggestions (three short, concrete things they could give the team today)${top.length ? `, then ## In the news: the ${top.length} headlines from <headlines>, one line each as a Markdown link to its url with the date, and the line "*News via Paparazzi.*" (news only: no prices, no buy or sell calls)` : ""}. Never invent results, schedules or headlines that aren't listed. If nothing happened yesterday, say so warmly in one line and keep the whole brief short. Under 250 words.`;
     } else {
       title = `${row.title}: ${today()}`;
       let web = "";

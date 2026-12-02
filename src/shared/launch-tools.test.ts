@@ -108,6 +108,7 @@ Today we launch.
 describe("press and tracking", () => {
   it("reads the outlets Camille lists", () => {
     expect(outletsOf("## Press\n\nRelease...\n\n**Outlets to approach:**\n- Houseplant blogs: care tips angle\n- App review sites: the learning feature\n")).toEqual(["Houseplant blogs: care tips angle", "App review sites: the learning feature"]);
+    expect(outletsOf("**Outlets to approach:**\n- Crypto newsletters: the onchain angle\n\n**Recent coverage to reference:**\n- [A story](https://paparazzi.fun/news/x) (2026-12-01): same field\n")).toEqual(["Crypto newsletters: the onchain angle"]);
   });
   it("reads Jonas's metrics", () => {
     expect(metricsOf("| Metric | Why it matters | Target for day 30 | Where to see it |\n| --- | --- | --- | --- |\n| Sign-ups | Demand | 500 | Analytics |")[0]).toEqual({ metric: "Sign-ups", why: "Demand", target: "500", where: "Analytics" });

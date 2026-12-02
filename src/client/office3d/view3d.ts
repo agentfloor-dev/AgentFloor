@@ -386,7 +386,7 @@ export class View3D {
     if (st.stats !== this.statsSeen || blink !== this.statsBlink) {
       this.statsSeen = st.stats;
       this.statsBlink = blink;
-      this.office.drawStats(st.stats, st.t);
+      this.office.drawStats(st.stats, st.t, st.news);
     }
     // the sliding doors follow the 2D simulation
     this.office.setDoors(st.doors);

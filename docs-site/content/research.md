@@ -11,6 +11,8 @@ When a task needs facts that change over time (prices, products, companies, stat
 
 Jason keeps those sources in the final result, so you can check them yourself.
 
+On crypto, Robinhood and market questions, **deep research** also reads verified stories from our partner newsroom [Paparazzi](https://paparazzi.fun). They join the sources marked "via Paparazzi", with their trust score. See [Robinhood Chain news](/news).
+
 ## Ingrid, the fact checker
 
 For research-heavy or number-heavy results, Jason adds Ingrid. She checks the key claims against web sources and marks each one:

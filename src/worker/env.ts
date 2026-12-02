@@ -30,6 +30,8 @@ export interface Env {
   RH_RPC_URL?: string;
   /** Alchemy key (secret): faster Robinhood Chain RPC with batches and token balances. */
   ALCHEMY_API_KEY?: string;
+  /** Paparazzi News API (verified news from our partner), server-side only. */
+  PAPARAZZI_API_KEY?: string;
   /** optional: a private Solana RPC (or a Helius key) for Onchain Desk */
   SOLANA_RPC_URL?: string;
   HELIUS_API_KEY?: string;

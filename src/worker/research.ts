@@ -11,6 +11,8 @@ import { callLLM, DemoModeError } from "./llm";
 import { NO_SEARCH_NOTE, staffSystemPrompt, webResultsBlock } from "./prompts";
 import { currentMode } from "./quota";
 import { DEEP_SEARCHES_PER_TASK, reserveSearches, searchAvailable, webSearch, type WebResult } from "./search";
+import { isCryptoTopic, NEWS_CREDIT } from "../shared/news";
+import { newsOn, topicNews } from "./news";
 
 export const researchRoutes = new Hono<{ Bindings: Env }>();
 
@@ -88,6 +90,15 @@ researchRoutes.post("/", async (c) => {
         await search(queriesFrom(plan2.content, 4));
       }
     }
+    // crypto, Robinhood and market questions: Paparazzi's verified stories join the sources (free, cached)
+    if (mode !== "demo" && newsOn(c.env) && isCryptoTopic(`${body.task} ${body.context ?? ""}`)) {
+      const papa = await topicNews(c.env, body.task, 4).catch(() => []);
+      for (const s of papa) {
+        if (seen.has(s.url) || sources.length >= 18) continue;
+        seen.add(s.url);
+        sources.push({ title: `${s.headline} (${NEWS_CREDIT}${s.trust != null ? `, trust ${s.trust}/100` : ""}, ${s.sources} source${s.sources === 1 ? "" : "s"})`, url: s.url, content: s.summary, published: s.publishedAt.slice(0, 10) });
+      }
+    }
     const report = await callLLM(c.env, {
       tier: "staff",
       mode,
@@ -104,7 +115,7 @@ Write a deep research report for the visitor from the web results below. Structu
 3. The findings, organised under level-2 headings, every factual claim cited like [n] with the numbers of the web results. Give dates for numbers. When sources disagree, say so and show both.
 4. ## Sources: a table | # | Source | What it supports | with one row per source you cited (title linked to its URL, and the claims it backs in a few words).
 5. ## What we couldn't confirm: claims or questions the sources didn't settle, or say there were none.
-Use only the web results for facts that change over time; don't invent sources or numbers. Write in the language of the question. Up to about 1,500 words.`,
+Use only the web results for facts that change over time; don't invent sources or numbers. Results marked "via Paparazzi" are verified stories from our partner newsroom, with its trust score: cite them like any other source and keep "via Paparazzi" in the source table. Write in the language of the question. Up to about 1,500 words.`,
           },
           { role: "user", content: `${brief}\n\n${sources.length ? webResultsBlock(sources) : NO_SEARCH_NOTE}` },
         ],

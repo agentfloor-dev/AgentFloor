@@ -20,3 +20,5 @@ html,body{overflow-x:hidden}code,.token-ca,#token-ca{overflow-wrap:anywhere;word
 #token-burns .burn-total{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:4px 0 12px}#token-burns .burn-total b{font:800 30px 'SF Mono',Menlo,monospace;color:#c2410c}#token-burns .burn-total span{color:#5b6477}
 #token-burns table{width:100%;border-collapse:collapse;font-size:14.5px}#token-burns th,#token-burns td{border:1px solid #e3e8f2;padding:7px 10px;text-align:left}#token-burns th{background:#f3f5fb}#token-burns td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 #token-burns .bar{display:block;height:8px;border-radius:6px;background:linear-gradient(90deg,#fdba74,#ea580c);min-width:4px}
+
+#token-news ul.news{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:8px}#token-news ul.news li{display:flex;flex-direction:column;gap:2px;border:1px solid #e3e8f2;border-radius:10px;padding:9px 12px}#token-news ul.news li a{font-weight:600}#token-news ul.news li span{color:#5b6477;font-size:13.5px}

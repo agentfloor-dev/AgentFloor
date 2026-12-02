@@ -277,8 +277,9 @@ export function subjectCheck(subject: string, preview = ""): { score: number; no
 
 /** The kinds of outlets or creators Camille lists (the last list of the section). */
 export function outletsOf(md: string): string[] {
-  const parts = md.split(/\n(?=#{2,4}\s|\*\*[^*\n]*(?:outlets?|creators?|who to (?:pitch|approach))[^*\n]*\*\*)/i);
-  const tail = [...parts].reverse().find((p) => /outlets?|creators?|who to (?:pitch|approach)/i.test(p.split("\n")[0])) ?? "";
+  // a later labelled part (Camille's "Recent coverage to reference") ends the outlets list
+  const parts = md.split(/\n(?=#{2,4}\s|\*\*[^*\n]*(?:outlets?|creators?|who to (?:pitch|approach)|coverage)[^*\n]*\*\*)/i);
+  const tail = [...parts].reverse().find((p) => /outlets?|creators?|who to (?:pitch|approach)/i.test(p.split("\n")[0]) && !/coverage/i.test(p.split("\n")[0])) ?? "";
   return tail
     .split("\n")
     .map((l) => /^\s*(?:[-*]|\d+[.)])\s+(.+)$/.exec(l)?.[1])

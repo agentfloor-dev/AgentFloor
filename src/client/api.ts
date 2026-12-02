@@ -252,6 +252,13 @@ export const api = {
   launchReview: (b: { token: string; product: string; numbers: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/launch/review", b),
   onchainStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/onchain").OnchainStartRes>("/api/onchain/start", b, "onchain"),
   onchainCompare: (b: { visitorId: string; a: string; b: string }) => post<import("../shared/onchain").CompareRes>("/api/onchain/compare", b),
+  /** Verified news from our partner Paparazzi (read by the server; no limits used). */
+  newsLobby: () => call<import("../shared/news").LobbyNews & { off?: boolean }>("/api/news/lobby", { method: "GET" }),
+  newsToken: (q: { address?: string | null; symbol?: string | null; name?: string | null }) =>
+    call<import("../shared/news").TokenNews & { off?: boolean }>(
+      `/api/news/token?${new URLSearchParams(Object.entries(q).filter(([, v]) => !!v) as [string, string][]).toString()}`,
+      { method: "GET" },
+    ),
   onchainBurns: (chain: string, token: string) => call<import("../shared/onchain").BurnReport>(`/api/onchain/burns?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
   onchainStep: (role: import("../shared/onchain").OnchainRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) =>
     post<{ markdown: string; mode: TextRes["mode"] }>(`/api/onchain/${role}`, b),
