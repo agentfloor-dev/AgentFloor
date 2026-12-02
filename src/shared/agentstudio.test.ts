@@ -43,6 +43,10 @@ describe("reading what the studio writes", () => {
     expect(v[0].pass).toBe(true);
     expect(v[1].pass).toBe(false);
     expect(parseVerdicts('{"verdicts":[{"id":"t1","pass":"PASS"},{"id":"t2","pass":"fail"}]}', ["t1", "t2"]).map((x) => x.pass)).toEqual([true, false]);
+    // cut short after the first verdict: the first still counts, the second is not graded
+    const cut = parseVerdicts('{"verdicts":[{"id":"t1","pass":true,"reason":"ok"},{"id":"t2","pass":tr', ["t1", "t2"]);
+    expect(cut[0]).toEqual({ id: "t1", pass: true, reason: "ok" });
+    expect(cut[1].pass).toBe(false);
   });
 });
 

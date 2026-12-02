@@ -236,14 +236,25 @@ export function parseTests(text: string): AgentTestCase[] {
   return out;
 }
 
+export const NOT_GRADED = "The grader didn't answer for this test.";
 /** The judge's verdicts, in the order of the tests (missing ones fail). */
 export function parseVerdicts(text: string, ids: string[]): { id: string; pass: boolean; reason: string }[] {
   const j = jsonIn(text) as Record<string, unknown> | null;
-  const list = Array.isArray(j?.verdicts) ? (j!.verdicts as Record<string, unknown>[]) : [];
+  let list = Array.isArray(j?.verdicts) ? (j!.verdicts as Record<string, unknown>[]) : [];
+  if (!list.length) {
+    // a reply cut short: read each complete {"id": …, "pass": …, "reason": …} object on its own
+    list = [...text.matchAll(/\{[^{}]*"id"\s*:\s*"[^"]+"[^{}]*\}/g)].flatMap((m) => {
+      try {
+        return [JSON.parse(m[0]) as Record<string, unknown>];
+      } catch {
+        return [];
+      }
+    });
+  }
   return ids.map((id, i) => {
-    const v = list.find((x) => x?.id === id) ?? list[i];
+    const v = list.find((x) => x?.id === id) ?? (list.some((x) => typeof x?.id === "string") ? undefined : list[i]);
     const pass = v?.pass === true || (typeof v?.pass === "string" && /^(true|pass(ed)?|yes)$/i.test(v.pass.trim()));
-    return { id, pass, reason: str(v?.reason, 400) || (v ? "" : "The grader didn't answer for this test.") };
+    return { id, pass, reason: str(v?.reason, 400) || (v ? "" : NOT_GRADED) };
   });
 }
 

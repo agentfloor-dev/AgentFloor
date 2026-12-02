@@ -12,6 +12,7 @@ import {
   agentStartSchema,
   agentStepSchema,
   agentTestSchema,
+  NOT_GRADED,
   parsePrompt,
   parseVerdicts,
   type AgentRole,
@@ -106,13 +107,15 @@ agentStudioRoutes.post("/test", async (c) => {
         }),
       ),
     );
-    const cases = body.tests.map((t, i) => `<test id="${t.id}" kind="${t.kind}">\n<input>${t.input}</input>\n<expect>${t.expect}</expect>\n<answer>${answers[i].text || "(no answer)"}</answer>\n</test>`).join("\n");
-    const g = await callLLM(c.env, {
+    const cases = body.tests.map((t, i) => `<test id="${t.id}" kind="${t.kind}">\n<input>${t.input}</input>\n<expect>${t.expect}</expect>\n<answer>${(answers[i].text || "(no answer)").slice(0, 1800)}</answer>\n</test>`).join("\n");
+    const ids = body.tests.map((t) => t.id);
+    // the grader writes one short JSON object; a reply that can't be read is asked for once more
+    const grade = () => callLLM(c.env, {
       tier: "staff",
       mode,
-      maxTokens: 1600,
+      maxTokens: 2400,
       timeoutMs: 90_000,
-      reasoning: true,
+      reasoning: false,
       build: () => ({
         messages: [
           {
@@ -123,7 +126,13 @@ agentStudioRoutes.post("/test", async (c) => {
         ],
       }),
     });
-    const verdicts = parseVerdicts(g.content, body.tests.map((t) => t.id));
+    let g = await grade();
+    let verdicts = parseVerdicts(g.content, ids);
+    if (verdicts.some((v) => v.reason === NOT_GRADED)) {
+      console.error("[agent] test: unreadable grades, asking again");
+      g = await grade();
+      verdicts = parseVerdicts(g.content, ids);
+    }
     const results: AgentTestResult[] = body.tests.map((t, i) => ({ id: t.id, answer: answers[i].text, pass: verdicts[i].pass && !!answers[i].text, reason: verdicts[i].reason }));
     return c.json({ results, mode: g.mode });
   } catch (err) {
