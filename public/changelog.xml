@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Thu, 03 Dec 2026 04:17:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 03 Dec 2026 07:09:00 GMT</lastBuildDate>
+<item>
+<title>The Holiday Build Contest</title>
+<link>https://agentfloor.works/changelog#2026-12-03-8220c25</link>
+<guid isPermaLink="false">agentfloor-2026-12-03-8220c25</guid>
+<pubDate>Thu, 03 Dec 2026 07:09:00 GMT</pubDate>
+<description>The first office contest. From December 7 to 18, build something in the office (a website, an app, a game, or a poster Pablo paints for you) and press Enter the contest under it; up to three entries each, under your leaderboard nickname. Everyone gets one vote, which you can move but not to your own entry, and the counts stay hidden until the year-end party on December 19 at 18:00 UTC, where Jason names the winner live on the floor. The top three win $5 in $AGFL each, claimed on the contest page from the browser that entered, to a Robinhood Chain wallet. The winner also gets the lobby screen, the Office Weekly, a Contest winner badge and 100 points on the leaderboard. See every entry and vote at agentfloor.works/contest.</description>
+</item>
 <item>
 <title>Holidays in the office, Floor FM, the Office Weekly and case studies</title>
 <link>https://agentfloor.works/changelog#2026-12-03-a99005c</link>
