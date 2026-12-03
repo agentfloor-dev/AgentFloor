@@ -216,16 +216,16 @@ export async function recordTrailer(
       g.fillStyle = "#000";
       g.fillRect(0, 0, W, H);
       if (last) g.drawImage(last, 0, 0, W, H);
-      // a small title tag in the corner
-      g.font = "700 24px 'Space Grotesk', Inter, sans-serif";
+      // a small title tag in the bottom corner (games keep their score and lives at the top)
+      g.font = "700 22px 'Space Grotesk', Inter, sans-serif";
       const tw = g.measureText(d.title).width;
-      g.fillStyle = "rgba(20,16,40,0.7)";
+      g.fillStyle = "rgba(20,16,40,0.72)";
       g.beginPath();
-      g.roundRect(24, 24, tw + 40, 48, 24);
+      g.roundRect(W - tw - 64, H - 70, tw + 40, 44, 22);
       g.fill();
       g.fillStyle = "#FDE68A";
       g.textAlign = "left";
-      g.fillText(d.title, 44, 57);
+      g.fillText(d.title, W - tw - 44, H - 40);
     } else {
       playing = false;
       card(o.url ? `Play it free: ${o.url.replace(/^https?:\/\//, "")}` : "Made in the office at agentfloor.works", "PLAY IT NOW");
