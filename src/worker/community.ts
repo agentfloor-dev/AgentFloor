@@ -41,6 +41,7 @@ import { humanError, verifyHuman } from "./human";
 import { randomId } from "./token";
 import { isOwnerRequest } from "./owner";
 import { runTeamTask } from "./mcp";
+import { contestBadgeNick, contestBonus } from "./contest";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 let ready = false;
@@ -338,7 +339,8 @@ async function weekRows(env: Env, from: string, to: string, fromMs: number, toMs
   }
   const pickedBy = new Map((picked.results ?? []).map((r) => [r.key, r.n]));
   const holder = new Set((holders.results ?? []).filter((h) => h.tier > 0).map((h) => h.visitor_key));
-  const rows = (names.results ?? []).map((n) => ({ key: n.visitor_key, nick: n.nick, points: scoreOf(counts.get(n.visitor_key) ?? {}, pickedBy.get(n.visitor_key) ?? 0), holder: holder.has(n.visitor_key) }));
+  const bonus = await contestBonus(env, fromMs, toMs).catch(() => new Map<string, number>());
+  const rows = (names.results ?? []).map((n) => ({ key: n.visitor_key, nick: n.nick, points: scoreOf(counts.get(n.visitor_key) ?? {}, pickedBy.get(n.visitor_key) ?? 0) + (bonus.get(n.visitor_key) ?? 0), holder: holder.has(n.visitor_key) }));
   return rankRows(rows.filter((r) => r.points > 0));
 }
 
@@ -371,6 +373,7 @@ leaderboardRoutes.get("/", async (c) => {
     ]);
     cached = { at: Date.now(), rows, lastWeek: (last.results ?? []).map((r) => ({ ...r, holder: !!r.holder })), players: players?.n ?? 0 };
   }
+  const badge = await contestBadgeNick(c.env).catch(() => null);
   let me: LeaderboardRes["me"] = null;
   const vid = c.req.query("visitorId");
   if (vid && /^[A-Za-z0-9_-]{8,64}$/.test(vid)) {
@@ -383,7 +386,7 @@ leaderboardRoutes.get("/", async (c) => {
   }
   return c.json<LeaderboardRes>({
     week: { from: w.from, to: w.to },
-    rows: cached.rows.slice(0, 50).map(({ rank, nick, points, holder }) => ({ rank, nick, points, holder })),
+    rows: cached.rows.slice(0, 50).map(({ rank, nick, points, holder }) => ({ rank, nick, points, holder, ...(badge && nick === badge ? { winner: true } : {}) })),
     lastWeek: cached.lastWeek,
     me,
     players: cached.players,

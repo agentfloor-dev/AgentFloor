@@ -78,6 +78,7 @@ import { LEDGER_ITEMS, lastDays, type Ledger, type LedgerDay } from "../shared/l
 import { apiGuard, capFor, configGuard, cleanupOld, maybeMaintain, tooManyRequests } from "./guard";
 import { eotwRoutes, petRoutes, weeklyRoutes } from "./weekly";
 import { santaRoutes } from "./santa";
+import { contestRoutes } from "./contest";
 import { workPages, workSitemap } from "./work";
 import { CHAIN, inspectToken, tokenFacts } from "./chain";
 import { onchainContext } from "./multichain";
@@ -566,6 +567,7 @@ app.route("/api/weekly", weeklyRoutes);
 app.route("/api/eotw", eotwRoutes);
 app.route("/api/pet", petRoutes);
 app.route("/api/santa", santaRoutes);
+app.route("/api/contest", contestRoutes);
 app.route("/api/research", researchRoutes);
 app.route("/mcp", mcpRoutes);
 app.route("/api/account", accountRoutes);

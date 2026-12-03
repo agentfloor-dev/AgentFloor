@@ -16,6 +16,9 @@ const BODY_CAPS: [string, number][] = [
   ["/api/site", 0.4 * MB],
   ["/api/app", 0.5 * MB],
   ["/api/pages", 1 * MB],
+  // a poster Pablo painted (the picture itself, up to ~1.9 MB as a data URL)
+  ["/api/contest/enter/poster", 2 * MB],
+  ["/api/contest", 0.01 * MB],
   ["/api/launch", 0.2 * MB],
   ["/api/commerce", 0.2 * MB],
   ["/api/creative", 0.2 * MB],
@@ -131,6 +134,11 @@ export async function cleanupOld(env: Env, now = Date.now()): Promise<void> {
   ]).catch(() => {});
   // Employee of the Week votes after eight weeks, pet votes after the season, Secret Santa gifts after two years
   await env.DB.prepare("DELETE FROM eotw_votes WHERE created_at < ?").bind(s - 56 * 86400).run().catch(() => {});
+  // contest entries (posters are big) and votes go 120 days after they were made
+  await env.DB.prepare("DELETE FROM contest_votes WHERE created_at < ?").bind(s - 120 * 86400).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM contest_reports WHERE created_at < ?").bind(s - 120 * 86400).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM contest_entries WHERE created_at < ?").bind(s - 120 * 86400).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM contest_claims WHERE created_at < ?").bind(s - 120 * 86400).run().catch(() => {});
   await env.DB.prepare("DELETE FROM pet_votes WHERE created_at < ?").bind(s - 60 * 86400).run().catch(() => {});
   await env.DB.prepare("DELETE FROM santa_gifts WHERE made_at < ?").bind(s - 730 * 86400).run().catch(() => {});
   // shared office layouts past their 90 days (the table exists once someone shared one)

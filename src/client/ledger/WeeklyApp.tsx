@@ -82,6 +82,17 @@ function Issue({ issue }: { issue: WeeklyIssue }) {
           <b>From Jason:</b> {issue.intro}
         </p>
       </div>
+      {issue.contest && (
+        <div className="wk-contest">
+          <span className="wk-contest-trophy" aria-hidden="true">
+            🏆
+          </span>
+          <p>
+            <b>The Holiday Build Contest winner:</b> “{issue.contest.title}” by {issue.contest.nick}, with {n(issue.contest.votes)} {issue.contest.votes === 1 ? "vote" : "votes"}. Jason named it live
+            at the year-end party. <a href="/contest">See all the entries</a>
+          </p>
+        </div>
+      )}
       <div className="wk-cols">
         <div className="wk-box wk-star">
           <h3>Employee of the Week</h3>

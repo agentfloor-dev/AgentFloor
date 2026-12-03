@@ -60,7 +60,7 @@ import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { LobbyNews } from "../../shared/news";
-import type { DayStats, LobbyExtra } from "./statsboard";
+import type { DayStats, LobbyContest, LobbyExtra } from "./statsboard";
 import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
 import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
@@ -780,6 +780,18 @@ export class OfficeScene {
     if (lead) {
       this.moveFor(lead, "stand", 0.3);
       [15, 70, 140, 230].forEach((at, i) => at - into > 2 && this.after(at - into, () => this.speak(lead, PARTY_TALK[i], 4.6)));
+      // the contest winner, named live (the office fetches the result as the party starts)
+      if (100 - into > 2) {
+        this.after(100 - into, () => {
+          const w = this.contest?.winner;
+          if (!w) return;
+          this.speak(lead, "And now, the Holiday Build Contest. The winner is…", 3.6);
+          this.after(4, () => {
+            this.speak(lead, `“${w.title}” by ${w.nick}! Congratulations!`, 5);
+            this.cheer([lead, ...ppl].map((c) => c.e.id));
+          });
+        });
+      }
     }
     for (let at = 25; at < left - 5; at += 9) {
       this.after(at, () => {
@@ -796,7 +808,12 @@ export class OfficeScene {
   /** The office's own pages on the lobby screen. */
   lobbyExtra(): LobbyExtra {
     const e = this.eotw ? TEAM_BY_ID[this.eotw] : null;
-    return { eotw: e ? { name: e.name, role: e.role } : null, partyIn: this.winter() ? partyCountdown() : null };
+    return { eotw: e ? { name: e.name, role: e.role } : null, partyIn: this.winter() ? partyCountdown() : null, contest: this.contest };
+  }
+  /** The Office Contest, for the lobby screen and Jason's announcement at the party. */
+  private contest: LobbyContest | null = null;
+  setContest(c: LobbyContest | null) {
+    this.contest = c;
   }
   /** Last week's Employee of the Week: a trophy on their desk and a page on the lobby screen. */
   private eotw: EmployeeId | null = null;

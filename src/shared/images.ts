@@ -48,6 +48,8 @@ export interface GeneratedImage {
   provider: "cloudflare" | "openrouter" | "demo";
   model: string;
   caption?: string;
+  /** the server's signature: lets the picture be entered in the contest as a poster */
+  sig?: string;
 }
 
 export type ImageRes = ({ refused: false } & GeneratedImage) | { refused: true; message: string };

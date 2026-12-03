@@ -42,7 +42,7 @@ async function ensureHolderColumn(db: D1Database) {
   holderColumn = true;
 }
 
-interface PageRow {
+export interface PageRow {
   slug: string;
   kind: PageKind;
   title: string;
@@ -68,10 +68,10 @@ export function pagesOrigin(c: Context<{ Bindings: Env }>): string {
   return `${u.protocol}//pages.localhost${u.port ? `:${u.port}` : ""}`;
 }
 
-const pageUrl = (c: Context<{ Bindings: Env }>, slug: string) => `${pagesOrigin(c)}/p/${slug}`;
+export const pageUrl = (c: Context<{ Bindings: Env }>, slug: string) => `${pagesOrigin(c)}/p/${slug}`;
 const hashToken = (env: Env, token: string) => sha256Hex(`${secret(env)}:page:${token}`);
 
-async function tokenMatches(env: Env, row: PageRow, token: string): Promise<boolean> {
+export async function tokenMatches(env: Env, row: PageRow, token: string): Promise<boolean> {
   const h = await hashToken(env, token);
   if (h.length !== row.delete_token_hash.length) return false;
   let diff = 0;
@@ -79,7 +79,7 @@ async function tokenMatches(env: Env, row: PageRow, token: string): Promise<bool
   return diff === 0;
 }
 
-async function getPage(env: Env, slug: string): Promise<PageRow | null> {
+export async function getPage(env: Env, slug: string): Promise<PageRow | null> {
   if (!pageSlugSchema.safeParse(slug).success) return null;
   return env.DB.prepare("SELECT * FROM pages WHERE slug = ?").bind(slug).first<PageRow>();
 }

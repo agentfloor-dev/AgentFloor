@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { previewHtml } from "../../shared/site";
 import { pagesUi, usePages } from "../pages/pages";
 import { SandboxPreview, type Device } from "./SiteExtras";
+import { contestUi } from "./ContestEnter";
 
 const ago = (t: number) => {
   const s = Date.now() / 1000 - t;
@@ -107,7 +108,12 @@ export function GalleryPanel() {
                           <br />
                           <a className="small" href={p.url} target="_blank" rel="noopener">{p.url.replace(/^https?:\/\//, "")}</a>
                         </div>
-                        <button type="button" className="btn small danger" disabled={busy} onClick={() => void pagesUi.unpublish(p.slug, p.token)}>Unpublish</button>
+                        <span className="result-actions">
+                          {contestUi.open() && (
+                            <button type="button" className="btn small primary" onClick={() => contestUi.enterPage(p.slug, p.token, p.title)}>🏆 Enter the contest</button>
+                          )}
+                          <button type="button" className="btn small danger" disabled={busy} onClick={() => void pagesUi.unpublish(p.slug, p.token)}>Unpublish</button>
+                        </span>
                       </li>
                     ))}
                   </ul>

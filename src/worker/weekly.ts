@@ -37,6 +37,8 @@ import { callLLM } from "./llm";
 import { currentMode } from "./quota";
 import { ensureCommunitySchema } from "./community";
 import { isOwnerRequest } from "./owner";
+import { contestWinner } from "./contest";
+import { CONTEST } from "../shared/contest";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const okVisitor = (v: string | undefined): v is string => !!v && /^[A-Za-z0-9_-]{8,64}$/.test(v);
@@ -198,6 +200,8 @@ async function gather(env: Env, w: { from: string; to: string; fromMs: number; t
   });
   const ev = weekEvents(w.fromMs, toMs);
   const top = eotw.top[0];
+  // the contest winner, in the week they were named
+  const cw = CONTEST.revealAt >= w.fromMs && CONTEST.revealAt < w.toMs && now >= CONTEST.revealAt ? await contestWinner(env, now).catch(() => null) : null;
   return {
     week: w.from,
     to: w.to,
@@ -207,6 +211,7 @@ async function gather(env: Env, w: { from: string; to: string; fromMs: number; t
     eotw: top ? { id: top.id, name: top.name, role: top.role, votes: top.votes } : null,
     events: ev.counts,
     moment: ev.moment,
+    contest: cw ? { title: cw.title, nick: cw.nick ?? "A visitor", kind: cw.kind, votes: cw.votes, entryId: cw.id } : null,
     totals: {
       tasks: by.task ?? 0,
       sites: by.site ?? 0,

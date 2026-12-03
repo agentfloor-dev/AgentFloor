@@ -34,6 +34,14 @@ import type { RecipePublishRes, SharedRecipe } from "../shared/recipes";
 import type { JobsRes, JobWithResult, LeaderboardRes } from "../shared/community";
 import type { EotwRes, PetRes, WeeklyIssue, WeeklyRes } from "../shared/weekly";
 import type { SantaRes } from "../shared/holiday";
+import type { ContestClaim, ContestRes } from "../shared/contest";
+import { contestTestAt } from "./contestClock";
+
+/** Local testing only: pretend it's another moment of the contest (the server honours it only locally). */
+const contestAt = (sep: "?" | "&") => {
+  const at = contestTestAt();
+  return at ? `${sep}at=${at}` : "";
+};
 import type { Account, Schedule, SyncItem } from "../shared/account";
 import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
@@ -356,6 +364,14 @@ export const api = {
   pet: (visitorId: string) => call<PetRes>(`/api/pet?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
   votePet: (visitorId: string, poll: "kind" | "name", choice: string) => post<{ ok: true; choice: string }>("/api/pet/vote", { visitorId, poll, choice }),
   santa: () => call<SantaRes>("/api/santa", { method: "GET" }),
+  contest: (visitorId: string) => call<ContestRes>(`/api/contest?visitorId=${encodeURIComponent(visitorId)}${contestAt("&")}`, { method: "GET" }),
+  contestEnterPage: (b: { visitorId: string; slug: string; token: string }) => postHuman<{ ok: true; id: string }>(`/api/contest/enter/page${contestAt("?")}`, b, "contest"),
+  contestEnterPoster: (b: { visitorId: string; title: string; image: string; sig: string }) => postHuman<{ ok: true; id: string }>(`/api/contest/enter/poster${contestAt("?")}`, b, "contest"),
+  contestVote: (visitorId: string, entryId: string) => post<{ ok: true; vote: string }>(`/api/contest/vote${contestAt("?")}`, { visitorId, entryId }),
+  contestWithdraw: (visitorId: string, entryId: string) => post<{ ok: true }>(`/api/contest/withdraw${contestAt("?")}`, { visitorId, entryId }),
+  contestReport: (visitorId: string, entryId: string) => post<{ ok: true }>("/api/contest/report", { visitorId, entryId }),
+  contestClaim: (visitorId: string, entryId: string, wallet: string) => post<{ ok: true; wallet: string }>(`/api/contest/claim${contestAt("?")}`, { visitorId, entryId, wallet }),
+  contestClaims: () => call<{ claims: ContestClaim[] }>(`/api/contest/claims${contestAt("?")}`, { method: "GET" }),
   recipes: (sort: "top" | "new") => call<{ recipes: SharedRecipe[] }>(`/api/recipes?sort=${sort}`, { method: "GET" }),
   publishRecipe: (b: { visitorId: string; name: string; task: string }) => postHuman<RecipePublishRes>("/api/recipes", b, "recipe"),
   useRecipe: (id: string) => post<{ ok: true }>(`/api/recipes/${encodeURIComponent(id)}/use`, {}),

@@ -76,3 +76,14 @@ export function SantaPage() {
     </Suspense>
   );
 }
+
+const ContestApp = lazy(() => import("../ledger/ContestApp").then((m) => ({ default: m.ContestApp })));
+
+/** The Office Contest: entries, votes and the winner, loaded only on /contest. */
+export function ContestPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the contest…</div>}>
+      <ContestApp />
+    </Suspense>
+  );
+}

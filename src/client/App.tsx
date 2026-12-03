@@ -1,3 +1,4 @@
+import { ContestEnterDialog } from "./components/ContestEnter";
 import { useEffect, useState } from "react";
 import { ApprovalDialog } from "./components/ReviewBar";
 import { listenForExtension } from "./extension";
@@ -238,6 +239,7 @@ export function App() {
             <a href="/leaderboard">Leaderboard</a>
             <a href="/weekly">The Office Weekly</a>
             <a href="/work">Case studies</a>
+            <a href="/contest">🏆 The contest</a>
             {seasonal && isHolidaySeason() && (
               <>
                 <button type="button" onClick={holidayUi.openAdvent}>🎄 Advent calendar</button>
@@ -323,6 +325,7 @@ export function App() {
               <a href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
               <a href="/weekly" target="_blank" rel="noopener">Weekly</a>
               <a href="/work" target="_blank" rel="noopener">Case studies</a>
+              <a href="/contest" target="_blank" rel="noopener">Contest</a>
               <a href="/ledger" target="_blank" rel="noopener">Ledger</a>
               <a href="/agents" target="_blank" rel="noopener">Agents</a>
               <a href="/token" target="_blank" rel="noopener">Token</a>
@@ -341,6 +344,7 @@ export function App() {
       <FilesPanel />
       <TrophyModal />
       <AdventCalendar />
+      <ContestEnterDialog />
       <AvatarEditor />
       <HolderHub />
       <ProjectsPanel />

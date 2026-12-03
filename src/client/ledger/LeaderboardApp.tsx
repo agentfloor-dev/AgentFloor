@@ -53,6 +53,11 @@ export function LeaderboardApp() {
                   <span className="lb-nick">
                     {r.nick}
                     {r.holder && <span className="lb-holder" title="A verified $AGFL holder">Holder</span>}
+                    {r.winner && (
+                      <a className="lb-winner" href="/contest" title="Won the Holiday Build Contest">
+                        🏆 Contest winner
+                      </a>
+                    )}
                     {data.me?.nick === r.nick && <span className="lb-you">you</span>}
                   </span>
                   <b className="lb-points">{r.points.toLocaleString("en-US")}</b>

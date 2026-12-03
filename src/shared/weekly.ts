@@ -99,6 +99,8 @@ export interface WeeklyIssue {
   events: { id: string; title: string; count: number }[];
   /** the moment picked from the week's events */
   moment: { id: string; title: string; at: number } | null;
+  /** the Office Contest winner, in the week they were named */
+  contest?: { title: string; nick: string; kind: string; votes: number; entryId: string } | null;
   totals: { tasks: number; sites: number; kits: number; images: number; meetings: number; chats: number; visitors: number };
   madeAt: number;
 }

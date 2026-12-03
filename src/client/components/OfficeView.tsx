@@ -40,6 +40,7 @@ import { cityCam, useCityCam } from "../office/citycam";
 import { NewsPill } from "./NewsPanel";
 import type { LobbyNews } from "../../shared/news";
 import { ADVENT, doorTime, DOOR_SECONDS, partyNow, type AdventDoor } from "../../shared/holiday";
+import type { LobbyContest } from "../office/statsboard";
 import { useHolidayUi } from "./HolidayBits";
 import { radio } from "../holiday/radio";
 
@@ -53,6 +54,17 @@ function setView(v: "2d" | "3d") {
 }
 
 const EVENT_KEY = "agentfloor.lastEvent";
+
+/** The Office Contest for the lobby screen and the party (the winner is fetched again as the party starts). */
+let contestScene: { setContest: (c: LobbyContest | null) => void } | null = null;
+function loadContest() {
+  if (!contestScene) return;
+  const sc = contestScene;
+  api.contest(getVisitorId()).then(
+    (r) => sc.setContest({ phase: r.phase, entries: r.entries.length, winner: r.winners[0] ? { title: r.winners[0].title, nick: r.winners[0].nick } : null }),
+    () => undefined,
+  );
+}
 
 export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -207,6 +219,8 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     const playParty = (into: number) => {
       if (partyDone || !scene.playParty(into)) return;
       partyDone = true;
+      // the contest winner is named during the party: get the result now
+      setTimeout(loadContest, 3000);
       confettiBurst();
       actions.toast(into < 30 ? "The year-end party has started! Everyone's in the lounge." : "You made it: the year-end party is on in the lounge!");
       actions.log("The year-end party started in the lounge.", "jason");
@@ -243,9 +257,11 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
     if (!scene) return;
     let stop = false;
     const vid = getVisitorId();
+    contestScene = scene;
     const load = () => {
       api.eotw(vid).then((r) => !stop && scene.setEotw((r.winner?.id as never) ?? null), () => undefined);
       api.pet(vid).then((r) => !stop && scene.setPet(r.pet), () => undefined);
+      loadContest();
     };
     load();
     const id = setInterval(load, 10 * 60 * 1000);

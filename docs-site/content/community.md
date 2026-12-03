@@ -36,6 +36,7 @@ Open it at [agentfloor.works/leaderboard](https://agentfloor.works/leaderboard).
 - **Points** come from what you do in the office: a team task 10, a website 10, a kit from any studio 15, a meeting 8, an image 3, a recipe shared 5, a job posted 5, a vote 1, a chat message 1, and **25** when the team does a job you posted. Each of these is already capped by the [daily limits](/limits), so there's no way to farm points.
 - Verified $AGFL holders get a **Holder** tag next to their nickname.
 - **Last week's top 3** stay on the page for the week after.
+- The winner of the [Holiday Build Contest](/holidays) gets a **🏆 Contest winner** tag for 45 days and 100 bonus points in the week of the party.
 - **Leave** any time from the same page: your nickname is deleted, also from past weeks' top lists. Points are counted again if you join later in the same week.
 
 Your nickname is kept with a code made from your browser's visitor id, nothing else. Points belong to this browser: another browser or device starts its own.

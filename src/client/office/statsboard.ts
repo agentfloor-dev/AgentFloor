@@ -36,18 +36,27 @@ export interface LobbyExtra {
   eotw?: { name: string; role: string } | null;
   /** ms until the year-end party (0 while it's on), or null */
   partyIn?: number | null;
+  contest?: LobbyContest | null;
+}
+/** The Office Contest on the lobby screen. */
+export interface LobbyContest {
+  phase: "soon" | "open" | "judging" | "revealed";
+  entries: number;
+  winner: { title: string; nick: string } | null;
 }
 type Page =
   | { kind: "stats" }
   | { kind: "news"; breaking: boolean; title: string; when: string }
   | { kind: "eotw"; name: string; role: string }
-  | { kind: "party"; inMs: number };
+  | { kind: "party"; inMs: number }
+  | { kind: "contest"; c: LobbyContest };
 
 /** What the screen shows at time t: the numbers, or one of the other pages (the office's own first, then news). */
 export function screenPage(t: number, news: LobbyNews | null | undefined, extra?: LobbyExtra | null): Page {
   const items: Page[] = [];
   if (extra?.eotw) items.push({ kind: "eotw", ...extra.eotw });
   if (extra?.partyIn != null) items.push({ kind: "party", inMs: extra.partyIn });
+  if (extra?.contest && (extra.contest.phase !== "revealed" || extra.contest.winner)) items.push({ kind: "contest", c: extra.contest });
   if (news) items.push(...news.breaking.map((b) => ({ kind: "news" as const, breaking: true, title: b.title, when: b.at })), ...news.stories.map((s) => ({ kind: "news" as const, breaking: false, title: s.headline, when: s.publishedAt })));
   const p = ((t % 30) + 30) % 30;
   if (!items.length || p < STATS_PART) return { kind: "stats" };
@@ -85,6 +94,7 @@ export function drawStatsScreen(ctx: CanvasRenderingContext2D, w: number, h: num
   const page = screenPage(t, news, extra);
   if (page.kind === "news") return drawNewsPage(ctx, w, h, u, page, t);
   if (page.kind === "eotw" || page.kind === "party") return drawOfficePage(ctx, w, h, u, page, t);
+  if (page.kind === "contest") return drawContestPage(ctx, w, h, u, page.c, t);
   ctx.save();
   // bezel and glass
   ctx.fillStyle = "#0B1220";
@@ -232,5 +242,47 @@ function drawOfficePage(ctx: CanvasRenderingContext2D, w: number, h: number, u: 
     }
     ctx.globalAlpha = 1;
   }
+  ctx.restore();
+}
+
+/** The Office Contest: open for entries, waiting for the party, or the winner. */
+function drawContestPage(ctx: CanvasRenderingContext2D, w: number, h: number, u: number, c: LobbyContest, t: number) {
+  ctx.save();
+  ctx.fillStyle = "#0B1220";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, 1.6 * u);
+  ctx.fill();
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, "#991B1B");
+  g.addColorStop(1, "#450A0A");
+  ctx.fillStyle = g;
+  ctx.fillRect(1.2 * u, 1.2 * u, w - 2.4 * u, h - 2.4 * u);
+  ctx.textBaseline = "middle";
+  ctx.font = `800 ${2.6 * u}px Inter, sans-serif`;
+  ctx.fillStyle = "#FDE68A";
+  ctx.fillText(c.phase === "revealed" ? "CONTEST WINNER" : "HOLIDAY BUILD CONTEST", 3 * u, 4.6 * u);
+  const big = c.phase === "soon" ? "Opens Dec 7" : c.phase === "open" ? (c.entries ? `${c.entries} ${c.entries === 1 ? "entry" : "entries"}` : "Enter yours") : c.phase === "judging" ? "Winner at the party" : (c.winner?.title ?? "");
+  const size = big.length > 18 ? 4 : 5;
+  ctx.font = `700 ${size * u}px 'Space Grotesk', Inter, sans-serif`;
+  ctx.fillStyle = "#FFFFFF";
+  const lines = wrapText(ctx, big, w - 18 * u, 2);
+  lines.forEach((l, i) => ctx.fillText(l, 3 * u, (lines.length > 1 ? 10.5 : 13) * u + i * (size + 0.6) * u));
+  ctx.font = `600 ${2.2 * u}px Inter, sans-serif`;
+  ctx.fillStyle = "#FECACA";
+  const sub = c.phase === "revealed" ? `BY ${(c.winner?.nick ?? "").toUpperCase()}` : c.phase === "open" ? "VOTE AND ENTER BY DEC 18 · /CONTEST" : c.phase === "judging" ? "DEC 19 · 18:00 UTC · IN THE LOUNGE" : "BUILD ANYTHING · /CONTEST";
+  ctx.fillText(sub, 3 * u, h - 3.6 * u);
+  // a little trophy on the right
+  const cx = w - 8 * u, cy = 13 * u, k = u * 0.8;
+  ctx.fillStyle = "#F5B82E";
+  ctx.beginPath();
+  ctx.moveTo(cx - 5 * k, cy - 7 * k);
+  ctx.lineTo(cx + 5 * k, cy - 7 * k);
+  ctx.quadraticCurveTo(cx + 4.6 * k, cy + 1 * k, cx, cy + 1.6 * k);
+  ctx.quadraticCurveTo(cx - 4.6 * k, cy + 1 * k, cx - 5 * k, cy - 7 * k);
+  ctx.fill();
+  ctx.fillRect(cx - 1 * k, cy + 1.4 * k, 2 * k, 3.4 * k);
+  ctx.fillRect(cx - 3.6 * k, cy + 4.6 * k, 7.2 * k, 1.8 * k);
+  ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * ((Math.sin(t * 2) + 1) / 2)})`;
+  ctx.fillRect(cx - 3 * k, cy - 6 * k, 1 * k, 4 * k);
   ctx.restore();
 }

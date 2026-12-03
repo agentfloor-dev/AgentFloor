@@ -2,6 +2,7 @@ import { useState } from "react";
 import { approval } from "../trust/approval";
 import { pageHtml, pagesUi, usePages } from "../pages/pages";
 import { actions, type Result } from "../store";
+import { contestUi } from "./ContestEnter";
 
 /** Put a website or app prototype online (pages.agentfloor.works), and optionally in the gallery. */
 export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: string }) {
@@ -47,6 +48,11 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
           <button type="button" className="btn small" disabled={busy} onClick={() => void pagesUi.update(r, { gallery: !pub.gallery })}>
             {pub.gallery ? "Remove from gallery" : "Add to gallery"}
           </button>
+          {contestUi.open() && (
+            <button type="button" className="btn small primary" onClick={() => contestUi.enterPage(pub.slug, pub.token, r.title.slice(0, 80))} title="Enter it in the Holiday Build Contest">
+              🏆 Enter the contest
+            </button>
+          )}
           <button type="button" className="btn small danger" disabled={busy} onClick={() => void pagesUi.unpublish(pub.slug, pub.token, r.id)}>
             Unpublish
           </button>

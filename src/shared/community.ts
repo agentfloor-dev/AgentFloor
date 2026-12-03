@@ -141,6 +141,8 @@ export interface BoardRow {
   nick: string;
   points: number;
   holder: boolean;
+  /** won the Office Contest (the badge shows for a while after) */
+  winner?: boolean;
 }
 export interface LeaderboardRes {
   week: { from: string; to: string };

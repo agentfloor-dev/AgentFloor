@@ -1,3 +1,4 @@
+import { contestUi } from "./ContestEnter";
 import { useEffect, useRef, useState } from "react";
 import type { ChartConfiguration } from "chart.js";
 import { LANGUAGES, type ChartSpec, type DeckSpec, type QueryResult, type Slide } from "../../shared/docs";
@@ -324,6 +325,11 @@ function ImagesExtras({ images, title, request }: { images: GeneratedImage[]; ti
               >
                 🖼️ Frame on office wall{level < 5 ? " (Lv 5)" : ""}
               </button>
+              {img.sig && contestUi.open() && (
+                <button type="button" className="btn small" onClick={() => contestUi.enterPoster(img.dataUrl, img.sig!, img.caption || title)} title="Enter this picture in the Holiday Build Contest as a poster">
+                  🏆 Enter as a poster
+                </button>
+              )}
               {request && (
                 <button
                   type="button"

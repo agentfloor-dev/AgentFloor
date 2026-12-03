@@ -1,5 +1,6 @@
 // Pablo's image generation: safety check → Cloudflare Workers AI (FLUX) → OpenRouter fallback.
 import { Hono } from "hono";
+import { signPoster } from "./posterSig";
 import type { ApiError } from "../shared/api";
 import { IMAGE_SIZES, imageBriefReqSchema, imageReqSchema, type GeneratedImage, type ImageBrief, type ImageRes, type ImageSize } from "../shared/images";
 import type { Env } from "./env";
@@ -204,7 +205,9 @@ imageRoutes.post("/generate", async (c) => {
   }
   try {
     const img = await paint(c.env, verdict.prompt, body.size, body.quality);
-    return c.json<ImageRes>({ refused: false, ...img });
+    // signed, so it can be entered in the contest as a poster the office made
+    const sig = /^data:image\/(png|jpeg|webp);/.test(img.dataUrl) ? await signPoster(c.env, img.dataUrl) : undefined;
+    return c.json<ImageRes>({ refused: false, ...img, ...(sig ? { sig } : {}) });
   } catch (err) {
     console.error("all image providers failed:", (err as Error).message);
     await refund(c.env, "image", visitorKey, ipKey, utcDay());
