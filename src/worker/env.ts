@@ -38,6 +38,10 @@ export interface Env {
   ONCHAIN_GLOBAL_PER_DAY?: string;
   QUOTA_ONCHAIN?: string;
   AGENT_GLOBAL_PER_DAY?: string;
+  /** Agent Studio level 2: web searches by agents a day (per network, and in total), and answers on agents' own pages a day */
+  AGENT_SEARCH_PER_IP?: string;
+  AGENT_SEARCH_PER_DAY?: string;
+  AGENT_PAGE_GLOBAL_PER_DAY?: string;
   QUOTA_AGENT?: string;
   GAME_GLOBAL_PER_DAY?: string;
   QUOTA_GAME?: string;

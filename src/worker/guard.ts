@@ -24,6 +24,8 @@ const BODY_CAPS: [string, number][] = [
   ["/api/creative", 0.2 * MB],
   ["/api/onchain", 0.2 * MB],
   ["/api/agentstudio", 0.2 * MB],
+  // an agent's own page: its prompt and up to 50,000 characters of docs
+  ["/api/agentpage", 0.4 * MB],
   ["/api/gamestudio", 0.2 * MB],
   ["/api/trust", 0.2 * MB],
   ["/api/supportdesk", 0.2 * MB],

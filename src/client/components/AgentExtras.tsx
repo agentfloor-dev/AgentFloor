@@ -4,11 +4,13 @@ import { HIRE_LIMITS, hireNameOk } from "../../shared/hires";
 import { WIDGET_LIMITS } from "../../shared/widget";
 import { accountUi } from "../account/account";
 import { api, ApiFailure } from "../api";
-import { services } from "../services";
 import { hiresUi } from "../hires/hires";
 import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { draftWidget } from "./WidgetSetup";
+import { LIVE_DONE, passages, pickSources, type AgentDoc, type LiveTool } from "../../shared/agentplus";
+import { downloadAgentZip } from "../agent/exportZip";
+import { AgentPageBox, DocsBox, ToolsBox, VersionsBox } from "./AgentLevelUp";
 
 type AgentEx = Extract<ResultExtra, { kind: "agent" }>;
 
@@ -140,7 +142,6 @@ export function AgentExtras({ r, kit: ex }: { r: Result; kit: AgentEx }) {
   const d = kit.design;
   const run = kit.runs[kit.runs.length - 1];
   const score = runScore(run);
-  const running = useStore((s) => s.running);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [cardUrl, setCardUrl] = useState("");
   useEffect(() => {
@@ -150,9 +151,6 @@ export function AgentExtras({ r, kit: ex }: { r: Result; kit: AgentEx }) {
     canvas.current = c;
   }, [d, score.pass, score.total]); // eslint-disable-line react-hooks/exhaustive-deps
   const slug = slugOf(d.name);
-  const failed = run ? run.results.filter((x) => !x.pass).length : 0;
-  const fixesLeft = AGENT_LIMITS.fixes - (kit.runs.length - 1);
-  const live = !!ex.token && (ex.tokenExp ?? 0) > Date.now();
 
   const files = useMemo(
     () => ({
@@ -202,7 +200,7 @@ export function AgentExtras({ r, kit: ex }: { r: Result; kit: AgentEx }) {
       <section>
         <h4>
           Tests {run ? <span className={`ax-score${score.pass === score.total ? " ok" : ""}`}>{score.pass} of {score.total} passed</span> : null}
-          {kit.runs.length > 1 && <span className="muted small"> · after {kit.runs.length - 1} fix{kit.runs.length > 2 ? "es" : ""}</span>}
+          {kit.runs.length > 1 && <span className="muted small"> · v{kit.runs.length}</span>}
         </h4>
         <ul className="ax-tests">
           {kit.tests.map((t) => {
@@ -218,6 +216,7 @@ export function AgentExtras({ r, kit: ex }: { r: Result; kit: AgentEx }) {
                   {res && (
                     <>
                       <p className="small"><b>{d.name} said:</b> {res.answer || "(no answer)"}</p>
+                      <Meta used={res.used} cited={res.cited} />
                       {res.reason && <p className="small"><b>Sasha:</b> {res.reason}</p>}
                     </>
                   )}
@@ -226,17 +225,23 @@ export function AgentExtras({ r, kit: ex }: { r: Result; kit: AgentEx }) {
             );
           })}
         </ul>
-        {failed > 0 && (
-          <div className="result-actions">
-            <button type="button" className="btn small primary" disabled={running || !live || fixesLeft <= 0} onClick={() => void services.docs?.agentFix(r.id)}>
-              Send {failed} failure{failed > 1 ? "s" : ""} to Elias
-            </button>
-            <span className="muted small">{!live ? "This session has ended." : fixesLeft > 0 ? `He fixes the prompt and Sasha runs the tests again (${fixesLeft} fix${fixesLeft > 1 ? "es" : ""} left).` : "No fixes left for this agent."}</span>
-          </div>
-        )}
       </section>
 
-      <TryLive name={d.name} prompt={kit.prompt.prompt} starters={d.starters} />
+      <VersionsBox r={r} ex={ex} />
+      <DocsBox r={r} ex={ex} />
+      <ToolsBox r={r} ex={ex} />
+
+      <TryLive name={d.name} prompt={kit.prompt.prompt} starters={d.starters} docs={kit.docs} live={kit.live} />
+
+      <AgentPageBox r={r} ex={ex} />
+
+      <section>
+        <h4>Export the code</h4>
+        <p className="muted small">A ZIP with a ready-to-run Node project: a terminal chat, the prompt, its tools (the real ones work with your own keys), your docs and a test runner. It works with any OpenAI-compatible API.</p>
+        <div className="result-actions">
+          <button type="button" className="btn small primary" onClick={() => void downloadAgentZip(kit).catch((err) => actions.toast(errText(err)))}>Download the code (ZIP)</button>
+        </div>
+      </section>
 
       <section>
         <h4>Files for other tools</h4>
@@ -263,8 +268,9 @@ export function AgentExtras({ r, kit: ex }: { r: Result; kit: AgentEx }) {
 }
 
 /** Try it live: a small chat with the agent, running its own prompt (each answer uses one chat). */
-function TryLive({ name, prompt, starters }: { name: string; prompt: string; starters: string[] }) {
-  const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+function TryLive({ name, prompt, starters, docs, live }: { name: string; prompt: string; starters: string[]; docs?: AgentDoc[]; live?: LiveTool[] }) {
+  const [msgs, setMsgs] = useState<{ role: "user" | "assistant"; content: string; used?: LiveTool[]; cited?: { n: number; doc: string }[] }[]>([]);
+  const list0 = useMemo(() => (docs?.length ? passages(docs) : []), [docs]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -279,10 +285,19 @@ function TryLive({ name, prompt, starters }: { name: string; prompt: string; sta
     setText("");
     setBusy(true);
     try {
-      const res = await api.agentChat({ visitorId: useStore.getState().visitorId, name, prompt, messages: next });
+      const asked = next.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join("\n");
+      const sources = list0.length ? pickSources(list0, asked) : [];
+      const res = await api.agentChat({
+        visitorId: useStore.getState().visitorId,
+        name,
+        prompt,
+        messages: next.map((m) => ({ role: m.role, content: m.content })),
+        ...(sources.length ? { sources } : {}),
+        ...(live?.length ? { live } : {}),
+      });
       actions.noteMode(res.mode);
       useStore.setState({ quota: res.quota });
-      setMsgs((m) => [...m, { role: "assistant", content: res.reply }]);
+      setMsgs((m) => [...m, { role: "assistant", content: res.reply, used: res.used, cited: res.cited }]);
     } catch (err) {
       actions.toast(errText(err));
       setMsgs((m) => m.slice(0, -1));
@@ -295,10 +310,16 @@ function TryLive({ name, prompt, starters }: { name: string; prompt: string; sta
     <section className="ax-chat">
       <h4>Try {name} live</h4>
       <div className="ax-msgs" ref={list}>
-        {!msgs.length && <p className="muted small">Talk to {name} here. It runs the prompt above; each answer uses one chat.</p>}
+        {!msgs.length && (
+          <p className="muted small">
+            Talk to {name} here. It runs the latest prompt{docs?.length ? `, answers from your ${docs.length} doc${docs.length > 1 ? "s" : ""}` : ""}
+            {live?.length ? ` and uses its real tools` : ""}; each answer uses one chat.
+          </p>
+        )}
         {msgs.map((m, i) => (
           <div key={i} className={`ax-msg ${m.role}`}>
             {m.content}
+            <Meta used={m.used} cited={m.cited} />
           </div>
         ))}
         {busy && <div className="ax-msg assistant muted">{name} is typing…</div>}
@@ -325,5 +346,20 @@ function TryLive({ name, prompt, starters }: { name: string; prompt: string; sta
         </button>
       </form>
     </section>
+  );
+}
+
+/** What an answer used: its real tools and the docs it cited. */
+function Meta({ used, cited }: { used?: LiveTool[]; cited?: { n: number; doc: string }[] }) {
+  if (!used?.length && !cited?.length) return null;
+  return (
+    <span className="ax-meta">
+      {used?.map((t) => <span key={t}>{LIVE_DONE[t]}</span>)}
+      {cited?.map((c) => (
+        <span key={c.n} className="src">
+          [{c.n}] {c.doc}
+        </span>
+      ))}
+    </span>
   );
 }

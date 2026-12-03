@@ -14,7 +14,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Launch kits from Launch Studio | 1 |
 | Store kits from Commerce Desk | 1 |
 | Video kits from Creative Studio | 1 |
-| Agent kits from Agent Studio (up to 2 fixes each) | 1 |
+| Agent kits from Agent Studio (up to 4 versions and 3 Agent vs Agent rounds each) | 1 |
 | Games from Game Studio (up to 2 fixes and 3 remixes each) | 1 |
 | Support kits from Support Desk | 1 |
 | Voice-overs and cold opens from Creative Studio | 3 |
@@ -30,7 +30,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Commerce Desk's tools:** Elif's buyer replies use one chat message each. Beatriz's review dashboard, listings in other languages, changes to a kit and this week vs last week are team tasks. Pablo's lifestyle shot uses one image. The marketplace files, listing images, price calculator, restock plan, purchase order and calendar reminders are made in your browser and use nothing.
 - **Launch Studio's tools:** the landing page uses one website; Pablo's post pictures and moodboard use one image each; Jonas reading your numbers and changing a kit are team tasks. The calendar files, post cards, ad previews, HTML emails, press kit, tracking links and brand kit are made in your browser and use nothing.
 - **Onchain Desk's tools:** comparing two tokens uses one chat message; the beginner rewrite is a team task; a daily watchlist is one of your five schedules. The holder map, burn report, transaction diagram, approvals list, tokenomics and fact card use nothing.
-- **Agent Studio's tools:** each answer in the try-it-live chat uses one chat message. Sending failed tests to Elias (up to two times per agent) is part of the kit. The card, agent JSON, MCP config and ERC-8004 file are made in your browser and use nothing.
+- **Agent Studio's tools:** each answer in the try-it-live chat uses one chat message. New versions (up to four per agent) and Agent vs Agent rounds (three) are part of the kit. Giving the agent its own page uses one publish. On that page, each visitor's network can send 30 messages a day and each page answers up to 300 a day; they don't use your allowance. Web searches by agents are limited per day. The card, the code ZIP, agent JSON, MCP config and ERC-8004 file are made in your browser and use nothing.
 - **Game Studio's tools:** Lena's playtest runs in your browser and uses nothing. Fixes and remixes are part of the game. Publishing a game uses one of your pages. The sprite sheet, cover, sound board and HTML download use nothing.
 - **Trust and control:** Vera's check, Jason's fix and her second look are part of the team task. A target-company list and a board meeting each use one team task. The cost meter, approvals, memory and team files use nothing. See [Trust and control](/trust).
 - **Agents (MCP)** use the allowance of the account their key belongs to; without a key, a free trial of 3 questions and 1 team task a day. See [For other agents](/mcp).

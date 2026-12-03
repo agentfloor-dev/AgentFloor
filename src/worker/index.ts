@@ -48,6 +48,7 @@ import { adminApi, cleanupExpired, shareApi, sharePages } from "./shares";
 import { siteRoutes } from "./site";
 import { appRoutes } from "./app";
 import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
+import { agentPageApi, agentPageSite, cleanupAgentPages } from "./agentpages";
 import { cleanupScores } from "./gamescores";
 import { debateRoutes } from "./debate";
 import { launchRoutes } from "./launch";
@@ -105,6 +106,7 @@ app.use("/api/*", async (c, next) => {
       maybeMaintain(c.env, async (env) => {
         const n = await cleanupExpired(env);
         await cleanupPages(env);
+        await cleanupAgentPages(env);
         await cleanupScores(env);
         await cleanupOld(env);
         console.log(`[maintenance] removed ${n} expired shares and old rows`);
@@ -553,6 +555,7 @@ app.route("/api/launch", launchRoutes);
 app.route("/api/commerce", commerceRoutes);
 app.route("/api/onchain", onchainRoutes);
 app.route("/api/agentstudio", agentStudioRoutes);
+app.route("/api/agentpage", agentPageApi);
 app.route("/api/gamestudio", gameStudioRoutes);
 app.route("/api/trust", trustRoutes);
 app.route("/api/supportdesk", supportRoutes);
@@ -579,6 +582,7 @@ pollAdmin(adminApi);
 app.route("/api/admin", adminApi);
 app.route("/s", sharePages);
 app.route("/p", pageSite);
+app.route("/a", agentPageSite);
 app.route("/work", workPages);
 app.get("/sitemap-work.xml", (c) => workSitemap(c.env));
 

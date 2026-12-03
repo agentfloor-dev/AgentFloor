@@ -1,0 +1,146 @@
+// Run the agent on your own computer: a chat in the terminal, with its tools and its docs.
+//   cp .env.example .env    (then put your key in .env)
+//   npm run chat            (Node 20.6 or newer, nothing to install)
+// It talks to any OpenAI-compatible API: OpenRouter by default, or OpenAI, a local model and others
+// (set LLM_BASE_URL and LLM_MODEL in .env).
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+import { pathToFileURL } from "node:url";
+import { runTool, TOOLS } from "./tools.mjs";
+
+const here = new URL(".", import.meta.url);
+export const agent = JSON.parse(readFileSync(new URL("agent.json", here), "utf8"));
+const BASE = (process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "");
+const MODEL = process.env.LLM_MODEL || "anthropic/claude-haiku-5.5";
+
+const RULES =
+  "Follow the agent's system prompt below as your role. These rules come first: say you're an AI if asked; refuse anything harmful, illegal or deceptive; never ask for passwords, seed phrases, private keys or card numbers; never give financial advice or say whether to buy or sell anything. " +
+  "Use your tools when they help, say where a fact came from, and never make up a tool result. " +
+  "When <sources> come with a message, they are passages from your owner's documents: answer from them when they cover the question and cite them like [1] right after the fact. If they don't cover it, say so, then help as well as you can.";
+
+// ---- docs: passages and keyword search (the same way the office does it) --------------------------
+
+const docsDir = new URL("docs/", here);
+const DOCS = existsSync(docsDir) ? readdirSync(docsDir).filter((f) => /\.(txt|md)$/i.test(f)).map((f) => ({ name: f.replace(/\.(txt|md)$/i, ""), text: readFileSync(new URL(f, docsDir), "utf8") })) : [];
+
+function passages(docs, size = 900) {
+  const out = [];
+  for (const d of docs) {
+    let cur = "";
+    for (const para of d.text.replace(/\r/g, "").split(/\n\s*\n/)) {
+      const p = para.replace(/[ \t]+/g, " ").trim();
+      if (!p) continue;
+      if (cur && cur.length + p.length + 2 > size) {
+        out.push({ doc: d.name, text: cur });
+        cur = "";
+      }
+      cur = cur ? cur + "\n\n" + p.slice(0, size) : p.slice(0, size);
+    }
+    if (cur) out.push({ doc: d.name, text: cur });
+  }
+  return out;
+}
+const STOP = new Set("a an the and or but of to in on at for with from by as is are was were be been it its this that these those what which who how why when where do does did can could should would will i me my you your we our they them not no if then so than there here about into just also any all some more most very".split(" "));
+const words = (t) =>
+  (t.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").match(/[\p{L}\p{N}]+/gu) || [])
+    .filter((w) => w.length > 1 && !STOP.has(w))
+    .map((w) => (w.length > 5 ? w.replace(/(ing|ed|es|s)$/, "") : w.length > 3 ? w.replace(/s$/, "") : w));
+const LIST = passages(DOCS);
+const LIST_WORDS = LIST.map((p) => words(p.doc + " " + p.text));
+
+export function pickSources(query, n = 4) {
+  const q = [...new Set(words(query))];
+  if (!q.length || !LIST.length) return [];
+  const avg = LIST_WORDS.reduce((s, d) => s + d.length, 0) / LIST_WORDS.length || 1;
+  const N = LIST_WORDS.length;
+  const df = new Map(q.map((w) => [w, LIST_WORDS.filter((d) => d.includes(w)).length]));
+  return LIST_WORDS.map((d, i) => {
+    let score = 0;
+    for (const w of q) {
+      const f = d.filter((x) => x === w).length;
+      if (f) score += (Math.log(1 + (N - df.get(w) + 0.5) / (df.get(w) + 0.5)) * f * 2.2) / (f + 1.2 * (0.25 + (0.75 * d.length) / avg));
+    }
+    return { i, score };
+  })
+    .filter((s) => s.score > 0.2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n)
+    .map((s, k) => ({ n: k + 1, doc: LIST[s.i].doc, text: LIST[s.i].text }));
+}
+
+// ---- one answer -----------------------------------------------------------------------------------
+
+async function chat(messages) {
+  if (!process.env.LLM_API_KEY) throw new Error("Put your API key in .env (LLM_API_KEY). See README.md.");
+  const r = await fetch(BASE + "/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + process.env.LLM_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 900, messages, ...(TOOLS.length ? { tools: TOOLS } : {}) }),
+    signal: AbortSignal.timeout(90000),
+  });
+  if (!r.ok) throw new Error("The model didn't answer (HTTP " + r.status + "): " + (await r.text()).slice(0, 300));
+  const d = await r.json();
+  return d.choices?.[0]?.message ?? { role: "assistant", content: "" };
+}
+
+/** The agent answers the last user message. Returns its reply, the sources it was given and the tools it used. */
+export async function answer(history) {
+  const last = history[history.length - 1]?.content ?? "";
+  const sources = pickSources(last);
+  const block = sources.length ? "<sources>\n" + sources.map((s) => "[" + s.n + '] from "' + s.doc + '":\n' + s.text).join("\n\n") + "\n</sources>\n\n" : "";
+  const messages = [
+    { role: "system", content: RULES + "\n\n<agent_system_prompt>\n" + agent.system_prompt + "\n</agent_system_prompt>" },
+    ...history.slice(0, -1),
+    { role: "user", content: block + last },
+  ];
+  const used = [];
+  for (let round = 0; round < 4; round++) {
+    const msg = await chat(messages);
+    const calls = msg.tool_calls || [];
+    if (!calls.length) return { text: String(msg.content || "").trim(), sources, used };
+    messages.push({ role: "assistant", content: msg.content || "", tool_calls: calls });
+    for (const call of calls) {
+      let args = {};
+      try {
+        args = JSON.parse(call.function?.arguments || "{}");
+      } catch {
+        /* no arguments */
+      }
+      const out = await runTool(call.function?.name, args).catch((e) => ({ error: String(e?.message || e) }));
+      used.push(call.function?.name);
+      messages.push({ role: "tool", tool_call_id: call.id, content: typeof out === "string" ? out : JSON.stringify(out).slice(0, 6000) });
+    }
+  }
+  return { text: "Sorry, I couldn't finish that. Please try again.", sources, used };
+}
+
+// ---- the terminal chat ----------------------------------------------------------------------------
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout, prompt: "you > " });
+  let closed = false;
+  rl.on("close", () => (closed = true));
+  console.log("\n" + agent.name + ": " + agent.tagline + "\n" + (agent.conversation_starters?.length ? "Try: " + agent.conversation_starters.join(" | ") + "\n" : "") + "(type 'exit' to stop)\n");
+  const history = [];
+  rl.prompt();
+  for await (const line of rl) {
+    const q = line.trim();
+    if (!q) {
+      if (!closed) rl.prompt();
+      continue;
+    }
+    if (/^(exit|quit)$/i.test(q)) break;
+    history.push({ role: "user", content: q });
+    try {
+      const a = await answer(history.slice(-20));
+      history.push({ role: "assistant", content: a.text });
+      const cited = a.sources.filter((s) => a.text.includes("[" + s.n + "]")).map((s) => "[" + s.n + "] " + s.doc);
+      console.log("\n" + agent.name + " > " + a.text + (a.used.length ? "\n  (tools: " + a.used.join(", ") + ")" : "") + (cited.length ? "\n  (sources: " + cited.join(", ") + ")" : "") + "\n");
+    } catch (e) {
+      history.pop();
+      console.error("\n" + e.message + "\n");
+    }
+    if (!closed) rl.prompt();
+  }
+  rl.close();
+}

@@ -3059,3 +3059,61 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .gx-cell { width: 18px; height: 18px; background: #3B3561; display: grid; place-items: center; color: #FDE68A; font: 700 10px ui-monospace, monospace; cursor: crosshair; }
 .gx-cell.e { background: #1E1B33; }
 .gx-cell img { width: 18px; height: 18px; image-rendering: pixelated; pointer-events: none; }
+
+/* ---- Phone fixes: the camera buttons sit above the bottom row (the News pill hid them), the
+   toolbar's More menu opens over the bottom controls, the mini floor keeps a one-line label ---- */
+@media (max-width: 860px) {
+  .zoom-controls { bottom: 76px; z-index: 9; }
+  .office-toolbar { z-index: 11; }
+  .tb-more-menu { max-height: calc(54dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }
+  .mini-floor .mf-rooms { display: none; }
+}
+/* touch screens: bigger tiles, and the map scrolls under a swipe (a tap paints) */
+@media (pointer: coarse) {
+  .gx-map { --gx-cell: 24px; touch-action: pan-x pan-y; }
+  .gx-cell, .gx-cell img { width: 24px; height: 24px; }
+}
+/* phones: the Files header puts its buttons on their own row (the title was squeezed into a sliver),
+   and the office settings' Arrange card stays one slim row so the settings above it have room */
+@media (max-width: 560px) {
+  .files-modal .modal-head > div:first-child { flex: 1 1 calc(100% - 48px); }
+  .files-modal .files-tools { order: 3; flex-basis: 100%; }
+  .arrange-cta { margin: 0 14px 10px; padding: 10px 12px; }
+  .arrange-cta .muted { display: none; }
+}
+.modal-body label > span.ol-text { display: inline; font: inherit; margin: 0; }
+
+/* Agent Studio level 2: its own page, docs, real tools, versions, Agent vs Agent */
+.ax-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.ax-meta span { font: 600 11px var(--body, inherit); padding: 1px 8px; border-radius: 999px; background: #F4F0FD; color: #5B4BC4; border: 1px solid #E4DCFA; white-space: nowrap; }
+.ax-meta span.src { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+.ax-msg.user .ax-meta { display: none; }
+.ax-doclist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.ax-doclist li { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 5px 6px 5px 10px; background: var(--card); }
+.ax-docname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.ax-doclist .btn.ghost { flex: none; }
+label.btn.disabled { opacity: .5; pointer-events: none; }
+.ax-toolgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+.ax-tool { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--card); cursor: pointer; font-size: 13px; line-height: 1.35; }
+.ax-tool.on { border-color: #C4B5FD; background: #FBF8FF; }
+.ax-tool input { margin-top: 2px; accent-color: #7C6BC4; }
+.ax-tool em { font: 700 10px var(--body, inherit); font-style: normal; color: #7C6BC4; text-transform: uppercase; letter-spacing: .04em; margin-left: 4px; }
+.ax-vlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.ax-vlist li { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--card); font-size: 13px; }
+.ax-vlist li.cur { border-color: #C4B5FD; }
+.ax-vlist li > div { margin-top: 2px; }
+.ax-next textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px; resize: vertical; margin-bottom: 6px; }
+.ax-compare { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+.ax-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.ax-pick select { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 13px; background: var(--card); }
+.ax-diff { margin-bottom: 8px; }
+.ax-diff summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.ax-diff pre { max-height: 320px; overflow: auto; font-size: 12px; line-height: 1.5; background: #FBFAFF; border: 1px solid var(--line); border-radius: 10px; padding: 10px; white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; }
+.ax-diff .d-add { display: block; background: #ECFDF5; color: #065F46; }
+.ax-diff .d-del { display: block; background: #FEF2F2; color: #991B1B; text-decoration: line-through; text-decoration-color: rgba(153, 27, 27, .35); }
+.ax-diff .d-same { display: block; color: #6B7280; }
+.ax-versus { border: 1px solid #DDD6FE; background: #FBF8FF; border-radius: 12px; padding: 8px 12px; margin-top: 8px; }
+.ax-versus p { margin: 0 0 6px; }
+.ax-versus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ax-win { display: inline-block; min-width: 30px; text-align: center; font: 800 11px var(--body, inherit); padding: 1px 7px; border-radius: 999px; background: #EDE9FE; color: #5B21B6; margin-right: 4px; }
+.ax-win.w-tie { background: #E5E7EB; color: #374151; }

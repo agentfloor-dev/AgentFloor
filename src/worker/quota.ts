@@ -50,7 +50,7 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     creative: num(env.QUOTA_CREATIVE, 1),
     // chain kits from Onchain Desk (six sections each)
     onchain: num(env.QUOTA_ONCHAIN, 1),
-    // agent kits from Agent Studio (five steps, a real test run and up to two fixes each)
+    // agent kits from Agent Studio (five steps, a real test run, up to four versions and three Agent vs Agent rounds each)
     agent: num(env.QUOTA_AGENT, 1),
     // games from Game Studio (five steps, a playtest, up to two fixes and three remixes each)
     game: num(env.QUOTA_GAME, 1),

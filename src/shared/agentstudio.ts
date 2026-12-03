@@ -7,17 +7,20 @@
 import { z } from "zod";
 import { visitorIdSchema } from "./api";
 import type { EmployeeId } from "./team";
+import { docSchema, liveSchema, parseLive, PLUS_LIMITS, sourceSchema, type AgentDoc, type AgentPageInfo, type AgentVersus, type LiveTool } from "./agentplus";
 
 export const AGENT_LIMITS = {
-  steps: 16,
+  steps: 24,
   ttlSeconds: 3 * 3600,
   maxBrief: 40_000,
   maxSection: 12_000,
   maxPrompt: 9000,
   maxShort: 1400,
   tests: 6,
-  /** fix-and-retest rounds after the first test run */
-  fixes: 2,
+  /** new versions after v1 (Elias revises, Sasha runs the tests again) */
+  fixes: 3,
+  /** Agent vs Agent rounds (Sasha judges two versions' answers side by side) */
+  versus: 3,
   /** try-it-live chat: earlier turns sent back, and their length */
   chatTurns: 10,
   chatChars: 2000,
@@ -48,10 +51,14 @@ export const agentStepSchema = z.object({
 });
 
 const testCase = z.object({ id: z.string().min(1).max(8), input: z.string().trim().min(2).max(1200), expect: z.string().trim().min(2).max(600), kind: z.enum(["skill", "edge", "boundary", "safety", "tone"]) });
+const testSources = z.array(z.array(sourceSchema).max(PLUS_LIMITS.sources)).max(AGENT_LIMITS.tests);
 export const agentTestSchema = z.object({
   token: z.string().min(10).max(300),
   prompt: z.string().trim().min(40).max(AGENT_LIMITS.maxPrompt),
   tests: z.array(testCase).min(1).max(AGENT_LIMITS.tests),
+  /** passages from the visitor's docs for each test, in the order of the tests */
+  sources: testSources.optional(),
+  live: liveSchema.optional(),
 });
 export const agentFixSchema = z.object({
   token: z.string().min(10).max(300),
@@ -59,8 +66,17 @@ export const agentFixSchema = z.object({
   prompt: z.string().trim().min(40).max(AGENT_LIMITS.maxPrompt),
   failures: z
     .array(z.object({ input: z.string().max(1200), expect: z.string().max(600), answer: z.string().max(3000), reason: z.string().max(600) }))
-    .min(1)
     .max(AGENT_LIMITS.tests),
+  /** what the visitor wants changed in the next version */
+  note: z.string().trim().max(600).optional(),
+});
+export const agentVersusSchema = z.object({
+  token: z.string().min(10).max(300),
+  name: z.string().trim().min(1).max(60),
+  tests: z.array(testCase).min(1).max(AGENT_LIMITS.tests),
+  a: z.object({ label: z.string().max(12), answers: z.array(z.string().max(3000)).max(AGENT_LIMITS.tests) }),
+  b: z.object({ label: z.string().max(12), answers: z.array(z.string().max(3000)).max(AGENT_LIMITS.tests) }),
+  sources: testSources.optional(),
 });
 export const agentChatSchema = z.object({
   visitorId: visitorIdSchema,
@@ -70,7 +86,10 @@ export const agentChatSchema = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(AGENT_LIMITS.chatChars) }))
     .min(1)
     .max(AGENT_LIMITS.chatTurns * 2 + 1),
+  sources: z.array(sourceSchema).max(PLUS_LIMITS.sources).optional(),
+  live: liveSchema.optional(),
 });
+export { docSchema };
 
 export interface AgentStartRes {
   token: string;
@@ -103,6 +122,8 @@ export interface AgentTool {
 export interface AgentTools {
   tools: AgentTool[];
   mcp: { name: string; why: string }[];
+  /** the real tools Kai wires in (web search, calculator, Paparazzi news) */
+  live?: LiveTool[];
 }
 export type AgentTestCase = z.infer<typeof testCase>;
 export interface AgentTestResult {
@@ -110,12 +131,18 @@ export interface AgentTestResult {
   answer: string;
   pass: boolean;
   reason: string;
+  /** the docs it cited, and the real tools it used */
+  cited?: { n: number; doc: string }[];
+  used?: LiveTool[];
 }
 export interface AgentRun {
   /** the prompt the tests ran against */
   prompt: string;
   results: AgentTestResult[];
   at: number;
+  /** what the visitor asked to change, and what Elias changed (versions after v1) */
+  note?: string;
+  changes?: string[];
 }
 
 export interface AgentKit {
@@ -127,6 +154,11 @@ export interface AgentKit {
   runs: AgentRun[];
   /** Nils's launch checklist (Markdown) */
   deploy: string;
+  /** level 2: the visitor's docs, the real tools on, Agent vs Agent rounds and the agent's own page */
+  docs?: AgentDoc[];
+  live?: LiveTool[];
+  versus?: AgentVersus[];
+  page?: AgentPageInfo;
 }
 
 // ---- parsing what the models write -------------------------------------------------------------------
@@ -148,7 +180,14 @@ export function jsonIn(text: string): unknown {
 }
 
 const str = (v: unknown, max: number, fallback = "") => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : fallback);
-const strs = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, n) : []);
+/** A list item cut at a word (with "…") rather than mid-word. */
+const item = (v: unknown, max: number) => {
+  const t = str(v, 10_000);
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  return `${(cut.lastIndexOf(" ") > max / 2 ? cut.slice(0, cut.lastIndexOf(" ")) : cut).replace(/[\s,;:(–-]+$/, "")}…`;
+};
+const strs = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v.map((x) => item(x, max)).filter(Boolean).slice(0, n) : []);
 
 /** Nora's design, cleaned (null when it isn't usable). */
 export function parseDesign(text: string): AgentDesign | null {
@@ -218,7 +257,7 @@ export function parseTools(text: string): AgentTools {
     .map((m) => ({ name: str(m?.name, 60), why: str(m?.why, 200) }))
     .filter((m) => m.name)
     .slice(0, 5);
-  return { tools, mcp };
+  return { tools, mcp, live: parseLive(j?.live) };
 }
 
 /** Sasha's test set: up to six cases, each with an id. */
@@ -296,6 +335,8 @@ export function agentJson(kit: AgentKit, madeAt = new Date().toISOString()) {
       description: t.description,
       input_schema: { type: "object", properties: t.parameters, required: t.required },
     })),
+    live_tools: kit.live ?? [],
+    docs: (kit.docs ?? []).map((d) => d.name),
     tests: kit.tests.map((t) => ({ input: t.input, expect: t.expect, kind: t.kind })),
     last_test_run: (() => {
       const r = kit.runs[kit.runs.length - 1];

@@ -1,0 +1,135 @@
+// The agent's tools. The three real ones work out of the box (the web search and the news need a key in
+// .env). The others are the tools Kai designed: write what each one does in runTool below.
+import { readFileSync } from "node:fs";
+
+export const TOOLS = JSON.parse(readFileSync(new URL("tools.json", import.meta.url), "utf8"));
+
+/** Run one tool call. Return something the model can read (a string or a JSON-able object). */
+export async function runTool(name, args) {
+  switch (name) {
+    case "calculator":
+      return calculator(String(args.expression ?? ""));
+    case "web_search":
+      return webSearch(String(args.query ?? ""));
+    case "paparazzi_news":
+      return news(String(args.topic ?? ""));
+    default:
+      // Kai's tools: connect them to your own systems here, for example:
+      // case "book_class": return await myBookingApi(args);
+      return { error: `The tool "${name}" isn't connected yet. Tell the user what you would do with it instead.` };
+  }
+}
+
+// ---- calculator: + - * / ^, brackets, % and sqrt(). No code is ever evaluated. --------------------
+
+export function calculator(expr) {
+  const src = expr.replace(/[×xX](?=\s*[\d(])/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/\s+/g, "");
+  if (!src || src.length > 200 || !/^[\d.+\-*/^()%sqrt]+$/.test(src)) return { error: "Only numbers and + - * / ^ ( ) % sqrt() are allowed." };
+  let i = 0;
+  const peek = () => src[i];
+  const num = () => {
+    if (src.startsWith("sqrt(", i)) {
+      i += 4;
+      const v = atom();
+      return v === null || v < 0 ? null : Math.sqrt(v);
+    }
+    const m = /^\d+(?:\.\d+)?|^\.\d+/.exec(src.slice(i));
+    if (!m) return null;
+    i += m[0].length;
+    let v = Number(m[0]);
+    if (peek() === "%") {
+      i++;
+      v /= 100;
+    }
+    return v;
+  };
+  const atom = () => {
+    if (peek() === "-") {
+      i++;
+      const v = atom();
+      return v === null ? null : -v;
+    }
+    if (peek() === "+") {
+      i++;
+      return atom();
+    }
+    if (peek() === "(") {
+      i++;
+      const v = sum();
+      if (v === null || peek() !== ")") return null;
+      i++;
+      if (peek() === "%") {
+        i++;
+        return v / 100;
+      }
+      return v;
+    }
+    return num();
+  };
+  const power = () => {
+    const b = atom();
+    if (b === null) return null;
+    if (peek() === "^") {
+      i++;
+      const e = power();
+      return e === null ? null : b ** e;
+    }
+    return b;
+  };
+  const product = () => {
+    let v = power();
+    while (v !== null && (peek() === "*" || peek() === "/")) {
+      const op = src[i++];
+      const r = power();
+      if (r === null || (op === "/" && r === 0)) return null;
+      v = op === "*" ? v * r : v / r;
+    }
+    return v;
+  };
+  const sum = () => {
+    let v = product();
+    while (v !== null && (peek() === "+" || peek() === "-")) {
+      const op = src[i++];
+      const r = product();
+      if (r === null) return null;
+      v = op === "+" ? v + r : v - r;
+    }
+    return v;
+  };
+  const v = sum();
+  return v !== null && i === src.length && Number.isFinite(v) ? { expression: expr, result: v } : { error: "That isn't a sum I can work out." };
+}
+
+// ---- web search (Tavily: set TAVILY_API_KEY in .env) ---------------------------------------------
+
+async function webSearch(query) {
+  if (!process.env.TAVILY_API_KEY) return { error: "Web search isn't set up (no TAVILY_API_KEY). Say you couldn't check the web." };
+  const r = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + process.env.TAVILY_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: query.slice(0, 380), max_results: 4, search_depth: "basic" }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!r.ok) return { error: "The search didn't answer (HTTP " + r.status + ")." };
+  const d = await r.json();
+  return (d.results || []).slice(0, 4).map((x) => ({ title: x.title, url: x.url, published: x.published_date, content: String(x.content || "").slice(0, 600) }));
+}
+
+// ---- news (Paparazzi's News API: set PAPARAZZI_API_KEY in .env, see paparazzi.fun/news-api) -------
+
+async function news(topic) {
+  if (!process.env.PAPARAZZI_API_KEY) return { error: "News isn't set up (no PAPARAZZI_API_KEY). Say you couldn't check the news." };
+  const r = await fetch("https://backend.paparazzi.fun/api/v1/stories?limit=60", { headers: { "X-API-Key": process.env.PAPARAZZI_API_KEY, Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) return { error: "The news didn't answer (HTTP " + r.status + ")." };
+  const d = await r.json();
+  const words = topic.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [];
+  const scored = (d.data || [])
+    .map((s) => ({ s, score: words.filter((w) => (String(s.headline) + " " + String(s.summary)).toLowerCase().includes(w)).length }))
+    .filter((x) => x.score > 0 || !words.length)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+  return {
+    note: "Verified news from Paparazzi. News only, never a buy or sell signal.",
+    stories: scored.map(({ s }) => ({ headline: s.headline, summary: String(s.summary || "").slice(0, 400), url: s.url, published: s.published_at, trust: s.trust_score })),
+  };
+}

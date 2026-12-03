@@ -310,12 +310,39 @@ export const api = {
   agentStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/agentstudio").AgentStartRes>("/api/agentstudio/start", b, "agent"),
   agentStep: (role: import("../shared/agentstudio").AgentRole, b: { token: string; task: string; context?: string; brief: string }) =>
     post<{ text: string; mode: TextRes["mode"] }>(`/api/agentstudio/${role}`, b),
-  agentTest: (b: { token: string; prompt: string; tests: import("../shared/agentstudio").AgentTestCase[] }) =>
-    post<{ results: import("../shared/agentstudio").AgentTestResult[]; mode: TextRes["mode"] }>("/api/agentstudio/test", b),
-  agentFix: (b: { token: string; task: string; prompt: string; failures: { input: string; expect: string; answer: string; reason: string }[] }) =>
+  agentTest: (b: {
+    token: string;
+    prompt: string;
+    tests: import("../shared/agentstudio").AgentTestCase[];
+    sources?: import("../shared/agentplus").Source[][];
+    live?: import("../shared/agentplus").LiveTool[];
+  }) => post<{ results: import("../shared/agentstudio").AgentTestResult[]; mode: TextRes["mode"] }>("/api/agentstudio/test", b),
+  agentFix: (b: { token: string; task: string; prompt: string; failures: { input: string; expect: string; answer: string; reason: string }[]; note?: string }) =>
     post<{ prompt: string; short: string; changes: string[]; mode: TextRes["mode"] }>("/api/agentstudio/fix", b),
-  agentChat: (b: { visitorId: string; name: string; prompt: string; messages: { role: "user" | "assistant"; content: string }[] }) =>
-    post<{ reply: string; mode: TextRes["mode"]; quota: QuotaInfo }>("/api/agentstudio/chat", b),
+  agentVersus: (b: {
+    token: string;
+    name: string;
+    tests: import("../shared/agentstudio").AgentTestCase[];
+    a: { label: string; answers: string[] };
+    b: { label: string; answers: string[] };
+    sources?: import("../shared/agentplus").Source[][];
+  }) => post<{ calls: import("../shared/agentplus").VersusCall[]; verdict: string; mode: TextRes["mode"] }>("/api/agentstudio/versus", b),
+  agentChat: (b: {
+    visitorId: string;
+    name: string;
+    prompt: string;
+    messages: { role: "user" | "assistant"; content: string }[];
+    sources?: import("../shared/agentplus").Source[];
+    live?: import("../shared/agentplus").LiveTool[];
+  }) =>
+    post<{ reply: string; cited?: { n: number; doc: string }[]; used?: import("../shared/agentplus").LiveTool[]; mode: TextRes["mode"]; quota: QuotaInfo }>("/api/agentstudio/chat", b),
+  agentPagePublish: (b: import("../shared/agentplus").AgentPagePublishReq) =>
+    postHuman<{ slug: string; url: string; token: string; expiresAt: number }>("/api/agentpage", b, "publish"),
+  agentPageUpdate: (slug: string, b: Omit<import("../shared/agentplus").AgentPagePublishReq, "visitorId"> & { token: string }) =>
+    post<{ slug: string; url: string; expiresAt: number }>(`/api/agentpage/${encodeURIComponent(slug)}/update`, b),
+  agentPageDelete: (slug: string, token: string) => post<{ ok: true }>(`/api/agentpage/${encodeURIComponent(slug)}/delete`, { token }),
+  agentPageStats: (slug: string, token: string) =>
+    post<{ online: boolean; chats: number; hidden: boolean; expiresAt?: number }>(`/api/agentpage/${encodeURIComponent(slug)}/stats`, { token }),
   onchainStep: (role: import("../shared/onchain").OnchainRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) =>
     post<{ markdown: string; mode: TextRes["mode"] }>(`/api/onchain/${role}`, b),
   creativeStart: (b: { visitorId: string; task: string }) => postHuman<CreativeStartRes>("/api/creative/start", b, "creative"),
