@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Thu, 03 Dec 2026 17:20:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 03 Dec 2026 18:48:00 GMT</lastBuildDate>
+<item>
+<title>Support Desk levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-04-fae43b8</link>
+<guid isPermaLink="false">agentfloor-2026-12-04-fae43b8</guid>
+<pubDate>Thu, 03 Dec 2026 18:48:00 GMT</pubDate>
+<description>Support Desk levels up, with five new things for the support team on floor 3. Put the help center online at agentfloor.works/h/ and its name, with search and a chat, after a safety check, for 30 days after each update. Add its chat bubble to any website with one line of code, or with one click to a site you published from the office: it answers from the help articles only, names the one it used, says it's an AI and asks &quot;Was this helpful?&quot; with one to five stars. Import your inbox: paste customer messages or upload a CSV, and Ruby sorts them, urgent first, with a draft reply to each. Emails and phone numbers are removed before she reads them. Replies come in the customer's own language, with a line saying what each one says. Otto reads the questions the bubble couldn't answer, or that got low stars, and writes help articles for the ones that keep coming back. And Jade writes the weekly report: the questions, how many were answered, the stars, the languages customers wrote in and what to add next.</description>
+</item>
 <item>
 <title>Agent Studio levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-04-da1f229</link>
