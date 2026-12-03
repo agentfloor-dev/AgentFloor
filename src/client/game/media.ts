@@ -1,7 +1,7 @@
 // Celeste's sprite sheet and the game's cover, drawn in the browser from the pixel grids.
 import type { GameArt, GameDesign } from "../../shared/gamestudio";
 
-function spriteCanvas(art: GameArt, name: string, scale: number): HTMLCanvasElement | null {
+export function spriteCanvas(art: GameArt, name: string, scale: number): HTMLCanvasElement | null {
   const rows = art.sprites[name];
   if (!rows) return null;
   const c = document.createElement("canvas");

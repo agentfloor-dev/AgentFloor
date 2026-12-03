@@ -4,6 +4,7 @@
 // remove or navigate away from, a delete link for the owner,
 // an AI safety check before anything goes public, auto-hide after 3 reports, and a 30-day expiry.
 import { Hono, type Context } from "hono";
+import { z } from "zod";
 import type { ApiError } from "../shared/api";
 import {
   PAGE_LIMITS,
@@ -30,6 +31,7 @@ import { humanError, verifyHuman } from "./human";
 import { esc, messagePage, SHARE_HEADERS } from "./shareRender";
 import { adminApi } from "./shares";
 import { randomId, sha256Hex } from "./token";
+import { ARCADE_CSS, arcadePanel, arcadeScript, clearScores, postScore, topScores } from "./gamescores";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -208,6 +210,22 @@ pagesApi.post("/:slug/update", async (c) => {
   return c.json({ ok: true, slug: row.slug, url: pageUrl(c, row.slug), gallery: gallery === 1 });
 });
 
+/** The board of a published game, for the office (the game's result shows it). */
+pagesApi.get("/:slug/scores", async (c) => {
+  const row = await getPage(c.env, c.req.param("slug"));
+  if (!row || row.kind !== "game") return c.json({ top: [] });
+  return c.json({ top: await topScores(c.env, row.slug) });
+});
+/** The page's owner clears the board. */
+pagesApi.post("/:slug/scores/clear", async (c) => {
+  const body = await parse(c, z.object({ token: pageTokenSchema }));
+  if (body instanceof Response) return body;
+  const row = await getPage(c.env, c.req.param("slug"));
+  if (!row || !(await tokenMatches(c.env, row, body.token))) return c.json<ApiError>({ error: "That page isn't yours.", code: "invalid" }, 403);
+  await clearScores(c.env, row.slug);
+  return c.json({ ok: true });
+});
+
 pagesApi.post("/:slug/delete", async (c) => {
   const token = pageTokenSchema.safeParse((await c.req.json().catch(() => ({})) as { token?: unknown }).token);
   const row = await getPage(c.env, c.req.param("slug"));
@@ -218,6 +236,7 @@ pagesApi.post("/:slug/delete", async (c) => {
 
 export async function removePage(env: Env, slug: string): Promise<void> {
   await env.DB.batch([env.DB.prepare("DELETE FROM pages WHERE slug = ?").bind(slug), env.DB.prepare("DELETE FROM page_reports WHERE slug = ?").bind(slug)]);
+  await clearScores(env, slug);
 }
 
 /** Expired pages go (called by the background maintenance). */
@@ -281,13 +300,16 @@ const OUTSIDE_LINKS =
   "<script>document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var u;try{u=new URL(a.getAttribute('href'),location.href)}catch(x){return}if(u.origin!==location.origin&&/^(https?|mailto|tel):$/.test(u.protocol)){a.target='_blank';a.rel='noopener noreferrer'}},true)</script>";
 const withOutsideLinks = (doc: string) => (/<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, `${OUTSIDE_LINKS}</body>`) : `${doc}${OUTSIDE_LINKS}`);
 
-function framePage(row: { slug: string; title: string }): string {
+function framePage(row: { slug: string; title: string; kind: PageKind }, nonce?: string): string {
+  const arcade = row.kind === "game" && nonce;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(row.title)}</title>
 <style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}
 .bar{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}
-.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}</style></head>
+.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{display:flex;gap:8px;align-items:center}${arcade ? ARCADE_CSS : ""}</style></head>
 <body><iframe src="/p/${row.slug}/view" title="${esc(row.title)}" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
-<div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><a class="report" href="/p/${row.slug}/report">Report</a></div></body></html>`;
+<div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><span class="r">${arcade ? `<button class="hs" type="button">🏆 High scores</button>` : ""}<a class="report" href="/p/${row.slug}/report">Report</a></span></div>${
+    arcade ? `${arcadePanel()}<script nonce="${nonce}">${arcadeScript(row.slug)}</script>` : ""
+  }</body></html>`;
 }
 
 export const pageSite = new Hono<{ Bindings: Env }>();
@@ -306,8 +328,10 @@ pageSite.get("/:slug", async (c) => {
   const html = (s: string, status = 200) => c.html(s, status as 200, SHARE_HEADERS);
   if (!row || row.expires_at < nowS()) return html(messagePage("Page not found", "This page doesn't exist or has expired."), 404);
   if (row.hidden) return html(messagePage("This page is under review", "It was reported by visitors and is hidden until it has been checked."), 451);
-  return c.html(framePage(row), 200, {
-    "Content-Security-Policy": FRAME_CSP,
+  // a game gets the arcade board: a script of ours (nonce) that may talk to this origin only
+  const nonce = row.kind === "game" ? randomId(12) : undefined;
+  return c.html(framePage(row, nonce), 200, {
+    "Content-Security-Policy": nonce ? `${FRAME_CSP}; script-src 'nonce-${nonce}'; connect-src 'self'` : FRAME_CSP,
     "X-Frame-Options": "DENY",
     "X-Robots-Tag": "noindex, nofollow, noarchive",
     "Referrer-Policy": "no-referrer",
@@ -329,6 +353,18 @@ pageSite.get("/:slug/view", async (c) => {
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "public, max-age=60",
   });
+});
+
+// the arcade board of a published game
+pageSite.get("/:slug/scores", async (c) => {
+  const row = await getPage(c.env, c.req.param("slug"));
+  if (!row || row.kind !== "game" || row.hidden || row.expires_at < nowS()) return c.json({ top: [] }, 404);
+  return c.json({ top: await topScores(c.env, row.slug) }, 200, { "Cache-Control": "no-store" });
+});
+pageSite.post("/:slug/scores", async (c) => {
+  const row = await getPage(c.env, c.req.param("slug"));
+  if (!row || row.kind !== "game" || row.hidden || row.expires_at < nowS()) return c.json<ApiError>({ error: "This game isn't online.", code: "invalid" }, 404);
+  return postScore(c, row.slug, pagesOrigin(c));
 });
 
 pageSite.get("/:slug/report", async (c) => {

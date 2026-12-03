@@ -334,6 +334,9 @@ export const api = {
   updatePage: (slug: string, b: { token: string; html?: string; title?: string; summary?: string; gallery?: boolean }) =>
     post<{ ok: true; url: string; gallery: boolean }>(`/api/pages/${encodeURIComponent(slug)}/update`, b),
   deletePage: (slug: string, token: string) => post<{ ok: true }>(`/api/pages/${encodeURIComponent(slug)}/delete`, { token }),
+  /** the online high scores of a published game */
+  gameScores: (slug: string) => call<{ top: import("../shared/gamestudio").GameScore[] }>(`/api/pages/${encodeURIComponent(slug)}/scores`, { method: "GET" }),
+  gameScoresClear: (slug: string, token: string) => post<{ ok: true }>(`/api/pages/${encodeURIComponent(slug)}/scores/clear`, { token }),
   apiKeys: () => call<{ keys: { id: string; name: string; hint: string; createdAt: number; lastUsed: number | null }[] }>("/api/keys", { method: "GET" }),
   createApiKey: (name: string) => post<{ key: string; id: string }>("/api/keys", { name }),
   revokeApiKey: (id: string) => post<{ ok: true }>(`/api/keys/${encodeURIComponent(id)}/revoke`, {}),

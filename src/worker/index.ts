@@ -48,6 +48,7 @@ import { adminApi, cleanupExpired, shareApi, sharePages } from "./shares";
 import { siteRoutes } from "./site";
 import { appRoutes } from "./app";
 import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
+import { cleanupScores } from "./gamescores";
 import { debateRoutes } from "./debate";
 import { launchRoutes } from "./launch";
 import { commerceRoutes } from "./commerce";
@@ -104,6 +105,7 @@ app.use("/api/*", async (c, next) => {
       maybeMaintain(c.env, async (env) => {
         const n = await cleanupExpired(env);
         await cleanupPages(env);
+        await cleanupScores(env);
         await cleanupOld(env);
         console.log(`[maintenance] removed ${n} expired shares and old rows`);
       }).catch((err) => console.error("[maintenance] failed:", err)),

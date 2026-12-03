@@ -120,6 +120,63 @@ export interface GameKit {
   runs: PlaytestRun[];
   /** remixes used */
   remixes: number;
+  /** Celeste's art before a hero of your own replaced the player (to switch back) */
+  artBase?: GameArt;
+  /** 2 for a Part 2, 3 for a Part 3… (absent: the first game) */
+  part?: number;
+  /** the title of the game this one follows */
+  prequel?: string;
+  /** levels changed in the level editor */
+  edited?: boolean;
+}
+
+// ---- the arcade: high scores for published games ----------------------------------------------------------
+
+export const GAME_SCORES = {
+  /** shown on the board */
+  top: 10,
+  /** kept per game */
+  keep: 50,
+  maxScore: 99_999_999,
+  /** score submissions per network per hour (all games) */
+  perHour: 30,
+} as const;
+
+export const gameScoreSchema = z.object({ name: z.string().max(40), score: z.number().int().min(1).max(GAME_SCORES.maxScore) });
+export interface GameScore {
+  name: string;
+  score: number;
+}
+
+// ---- a hero of your own, and Part 2 -------------------------------------------------------------------------
+
+/** Palette keys a new sprite can take, after the ones Celeste used. */
+const SPARE_KEYS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz";
+
+/** The art with another player sprite (its own colours get keys the palette doesn't use yet). */
+export function withHero(art: GameArt, hero: { palette: Record<string, string>; rows: string[] }): GameArt {
+  const palette = { ...art.palette };
+  const map: Record<string, string> = {};
+  const free = [...SPARE_KEYS].filter((k) => !palette[k]);
+  for (const [k, col] of Object.entries(hero.palette)) {
+    const same = Object.entries(palette).find(([, c]) => c.toUpperCase() === col.toUpperCase());
+    if (same) map[k] = same[0];
+    else if (free.length) {
+      const nk = free.shift()!;
+      palette[nk] = col.toUpperCase();
+      map[k] = nk;
+    }
+  }
+  const rows = hero.rows.map((r) => [...r].map((ch) => (ch === "." ? "." : (map[ch] ?? "."))).join(""));
+  return { palette, sprites: { ...art.sprites, player: rows } };
+}
+
+/** "Moon Hop" → "Moon Hop 2" (Milo may add a subtitle: "Moon Hop 2: The Ice Caves"). */
+export function sequelTitle(title: string, prequel: string, part: number): string {
+  const t = title.trim();
+  if (new RegExp(`\\b${part}\\b`).test(t)) return t.slice(0, 40);
+  const base = prequel.replace(/\s+\d+(:.*)?$/, "").trim();
+  return `${base} ${part}`.slice(0, 40);
 }
 
 // ---- reading what the models write -----------------------------------------------------------------------
@@ -314,7 +371,11 @@ function text(c, s, x, y, size, color, align) {
 }
 var AC = null, muted = false;
 function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+function tell(m) { try { if (parent !== window) parent.postMessage(m, "*"); } catch (e) {} }
+var BOARD = null;
+addEventListener("message", function (e) { if (e.source !== parent) return; var d = e.data; if (d && Array.isArray(d.afBoard)) BOARD = d.afBoard.slice(0, 3); });
 function sfx(name) {
+  if (window.__TRAILER) { tell({ trailer: window.__TRAILER, sfx: String(name) }); return; }
   var s = GAME.sound.sfx[name], ac = AC;
   if (!s || !ac || muted || window.__PLAYTEST) return;
   var t = ac.currentTime, d = s.ms / 1000, g = ac.createGain();
@@ -375,7 +436,7 @@ function showError(e) { if (window.__PLAYTEST) throw e; errBox.textContent = "So
 var last = performance.now(), acc = 0, prevStatus = "title";
 function frame(now) {
   requestAnimationFrame(frame);
-  var g = window.__game; if (!g || window.__PLAYTEST) return;
+  var g = window.__game; if (!g || window.__PLAYTEST || window.__TRAILER) return;
   acc += Math.min(250, now - last); last = now;
   try {
     var st = g.state() || {};
@@ -384,7 +445,7 @@ function frame(now) {
     if (st.status !== prevStatus) {
       if (st.status === "lost") { sfx("lose"); music.stop(); }
       if (st.status === "won") { sfx("win"); music.stop(); }
-      if (st.status === "lost" || st.status === "won") hiscore.set(st.score || 0);
+      if (st.status === "lost" || st.status === "won") { hiscore.set(st.score || 0); if (st.score > 0) tell({ afScore: Math.floor(st.score), won: st.status === "won" }); }
       prevStatus = st.status;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -401,12 +462,46 @@ function overlay(st) {
   if (st.status === "title") text(ctx, GAME.design.pitch.slice(0, 60), W / 2, H / 2 - 16, 7, "#E9E3FA", "center");
   else text(ctx, "SCORE " + (st.score || 0), W / 2, H / 2 - 16, 10, "#FFFFFF", "center");
   text(ctx, "HIGH SCORE " + hiscore.get(), W / 2, H / 2, 8, "#A7F3D0", "center");
+  if (BOARD && BOARD[0]) text(ctx, "WORLD BEST " + BOARD[0].score + " BY " + String(BOARD[0].name).toUpperCase().slice(0, 20), W / 2, H / 2 + 10, 7, "#FDE68A", "center");
   var blink = Math.floor(performance.now() / 500) % 2;
   if (blink) text(ctx, st.status === "title" ? "PRESS SPACE OR TAP TO PLAY" : "PRESS SPACE OR TAP TO PLAY AGAIN", W / 2, H / 2 + 22, 8, "#FFFFFF", "center");
   text(ctx, controlsLine(), W / 2, H - 16, 6, "#C4B5FD", "center");
 }
 function controlsLine() { var c = GAME.design.controls, out = []; for (var k in c) out.push(k.toUpperCase() + ": " + c[k]); return out.join("  ·  ").slice(0, 90); }
-setTimeout(function () { requestAnimationFrame(frame); }, 0);
+setTimeout(function () { requestAnimationFrame(frame); tell({ afReady: 1 }); }, 0);
+// the trailer: a bot plays (levels 1 and 2) and every other frame goes to the page that records it
+if (window.__TRAILER) setTimeout(function () {
+  var g = window.__game, T = window.__TRAILER, tf = 0, lvl = 0, cur = "", until = 0;
+  if (!g) return;
+  var c = GAME.design.controls, moves = ["left", "right", "up", "down"].filter(function (k) { return c[k]; });
+  if (!moves.length) moves = ["left", "right"];
+  // most games go to the right: the bot leans that way
+  if (c.right) moves = moves.concat(["right", "right"]);
+  try { g.start(0); } catch (e) {}
+  setInterval(function () {
+    tf++;
+    try {
+      var st = g.state() || {};
+      if (tf === 330 && GAME.levels.length > 1) { lvl = 1; g.start(1); }
+      else if (st.status === "lost" || st.status === "won") g.start(lvl);
+      if (tf >= until) {
+        if (cur) g.press(cur, false);
+        cur = moves[Math.floor(Math.random() * moves.length)];
+        if (cur === "down" && moves.length > 2 && Math.random() < 0.6) cur = moves[0];
+        g.press(cur, true);
+        until = tf + 14 + Math.floor(Math.random() * 30);
+      }
+      if (c.action && tf % 24 === 0) g.press("action", true);
+      if (c.action && tf % 24 === 5) g.press("action", false);
+      if (c.up && cur !== "up" && tf % 50 === 0) g.press("up", true);
+      if (c.up && cur !== "up" && tf % 50 === 10) g.press("up", false);
+      g.tick(1);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      g.draw(ctx);
+      if (tf % 2 === 0 && window.createImageBitmap) createImageBitmap(canvas).then(function (b) { parent.postMessage({ trailer: T, frame: b }, "*", [b]); });
+    } catch (e) {}
+  }, 1000 / 60);
+}, 120);
 `;
 
 /** The names of Lena's checks, in order (the TV shows them before the results come in). */
@@ -472,7 +567,7 @@ canvas{width:min(100%,calc((100vh - 52px) * 16 / 9));aspect-ratio:16/9;image-ren
 @media (pointer:fine){#pad{display:none}}@media (pointer:coarse){canvas{width:min(100%,calc((100vh - 124px) * 16 / 9))}}`;
 
 /** The whole game as one HTML document. `playtest` (a nonce) adds Lena's checks and posts them to the parent. */
-export function gameHtml(kit: Pick<GameKit, "design" | "levels" | "art" | "sound" | "code">, o: { playtest?: string } = {}): string {
+export function gameHtml(kit: Pick<GameKit, "design" | "levels" | "art" | "sound" | "code">, o: { playtest?: string; trailer?: string } = {}): string {
   const d = kit.design;
   const pad = (["left", "up", "down", "right"] as const).filter((k) => d.controls[k]).map((k) => `<button data-k="${k}" aria-label="${k}">${{ left: "◀", up: "▲", down: "▼", right: "▶" }[k]}</button>`).join("");
   return `<!doctype html>
@@ -481,7 +576,7 @@ export function gameHtml(kit: Pick<GameKit, "design" | "levels" | "art" | "sound
 <body><div id="wrap"><canvas id="game" width="${GAME_LIMITS.width}" height="${GAME_LIMITS.height}" aria-label="${esc(d.title)}"></canvas>
 <div id="pad">${pad}<button class="a" data-k="action" aria-label="action">●</button></div>
 <div id="foot">${esc(d.title)} · made by Game Studio at <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a> · M to mute</div></div><div id="err"></div>
-<script>${o.playtest ? `window.__PLAYTEST=${scriptJson(o.playtest)};window.__ERRS=[];addEventListener("error",function(e){window.__ERRS.push(String(e.message||e))});` : ""}window.GAME=${scriptJson(gameData(kit))};</script>
+<script>${o.playtest ? `window.__PLAYTEST=${scriptJson(o.playtest)};window.__ERRS=[];addEventListener("error",function(e){window.__ERRS.push(String(e.message||e))});` : ""}${o.trailer ? `window.__TRAILER=${scriptJson(o.trailer)};` : ""}window.GAME=${scriptJson(gameData(kit))};</script>
 <script>${GAME_RUNTIME}</script>
 <script>${kit.code}</script>
 ${o.playtest ? `<script>${PLAYTEST_JS}</script>` : ""}

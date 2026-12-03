@@ -7,7 +7,7 @@ import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
 import { AGENT_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
-import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, type GameKit } from "../../shared/gamestudio";
+import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, sequelTitle, withHero, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
 import { AGENT_LIMITS, AGENT_SECTIONS, agentMarkdown, parseDesign, parsePrompt, parseTests, parseTools, runScore, type AgentKit, type AgentTestCase, type AgentTestResult } from "../../shared/agentstudio";
 import { COMMERCE_REVIEW_BATCH, COMMERCE_REVIEW_MAX, COMMERCE_SECTIONS, listingProducts, productFacts, weekCompare, type CommerceLanguage, type CommerceRole, type ProductRow, type ReviewItem } from "../../shared/commerce";
@@ -1416,7 +1416,16 @@ ${credit}`,
     }).slice(0, GAME_LIMITS.maxBrief - 1000);
   }
 
-  async game(task: string, context?: string) {
+  /** A Part 2 (or 3…): the same hero, genre and controls, a new place and new levels. Uses a game from today's quota. */
+  async gameSequel(resultId: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (!r || r.extra?.kind !== "game") return;
+    const prev = r.extra.kit;
+    const part = (prev.part ?? 1) + 1;
+    await this.game(`Part ${part} of the game "${prev.design.title}": the same hero, a new place and new levels.`, undefined, prev);
+  }
+
+  async game(task: string, context?: string, prequel?: GameKit) {
     const token = await this.begin(task, "game", `Game: ${task}`, undefined, (visitorId, t) => api.gameStart({ visitorId, task: t, context: context?.slice(0, 10_000) }));
     if (!token) return;
     const ctx = withProfile(context, 9000);
@@ -1464,17 +1473,28 @@ ${credit}`,
     try {
       actions.log("Jason took the lift to floor 3 to brief Game Studio.", JASON);
       this.follow(JASON, 3);
-      await this.brief("milo", "make this game with Game Studio");
-      const design = await step(0, "", parseGameDesign);
+      const part = prequel ? (prequel.part ?? 1) + 1 : undefined;
+      await this.brief("milo", prequel ? `make part ${part} of ${prequel.design.title}` : "make this game with Game Studio");
+      const prequelBrief = prequel
+        ? JSON.stringify({ prequel: { title: prequel.design.title, pitch: prequel.design.pitch, genre: prequel.design.genre, controls: prequel.design.controls, hero: prequel.design.hero, rules: prequel.design.rules }, part })
+        : "";
+      const design = await step(0, prequelBrief, (t) => {
+        const d = parseGameDesign(t);
+        if (!d || !prequel || !part) return d;
+        // same hero, same controls; the title carries the part number
+        return { ...d, title: sequelTitle(d.title, prequel.design.title, part), genre: prequel.design.genre, controls: prequel.design.controls };
+      });
       const kit: Partial<GameKit> = { design };
       kit.levels = await step(1, this.gameBrief(kit), (t) => {
         const l = parseGameLevels(t);
         return l.length === GAME_LIMITS.levels ? l : null;
       });
       kit.art = await step(2, this.gameBrief(kit), parseGameArt);
+      // Part 2 keeps the hero, exactly as the player knows it
+      if (prequel) kit.art = withHero(kit.art, { palette: prequel.art.palette, rows: prequel.art.sprites.player });
       kit.sound = await step(3, this.gameBrief(kit), (t) => parseGameSound(t));
       const code = await step(4, this.gameBrief(kit), (t) => parseGameCode(t));
-      const full: GameKit = { design, levels: kit.levels, art: kit.art, sound: kit.sound, code, runs: [], remixes: 0 };
+      const full: GameKit = { design, levels: kit.levels, art: kit.art, sound: kit.sound, code, runs: [], remixes: 0, ...(prequel ? { part, prequel: prequel.design.title } : {}) };
       // Lena plays it for real, on the TV
       await this.handOff("milo", "lena", "Game ready to test");
       this.work("lena", "Playtesting…");
@@ -1490,7 +1510,7 @@ ${credit}`,
       this.scene.setStatus("milo", "Taking the game down to Jason", "walk");
       if (this.scene.getFloor() === 3) this.follow("milo", 1);
       await this.report("milo");
-      const md = `# Game: ${design.title}\n\n*Made by Game Studio on floor 3: Milo (design and code), Harper (levels), Celeste (pixel art), Ezra (sound) and Lena (playtest). An original game: play it above, then publish it or remix the rules.*\n\n${gameMarkdown(full)}`;
+      const md = `# Game: ${design.title}\n\n*Made by Game Studio on floor 3: Milo (design and code), Harper (levels), Celeste (pixel art), Ezra (sound) and Lena (playtest). ${prequel ? `Part ${part}, after ${prequel.design.title}.` : "An original game:"} Play it above, then publish it or remix the rules.*\n\n${gameMarkdown(full)}`;
       this.finish({ title: `Game: ${design.title}`, markdown: md, task, mode, extra: { kind: "game", task, kit: full, token, tokenExp: Date.now() + GAME_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...GAME_IDS]);
       window.setTimeout(() => this.scene.setPlaytest(null), 20_000);
     } catch (err) {

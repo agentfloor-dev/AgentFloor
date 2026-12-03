@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameHtml, gameMarkdown, gameSlug, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore, type GameKit } from "./gamestudio";
+import { gameHtml, gameMarkdown, gameSlug, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore, sequelTitle, withHero, type GameKit } from "./gamestudio";
 
 const design = parseGameDesign('```json\n{"title":"Whisker <Catch>","pitch":"A cat catches falling fish.","genre":"catcher","controls":{"left":"move left","right":"move right","jump":"nope"},"rules":["Catch fish"],"win":"w","lose":"l"}\n```')!;
 const levels = parseGameLevels('{"levels":[{"name":"One","goal":"10 fish","params":{"speed":1,"bad key!":2,"label":"x"},"map":["....","#..#","####"]},{"name":"Two","params":{"speed":2}}]}');
@@ -62,5 +62,30 @@ describe("the page", () => {
     expect(md).toContain("## Playtest (Lena) · 1 of 2 passed");
     expect(md).toContain("| You can lose | Fail | never lost |");
     expect(gameSlug("Whisker Catch!")).toBe("whisker-catch");
+  });
+});
+
+describe("the level-up", () => {
+  it("puts a hero of your own in, with its colours on free keys", () => {
+    const base = { palette: { a: "#111111", b: "#222222" }, sprites: { player: ["ab", "ba"], enemy: ["aa", "bb"] } };
+    const out = withHero(base, { palette: { a: "#FF0000", b: "#222222" }, rows: ["a.", ".b"] });
+    expect(out.sprites.enemy).toEqual(["aa", "bb"]);
+    // red got a new key, the shared grey reuses "b"
+    const red = Object.entries(out.palette).find(([, c]) => c === "#FF0000")![0];
+    expect(["a", "b"]).not.toContain(red);
+    expect(out.sprites.player).toEqual([`${red}.`, ".b"]);
+    expect(base.palette).toEqual({ a: "#111111", b: "#222222" });
+  });
+  it("names the next part", () => {
+    expect(sequelTitle("Moon Hop 2: The Ice Caves", "Moon Hop", 2)).toBe("Moon Hop 2: The Ice Caves");
+    expect(sequelTitle("Frosty Caves", "Moon Hop", 2)).toBe("Moon Hop 2");
+    expect(sequelTitle("Moon Hop 3", "Moon Hop 2: The Ice Caves", 3)).toBe("Moon Hop 3");
+    expect(sequelTitle("Something", "Moon Hop 2: The Ice Caves", 3)).toBe("Moon Hop 3");
+  });
+  it("tells the page around it the score, and records a trailer only when asked", () => {
+    const kit = { design, levels, art, sound, code: "window.__game = {};" };
+    expect(gameHtml(kit)).toContain("afScore");
+    expect(gameHtml(kit)).not.toContain("window.__TRAILER=");
+    expect(gameHtml(kit, { trailer: "t1" })).toContain('window.__TRAILER="t1"');
   });
 });

@@ -6,6 +6,7 @@ import { downloadBlob } from "../meeting/docx";
 import { services } from "../services";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { PublishBox } from "./PublishBox";
+import { downloadGameZip, GameArcade, GameHero, GameLevelEditor, GameSequel, GameTrailer } from "./GameLevelUp";
 
 type GameEx = Extract<ResultExtra, { kind: "game" }>;
 
@@ -117,6 +118,9 @@ export function GameExtras({ r, kit: ex }: { r: Result; kit: GameEx }) {
           <button type="button" className="btn small" onClick={() => downloadBlob(new Blob([html], { type: "text/html" }), `${slug}.html`)}>
             Download the game (.html)
           </button>
+          <button type="button" className="btn small" onClick={() => void downloadGameZip(kit).catch(() => actions.toast("Couldn't make the ZIP just now."))}>
+            Export as a ZIP (for itch.io)
+          </button>
         </div>
         <PublishBox r={r} defaultSummary={d.pitch} />
       </section>
@@ -147,6 +151,11 @@ export function GameExtras({ r, kit: ex }: { r: Result; kit: GameEx }) {
         )}
       </section>
 
+      <GameArcade ex={ex} />
+      <GameTrailer kit={kit} ex={ex} />
+      <GameHero r={r} ex={ex} />
+      <GameLevelEditor r={r} ex={ex} />
+
       <section>
         <h4>Remix the rules</h4>
         <form
@@ -166,6 +175,8 @@ export function GameExtras({ r, kit: ex }: { r: Result; kit: GameEx }) {
         </form>
         <p className="muted small">{!live ? "This session has ended. Download the game to keep it." : `Milo changes the game, then Lena plays it again. ${remixesLeft > 0 ? `${remixesLeft} remix${remixesLeft === 1 ? "" : "es"} left.` : "No remixes left for this game."}`}</p>
       </section>
+
+      <GameSequel r={r} kit={kit} />
 
       <section>
         <h4>Celeste's pixel art</h4>
