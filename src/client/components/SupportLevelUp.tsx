@@ -249,6 +249,7 @@ export function InboxImport({ r, ex }: { r: Result; ex: Support }) {
           <input type="file" accept=".csv,.txt,text/csv,text/plain" hidden disabled={ended || running} onChange={(e) => void file(e.target.files?.[0]).finally(() => (e.target.value = ""))} />
         </label>
       </div>
+      {!ended && running && <p className="muted small">Ruby can sort them as soon as the team is free.</p>}
       {ended && <p className="muted small">This Support Desk session has ended. Ask the desk for a new kit with the messages in the request.</p>}
     </section>
   );
