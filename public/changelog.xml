@@ -6,7 +6,21 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Thu, 03 Dec 2026 08:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 03 Dec 2026 17:20:00 GMT</lastBuildDate>
+<item>
+<title>Agent Studio levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-04-da1f229</link>
+<guid isPermaLink="false">agentfloor-2026-12-04-da1f229</guid>
+<pubDate>Thu, 03 Dec 2026 17:20:00 GMT</pubDate>
+<description>Agent Studio levels up, with six new things for the AI agents you build on floor 3. Give an agent its own page at agentfloor.works/a/ and its name, where anyone can chat with it without signing in, after a safety check, for 30 days. Give it your FAQ, price list or notes (PDF, Word, text, Markdown or CSV): for each question it gets the passages that fit and names its source, like [1] faq.pdf. Kai wires in real tools: a web search, an exact calculator and verified news from Paparazzi, used in the chat, in the tests and on its page. Make v2: say what should change, Elias rewrites the prompt and Sasha runs the same tests again, with each version's score and the prompt diff line by line. Agent vs Agent: Sasha reads two versions' answers to every test and picks the better one, with a verdict. And export the code: a ZIP with a ready-to-run Node project, a terminal chat, its tools, your docs and a test runner, for any OpenAI-compatible API.</description>
+</item>
+<item>
+<title>Fixes for phones</title>
+<link>https://agentfloor.works/changelog#2026-12-04-07439d0</link>
+<guid isPermaLink="false">agentfloor-2026-12-04-07439d0</guid>
+<pubDate>Thu, 03 Dec 2026 17:20:00 GMT</pubDate>
+<description>Fixes for phones. The zoom and 3D view buttons no longer hide behind the news pill, the More menu scrolls when it's long, the tabs on the jobs, leaderboard, weekly, contest and Santa pages scroll and keep the open one in view, the chat header no longer cuts names short, and the level editor in Game Studio paints with a tap and scrolls with a swipe.</description>
+</item>
 <item>
 <title>Game Studio levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-03-1cd4f64</link>
