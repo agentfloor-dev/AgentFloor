@@ -238,7 +238,7 @@ export function calc(expr: string): number | null {
 
 /** The sum in a message, if there is one ("what's 15% of 240?" → "15%*240", "(12.5 + 7) × 3" stays). */
 export function findMath(text: string): string | null {
-  const t = text.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d[\d,]*(?:\.\d+)?)/gi, "$1%*$2");
+  const t = text.replace(/[$€£¥]\s?(?=\d)/g, "").replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d[\d,]*(?:\.\d+)?)/gi, "$1%*$2");
   let best = "";
   for (const m of t.matchAll(/(?:sqrt\s*\()?[\d(.][\d\s.,+\-*/^()%×÷x−]*[\d)%]/g)) {
     const s = m[0].trim();

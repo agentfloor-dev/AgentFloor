@@ -61,6 +61,7 @@ describe("calculator", () => {
     expect(findMath("Booked for 12/04/2026")).toBeNull();
     expect(findMath("what is 100 / 4")).toBe("100 / 4");
     expect(calc(findMath("and 250 - 40?")!)).toBe(210);
+    expect(calc(findMath("So 3 Classic mugs and a gift box is 3 × $18.50 + $4?")!)).toBe(59.5);
   });
 });
 
