@@ -1,7 +1,7 @@
 // The Office Contest. The first one is the Holiday Build Contest: from December 7 to 18 anyone enters
 // something they built in the office (a published website, app or game, or a poster Pablo painted for
 // them) under their leaderboard nickname, everyone votes (one vote each, changeable), and Jason names the
-// winner live at the year-end party on December 19. The top three win $5 each (claimed from the browser
+// winner live at the year-end party on December 19. The top three win $5 in $AGFL each (claimed from the browser
 // that entered, to a wallet they give), and the winner gets the spotlight (the lobby screen, the Office
 // Weekly, a badge and points on the leaderboard).
 import { z } from "zod";
@@ -39,7 +39,7 @@ export const CONTEST_LIMITS = {
   /** a poster's data URL, as stored */
   posterMaxChars: 1_900_000,
   winnerPoints: 100,
-  /** $5 each for the top three */
+  /** $5 in $AGFL each for the top three (sent on Robinhood Chain) */
   prizeUsd: 5,
   prizePlaces: 3,
   /** days after the reveal to give a wallet for the prize */

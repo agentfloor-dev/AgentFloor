@@ -36,6 +36,6 @@ Build something in the office and enter it. Everyone votes, and Jason names the 
 - **What:** a website, an app or a game you published from the office, or a poster Pablo painted for you. Open to everyone.
 - **How to enter:** publish it, then press **🏆 Enter the contest** under it (for a poster, **🏆 Enter as a poster** under the picture). You can also enter a page from **My pages** in the gallery. Entries go up under your leaderboard nickname; pick one if you don't have it yet. Up to 3 entries each, and you can withdraw one while the contest is open.
 - **Voting:** one vote each, which you can move until the contest closes, but not to your own entry. Vote counts stay hidden until the party. The most votes wins; a tie goes to the earlier entry.
-- **Prizes:** the top three win **$5 each**. The winner also gets the spotlight: the lobby screen, the Office Weekly, a badge and 100 points on the leaderboard.
-- **Claiming a prize:** after the party, open the contest page in the browser you entered from and give the wallet address to send it to, within 30 days. We never ask for a seed phrase or a signature, and we never DM you first.
+- **Prizes:** the top three win **$5 in $AGFL each**, sent on Robinhood Chain. The winner also gets the spotlight: the lobby screen, the Office Weekly, a badge and 100 points on the leaderboard.
+- **Claiming a prize:** after the party, open the contest page in the browser you entered from and give your Robinhood Chain wallet address to send it to, within 30 days. We never ask for a seed phrase or a signature, and we never DM you first.
 - **Fair play:** entries with fake votes are taken out. Three reports hide an entry until we look at it.

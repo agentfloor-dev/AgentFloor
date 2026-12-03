@@ -69,7 +69,7 @@ export function ContestApp() {
         <h1>The Holiday Build Contest</h1>
         <p className="ledger-lead">
           Build anything in the office: a website, a game, an app or a poster. Enter it from December 7 to 18, everyone votes, and Jason names the winner live at the year-end party on
-          December 19. The top three win ${CONTEST_LIMITS.prizeUsd} each. Open to everyone.
+          December 19. The top three win ${CONTEST_LIMITS.prizeUsd} in $AGFL each. Open to everyone.
         </p>
         {status && <p className={`ct-status ${phase}`}>{status}</p>}
         {error && <p className="ledger-note">The contest couldn't load just now.</p>}
@@ -104,7 +104,7 @@ export function ContestApp() {
               </ol>
             )}
             <p className="ledger-sub">
-              The top three win ${CONTEST_LIMITS.prizeUsd} each. The winner also gets the spotlight: the lobby screen, the Office Weekly, a badge and {CONTEST_LIMITS.winnerPoints} points on the
+              The top three win ${CONTEST_LIMITS.prizeUsd} in $AGFL each. The winner also gets the spotlight: the lobby screen, the Office Weekly, a badge and {CONTEST_LIMITS.winnerPoints} points on the
               leaderboard.
             </p>
             {data.me.prizes?.map((p) => (
@@ -130,7 +130,7 @@ export function ContestApp() {
             </ol>
             <p className="ledger-sub">
               Up to {CONTEST_LIMITS.entriesPerVisitor} entries each. One vote each (you can move it, not to your own). Vote counts stay hidden until the party. The top three win{" "}
-              {`$${CONTEST_LIMITS.prizeUsd}`} each, claimed from the browser you entered from. Entries with fake votes are taken out.
+              {`$${CONTEST_LIMITS.prizeUsd}`} in $AGFL each, claimed from the browser you entered from. Entries with fake votes are taken out.
             </p>
             <a className="btn primary" href="/">
               Open the office and start building
@@ -257,10 +257,10 @@ function PrizeClaim({ prize, visitorId, onDone }: { prize: ContestClaim; visitor
       }}
     >
       <b>
-        🎉 “{prize.title}” placed {PLACE[prize.place - 1]}! Your prize: ${CONTEST_LIMITS.prizeUsd}.
+        🎉 “{prize.title}” placed {PLACE[prize.place - 1]}! Your prize: ${CONTEST_LIMITS.prizeUsd} in $AGFL.
       </b>
       <label className="small">
-        The wallet address to send it to (0x…)
+        Your Robinhood Chain wallet address to send it to (0x…)
         <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="0x…" pattern="^0x[0-9a-fA-F]{40}$" required spellCheck={false} />
       </label>
       <span className="small muted">

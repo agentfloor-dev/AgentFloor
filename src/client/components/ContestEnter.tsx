@@ -129,7 +129,7 @@ export function ContestEnterDialog() {
                 </label>
               )}
               <p className="muted small">
-                Up to {CONTEST_LIMITS.entriesPerVisitor} entries each. Everyone gets one vote, and you can't vote for your own. The top three win ${CONTEST_LIMITS.prizeUsd} each, claimed
+                Up to {CONTEST_LIMITS.entriesPerVisitor} entries each. Everyone gets one vote, and you can't vote for your own. The top three win ${CONTEST_LIMITS.prizeUsd} in $AGFL each, claimed
                 later from this browser. The winner also gets the spotlight on the lobby screen, in the Office Weekly and on the leaderboard.
               </p>
               {error && <p className="error small">{error}</p>}
