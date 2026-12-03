@@ -305,7 +305,7 @@ function framePage(row: { slug: string; title: string; kind: PageKind }, nonce?:
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(row.title)}</title>
 <style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}
 .bar{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}
-.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{display:flex;gap:8px;align-items:center}${arcade ? ARCADE_CSS : ""}</style></head>
+.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}</style></head>
 <body><iframe src="/p/${row.slug}/view" title="${esc(row.title)}" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
 <div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><span class="r">${arcade ? `<button class="hs" type="button">🏆 High scores</button>` : ""}<a class="report" href="/p/${row.slug}/report">Report</a></span></div>${
     arcade ? `${arcadePanel()}<script nonce="${nonce}">${arcadeScript(row.slug)}</script>` : ""

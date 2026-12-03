@@ -234,15 +234,15 @@ export function App() {
         <>
           <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
           <nav id="mobile-menu" className="mobile-menu" aria-label="Menu" onClick={() => setMenuOpen(false)}>
-            <a href="/chat">💬 Chat with the team</a>
+            <a href="/chat">Chat with the team</a>
             <a href="/jobs">Jobs board</a>
             <a href="/leaderboard">Leaderboard</a>
             <a href="/weekly">The Office Weekly</a>
             <a href="/work">Case studies</a>
-            <a href="/contest">🏆 The contest</a>
+            <a href="/contest">The contest</a>
             {seasonal && isHolidaySeason() && (
               <>
-                <button type="button" onClick={holidayUi.openAdvent}>🎄 Advent calendar</button>
+                <button type="button" onClick={holidayUi.openAdvent}>Advent calendar</button>
                 <a href="/santa">Secret Santa</a>
               </>
             )}
@@ -257,7 +257,7 @@ export function App() {
                 Install the app
               </button>
             )}
-            <button type="button" onClick={() => filesUi.open()}>📁 Files</button>
+            <button type="button" onClick={() => filesUi.open()}>Files</button>
             <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
             <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
             <button type="button" onClick={() => projectsUi.open()}>Projects</button>

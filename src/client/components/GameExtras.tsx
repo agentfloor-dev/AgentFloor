@@ -110,7 +110,7 @@ export function GameExtras({ r, kit: ex }: { r: Result; kit: GameEx }) {
         <iframe ref={frame} title={`Play ${d.title}`} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={html} allow="fullscreen" />
         <div className="result-actions">
           <button type="button" className="btn small primary" onClick={() => frame.current?.focus()}>
-            Play (click the game, then Space)
+            {typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? "Play (tap the game)" : "Play (click the game, then Space)"}
           </button>
           <button type="button" className="btn small" onClick={() => void frame.current?.requestFullscreen?.().catch(() => actions.toast("Full screen isn't available here."))}>
             Full screen

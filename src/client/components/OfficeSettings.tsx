@@ -88,7 +88,7 @@ export function OfficeSettings() {
                 <input type="checkbox" checked={d.seasonal} onChange={(e) => setD({ ...d, seasonal: e.target.checked })} /> Winter decor in December (snow outside, a tree in the lobby)
               </label>
               <label className="check small">
-                <input type="checkbox" checked={d.events} onChange={(e) => setD({ ...d, events: e.target.checked })} /> Office events once an hour (pizza, a power cut, Biscuit's zoomies…), the same minute for everyone watching. <NextEvent />
+                <input type="checkbox" checked={d.events} onChange={(e) => setD({ ...d, events: e.target.checked })} /> <span className="ol-text">Office events once an hour (pizza, a power cut, Biscuit's zoomies…), the same minute for everyone watching. <NextEvent /></span>
               </label>
             </div>
           </div>

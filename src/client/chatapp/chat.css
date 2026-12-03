@@ -137,3 +137,12 @@
   .cx-quota { display: none; }
   .cx-composer { padding: 4px 10px 10px; }
 }
+/* phones: the name and the line under it stay on one line each (they wrapped and spilled out of the bar) */
+@media (max-width: 860px) {
+  .cx-who { flex: 1 1 auto; }
+  .cx-who b, .cx-who small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cx-top > a, .cx-top > button:not(.cx-burger) { flex: none; }
+}
+@media (max-width: 480px) {
+  .cx-top .cx-stack .cx-face:nth-child(n + 3) { display: none; }
+}

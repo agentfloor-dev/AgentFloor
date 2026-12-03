@@ -242,6 +242,7 @@ export function GameLevelEditor({ r, ex }: { r: Result; ex: GameEx }) {
   const [tool, setTool] = useState("#");
   const [busy, setBusy] = useState(false);
   const painting = useRef(false);
+  const touchy = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   useEffect(() => setLevels(kit.levels), [kit.levels]);
   useEffect(() => {
     const up = () => (painting.current = false);
@@ -321,18 +322,25 @@ export function GameLevelEditor({ r, ex }: { r: Result; ex: GameEx }) {
             ))}
           </div>
           <div className="gx-map-wrap">
-            <div className="gx-map" style={{ gridTemplateColumns: `repeat(${Math.max(...map.map((m) => m.length))}, 18px)` }} onPointerLeave={() => (painting.current = false)}>
+            <div className="gx-map" style={{ gridTemplateColumns: `repeat(${Math.max(...map.map((m) => m.length))}, var(--gx-cell, 18px))` }} onPointerLeave={() => (painting.current = false)}>
               {map.flatMap((row, y) =>
                 [...row].map((ch, x) => (
                   <span
                     key={`${y}-${x}`}
                     className={`gx-cell${ch === "." || ch === " " ? " e" : ""}`}
                     onPointerDown={(e) => {
+                      // on a touch screen a swipe scrolls the map and a tap paints (on click, below)
+                      if (e.pointerType === "touch") return;
                       e.preventDefault();
                       painting.current = true;
                       paint(y, x);
                     }}
                     onPointerEnter={() => painting.current && paint(y, x)}
+                    onClick={(e) => {
+                      // (browsers that leave pointerType off the click: go by the screen)
+                      const pt = (e.nativeEvent as PointerEvent).pointerType;
+                      if (pt === "touch" || (!pt && touchy)) paint(y, x);
+                    }}
                   >
                     {icons[ch] ? <img src={icons[ch]} alt="" draggable={false} /> : ch === "." || ch === " " ? "" : ch}
                   </span>

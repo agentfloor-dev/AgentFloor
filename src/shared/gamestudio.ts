@@ -562,7 +562,7 @@ const SHELL_CSS = `*{box-sizing:border-box;margin:0}html,body{height:100%;backgr
 canvas{width:min(100%,calc((100vh - 52px) * 16 / 9));aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges;border-radius:10px;box-shadow:0 0 0 3px #C4B5FD;background:#000;cursor:pointer}
 #pad{display:flex;gap:10px;align-items:center}#pad button{width:52px;height:52px;border-radius:14px;border:0;background:#E9E3FA;color:#1E1B33;font:800 20px ui-monospace,monospace;touch-action:none}
 #pad .a{width:72px;background:#A7F3D0}
-#foot{font:600 11px ui-sans-serif,system-ui;color:#A79FD0}#foot a{color:#C4B5FD}
+#foot{font:600 11px ui-sans-serif,system-ui;color:#A79FD0}#foot a{color:#C4B5FD}@media (pointer:coarse){#foot .km{display:none}}
 #err{display:none;position:absolute;left:12px;right:12px;top:12px;background:#7F1D1D;color:#fff;padding:8px 12px;border-radius:8px;font:600 12px ui-monospace,monospace}
 @media (pointer:fine){#pad{display:none}}@media (pointer:coarse){canvas{width:min(100%,calc((100vh - 124px) * 16 / 9))}}`;
 
@@ -575,7 +575,7 @@ export function gameHtml(kit: Pick<GameKit, "design" | "levels" | "art" | "sound
 <title>${esc(d.title)}</title><meta name="description" content="${esc(d.pitch)}"><style>${SHELL_CSS}</style></head>
 <body><div id="wrap"><canvas id="game" width="${GAME_LIMITS.width}" height="${GAME_LIMITS.height}" aria-label="${esc(d.title)}"></canvas>
 <div id="pad">${pad}<button class="a" data-k="action" aria-label="action">●</button></div>
-<div id="foot">${esc(d.title)} · made by Game Studio at <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a> · M to mute</div></div><div id="err"></div>
+<div id="foot">${esc(d.title)} · made by Game Studio at <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a><span class="km"> · M to mute</span></div></div><div id="err"></div>
 <script>${o.playtest ? `window.__PLAYTEST=${scriptJson(o.playtest)};window.__ERRS=[];addEventListener("error",function(e){window.__ERRS.push(String(e.message||e))});` : ""}${o.trailer ? `window.__TRAILER=${scriptJson(o.trailer)};` : ""}window.GAME=${scriptJson(gameData(kit))};</script>
 <script>${GAME_RUNTIME}</script>
 <script>${kit.code}</script>

@@ -528,7 +528,7 @@ function MiniFloor({ scene }: { scene: OfficeScene }) {
       <canvas ref={ref} aria-hidden="true" />
       <span className="mf-label">
         <span className="live-dot" aria-hidden="true" /> Floor {other}
-        {other === 3 ? " · Agent Studio, the Loft" : other === 2 ? " · Launch, Commerce, Creative, Onchain" : " · the team"}
+        <span className="mf-rooms">{other === 3 ? " · Agent Studio, the Loft" : other === 2 ? " · Launch, Commerce, Creative, Onchain" : " · the team"}</span>
       </span>
     </button>
   );
