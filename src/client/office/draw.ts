@@ -1108,6 +1108,8 @@ export interface CharPose {
   mug?: boolean;
   /** How the hands move while working at a desk. */
   workStyle?: "type" | "draw" | "mouse";
+  /** A holiday hat: 1 a red Santa hat, 2 a green elf hat. */
+  hat?: 0 | 1 | 2;
 }
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
@@ -2090,7 +2092,34 @@ export function drawCharacter(ctx: CanvasRenderingContext2D, sx: number, sy: num
       break;
     }
   }
+  if (pose.hat && !hijab) holidayHat(ctx, sx, headY, dir, pose.hat === 2);
   ctx.restore();
+}
+
+/** A Santa hat (red, white trim and bobble) or an elf hat (green, taller, a little bell), over the hair. */
+function holidayHat(ctx: CanvasRenderingContext2D, sx: number, headY: number, dir: number, elf: boolean) {
+  const body = elf ? "#16A34A" : "#DC2626";
+  const trim = elf ? "#FACC15" : "#F8FAFC";
+  const tipX = sx - dir * (elf ? 5 : 9), tipY = headY - (elf ? 26 : 21);
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(sx - 10.5, headY - 8);
+  ctx.quadraticCurveTo(sx - 6, headY - 17, tipX, tipY);
+  ctx.quadraticCurveTo(sx + 4, headY - 16, sx + 10.5, headY - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = shade(body, -0.18);
+  ctx.beginPath();
+  ctx.moveTo(sx + 2, headY - 9);
+  ctx.quadraticCurveTo(sx + 4, headY - 15, tipX, tipY);
+  ctx.quadraticCurveTo(sx + 6, headY - 14, sx + 10.5, headY - 8);
+  ctx.closePath();
+  ctx.fill();
+  rr(ctx, sx - 11.6, headY - 10.2, 23.2, 4.4, 2.2, trim);
+  ctx.fillStyle = trim;
+  ctx.beginPath();
+  ctx.arc(tipX, tipY, elf ? 1.8 : 2.8, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function scaleAround(ctx: CanvasRenderingContext2D, x: number, y: number, k: number) {

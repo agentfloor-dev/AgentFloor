@@ -129,6 +129,10 @@ export async function cleanupOld(env: Env, now = Date.now()): Promise<void> {
     env.DB.prepare("DELETE FROM job_votes WHERE job_id NOT IN (SELECT id FROM jobs)"),
     env.DB.prepare("DELETE FROM job_reports WHERE job_id NOT IN (SELECT id FROM jobs)"),
   ]).catch(() => {});
+  // Employee of the Week votes after eight weeks, pet votes after the season, Secret Santa gifts after two years
+  await env.DB.prepare("DELETE FROM eotw_votes WHERE created_at < ?").bind(s - 56 * 86400).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM pet_votes WHERE created_at < ?").bind(s - 60 * 86400).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM santa_gifts WHERE made_at < ?").bind(s - 730 * 86400).run().catch(() => {});
   // shared office layouts past their 90 days (the table exists once someone shared one)
   await env.DB.prepare("DELETE FROM office_layouts WHERE expires_at < ?").bind(s).run().catch(() => {});
 }

@@ -2,6 +2,8 @@
 // are kept per account so they follow you to any device. Scheduled work runs on the server (a
 // Durable Object alarm, no cron needed) and lands in the account as a result.
 import { runJobs } from "./community";
+import { makeWeeklyIssue } from "./weekly";
+import { makeSantaGifts } from "./santa";
 import { DurableObject } from "cloudflare:workers";
 import { Hono, type Context } from "hono";
 import type { ApiError } from "../shared/api";
@@ -789,6 +791,10 @@ export class Scheduler extends DurableObject<Env> {
       // the jobs board: the team takes the next most-voted job while today's aren't done
       const j = await runJobs(this.env).catch((err) => (console.error("[jobs] clock failed:", (err as Error).message), 0));
       if (j) console.log(`[jobs] did ${j}`);
+      // the Office Weekly on Monday, and the Secret Santa gifts from December 15
+      if (await makeWeeklyIssue(this.env).catch((err) => (console.error("[weekly] issue failed:", (err as Error).message), false))) console.log("[weekly] made an issue");
+      const g = await makeSantaGifts(this.env).catch((err) => (console.error("[santa] clock failed:", (err as Error).message), 0));
+      if (g) console.log(`[santa] made ${g}`);
     } finally {
       await this.ctx.storage.setAlarm(Date.now() + 5 * 60_000);
     }

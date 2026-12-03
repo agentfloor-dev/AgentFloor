@@ -17,3 +17,4 @@ Allow: /
 Disallow: /api/
 
 Sitemap: https://agentfloor.works/sitemap.xml
+Sitemap: https://agentfloor.works/sitemap-work.xml

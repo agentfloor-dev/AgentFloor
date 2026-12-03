@@ -14,7 +14,7 @@ import { COMMERCE_BOARD, CREATIVE_BOARD, LAUNCH_BOARD } from "../office/studiobo
 const joinedEnd = (f: Furniture) => [-1, 1].some((d) => !FURNITURE.some((o) => o.joined && o.y === f.y && o.x === f.x + d));
 import { PERSONAS } from "../office/personas";
 import type { EmployeeId } from "../../shared/team";
-import { drawStatsScreen, type DayStats } from "../office/statsboard";
+import { drawStatsScreen, type DayStats, type LobbyExtra } from "../office/statsboard";
 import type { LobbyNews } from "../../shared/news";
 import { drawStudioScreen, STUDIO_IDLE, type StudioState } from "../office/studioboard";
 import { STUDIO_SCREEN } from "../office/layout";
@@ -83,7 +83,7 @@ export interface Office3D {
   hotspots: THREE.Object3D[];
   cabinetAtTrophy: THREE.Object3D | null;
   /** Redraw the lobby stats screen. */
-  drawStats: (stats: DayStats | null, t: number, news?: LobbyNews | null) => void;
+  drawStats: (stats: DayStats | null, t: number, news?: LobbyNews | null, extra?: LobbyExtra | null) => void;
   drawStudio: (s: StudioState, t: number) => void;
   /** Floor 2 (built on top of floor 1, in floor-2 rows); shown when the view is on floor 2. */
   up: THREE.Group;
@@ -916,10 +916,10 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   statsTex.anisotropy = 4;
   const statsM = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.9), new THREE.MeshBasicMaterial({ map: statsTex, toneMapped: false }));
   statsM.position.set(0.04, 1.3, 14.5); statsM.rotation.y = Math.PI / 2; walls.west.add(statsM);
-  const drawStats = (stats: DayStats | null, t: number, news?: LobbyNews | null) => {
+  const drawStats = (stats: DayStats | null, t: number, news?: LobbyNews | null, extra?: LobbyExtra | null) => {
     const c = statsCanvas.getContext("2d")!;
     c.clearRect(0, 0, statsCanvas.width, statsCanvas.height);
-    drawStatsScreen(c, statsCanvas.width, statsCanvas.height, stats, t, news);
+    drawStatsScreen(c, statsCanvas.width, statsCanvas.height, stats, t, news, extra);
     statsTex.needsUpdate = true;
   };
   drawStats(null, 0);

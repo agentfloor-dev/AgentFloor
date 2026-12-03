@@ -54,3 +54,25 @@ export function LeaderboardPage() {
     </Suspense>
   );
 }
+
+const WeeklyApp = lazy(() => import("../ledger/WeeklyApp").then((m) => ({ default: m.WeeklyApp })));
+
+/** The Office Weekly and its votes, loaded only on /weekly. */
+export function WeeklyPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the Weekly…</div>}>
+      <WeeklyApp />
+    </Suspense>
+  );
+}
+
+const SantaApp = lazy(() => import("../ledger/SantaApp").then((m) => ({ default: m.SantaApp })));
+
+/** The Secret Santa wall, loaded only on /santa. */
+export function SantaPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the gift wall…</div>}>
+      <SantaApp />
+    </Suspense>
+  );
+}

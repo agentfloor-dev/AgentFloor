@@ -1,7 +1,7 @@
 // Office upgrades unlocked by levelling up (purely visual): plants and a rug, a big espresso
 // machine, floor lamps, framed wall art, a ping-pong table, a team photo board and window planters,
 // a trophy shelf, a fish tank and a neon sign.
-import { drawStatsScreen, STATS_SCREEN, type DayStats } from "./statsboard";
+import { drawStatsScreen, STATS_SCREEN, type DayStats, type LobbyExtra } from "./statsboard";
 import type { LobbyNews } from "../../shared/news";
 import { TEAM, TEAM_BY_ID } from "../../shared/team";
 import { box, drawFurniture, flatRect, iso, poly, shade, type BoxColors, type Pt } from "./draw";
@@ -211,14 +211,14 @@ function planters(ctx: CanvasRenderingContext2D) {
 }
 
 /** The lobby stats screen behind reception (always there, from level 0). */
-export function drawStatsWall(ctx: CanvasRenderingContext2D, stats: DayStats | null, t: number, news?: LobbyNews | null) {
+export function drawStatsWall(ctx: CanvasRenderingContext2D, stats: DayStats | null, t: number, news?: LobbyNews | null, extra?: LobbyExtra | null) {
   const S = STATS_SCREEN;
   const w = (S.y1 - S.y0) * 32;
   const h = (S.z1 - S.z0) * 40;
   onWallX(ctx, S.y1, S.z1, () => {
     ctx.fillStyle = "rgba(15,23,42,0.18)";
     ctx.fillRect(1.5, 1.5, w, h);
-    drawStatsScreen(ctx, w, h, stats, t, news);
+    drawStatsScreen(ctx, w, h, stats, t, news, extra);
   });
 }
 

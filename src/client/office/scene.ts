@@ -60,7 +60,7 @@ import { PERSONAS } from "./personas";
 import { LAUGHS, PINGPONG, pickExchange, SOLO } from "./smalltalk";
 import { decorItems, decorTiles, drawDecorFloor, drawDecorWalls, drawStatsWall, TROPHY_TILE, trophyQuad } from "./decor";
 import type { LobbyNews } from "../../shared/news";
-import type { DayStats } from "./statsboard";
+import type { DayStats, LobbyExtra } from "./statsboard";
 import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type StudioState } from "./studioboard";
 import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
@@ -75,6 +75,9 @@ import type { Pt } from "./draw";
 import { Guests, type HolderGuest } from "./guests";
 import { Visitors, type AvatarSpec } from "./visitors";
 import { ALLHANDS_LINES, COFFEE_LINES, DARK_LINES, HOLIDAY_LINES, OFFICE_EVENTS, PIZZA_LINES, ZOOMIES_LINES, type OfficeEventId } from "./events";
+import { DOOR_SECONDS, openDoors, partyCountdown, PARTY_CHATTER, PARTY_SECONDS, PARTY_TALK, type AdventDoor } from "../../shared/holiday";
+import type { PetKind } from "../../shared/weekly";
+import { drawPet, OfficePet } from "./pet";
 
 export type Hotspot = "board" | "trophies" | "files";
 
@@ -658,17 +661,160 @@ export class OfficeScene {
     });
   }
 
+  /** Everyone an event sent somewhere goes back to their desk. */
+  private endEventMoves() {
+    for (const e of this.eventMoved) {
+      const c = this.chars.get(e);
+      if (c && c.held && !c.busy) this.command(e, "home");
+    }
+    this.eventMoved.clear();
+  }
+
+  // ---- the holidays (see shared/holiday.ts): the advent doors and the year-end party ----
+
+  /** Holiday hats on everyone until then (elf = green). */
+  private hats = { until: 0, elf: false };
+  hatsOn(): 0 | 1 | 2 {
+    return now() < this.hats.until ? (this.hats.elf ? 2 : 1) : 0;
+  }
+  /** The lobby tree sparkles until then. */
+  private treeGlowUntil = 0;
+  /** The year-end party is on until then. */
+  partyUntil = 0;
+  partyOn() {
+    return now() < this.partyUntil;
+  }
+  /** Biscuit wears the scarf from door 6 to the end of the season. */
+  catScarf() {
+    return this.winter() && openDoors() >= 6;
+  }
+
+  /** Open an advent door: a little scene on the floor, about a minute long. */
+  playAdvent(d: AdventDoor, dur = DOOR_SECONDS): { confetti: boolean } {
+    this.after(dur, () => this.endEventMoves());
+    const onFloor = (n: number) => [...this.chars.values()].filter((c) => this.floorFor(c.e.id) === this.floor && !c.ride).sort(() => Math.random() - 0.5).slice(0, n);
+    const cheerEnd = (cs: Char[], at = dur - 8) => this.after(at, () => this.cheer(cs.map((c) => c.e.id)));
+    switch (d.kind) {
+      case "hats": {
+        this.hats = { until: now() + dur, elf: !!d.elf };
+        const ppl = onFloor(4);
+        this.chatter(ppl, d.lines, 1.5, 20);
+        cheerEnd(ppl, 24);
+        return { confetti: false };
+      }
+      case "windows":
+      case "carols":
+      case "tree": {
+        const ppl = this.freeOnFloor1(d.kind === "carols" ? 5 : 6);
+        ppl.forEach((c, i) => this.moveFor(c, "stand", 0.6 + i * 0.35));
+        if (d.kind === "tree") this.treeGlowUntil = now() + dur;
+        if (d.kind === "carols") {
+          // they sing in turns, then all together
+          for (let k = 0; k < 8; k++) this.after(12 + k * 4.5, () => { const c = ppl[k % Math.max(1, ppl.length)]; if (c) this.speak(c, d.lines[k % d.lines.length], 3.2); });
+        } else this.chatter(ppl, d.lines, 12, dur - 12);
+        cheerEnd(ppl);
+        return { confetti: false };
+      }
+      case "cocoa": {
+        const ppl = this.freeOnFloor1(5);
+        ppl.forEach((c, i) => this.moveFor(c, "coffee", 0.6 + i * 0.4));
+        this.chatter(ppl, d.lines, 10, dur - 10);
+        return { confetti: false };
+      }
+      case "lounge": {
+        const ppl = this.freeOnFloor1(7);
+        ppl.forEach((c, i) => this.moveFor(c, "break", 0.8 + i * 0.35));
+        this.chatter(ppl, d.lines, 12, dur - 10);
+        cheerEnd(ppl);
+        return { confetti: false };
+      }
+      case "meeting": {
+        const lead = this.freeChar("jason") ?? this.freeChar("lucia");
+        const ppl = this.freeOnFloor1(7, lead ? [lead.e.id] : []);
+        if (lead) {
+          this.moveFor(lead, "meeting", 0.2);
+          this.after(10, () => this.speak(lead, d.lines[0], 3.2));
+        }
+        ppl.forEach((c, i) => this.moveFor(c, "meeting", 1 + i * 0.3));
+        this.chatter(ppl, d.lines.slice(1), 16, dur - 10);
+        cheerEnd(lead ? [lead, ...ppl] : ppl);
+        return { confetti: false };
+      }
+      case "desks": {
+        const ppl = onFloor(5);
+        ppl.forEach((c, i) => this.after(1.5 + i * 3.2, () => this.speak(c, d.lines[i % d.lines.length], 3.4)));
+        return { confetti: false };
+      }
+      case "scarf": {
+        this.cat.zoom(now(), 12);
+        const ppl = this.freeOnFloor1(4);
+        this.chatter(ppl, d.lines, 1, 20);
+        return { confetti: false };
+      }
+      case "eve": {
+        this.hats = { until: now() + dur, elf: false };
+        const lead = this.freeChar("jason");
+        const ppl = this.freeOnFloor1(10, lead ? ["jason"] : []);
+        ppl.forEach((c, i) => this.moveFor(c, i % 2 ? "stand" : "break", 0.8 + i * 0.3));
+        if (lead) {
+          this.moveFor(lead, "stand", 0.3);
+          this.after(14, () => this.speak(lead, "Happy holidays, everyone. Thank you for this year!", 4.2));
+        }
+        this.chatter(ppl, d.lines, 20, dur - 8);
+        cheerEnd(lead ? [lead, ...ppl] : ppl);
+        return { confetti: true };
+      }
+    }
+  }
+
+  /** The year-end party (December 19, 18:00 UTC, ten minutes): `into` = seconds since it started. */
+  playParty(into = 0): number {
+    const left = PARTY_SECONDS - into;
+    if (left < 5 || now() < this.partyUntil) return 0;
+    this.partyUntil = now() + left;
+    this.hats = { until: now() + left, elf: false };
+    this.after(left, () => this.endEventMoves());
+    const lead = this.freeChar("jason");
+    const ppl = this.freeOnFloor1(14, lead ? ["jason"] : []);
+    ppl.forEach((c, i) => this.moveFor(c, i % 2 ? "stand" : "break", 0.6 + i * 0.25));
+    if (lead) {
+      this.moveFor(lead, "stand", 0.3);
+      [15, 70, 140, 230].forEach((at, i) => at - into > 2 && this.after(at - into, () => this.speak(lead, PARTY_TALK[i], 4.6)));
+    }
+    for (let at = 25; at < left - 5; at += 9) {
+      this.after(at, () => {
+        const c = ppl[Math.floor(Math.random() * ppl.length)];
+        if (c) this.speak(c, PARTY_CHATTER[Math.floor(Math.random() * PARTY_CHATTER.length)], 2.6);
+      });
+    }
+    for (let at = 60; at < left - 5; at += 90) this.after(at, () => this.cheer([...(lead ? [lead] : []), ...ppl].map((c) => c.e.id)));
+    return left;
+  }
+
+  // ---- Employee of the Week and the second office pet ----
+
+  /** The office's own pages on the lobby screen. */
+  lobbyExtra(): LobbyExtra {
+    const e = this.eotw ? TEAM_BY_ID[this.eotw] : null;
+    return { eotw: e ? { name: e.name, role: e.role } : null, partyIn: this.winter() ? partyCountdown() : null };
+  }
+  /** Last week's Employee of the Week: a trophy on their desk and a page on the lobby screen. */
+  private eotw: EmployeeId | null = null;
+  setEotw(id: EmployeeId | null) {
+    this.eotw = id;
+  }
+  /** The pet the community picked, once it has moved in. */
+  readonly pets: OfficePet[] = [];
+  setPet(spec: { kind: PetKind; name: string } | null) {
+    if (!spec) return void this.pets.splice(0);
+    if (this.pets[0]?.kind === spec.kind && this.pets[0]?.name === spec.name) return;
+    this.pets.splice(0, this.pets.length, new OfficePet(spec.kind, spec.name, (a, b) => findPath(a, b)));
+  }
+
   /** Play an office event; it ends by itself. Returns the name of who it was about (a birthday), if any. */
   playEvent(id: OfficeEventId): { who?: string } {
     const dur = OFFICE_EVENTS[id].seconds;
-    const end = () => {
-      for (const e of this.eventMoved) {
-        const c = this.chars.get(e);
-        if (c && c.held && !c.busy) this.command(e, "home");
-      }
-      this.eventMoved.clear();
-    };
-    this.after(dur, end);
+    this.after(dur, () => this.endEventMoves());
     switch (id) {
       case "pizza": {
         const rosa = this.chars.get("rosa");
@@ -1371,6 +1517,7 @@ export class OfficeScene {
   private update(dt: number) {
     this.camGlide(dt);
     this.cat.update(dt, now());
+    for (const p of this.pets) p.update(dt, now());
     if (this.t - this.nightCheckedAt > 10 || this.nightCheckedAt < 0) {
       this.nightCheckedAt = this.t;
       this.nightK = this.autoNight ? nightLevel() : 0;
@@ -1756,11 +1903,16 @@ export class OfficeScene {
       trophies: this.trophies,
       stats: this.stats,
       news: this.news,
+      lobby: this.lobbyExtra(),
       studio: this.studio,
       launch: this.launch,
       commerce: this.commerce,
       creative: this.creative,
-      cat: { x: this.cat.x, y: this.cat.y, mode: this.cat.mode, dir: this.cat.dir, sofa: this.cat.sofa, walkPhase: this.cat.walkPhase },
+      cat: { x: this.cat.x, y: this.cat.y, mode: this.cat.mode, dir: this.cat.dir, sofa: this.cat.sofa, walkPhase: this.cat.walkPhase, scarf: this.catScarf() },
+      pets: this.pets.map((p) => ({ kind: p.kind, name: p.name, x: p.x, y: p.y, mode: p.mode, dir: p.dir, walkPhase: p.walkPhase })),
+      hats: this.hatsOn(),
+      eotw: this.eotw,
+      party: now() < this.partyUntil,
       night: Math.max(this.nightK, this.blackoutK()),
       blackout: this.blackoutK() > 0,
       winter: this.winter(),
@@ -1940,7 +2092,7 @@ export class OfficeScene {
       ctx.restore();
     }
     drawDecorWalls(ctx, this.level, this.t, this.art);
-    drawStatsWall(ctx, this.stats, this.t, this.news);
+    drawStatsWall(ctx, this.stats, this.t, this.news, this.lobbyExtra());
     {
       const S = STUDIO_SCREEN;
       const o = iso(S.x0, 0.02, S.z1);
@@ -2056,9 +2208,12 @@ export class OfficeScene {
     }
     if (on(this.cat.y, this.cat.x)) {
       const cp = this.cat.drawPos();
-      items.push({ k: cp.x + cp.y + 0.02 + (this.cat.sofa ? 1.2 : 0), draw: () => drawCat(ctx, this.cat, this.t) });
+      items.push({ k: cp.x + cp.y + 0.02 + (this.cat.sofa ? 1.2 : 0), draw: () => drawCat(ctx, this.cat, this.t, this.catScarf()) });
     }
-    if (this.floor === 1 && this.winter()) items.push({ k: WINTER_TREE.x + WINTER_TREE.y + 1, draw: () => drawWinterTree(ctx, this.t) });
+    for (const pet of this.pets) if (on(pet.y, pet.x)) items.push({ k: pet.x + pet.y + 0.02, draw: () => drawPet(ctx, pet, this.t) });
+    const prize = this.eotw ? FURNITURE.find((f) => f.owner === this.eotw) : undefined;
+    if (prize && on(prize.y, prize.x)) items.push({ k: prize.x + prize.y + 1.06, draw: () => drawDeskTrophy(ctx, prize.x + (prize.seatSide === "-y" ? 0.78 : 0.8), prize.y + (prize.seatSide === "-y" ? 0.78 : 0.22), this.t) });
+    if (this.floor === 1 && this.winter()) items.push({ k: WINTER_TREE.x + WINTER_TREE.y + 1, draw: () => { drawWinterTree(ctx, this.t); if (now() < this.treeGlowUntil) treeSparkle(ctx, this.t); } });
     items.sort((a, b) => a.k - b.k);
     if (this.floor >= 2) {
       const d = this.shift(floorY(this.floor));
@@ -2126,6 +2281,7 @@ export class OfficeScene {
       talk: c.talkUntil > now(),
       mug: c.mug,
       workStyle: this.workStyle(c),
+      hat: this.hatsOn(),
     });
   }
 
@@ -2277,3 +2433,55 @@ function escapeHtml(s: string): string {
 
 export const ALL_IDS = TEAM.map((e) => e.id);
 export const nameOf = (id: EmployeeId) => TEAM_BY_ID[id].name;
+
+/** A small gold trophy on the Employee of the Week's desk. */
+function drawDeskTrophy(ctx: CanvasRenderingContext2D, x: number, y: number, t: number) {
+  const p = iso(x, y, 0.68);
+  const gold = "#F5B82E", dark = "#B7791F";
+  ctx.save();
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(p.x - 3.2, p.y - 2.4, 6.4, 2.4);
+  ctx.fillStyle = dark;
+  ctx.fillRect(p.x - 0.9, p.y - 6, 1.8, 3.6);
+  ctx.fillStyle = gold;
+  ctx.beginPath();
+  ctx.moveTo(p.x - 4, p.y - 12.5);
+  ctx.lineTo(p.x + 4, p.y - 12.5);
+  ctx.quadraticCurveTo(p.x + 3.6, p.y - 6, p.x, p.y - 5.6);
+  ctx.quadraticCurveTo(p.x - 3.6, p.y - 6, p.x - 4, p.y - 12.5);
+  ctx.fill();
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 1;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(p.x + s * 4.4, p.y - 10.4, 1.7, s > 0 ? -Math.PI / 2 : Math.PI / 2, s > 0 ? Math.PI / 2 : (3 * Math.PI) / 2);
+    ctx.stroke();
+  }
+  // a glint now and then
+  const g = (Math.sin(t * 2.2) + 1) / 2;
+  ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.5 * g})`;
+  ctx.fillRect(p.x - 2.6, p.y - 11.6, 1, 3.2);
+  ctx.restore();
+}
+
+/** Extra twinkle round the lobby tree (advent door 9). */
+function treeSparkle(ctx: CanvasRenderingContext2D, t: number) {
+  const c = iso(WINTER_TREE.x + 0.5, WINTER_TREE.y + 0.5, 1.2);
+  ctx.save();
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4 + t * 0.7;
+    const r = 8 + ((i * 7) % 18);
+    const x = c.x + Math.cos(a) * r * 0.9, y = c.y - 10 + Math.sin(a * 1.3) * r * 0.9;
+    const k = (Math.sin(t * 5 + i * 1.7) + 1) / 2;
+    ctx.fillStyle = ["rgba(253,224,71,", "rgba(248,113,113,", "rgba(96,165,250,", "rgba(74,222,128,"][i % 4] + (0.4 + 0.6 * k) + ")";
+    ctx.beginPath();
+    ctx.arc(x, y, 1 + k * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const g = ctx.createRadialGradient(c.x, c.y - 10, 2, c.x, c.y - 10, 46);
+  g.addColorStop(0, "rgba(253,224,71,0.25)");
+  g.addColorStop(1, "rgba(253,224,71,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(c.x - 48, c.y - 58, 96, 96);
+  ctx.restore();
+}

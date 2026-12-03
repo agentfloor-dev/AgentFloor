@@ -7,7 +7,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { EmployeeId } from "../../shared/team";
-import { canStep, GRID_H, GRID_W, isWalkable, type Facing } from "../office/layout";
+import { canStep, FURNITURE, GRID_H, GRID_W, isWalkable, type Facing } from "../office/layout";
+import type { PetKind } from "../../shared/weekly";
 import { FLOOR3_W, floorOf, floorY, type FloorId } from "../../shared/grid";
 import type { Char, Hotspot, OfficeScene } from "../office/scene";
 import { titleFor, type Guest } from "../office/guests";
@@ -327,8 +328,87 @@ export class View3D {
     if (this.scene3.fog) (this.scene3.fog as THREE.Fog).color.copy(sky);
   }
 
+  /** Holiday hats on everyone (0 none, 1 Santa, 2 elf), from the 2D simulation. */
+  private hats: 0 | 1 | 2 = 0;
+  private hatOn(f: Figure, kind: 0 | 1 | 2) {
+    const head = f.parts.head;
+    let hat = head.userData.hat as THREE.Group | undefined;
+    if (!kind) {
+      if (hat) hat.visible = false;
+      return;
+    }
+    if (!hat || head.userData.hatKind !== kind) {
+      if (hat) head.remove(hat);
+      const elf = kind === 2;
+      const body = new THREE.MeshStandardMaterial({ color: elf ? "#16A34A" : "#DC2626", roughness: 0.8 });
+      const trim = new THREE.MeshStandardMaterial({ color: elf ? "#FACC15" : "#F8FAFC", roughness: 0.9 });
+      hat = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, elf ? 0.42 : 0.32, 16), body);
+      cone.position.set(0, elf ? 0.36 : 0.31, -0.02);
+      cone.rotation.x = -0.35;
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.04, 8, 20), trim);
+      band.rotation.x = Math.PI / 2;
+      band.position.set(0, 0.17, -0.02);
+      const bob = new THREE.Mesh(new THREE.SphereGeometry(elf ? 0.035 : 0.055, 10, 8), trim);
+      bob.position.set(0, elf ? 0.55 : 0.45, elf ? -0.1 : -0.12);
+      hat.add(cone, band, bob);
+      head.add(hat);
+      head.userData.hat = hat;
+      head.userData.hatKind = kind;
+    }
+    hat.visible = true;
+  }
+
+  /** The second office pet (once the community has picked it), from the 2D simulation (floor 1). */
+  private petModels = new Map<string, { g: THREE.Group; tail: THREE.Object3D | null }>();
+  private syncPets(pets: readonly { kind: PetKind; name: string; x: number; y: number; mode: string; dir: number; walkPhase: number }[], t: number) {
+    const keep = new Set<string>();
+    for (const p of pets) {
+      const key = `${p.kind}:${p.name}`;
+      keep.add(key);
+      let m = this.petModels.get(key);
+      if (!m) {
+        m = buildPet3D(p.kind);
+        this.scene3.add(m.g);
+        this.petModels.set(key, m);
+      }
+      m.g.visible = this.floor === 1 || this.mode !== "walk";
+      const hop = p.mode === "walk" ? Math.abs(Math.sin(p.walkPhase)) * (p.kind === "dog" ? 0.02 : 0.06) : 0;
+      m.g.position.set(p.x, hop, p.y);
+      m.g.rotation.y = p.dir > 0 ? Math.PI / 4 : (5 * Math.PI) / 4;
+      m.g.scale.set(1, p.mode === "sleep" ? 0.7 : 1, 1);
+      if (m.tail) m.tail.rotation.z = 0.4 + Math.sin(t * (p.mode === "walk" ? 12 : 6)) * 0.4;
+    }
+    for (const [k, m] of this.petModels) if (!keep.has(k)) { this.scene3.remove(m.g); this.petModels.delete(k); }
+  }
+
+  /** A small gold trophy on the Employee of the Week's desk. */
+  private trophy: THREE.Group | null = null;
+  private trophyFor: string | null = null;
+  private syncTrophy(id: EmployeeId | null) {
+    if (id === this.trophyFor) return;
+    this.trophyFor = id;
+    if (this.trophy) { this.scene3.remove(this.trophy); this.trophy = null; }
+    const f = id ? FURNITURE.find((g) => g.owner === id) : undefined;
+    if (!f) return;
+    const gold = new THREE.MeshStandardMaterial({ color: "#F5B82E", metalness: 0.6, roughness: 0.3 });
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.12), new THREE.MeshStandardMaterial({ color: "#475569" }));
+    base.position.y = 0.02;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.08, 8), gold);
+    stem.position.y = 0.08;
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.03, 0.12, 14), gold);
+    cup.position.y = 0.18;
+    g.add(base, stem, cup);
+    const a = this.at(f.x + (f.seatSide === "-y" ? 0.78 : 0.8), f.y + (f.seatSide === "-y" ? 0.78 : 0.22));
+    g.position.set(a.x, a.y + 0.77, a.z);
+    g.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+    this.scene3.add(g);
+    this.trophy = g;
+  }
+
   /** Biscuit the office cat, from the 2D simulation (floor 1). */
-  private syncCat(c: { x: number; y: number; mode: string; dir: number; sofa: boolean; walkPhase: number }, t: number, floor: number) {
+  private syncCat(c: { x: number; y: number; mode: string; dir: number; sofa: boolean; walkPhase: number; scarf?: boolean }, t: number, floor: number) {
     if (!this.cat) {
       const fur = new THREE.MeshStandardMaterial({ color: "#F0A04B", roughness: 0.8 });
       const light = new THREE.MeshStandardMaterial({ color: "#FCE7C8", roughness: 0.8 });
@@ -354,6 +434,15 @@ export class View3D {
     }
     const g = this.cat, p = this.catParts!;
     g.visible = floor === 1 || this.mode !== "walk";
+    let scarf = p.head.userData.scarf as THREE.Mesh | undefined;
+    if (c.scarf && !scarf) {
+      scarf = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 8, 16), new THREE.MeshStandardMaterial({ color: "#DC2626", roughness: 0.9 }));
+      scarf.rotation.y = Math.PI / 2;
+      scarf.position.set(-0.02, -0.07, 0);
+      p.head.add(scarf);
+      p.head.userData.scarf = scarf;
+    }
+    if (scarf) scarf.visible = !!c.scarf;
     g.position.set(c.x, c.sofa ? 0.42 : 0, c.y - (c.sofa ? 0.5 : 0));
     // facing: screen-right (+1) is world +x/−z, screen-left is −x/+z
     g.rotation.y = c.dir > 0 ? Math.PI / 4 : (5 * Math.PI) / 4;
@@ -408,7 +497,7 @@ export class View3D {
     if (st.stats !== this.statsSeen || blink !== this.statsBlink) {
       this.statsSeen = st.stats;
       this.statsBlink = blink;
-      this.office.drawStats(st.stats, st.t, st.news);
+      this.office.drawStats(st.stats, st.t, st.news, st.lobby);
     }
     // the sliding doors follow the 2D simulation
     this.office.setDoors(st.doors);
@@ -472,6 +561,9 @@ export class View3D {
     this.syncNight(st.night, st.blackout);
     this.syncDecor();
     this.syncCat(st.cat, st.t, st.floor);
+    this.syncPets(st.pets, st.t);
+    this.syncTrophy(st.eotw);
+    this.hats = st.hats;
 
     // staff and guests
     const seen = new Set<string>();
@@ -535,6 +627,7 @@ export class View3D {
     else if (c.talkUntil > now) pose = "talk";
     const left = c.jumpUntil - now;
     poseFigure(f, pose, t + c.e.name.length, c.walkPhase, { mug: c.mug, jump: left > 0 ? Math.abs(Math.sin(left * 10)) * 0.15 : 0 });
+    this.hatOn(f, this.hats);
     // bubbles: what they say first, then their status (same look as the 2D office)
     let html = "";
     let cls = "bubble";
@@ -729,4 +822,38 @@ export function webglAvailable() {
   } catch {
     return false;
   }
+}
+
+/** A simple 3D model of the second office pet, in the same blocky style as Biscuit. */
+function buildPet3D(kind: PetKind): { g: THREE.Group; tail: THREE.Object3D | null } {
+  const g = new THREE.Group();
+  const M = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  let tail: THREE.Object3D | null = null;
+  if (kind === "dog") {
+    const fur = M("#D9A066"), dark = M("#A86B35");
+    add(new THREE.BoxGeometry(0.44, 0.2, 0.2), fur, 0, 0.2, 0);
+    for (const [lx, lz] of [[0.15, 0.07], [0.15, -0.07], [-0.15, 0.07], [-0.15, -0.07]]) add(new THREE.BoxGeometry(0.06, 0.12, 0.06), dark, lx, 0.06, lz);
+    add(new THREE.BoxGeometry(0.17, 0.16, 0.16), fur, 0.27, 0.34, 0);
+    add(new THREE.BoxGeometry(0.08, 0.07, 0.09), M("#F5DEB8"), 0.38, 0.31, 0);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.12, 0.05), dark, 0.24, 0.32, s * 0.1);
+    add(new THREE.BoxGeometry(0.03, 0.03, 0.17), M("#DC2626"), 0.2, 0.27, 0);
+    tail = add(new THREE.BoxGeometry(0.03, 0.18, 0.03), fur, -0.23, 0.26, 0);
+    (tail as THREE.Mesh).geometry.translate(0, 0.08, 0);
+  } else if (kind === "rabbit") {
+    const fur = M("#C9C3BC"), pink = M("#F4A7B9");
+    add(new THREE.SphereGeometry(0.12, 12, 10), fur, 0, 0.12, 0).scale.set(1.3, 1, 1);
+    add(new THREE.SphereGeometry(0.08, 12, 10), fur, 0.14, 0.22, 0);
+    for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.03, 0.16, 0.05), fur, 0.12, 0.36, s * 0.035); add(new THREE.BoxGeometry(0.032, 0.11, 0.025), pink, 0.135, 0.36, s * 0.035); }
+    add(new THREE.SphereGeometry(0.04, 8, 6), M("#F8F5F1"), -0.16, 0.14, 0);
+  } else {
+    const body = M("#3B82F6");
+    add(new THREE.SphereGeometry(0.08, 12, 10), body, 0, 0.12, 0).scale.set(1.2, 1, 1);
+    add(new THREE.SphereGeometry(0.055, 12, 10), body, 0.08, 0.21, 0);
+    add(new THREE.SphereGeometry(0.05, 10, 8), M("#FDE68A"), 0.05, 0.1, 0);
+    const beak = add(new THREE.ConeGeometry(0.02, 0.06, 6), M("#F59E0B"), 0.15, 0.21, 0);
+    beak.rotation.z = -Math.PI / 2;
+    tail = add(new THREE.BoxGeometry(0.1, 0.02, 0.06), M("#1D4ED8"), -0.12, 0.14, 0);
+  }
+  return { g, tail };
 }

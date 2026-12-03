@@ -31,6 +31,7 @@ Please don't put passwords, payment details or other sensitive personal data int
 - Shared pages, until they expire or you delete them.
 - Recipes you share to the gallery (name and task), until you unshare them; and hashed network IDs for reports and "used" counts.
 - Jobs you post to the jobs board (title and details) with the team's result, public until you take them down or they expire; a code made from your visitor id and a hashed network ID for each job and vote.
+- Your votes on the Office Weekly page (Employee of the Week and the pet vote), with a code made from your visitor id and a hashed network ID; only the totals are shown, and the votes are deleted after eight weeks (pet votes after 60 days).
 - Your leaderboard nickname if you join, kept with a code made from your visitor id and shown with your weekly points; leaving deletes it, also from past weeks' top lists.
 - Shared office layouts (where you placed decor), only when you press **Share my office**, for 90 days.
 - Chat bubbles for your site, only if you make one: what you wrote about your business, until you remove it or delete your account. Your site visitors' questions are sent to the AI providers to answer them and are not stored; only daily counts are kept, with IPs hashed. See [Chat bubble for your site](/website-chat).

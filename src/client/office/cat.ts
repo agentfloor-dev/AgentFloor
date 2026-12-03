@@ -5,14 +5,14 @@ import { iso } from "./draw";
 
 export type CatMode = "walk" | "sit" | "sleep" | "groom" | "purr";
 
-interface CatSpot extends Tile {
+export interface CatSpot extends Tile {
   mode: "sit" | "sleep" | "groom";
   /** curled up on a sofa (drawn on top of it) */
   sofa?: boolean;
 }
 
 /** Where Biscuit likes to be (floor 1). */
-const SPOTS: CatSpot[] = [
+export const SPOTS: CatSpot[] = [
   { x: 2, y: 9, mode: "sleep", sofa: true }, // the lounge sofa
   { x: 27, y: 12, mode: "sleep", sofa: true }, // the business wing sofa
   { x: 6, y: 9, mode: "sit" }, // by the coffee bar, hopefully
@@ -42,7 +42,10 @@ export class OfficeCat {
   /** the zoomies: running from spot to spot without stopping, until then (seconds) */
   zoomUntil = 0;
 
-  constructor(private findPath: (from: Tile, to: Tile) => Tile[] | null) {}
+  constructor(
+    private findPath: (from: Tile, to: Tile) => Tile[] | null,
+    private spots: CatSpot[] = SPOTS,
+  ) {}
 
   /** Advance the simulation (`now` in seconds). */
   update(dt: number, now: number) {
@@ -79,7 +82,7 @@ export class OfficeCat {
   }
 
   private wander() {
-    const options = SPOTS.filter((s) => Math.hypot(s.x + 0.5 - this.x, s.y + 0.5 - this.y) > 2);
+    const options = this.spots.filter((s) => Math.hypot(s.x + 0.5 - this.x, s.y + 0.5 - this.y) > 2);
     const spot = options[Math.floor(Math.random() * options.length)];
     const from = { x: Math.floor(this.x), y: Math.floor(this.y) };
     // the sofa tile itself is furniture: walk to the spot in front, then hop up
@@ -122,7 +125,7 @@ export class OfficeCat {
 }
 
 /** Draw Biscuit (an orange tabby) at its spot; world space, already depth-sorted. */
-export function drawCat(ctx: CanvasRenderingContext2D, cat: OfficeCat, t: number) {
+export function drawCat(ctx: CanvasRenderingContext2D, cat: OfficeCat, t: number, scarf = false) {
   const { x, y } = cat.drawPos();
   const p = iso(x, y);
   const lift = cat.sofa ? 13 : 0;
@@ -168,6 +171,7 @@ export function drawCat(ctx: CanvasRenderingContext2D, cat: OfficeCat, t: number
     ctx.font = "700 6px Inter, sans-serif";
     ctx.fillText("z", bx + 9 * d, by - 12 - zt * 8);
     ctx.globalAlpha = 1;
+    if (scarf) drawScarf(ctx, bx + 4.2 * d, by - 2.6, d);
     ctx.restore();
     return;
   }
@@ -238,5 +242,18 @@ export function drawCat(ctx: CanvasRenderingContext2D, cat: OfficeCat, t: number
   ctx.beginPath();
   ctx.arc(hx + 1.6 * d, hy + 0.9, 0.6, 0, Math.PI * 2);
   ctx.fill();
+  if (scarf) drawScarf(ctx, hx - 0.6 * d, hy + 4, d);
   ctx.restore();
+}
+
+/** Biscuit's holiday scarf: a red and white knitted band round the neck, one end hanging down. */
+function drawScarf(ctx: CanvasRenderingContext2D, x: number, y: number, d: number) {
+  ctx.fillStyle = "#DC2626";
+  ctx.beginPath();
+  ctx.ellipse(x, y, 4.4, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(x - 2.8 * d - (d < 0 ? 2 : 0), y, 2, 5.2);
+  ctx.fillStyle = "#FFFFFF";
+  for (const k of [-2.2, 0, 2.2]) ctx.fillRect(x + k - 0.4, y - 1.2, 0.8, 2.4);
+  ctx.fillRect(x - 2.8 * d - (d < 0 ? 2 : 0), y + 2.6, 2, 0.8);
 }

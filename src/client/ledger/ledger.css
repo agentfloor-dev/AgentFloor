@@ -117,3 +117,64 @@
 .lb-points-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #eef1f7; font-size: 14px; color: #334155; }
 .lb-points-list b { color: #2f5bea; }
 @media (max-width: 560px) { .page-nav { gap: 10px; } .page-nav .btn { display: none; } .lb-me .jobs-actions { margin: 0; } }
+/* the Office Weekly */
+.wk-mast { text-align: center; border-bottom: 5px double #0f172a; padding-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+.wk-mast h1 { font: 900 48px/1.05 "Playfair Display", Georgia, serif; margin: 4px 0; letter-spacing: -0.5px; }
+.wk-mast span { font: 700 12.5px Inter, sans-serif; letter-spacing: 2.5px; text-transform: uppercase; color: #64748b; }
+.wk-issue { background: #fbf8f1 !important; }
+.wk-issue h3, .wk-h3 { font: 800 13px Inter, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: #b91c1c; margin: 18px 0 8px; }
+.wk-note { display: flex; gap: 14px; align-items: flex-start; }
+.wk-note img { border-radius: 50%; flex: none; }
+.wk-note p { margin: 0; font-size: 17px; line-height: 1.6; color: #1e293b; }
+.wk-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+.wk-box h3 { margin-top: 12px; }
+.wk-box p { margin: 0; }
+.wk-eotw { display: flex; gap: 14px; align-items: center; }
+.wk-eotw img { border-radius: 14px; background: #fff; border: 2px solid #fcd34d; }
+.wk-eotw div { display: flex; flex-direction: column; }
+.wk-eotw b { font: 700 24px "Space Grotesk", Inter, sans-serif; }
+.wk-eotw span { color: #334155; font-size: 14.5px; }
+.muted { color: #64748b; }
+.wk-jobs { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.wk-board, .wk-events { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 15px; }
+.wk-archive { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.wk-last { margin: 10px 0 0; padding: 8px 12px; background: #fffbeb; border-radius: 10px; font-size: 14.5px; }
+.wk-standings { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.wk-standings li { display: flex; align-items: center; gap: 10px; }
+.wk-standings img { border-radius: 50%; }
+.wk-search { width: 100%; margin-top: 14px; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; }
+.wk-people { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 520px; overflow-y: auto; }
+.wk-people button, .wk-poll button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; border: 1px solid #e3e8f2; border-radius: 12px; background: #fff; cursor: pointer; font: inherit; text-align: center; color: #0f172a; }
+.wk-people button:hover:not(:disabled), .wk-poll button:hover:not(:disabled) { border-color: #2f5bea; }
+.wk-people button.on, .wk-poll button.on { border: 2px solid #2f5bea; background: #eef2ff; }
+.wk-people button:disabled, .wk-poll button:disabled { cursor: default; }
+.wk-people img { border-radius: 50%; }
+.wk-people b { font-size: 14.5px; }
+.wk-people span { font-size: 12px; color: #64748b; line-height: 1.3; }
+.wk-people em { font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: #2f5bea; border-radius: 999px; padding: 1px 8px; margin-top: 2px; }
+.wk-poll { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.wk-bar { width: 100%; height: 7px; border-radius: 999px; background: #e3e8f2; overflow: hidden; margin: 4px 0 2px; }
+.wk-bar span { display: block; height: 100%; background: #2f5bea; border-radius: 999px; }
+.wk-poll .muted { font-size: 12.5px; }
+.wk-pet { display: flex; gap: 16px; align-items: center; margin-top: 8px; }
+@media (max-width: 640px) { .wk-cols { grid-template-columns: 1fr; } .wk-mast h1 { font-size: 36px; } }
+/* Secret Santa */
+.santa-soon { background: linear-gradient(160deg, #fff1f2, #fff) !important; }
+.santa-faces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+.santa-faces img { border-radius: 50%; background: #fff; }
+.santa-meter { height: 10px; border-radius: 999px; background: #fee2e2; overflow: hidden; margin: 10px 0 14px; }
+.santa-meter span { display: block; height: 100%; background: #dc2626; border-radius: 999px; }
+.santa-wall { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.santa-wall button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid #fecaca; border-top: 5px solid #dc2626; background: #fff; cursor: pointer; font: inherit; color: #0f172a; position: relative; }
+.santa-wall button:hover { border-color: #dc2626; transform: translateY(-2px); }
+.santa-tag { font: 800 11px Inter, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: #dc2626; }
+.santa-who { display: flex; align-items: center; gap: 8px; }
+.santa-who img { border-radius: 50%; background: #f8fafc; }
+.santa-who span { display: flex; flex-direction: column; }
+.santa-who em { font-style: normal; font-size: 12px; color: #64748b; }
+.santa-title { font: 700 17px/1.3 "Space Grotesk", Inter, sans-serif; }
+.santa-note { font-size: 13.5px; color: #475569; font-style: italic; }
+.santa-from { margin-top: auto; font-size: 12.5px; font-weight: 700; color: #166534; }
+.santa-gift { background: #fff; border-radius: 16px; width: min(680px, 94vw); max-height: 86vh; overflow-y: auto; padding: 22px 24px; }
+.santa-gift header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.santa-gift h2 { margin: 4px 0; }

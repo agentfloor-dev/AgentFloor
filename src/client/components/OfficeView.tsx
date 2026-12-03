@@ -3,7 +3,7 @@ import { isWinterSeason } from "../office/ambience";
 import { useEffect, useRef, useState } from "react";
 import { EmployeeMemory } from "./TrustSettings";
 import { FLOORS, type FloorId } from "../../shared/grid";
-import { api, setHolderPass } from "../api";
+import { api, getVisitorId, setHolderPass } from "../api";
 import { setDecorTier } from "../office/arrange";
 import { ArrangeBar } from "./ArrangeBar";
 import { arrangeUi } from "../office/arrange";
@@ -39,6 +39,9 @@ import { PlanReview } from "./PlanReview";
 import { cityCam, useCityCam } from "../office/citycam";
 import { NewsPill } from "./NewsPanel";
 import type { LobbyNews } from "../../shared/news";
+import { ADVENT, doorTime, DOOR_SECONDS, partyNow, type AdventDoor } from "../../shared/holiday";
+import { useHolidayUi } from "./HolidayBits";
+import { radio } from "../holiday/radio";
 
 function setView(v: "2d" | "3d") {
   useStore.setState({ view: v });
@@ -174,7 +177,7 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       if (id === "birthday" || id === "holiday") confettiBurst();
     };
     const tick = () => {
-      if (document.hidden) return;
+      if (document.hidden || scene.partyOn()) return;
       const e = eventAt(Date.now(), isWinterSeason());
       if (e && e.at !== last) play(e.id, e.at);
     };
@@ -187,6 +190,77 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       if (demo) clearTimeout(demo);
     };
   }, [scene, look.events, look.seasonal]);
+
+  // the holidays (see shared/holiday.ts): today's advent door opens at 12:00 UTC for everyone, the year-end
+  // party is on December 19 at 18:00 UTC (join late and you join it where it is); ?advent=3 and ?party play one now
+  useEffect(() => {
+    if (!scene || !look.seasonal) return;
+    const DOOR_KEY = "agentfloor.adventDoor";
+    let partyDone = false;
+    const playDoor = (d: AdventDoor, live: boolean) => {
+      const r = scene.playAdvent(d, DOOR_SECONDS);
+      actions.toast(live ? d.toast : `Door ${d.day}, again: ${d.title.toLowerCase()}.`);
+      if (live) actions.log(`Advent calendar: door ${d.day} opened (${d.title.toLowerCase()}).`);
+      if (r.confetti || d.day === 24) confettiBurst();
+    };
+    useHolidayUi.setState({ watch: (d) => playDoor(d, false) });
+    const playParty = (into: number) => {
+      if (partyDone || !scene.playParty(into)) return;
+      partyDone = true;
+      confettiBurst();
+      actions.toast(into < 30 ? "The year-end party has started! Everyone's in the lounge." : "You made it: the year-end party is on in the lounge!");
+      actions.log("The year-end party started in the lounge.", "jason");
+    };
+    const tick = () => {
+      if (document.hidden) return;
+      const now = Date.now();
+      const t = doorTime(now);
+      if (t && now >= t.at && now - t.at < DOOR_SECONDS * 1000 && sessionStorage.getItem(DOOR_KEY) !== String(t.at)) {
+        sessionStorage.setItem(DOOR_KEY, String(t.at));
+        const d = ADVENT[t.day - 1];
+        if (d) playDoor(d, true);
+      }
+      const into = partyNow(now);
+      if (into !== null) playParty(into);
+    };
+    const q = new URLSearchParams(location.search);
+    const askDoor = Number(q.get("advent"));
+    const demo = setTimeout(() => {
+      if (askDoor >= 1 && askDoor <= 24) playDoor(ADVENT[askDoor - 1], true);
+      else if (q.has("party")) playParty(0);
+    }, 2500);
+    tick();
+    const id = setInterval(tick, 5000);
+    return () => {
+      clearInterval(id);
+      clearTimeout(demo);
+      useHolidayUi.setState({ watch: null });
+    };
+  }, [scene, look.seasonal]);
+
+  // Employee of the Week (a trophy on last week's winner's desk) and the second pet, once it has moved in
+  useEffect(() => {
+    if (!scene) return;
+    let stop = false;
+    const vid = getVisitorId();
+    const load = () => {
+      api.eotw(vid).then((r) => !stop && scene.setEotw((r.winner?.id as never) ?? null), () => undefined);
+      api.pet(vid).then((r) => !stop && scene.setPet(r.pet), () => undefined);
+    };
+    load();
+    const id = setInterval(load, 10 * 60 * 1000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [scene]);
+
+  // Floor FM: DJ Kwame says his lines in the office too
+  useEffect(() => {
+    if (!scene) return;
+    radio.onLine((line) => scene.say("kwame", line, 5));
+    return () => radio.onLine(null);
+  }, [scene]);
 
   useEffect(() => {
     scene?.setOfficeLook(look.name, look.logo, look.theme);

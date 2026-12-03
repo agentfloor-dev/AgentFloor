@@ -39,6 +39,9 @@ import { award, onProgress, useProgress } from "./progress/progress";
 import { levelFor, UNLOCKS } from "./progress/xp";
 import { useShares } from "./share/share";
 import { FilesPanel } from "./components/FilesPanel";
+import { AdventCalendar, HolidayHeader, holidayUi } from "./components/HolidayBits";
+import { useOfficeLook } from "./office/theme";
+import { isHolidaySeason } from "../shared/holiday";
 import { filesUi } from "./files/ui";
 import { startAutosave } from "./files/save";
 
@@ -95,6 +98,7 @@ export function App() {
   const sheetOpen = useStore((s) => s.sheetOpen);
   const sheetMin = useStore((s) => s.sheetMin);
   const visitorId = useStore((s) => s.visitorId);
+  const seasonal = useOfficeLook().seasonal;
 
   // $AGFL holder tier for this browser (perks, kept fresh)
   useEffect(() => startHolder(), []);
@@ -208,6 +212,7 @@ export function App() {
           <button type="button" className="btn ghost small hide-sm" onClick={() => useStore.setState({ tourStep: 0 })}>
             Tour
           </button>
+          <HolidayHeader seasonal={seasonal} />
           <a className="icon-link hide-sm" href={LINKS.github} target="_blank" rel="noopener" aria-label="AgentFloor on GitHub" title="Source code on GitHub">
             <GitHubIcon />
           </a>
@@ -231,6 +236,14 @@ export function App() {
             <a href="/chat">💬 Chat with the team</a>
             <a href="/jobs">Jobs board</a>
             <a href="/leaderboard">Leaderboard</a>
+            <a href="/weekly">The Office Weekly</a>
+            <a href="/work">Case studies</a>
+            {seasonal && isHolidaySeason() && (
+              <>
+                <button type="button" onClick={holidayUi.openAdvent}>🎄 Advent calendar</button>
+                <a href="/santa">Secret Santa</a>
+              </>
+            )}
             <button type="button" onClick={() => accountUi.open()}>Account and schedules</button>
             {!install.installed && (install.canInstall || install.ios) && (
               <button
@@ -308,6 +321,8 @@ export function App() {
               <a href="/extension" target="_blank" rel="noopener">Extension</a>
               <a href="/jobs" target="_blank" rel="noopener">Jobs</a>
               <a href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
+              <a href="/weekly" target="_blank" rel="noopener">Weekly</a>
+              <a href="/work" target="_blank" rel="noopener">Case studies</a>
               <a href="/ledger" target="_blank" rel="noopener">Ledger</a>
               <a href="/agents" target="_blank" rel="noopener">Agents</a>
               <a href="/token" target="_blank" rel="noopener">Token</a>
@@ -325,6 +340,7 @@ export function App() {
       <BoardPanel />
       <FilesPanel />
       <TrophyModal />
+      <AdventCalendar />
       <AvatarEditor />
       <HolderHub />
       <ProjectsPanel />

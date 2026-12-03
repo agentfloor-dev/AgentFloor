@@ -31,14 +31,29 @@ const fmt = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 
 const STATS_PART = 12;
 const NEWS_SLOT = 6;
 
-/** What the screen shows at time t: the numbers, or one news item (breaking alerts first). */
-export function screenPage(t: number, news: LobbyNews | null | undefined): { kind: "stats" } | { kind: "news"; breaking: boolean; title: string; when: string } {
-  const items = news ? [...news.breaking.map((b) => ({ breaking: true, title: b.title, when: b.at })), ...news.stories.map((s) => ({ breaking: false, title: s.headline, when: s.publishedAt }))] : [];
+/** Extra pages for the lobby screen: last week's Employee of the Week, and the party countdown in December. */
+export interface LobbyExtra {
+  eotw?: { name: string; role: string } | null;
+  /** ms until the year-end party (0 while it's on), or null */
+  partyIn?: number | null;
+}
+type Page =
+  | { kind: "stats" }
+  | { kind: "news"; breaking: boolean; title: string; when: string }
+  | { kind: "eotw"; name: string; role: string }
+  | { kind: "party"; inMs: number };
+
+/** What the screen shows at time t: the numbers, or one of the other pages (the office's own first, then news). */
+export function screenPage(t: number, news: LobbyNews | null | undefined, extra?: LobbyExtra | null): Page {
+  const items: Page[] = [];
+  if (extra?.eotw) items.push({ kind: "eotw", ...extra.eotw });
+  if (extra?.partyIn != null) items.push({ kind: "party", inMs: extra.partyIn });
+  if (news) items.push(...news.breaking.map((b) => ({ kind: "news" as const, breaking: true, title: b.title, when: b.at })), ...news.stories.map((s) => ({ kind: "news" as const, breaking: false, title: s.headline, when: s.publishedAt })));
   const p = ((t % 30) + 30) % 30;
   if (!items.length || p < STATS_PART) return { kind: "stats" };
   const loop = Math.floor(t / 30);
   const i = (loop * 3 + Math.floor((p - STATS_PART) / NEWS_SLOT)) % items.length;
-  return { kind: "news", ...items[i] };
+  return items[i];
 }
 
 /** Lines of at most `max` px, at most `lines` of them (the last trimmed with …). */
@@ -65,10 +80,11 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, max: number, line
 }
 
 /** Draw the screen into a w × h box at the origin. `t` drives the live dot and which page shows. */
-export function drawStatsScreen(ctx: CanvasRenderingContext2D, w: number, h: number, stats: DayStats | null, t: number, news?: LobbyNews | null) {
+export function drawStatsScreen(ctx: CanvasRenderingContext2D, w: number, h: number, stats: DayStats | null, t: number, news?: LobbyNews | null, extra?: LobbyExtra | null) {
   const u = h / 30; // design grid: 30 units tall
-  const page = screenPage(t, news);
+  const page = screenPage(t, news, extra);
   if (page.kind === "news") return drawNewsPage(ctx, w, h, u, page, t);
+  if (page.kind === "eotw" || page.kind === "party") return drawOfficePage(ctx, w, h, u, page, t);
   ctx.save();
   // bezel and glass
   ctx.fillStyle = "#0B1220";
@@ -152,5 +168,69 @@ function drawNewsPage(ctx: CanvasRenderingContext2D, w: number, h: number, u: nu
   ctx.font = `600 ${2.1 * u}px Inter, sans-serif`;
   ctx.fillStyle = "#94A3B8";
   ctx.fillText(ago(page.when) || "today", 3 * u, h - 3.6 * u);
+  ctx.restore();
+}
+
+/** The office's own pages: the Employee of the Week, or the countdown to the year-end party. */
+function drawOfficePage(ctx: CanvasRenderingContext2D, w: number, h: number, u: number, page: { kind: "eotw"; name: string; role: string } | { kind: "party"; inMs: number }, t: number) {
+  ctx.save();
+  ctx.fillStyle = "#0B1220";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, 1.6 * u);
+  ctx.fill();
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, page.kind === "eotw" ? "#78350F" : "#14532D");
+  g.addColorStop(1, page.kind === "eotw" ? "#451A03" : "#052E16");
+  ctx.fillStyle = g;
+  ctx.fillRect(1.2 * u, 1.2 * u, w - 2.4 * u, h - 2.4 * u);
+  ctx.textBaseline = "middle";
+  ctx.font = `800 ${2.6 * u}px Inter, sans-serif`;
+  ctx.fillStyle = "#FDE68A";
+  if (page.kind === "eotw") {
+    ctx.fillText("EMPLOYEE OF THE WEEK", 3 * u, 4.6 * u);
+    // a trophy on the right
+    const cx = w - 9 * u, cy = 16 * u, k = u * 0.9;
+    ctx.fillStyle = "#F5B82E";
+    ctx.beginPath();
+    ctx.moveTo(cx - 5 * k, cy - 7 * k);
+    ctx.lineTo(cx + 5 * k, cy - 7 * k);
+    ctx.quadraticCurveTo(cx + 4.6 * k, cy + 1 * k, cx, cy + 1.6 * k);
+    ctx.quadraticCurveTo(cx - 4.6 * k, cy + 1 * k, cx - 5 * k, cy - 7 * k);
+    ctx.fill();
+    ctx.fillRect(cx - 1 * k, cy + 1.4 * k, 2 * k, 3.4 * k);
+    ctx.fillRect(cx - 3.6 * k, cy + 4.6 * k, 7.2 * k, 1.8 * k);
+    const glint = (Math.sin(t * 2) + 1) / 2;
+    ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * glint})`;
+    ctx.fillRect(cx - 3 * k, cy - 6 * k, 1 * k, 4 * k);
+    ctx.font = `700 ${5.6 * u}px 'Space Grotesk', Inter, sans-serif`;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(page.name, 3 * u, 13 * u);
+    ctx.font = `600 ${2.4 * u}px Inter, sans-serif`;
+    ctx.fillStyle = "#FCD34D";
+    ctx.fillText(page.role, 3 * u, 18.5 * u);
+    ctx.font = `600 ${2.1 * u}px Inter, sans-serif`;
+    ctx.fillStyle = "#E7C9A0";
+    ctx.fillText("VOTED BY VISITORS · /WEEKLY", 3 * u, h - 3.6 * u);
+  } else {
+    ctx.fillText(page.inMs > 0 ? "YEAR-END PARTY" : "THE PARTY IS ON", 3 * u, 4.6 * u);
+    const s = Math.floor(page.inMs / 1000);
+    const days = Math.floor(s / 86400), hrs = Math.floor((s % 86400) / 3600), mins = Math.floor((s % 3600) / 60);
+    ctx.font = `700 ${5.6 * u}px 'Space Grotesk', Inter, sans-serif`;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(page.inMs <= 0 ? "In the lounge now" : days > 0 ? `${days}d ${hrs}h to go` : `${hrs}h ${mins}m to go`, 3 * u, 13 * u);
+    ctx.font = `600 ${2.4 * u}px Inter, sans-serif`;
+    ctx.fillStyle = "#BBF7D0";
+    ctx.fillText("DEC 19 · 18:00 UTC · IN THE LOUNGE", 3 * u, 18.5 * u);
+    // a few twinkling lights along the bottom
+    for (let i = 0; i < 12; i++) {
+      const k2 = (Math.sin(t * 4 + i * 1.9) + 1) / 2;
+      ctx.fillStyle = ["#F87171", "#FDE047", "#4ADE80", "#60A5FA"][i % 4];
+      ctx.globalAlpha = 0.4 + 0.6 * k2;
+      ctx.beginPath();
+      ctx.arc(3 * u + i * ((w - 6 * u) / 11), h - 4 * u, 0.9 * u, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   ctx.restore();
 }

@@ -2,6 +2,7 @@
 // the most-voted ones; the finished work is published here (agentfloor.works/jobs/<id>).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { JOB_LIMITS, type Job, type JobsRes, type JobWithResult } from "../../shared/community";
+import { workSlug } from "../../shared/weekly";
 import { api, ApiFailure, getVisitorId, ownerToken } from "../api";
 import { renderMarkdown } from "../markdown";
 import { PageTop } from "./PageTop";
@@ -117,6 +118,19 @@ function PostBox({ visitorId, nick, onPosted }: { visitorId: string; nick: strin
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  // from a case study's "Post one like it" (/jobs?like=<id>): start from that job
+  useEffect(() => {
+    const like = new URLSearchParams(location.search).get("like");
+    if (!like || !/^[A-Za-z0-9_-]{4,40}$/.test(like)) return;
+    api.job(like).then(
+      (j) => {
+        setDetails(`Something like the case study "${j.title}", but for: `.slice(0, JOB_LIMITS.details));
+        setNote({ ok: true, text: "Started from a case study. Write your job in one line above and say what it's for below." });
+        document.getElementById("post-h")?.scrollIntoView({ behavior: "smooth" });
+      },
+      () => undefined,
+    );
+  }, []);
   const submit = async () => {
     setBusy(true);
     setNote(null);
@@ -243,6 +257,9 @@ function DoneJob({ j, onOpen }: { j: Job; onOpen: () => void }) {
           <a className="btn small" href={officeLink(j)}>
             Take it further in your office
           </a>
+          <a className="btn small" href={`/work/${workSlug(j.title, j.id)}`}>
+            Case study page
+          </a>
         </div>
       </div>
     </li>
@@ -290,6 +307,9 @@ function JobPage({ id, onBack }: { id: string; onBack: () => void }) {
                 <div className="jobs-actions top">
                   <a className="btn small primary" href={officeLink(job)}>
                     Take it further in your office
+                  </a>
+                  <a className="btn small" href={`/work/${workSlug(job.title, job.id)}`}>
+                    Case study page
                   </a>
                   <button
                     type="button"

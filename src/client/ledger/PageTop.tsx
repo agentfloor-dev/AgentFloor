@@ -1,4 +1,6 @@
 // The top bar of the public pages (jobs board, leaderboard): the brand, links between them, the office.
+import { isHolidaySeason } from "../../shared/holiday";
+
 export function PageTop() {
   const here = location.pathname;
   const link = (href: string, label: string) => (
@@ -17,6 +19,9 @@ export function PageTop() {
       <nav className="page-nav" aria-label="Community">
         {link("/jobs", "Jobs")}
         {link("/leaderboard", "Leaderboard")}
+        {link("/weekly", "Weekly")}
+        <a href="/work">Case studies</a>
+        {isHolidaySeason() && link("/santa", "Secret Santa")}
         <a className="btn primary small" href="/">
           Open the office
         </a>

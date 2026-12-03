@@ -32,6 +32,8 @@ import type { CommerceLanguage, CommerceReplyRes, CommerceReviewsRes, CommerceRo
 import type { CreativeRole, CreativeStartRes, CreativeVoiceRes, VoiceoverVoice } from "../shared/creative";
 import type { RecipePublishRes, SharedRecipe } from "../shared/recipes";
 import type { JobsRes, JobWithResult, LeaderboardRes } from "../shared/community";
+import type { EotwRes, PetRes, WeeklyIssue, WeeklyRes } from "../shared/weekly";
+import type { SantaRes } from "../shared/holiday";
 import type { Account, Schedule, SyncItem } from "../shared/account";
 import type { EmployeeId } from "../shared/team";
 import type { FolderCheckReq, FolderCheckRes } from "../shared/folder";
@@ -347,6 +349,13 @@ export const api = {
   leaderboard: (visitorId: string) => call<LeaderboardRes>(`/api/leaderboard?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
   joinBoard: (visitorId: string, nick: string) => post<{ nick: string }>("/api/leaderboard/join", { visitorId, nick }),
   leaveBoard: (visitorId: string) => post<{ ok: true }>("/api/leaderboard/leave", { visitorId }),
+  weekly: () => call<WeeklyRes>("/api/weekly", { method: "GET" }),
+  weeklyIssue: (week: string) => call<WeeklyIssue>(`/api/weekly/${encodeURIComponent(week)}`, { method: "GET" }),
+  eotw: (visitorId: string) => call<EotwRes>(`/api/eotw?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  voteEotw: (visitorId: string, employee: string) => post<{ ok: true; employee: string }>("/api/eotw/vote", { visitorId, employee }),
+  pet: (visitorId: string) => call<PetRes>(`/api/pet?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  votePet: (visitorId: string, poll: "kind" | "name", choice: string) => post<{ ok: true; choice: string }>("/api/pet/vote", { visitorId, poll, choice }),
+  santa: () => call<SantaRes>("/api/santa", { method: "GET" }),
   recipes: (sort: "top" | "new") => call<{ recipes: SharedRecipe[] }>(`/api/recipes?sort=${sort}`, { method: "GET" }),
   publishRecipe: (b: { visitorId: string; name: string; task: string }) => postHuman<RecipePublishRes>("/api/recipes", b, "recipe"),
   useRecipe: (id: string) => post<{ ok: true }>(`/api/recipes/${encodeURIComponent(id)}/use`, {}),
