@@ -297,7 +297,7 @@ export const api = {
     ),
   onchainBurns: (chain: string, token: string) => call<import("../shared/onchain").BurnReport>(`/api/onchain/burns?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
   supportStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/supportdesk").SupportStartRes>("/api/supportdesk/start", b, "support"),
-  supportStep: (role: import("../shared/supportdesk").SupportRole, b: { token: string; task: string; context?: string; brief: string }) =>
+  supportStep: (role: import("../shared/supportdesk").SupportRole, b: { token: string; task: string; context?: string; brief: string; import?: boolean }) =>
     post<{ text: string; mode: TextRes["mode"] }>(`/api/supportdesk/${role}`, b),
   qaCheck: (b: { token: string; task: string; markdown: string }, signal?: AbortSignal) => post<{ text: string; mode: TextRes["mode"] }>("/api/trust/qa", b, signal),
   qaFix: (b: { token: string; task: string; markdown: string; notes: string }, signal?: AbortSignal) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/trust/qa/fix", b, signal),
@@ -343,6 +343,15 @@ export const api = {
   agentPageDelete: (slug: string, token: string) => post<{ ok: true }>(`/api/agentpage/${encodeURIComponent(slug)}/delete`, { token }),
   agentPageStats: (slug: string, token: string) =>
     post<{ online: boolean; chats: number; hidden: boolean; expiresAt?: number }>(`/api/agentpage/${encodeURIComponent(slug)}/stats`, { token }),
+  // Support Desk level 2: the help desk (its page and bubble), Otto's articles, Jade's report, the bubble on a published site
+  helpPublish: (b: import("../shared/helpdesk").HelpPublishReq) => postHuman<{ slug: string; url: string; token: string; expiresAt: number }>("/api/helpdesk", b, "publish"),
+  helpUpdate: (slug: string, b: import("../shared/helpdesk").HelpUpdateReq) => post<{ slug: string; url: string; expiresAt: number }>(`/api/helpdesk/${encodeURIComponent(slug)}/update`, b),
+  helpDelete: (slug: string, token: string) => post<{ ok: true }>(`/api/helpdesk/${encodeURIComponent(slug)}/delete`, { token }),
+  helpStats: (slug: string, token: string) => post<import("../shared/helpdesk").HelpStats>(`/api/helpdesk/${encodeURIComponent(slug)}/stats`, { token }),
+  helpGaps: (slug: string, token: string, inbox: string[]) =>
+    post<{ articles: (import("../shared/supportdesk").HelpArticle & { asked?: number })[]; asked: number; note?: string }>(`/api/helpdesk/${encodeURIComponent(slug)}/gaps`, { token, inbox }),
+  helpReport: (slug: string, token: string) => post<import("../shared/helpdesk").HelpReport>(`/api/helpdesk/${encodeURIComponent(slug)}/report`, { token }),
+  helpAttach: (pageSlug: string, b: { pageToken: string; desk: string | null; deskToken?: string }) => post<{ ok: true }>(`/api/pages/${encodeURIComponent(pageSlug)}/help`, b),
   onchainStep: (role: import("../shared/onchain").OnchainRole, b: { token: string; task: string; context?: string; facts?: string; brief: string }) =>
     post<{ markdown: string; mode: TextRes["mode"] }>(`/api/onchain/${role}`, b),
   creativeStart: (b: { visitorId: string; task: string }) => postHuman<CreativeStartRes>("/api/creative/start", b, "creative"),

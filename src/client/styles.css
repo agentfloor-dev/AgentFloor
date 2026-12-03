@@ -3117,3 +3117,21 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 .ax-versus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .ax-win { display: inline-block; min-width: 30px; text-align: center; font: 800 11px var(--body, inherit); padding: 1px 7px; border-radius: 999px; background: #EDE9FE; color: #5B21B6; margin-right: 4px; }
 .ax-win.w-tie { background: #E5E7EB; color: #374151; }
+
+/* Support Desk level 2: help desk, inbox import, Otto's articles, Jade's report */
+.tk-lang { display: inline-block; margin-left: 6px; font: 700 11px var(--body, inherit); padding: 1px 8px; border-radius: 999px; background: #EDE9FE; color: #5B21B6; }
+.tk-gist { margin: -2px 0 8px; font-style: italic; }
+.sx-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.sx-stats span { font-size: 12.5px; background: #EFF6FF; color: #1E3A8A; border-radius: 10px; padding: 5px 10px; }
+.sx-stats b { font-size: 14px; }
+.sx-code { white-space: pre-wrap; word-break: break-all; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: #0F172A; color: #E2E8F0; border-radius: 10px; padding: 10px 12px; margin: 6px 0 8px; }
+.sx-sites, .sx-drafts { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.sx-sites li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--card); font-size: 13px; }
+.sx-sites li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-drafts li { border: 1px solid #FED7AA; border-radius: 10px; padding: 8px 10px; background: #FFFBF5; }
+.sx-drafts summary { cursor: pointer; font-size: 13px; line-height: 1.45; }
+.sx-drafts p { white-space: pre-wrap; margin: 6px 0; }
+.sx-paste { width: 100%; box-sizing: border-box; font: 13px/1.5 inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: vertical; margin-bottom: 6px; background: var(--card); color: inherit; }
+.sx-report .markdown { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; background: var(--card); margin-bottom: 6px; }
+.sx-namerow { display: flex; align-items: center; gap: 8px; margin: 6px 0 8px; font-weight: 600; }
+.sx-name { flex: 1; min-width: 0; max-width: 320px; font: inherit; font-weight: 500; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: var(--card); color: inherit; }

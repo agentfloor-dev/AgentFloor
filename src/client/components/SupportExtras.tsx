@@ -1,10 +1,8 @@
 import { helpCenterHtml, ticketsCsv, type Urgency } from "../../shared/supportdesk";
-import { WIDGET_LIMITS } from "../../shared/widget";
-import { accountUi } from "../account/account";
 import { downloadBlob } from "../meeting/docx";
 import { approval } from "../trust/approval";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
-import { draftWidget } from "./WidgetSetup";
+import { ArticlesBox, HelpDeskBox, InboxImport, ReportBox } from "./SupportLevelUp";
 
 type Support = Extract<ResultExtra, { kind: "support" }>;
 
@@ -24,17 +22,6 @@ export function SupportExtras({ r, ex }: { r: Result; ex: Support }) {
   const kit = ex.kit;
   const slug = kit.business.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "support";
   const helpText = kit.articles.map((a) => `Q: ${a.title}\nA: ${a.body}`).join("\n\n");
-  const toBubble = () => {
-    draftWidget({
-      name: kit.business.slice(0, WIDGET_LIMITS.name),
-      employee: "iris",
-      about: `${helpText}`.slice(0, WIDGET_LIMITS.about),
-      greeting: "Hi! I'm Iris, an AI assistant. Ask me anything about orders, shipping or returns.".slice(0, WIDGET_LIMITS.greeting),
-      color: "#2F5BEA",
-    });
-    accountUi.open();
-    window.setTimeout(() => document.querySelector(".widget-setup")?.scrollIntoView({ block: "start", behavior: "smooth" }), 400);
-  };
   const toAgent = () => {
     useStore.setState({
       outputKind: "agent",
@@ -46,6 +33,7 @@ export function SupportExtras({ r, ex }: { r: Result; ex: Support }) {
 
   return (
     <div className="doc-extras support-extras">
+      <InboxImport r={r} ex={ex} />
       {kit.tickets.length > 0 && (
         <section>
           <h4>
@@ -58,9 +46,11 @@ export function SupportExtras({ r, ex }: { r: Result; ex: Support }) {
                   <summary>
                     <span className="tk-badge">{URGENCY_LABEL[t.urgency]}</span>
                     <b>{t.from}</b> <span className="muted small">· {t.topic}{t.mood === "upset" ? " · upset" : ""}</span>
+                    {t.lang && !/^english$/i.test(t.lang) && <span className="tk-lang">{t.lang}</span>}
                     <span className="tk-sum">{t.summary}</span>
                   </summary>
                   <p className="small tk-reply">{t.reply}</p>
+                  {t.gist && <p className="muted small tk-gist">What it says: {t.gist}</p>}
                   <button type="button" className="btn small" onClick={() => approval.gate(r, "copy the reply", () => void copy(t.reply, `Reply to ${t.from} copied.`))}>
                     Copy reply
                   </button>
@@ -101,15 +91,15 @@ export function SupportExtras({ r, ex }: { r: Result; ex: Support }) {
             <button type="button" className="btn small primary" onClick={() => approval.gate(r, "download the help center", () => downloadBlob(new Blob([helpCenterHtml(kit.business, kit.articles)], { type: "text/html" }), `${slug}-help-center.html`))}>
               Download the help center (.html)
             </button>
-            <button type="button" className="btn small" onClick={toBubble} title="Iris answers from the help center in a chat bubble on your site (needs an account)">
-              Put it on your website chat bubble
-            </button>
             <button type="button" className="btn small" onClick={toAgent} title="Agent Studio builds a support agent from the help center and tests it">
               Build a support agent
             </button>
           </div>
         </section>
       )}
+      <HelpDeskBox r={r} ex={ex} />
+      <ArticlesBox r={r} ex={ex} />
+      <ReportBox r={r} ex={ex} />
     </div>
   );
 }

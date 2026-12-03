@@ -25,6 +25,8 @@ export const supportStepSchema = z.object({
   task: z.string().trim().min(3).max(4000),
   context: z.string().max(16_000).optional(),
   brief: z.string().max(SUPPORT_LIMITS.maxBrief).default(""),
+  /** level 2: an inbox import after the kit is done */
+  import: z.boolean().optional(),
 });
 export interface SupportStartRes {
   token: string;
@@ -47,6 +49,9 @@ export interface Ticket {
   urgency: Urgency;
   mood: "upset" | "neutral" | "happy";
   reply: string;
+  /** the language the customer wrote in (English name), and what the reply says when it isn't in the owner's language */
+  lang?: string;
+  gist?: string;
 }
 export interface Macro {
   name: string;
@@ -65,6 +70,14 @@ export interface SupportKit {
   articles: HelpArticle[];
   tickets: Ticket[];
   macros: Macro[];
+  /** level 2: the help center online with its bubble, Otto's new articles waiting for an OK, Jade's report */
+  desk?: import("./helpdesk").HelpDeskInfo;
+  drafts?: (HelpArticle & { asked?: number })[];
+  report?: import("./helpdesk").HelpReport;
+  /** inbox imports so far */
+  imports?: number;
+  /** the business's name as the help desk shows it */
+  deskName?: string;
 }
 
 /** The first JSON object in a reply (in a code fence or not). */
@@ -110,6 +123,8 @@ export function parseInbox(text: string): { tickets: Ticket[]; macros: Macro[] }
         urgency: ((URGENCY as readonly string[]).includes(u) ? u : "normal") as Urgency,
         mood: (m === "upset" || m === "happy" ? m : "neutral") as Ticket["mood"],
         reply: scrub(typeof t?.reply === "string" ? t.reply.trim().slice(0, 1500) : ""),
+        lang: str(t?.lang, 30) || undefined,
+        gist: scrub(str(t?.gist, 300)) || undefined,
       };
     })
     .filter((t) => t.summary.length >= 3 && t.reply.length >= 10)
@@ -132,14 +147,14 @@ export function inboxMarkdown(tickets: Ticket[], macros: Macro[]): string {
   const out: string[] = [];
   if (tickets.length) {
     out.push(`| Urgency | From | Topic | What they need |\n|---|---|---|---|\n${tickets.map((t) => `| ${t.urgency} | ${cell(t.from)} | ${cell(t.topic)} | ${cell(t.summary)} |`).join("\n")}`);
-    out.push(...tickets.map((t) => `**Reply to ${t.from}** (${t.urgency}, ${t.topic})\n\n${t.reply}`));
+    out.push(...tickets.map((t) => `**Reply to ${t.from}** (${t.urgency}, ${t.topic}${t.lang ? `, ${t.lang}` : ""})\n\n${t.reply}${t.gist ? `\n\n*What it says: ${t.gist}*` : ""}`));
   }
   if (macros.length) out.push(`### Reply templates\n\n${macros.map((m) => `**${m.name}** · *${m.when}*\n\n${m.body}`).join("\n\n")}`);
   return out.join("\n\n");
 }
 export function ticketsCsv(tickets: Ticket[]): string {
   const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
-  return ["Urgency,From,Topic,Mood,Summary,Draft reply", ...tickets.map((t) => [t.urgency, t.from, t.topic, t.mood, t.summary, t.reply].map(q).join(","))].join("\n");
+  return ["Urgency,From,Topic,Mood,Language,Summary,Draft reply,What the reply says", ...tickets.map((t) => [t.urgency, t.from, t.topic, t.mood, t.lang ?? "", t.summary, t.reply, t.gist ?? ""].map(q).join(","))].join("\n");
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

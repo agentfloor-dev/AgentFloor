@@ -1,5 +1,6 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
-import { SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
+import { importContext } from "../../shared/helpdesk";
+import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
 import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
@@ -1788,7 +1789,7 @@ ${credit}`,
       if (this.scene.getFloor() === 3) this.follow("iris", 1);
       await this.report("iris");
       const md = `# Support kit: ${kit.business}\n\n*Made by Support Desk on floor 3: Iris (playbook), Otto (help center), Ruby (inbox), Silas (policy) and Jade (insights). Written from what you told the team; fill in every [placeholder] and approve each reply before it goes to a customer.*\n\n${kit.sections.map((x) => x.markdown).join("\n\n")}`;
-      this.finish({ title: `Support kit: ${kit.business}`, markdown: md, task, mode, extra: { kind: "support", kit } }, [...SUPPORT_IDS]);
+      this.finish({ title: `Support kit: ${kit.business}`, markdown: md, task, mode, extra: { kind: "support", kit, token, tokenExp: Date.now() + SUPPORT_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...SUPPORT_IDS]);
       window.setTimeout(() => this.scene.setQueue(null), 25_000);
     } catch (err) {
       this.scene.setQueue(null);
@@ -1796,6 +1797,54 @@ ${credit}`,
     } finally {
       window.clearInterval(timer);
       this.end();
+    }
+  }
+
+  // Support Desk level 2: an inbox import. The visitor pastes messages or drops a CSV; Ruby sorts the new
+  // ones (urgent first, a draft reply to each in the customer's own language) and they join the inbox.
+  async supportImport(resultId: string, messages: string[]) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    const ex = r?.extra;
+    if (!r || ex?.kind !== "support") return;
+    if (!messages.length) return actions.toast("No customer messages found. Paste one message per paragraph, or use a CSV with a message column.");
+    if (!ex.token || (ex.tokenExp ?? 0) < Date.now()) return actions.toast("This Support Desk session has ended. Ask the desk for a new kit with these messages.");
+    const st = useStore.getState();
+    if (st.running || st.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    this.claim("ruby");
+    try {
+      this.follow("ruby", 3);
+      this.scene.setQueue({ name: "Inbox import", step: "Ruby is sorting", tests: [] });
+      this.work("ruby", `Sorting ${messages.length} new message${messages.length === 1 ? "" : "s"}…`);
+      actions.log(`Ruby got ${messages.length} new customer message${messages.length === 1 ? "" : "s"} to sort.`, "ruby");
+      const brief = ex.kit.sections.filter((x) => x.role !== "inbox").map((x) => x.markdown).join("\n\n").slice(-20_000);
+      const res = await api.supportStep("inbox", { token: ex.token, task: r.task || ex.kit.business, context: importContext(messages), brief, import: true });
+      const got = parseInbox(res.text).tickets;
+      if (!got.length) {
+        actions.toast("Ruby couldn't read those as customer messages. Try one message per paragraph.");
+        return;
+      }
+      const cur = useStore.getState().results.find((x) => x.id === resultId)?.extra;
+      if (cur?.kind !== "support") return;
+      const n = (cur.kit.imports ?? 0) + 1;
+      const order = { urgent: 0, high: 1, normal: 2, low: 3 } as const;
+      const tickets = [...got.map((t) => ({ ...t, id: `i${n}-${t.id}` })), ...cur.kit.tickets].sort((a, b) => order[a.urgency] - order[b.urgency]).slice(0, 60);
+      actions.updateExtra(resultId, { ...cur, kit: { ...cur.kit, tickets, imports: n } });
+      const urgent = got.filter((t) => t.urgency === "urgent").length;
+      const langs = [...new Set(got.map((t) => t.lang).filter(Boolean))];
+      this.scene.setQueue({ name: "Inbox", step: "", summary: `${urgent} URGENT · ${got.length} SORTED`, marks: ["✓", "!"], tests: got.slice(0, 8).map((t) => ({ label: t.summary, pass: t.urgency !== "urgent" })) });
+      actions.log(`Ruby sorted ${got.length} new message${got.length === 1 ? "" : "s"}${urgent ? `, ${urgent} urgent` : ""}${langs.length > 1 ? `, in ${langs.length} languages` : ""}, with a draft reply to each.`, "ruby");
+      actions.toast(`Ruby sorted ${got.length} message${got.length === 1 ? "" : "s"}. They're at the top of the inbox.`);
+      window.setTimeout(() => this.scene.setQueue(null), 20_000);
+    } catch (err) {
+      this.scene.setQueue(null);
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This Support Desk session has ended. Ask the desk for a new kit with these messages.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("ruby", false);
+      this.scene.setBusy("ruby", false);
+      this.involved.delete("ruby");
     }
   }
 

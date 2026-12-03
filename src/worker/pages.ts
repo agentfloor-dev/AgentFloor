@@ -32,6 +32,8 @@ import { esc, messagePage, SHARE_HEADERS } from "./shareRender";
 import { adminApi } from "./shares";
 import { randomId, sha256Hex } from "./token";
 import { ARCADE_CSS, arcadePanel, arcadeScript, clearScores, postScore, topScores } from "./gamescores";
+import { helpAttachSchema } from "../shared/helpdesk";
+import { bubbleHtml, BUBBLE_HEADERS, deskTokenOk, getDesk, helpAsk, helpRate } from "./helpdesk";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -42,6 +44,14 @@ async function ensureHolderColumn(db: D1Database) {
   if (holderColumn) return;
   await db.prepare("ALTER TABLE pages ADD COLUMN holder INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
   holderColumn = true;
+}
+
+/** Support Desk level 2: the help desk whose bubble a published site shows (column added once per worker). */
+let helpColumn = false;
+async function ensureHelpColumn(db: D1Database) {
+  if (helpColumn) return;
+  await db.prepare("ALTER TABLE pages ADD COLUMN help_desk TEXT").run().catch(() => {});
+  helpColumn = true;
 }
 
 export interface PageRow {
@@ -60,6 +70,7 @@ export interface PageRow {
   gallery: number;
   remixes: number;
   holder?: number;
+  help_desk?: string | null;
 }
 
 /** Where published pages live: a separate origin (prod: https://pages.agentfloor.works). */
@@ -68,6 +79,12 @@ export function pagesOrigin(c: Context<{ Bindings: Env }>): string {
   // local development: pages.localhost is a different origin from localhost
   const u = new URL(c.req.url);
   return `${u.protocol}//pages.localhost${u.port ? `:${u.port}` : ""}`;
+}
+
+/** The app's own origin, as seen from the pages origin (prod: https://agentfloor.works). */
+function appOrigin(c: Context<{ Bindings: Env }>): string {
+  const u = new URL(c.req.url);
+  return u.hostname.startsWith("pages.") ? `${u.protocol}//${u.host.slice(6)}` : u.origin;
 }
 
 export const pageUrl = (c: Context<{ Bindings: Env }>, slug: string) => `${pagesOrigin(c)}/p/${slug}`;
@@ -226,6 +243,19 @@ pagesApi.post("/:slug/scores/clear", async (c) => {
   return c.json({ ok: true });
 });
 
+/** The owner puts a help desk's chat bubble on their published site (or takes it off: desk null). */
+pagesApi.post("/:slug/help", async (c) => {
+  const body = await parse(c, helpAttachSchema);
+  if (body instanceof Response) return body;
+  const row = await getPage(c.env, c.req.param("slug"));
+  const token = pageTokenSchema.safeParse(body.pageToken);
+  if (!row || !token.success || !(await tokenMatches(c.env, row, token.data))) return c.json<ApiError>({ error: "That page or link isn't valid any more.", code: "invalid" }, 404);
+  if (body.desk && !(await deskTokenOk(c.env, body.desk, body.deskToken))) return c.json<ApiError>({ error: "That help desk isn't yours, or it has expired.", code: "invalid" }, 404);
+  await ensureHelpColumn(c.env.DB);
+  await c.env.DB.prepare("UPDATE pages SET help_desk = ? WHERE slug = ?").bind(body.desk, row.slug).run();
+  return c.json({ ok: true });
+});
+
 pagesApi.post("/:slug/delete", async (c) => {
   const token = pageTokenSchema.safeParse((await c.req.json().catch(() => ({})) as { token?: unknown }).token);
   const row = await getPage(c.env, c.req.param("slug"));
@@ -300,16 +330,22 @@ const OUTSIDE_LINKS =
   "<script>document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var u;try{u=new URL(a.getAttribute('href'),location.href)}catch(x){return}if(u.origin!==location.origin&&/^(https?|mailto|tel):$/.test(u.protocol)){a.target='_blank';a.rel='noopener noreferrer'}},true)</script>";
 const withOutsideLinks = (doc: string) => (/<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, `${OUTSIDE_LINKS}</body>`) : `${doc}${OUTSIDE_LINKS}`);
 
-function framePage(row: { slug: string; title: string; kind: PageKind }, nonce?: string): string {
+/** The help bubble on a published site: a frame of ours in the corner that grows when it opens. */
+const HELP_CSS = `iframe.help{position:fixed;right:8px;bottom:44px;width:80px;height:80px;flex:none;border:0;background:transparent;color-scheme:light;z-index:20;max-width:calc(100vw - 16px);max-height:calc(100vh - 60px)}iframe.help.open{width:400px;height:620px}`;
+const helpScript = (slug: string) =>
+  `(function(){var f=document.querySelector('iframe.help');if(!f)return;window.addEventListener('message',function(e){if(e.source!==f.contentWindow||e.origin!==location.origin||!e.data||!e.data.agentfloorHelp)return;f.classList.toggle('open',!!e.data.open)});f.src='/p/${slug}/help'})();`;
+
+function framePage(row: { slug: string; title: string; kind: PageKind; help_desk?: string | null }, nonce?: string): string {
   const arcade = row.kind === "game" && nonce;
+  const help = !!row.help_desk && !!nonce;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(row.title)}</title>
 <style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}
 .bar{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}
-.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}</style></head>
+.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}${help ? HELP_CSS : ""}</style></head>
 <body><iframe src="/p/${row.slug}/view" title="${esc(row.title)}" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
 <div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><span class="r">${arcade ? `<button class="hs" type="button">🏆 High scores</button>` : ""}<a class="report" href="/p/${row.slug}/report">Report</a></span></div>${
     arcade ? `${arcadePanel()}<script nonce="${nonce}">${arcadeScript(row.slug)}</script>` : ""
-  }</body></html>`;
+  }${help ? `<iframe class="help" title="Help chat"></iframe><script nonce="${nonce}">${helpScript(row.slug)}</script>` : ""}</body></html>`;
 }
 
 export const pageSite = new Hono<{ Bindings: Env }>();
@@ -328,8 +364,8 @@ pageSite.get("/:slug", async (c) => {
   const html = (s: string, status = 200) => c.html(s, status as 200, SHARE_HEADERS);
   if (!row || row.expires_at < nowS()) return html(messagePage("Page not found", "This page doesn't exist or has expired."), 404);
   if (row.hidden) return html(messagePage("This page is under review", "It was reported by visitors and is hidden until it has been checked."), 451);
-  // a game gets the arcade board: a script of ours (nonce) that may talk to this origin only
-  const nonce = row.kind === "game" ? randomId(12) : undefined;
+  // a game gets the arcade board, a site with a help desk its bubble: a script of ours (nonce) that may talk to this origin only
+  const nonce = row.kind === "game" || row.help_desk ? randomId(12) : undefined;
   return c.html(framePage(row, nonce), 200, {
     "Content-Security-Policy": nonce ? `${FRAME_CSP}; script-src 'nonce-${nonce}'; connect-src 'self'` : FRAME_CSP,
     "X-Frame-Options": "DENY",
@@ -353,6 +389,25 @@ pageSite.get("/:slug/view", async (c) => {
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "public, max-age=60",
   });
+});
+
+// the help desk bubble of a published site (served here, so the frame may show it)
+pageSite.get("/:slug/help", async (c) => {
+  const row = await getPage(c.env, c.req.param("slug"));
+  const d = row && !row.hidden && row.expires_at > nowS() ? await getDesk(c.env, row.help_desk) : null;
+  if (!row || !d || d.hidden || d.expires_at < nowS()) return c.html("<!doctype html><title>Help</title>", 404, { "Cache-Control": "no-store" });
+  const nonce = randomId(12);
+  return c.html(bubbleHtml(d, nonce, `/p/${row.slug}/help`, false, appOrigin(c)), 200, BUBBLE_HEADERS(nonce, "'self'"));
+});
+pageSite.post("/:slug/help/ask", async (c) => {
+  const row = await getPage(c.env, c.req.param("slug"));
+  const origin = c.req.header("Origin");
+  if (origin && origin !== new URL(pagesOrigin(c)).origin) return c.text("Not allowed", 403);
+  return helpAsk(c, row && !row.hidden && row.expires_at > nowS() ? await getDesk(c.env, row.help_desk) : null);
+});
+pageSite.post("/:slug/help/rate", async (c) => {
+  const row = await getPage(c.env, c.req.param("slug"));
+  return helpRate(c, row ? await getDesk(c.env, row.help_desk) : null);
 });
 
 // the arcade board of a published game

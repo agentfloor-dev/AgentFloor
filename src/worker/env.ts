@@ -42,6 +42,8 @@ export interface Env {
   AGENT_SEARCH_PER_IP?: string;
   AGENT_SEARCH_PER_DAY?: string;
   AGENT_PAGE_GLOBAL_PER_DAY?: string;
+  /** Support Desk level 2: answers by every help desk bubble a day, in total */
+  HELP_DESK_GLOBAL_PER_DAY?: string;
   QUOTA_AGENT?: string;
   GAME_GLOBAL_PER_DAY?: string;
   QUOTA_GAME?: string;

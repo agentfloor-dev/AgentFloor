@@ -29,6 +29,8 @@ const BODY_CAPS: [string, number][] = [
   ["/api/gamestudio", 0.2 * MB],
   ["/api/trust", 0.2 * MB],
   ["/api/supportdesk", 0.2 * MB],
+  // a help desk: up to 30 help articles
+  ["/api/helpdesk", 0.3 * MB],
   ["/api/office", 0.02 * MB],
   ["/api/widget", 0.03 * MB],
   ["/api/recipes", 0.02 * MB],
