@@ -86,7 +86,7 @@ Each of them also answers in chat, in the office or on the [chat page](/chat). P
 - **DexScreener:** pools, liquidity and volume.
 - **Blockscout:** token balances, holders and transfers, where an explorer answers.
 - **Sourcify:** verified contract source, for Read the contract.
-- **GeckoTerminal:** daily candles for the 30-day chart.
+- **GeckoTerminal:** daily candles for the 30-day chart, asked by your browser directly.
 - **openchain.xyz:** function names, for transaction data the desk doesn't already know.
 - **Alchemy:** token transfers on Robinhood Chain, for linked holders and the snapshot.
 - **The ERC-8004 identity registry** on Robinhood Chain, and **Tokyo Futuro's public Bureau** for agent ids (an outside record, labelled as one).

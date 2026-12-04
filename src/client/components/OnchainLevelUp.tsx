@@ -2,7 +2,7 @@
 // price and volume (Viktor), linked holders and the holder snapshot (Ines). Read-only, like the rest of the desk.
 import { useEffect, useRef, useState } from "react";
 import { toCsv } from "../../shared/commerce";
-import { CHAIN_KEYS_PLUS, EXPLORER_CHAINS, short, worstLevel, type ChartRes, type ContractRead, type LinkedRes, type SignCheck } from "../../shared/onchainplus";
+import { CHAIN_KEYS_PLUS, chartFromGecko, EXPLORER_CHAINS, short, worstLevel, type ChartRes, type ContractRead, type LinkedRes, type SignCheck } from "../../shared/onchainplus";
 import { api, ApiFailure } from "../api";
 import { renderMarkdown } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
@@ -155,6 +155,22 @@ function ContractCard({ first, chain }: { first: string; chain: ChainKey | null 
 }
 
 // ---- Viktor: 30 days of price and volume -------------------------------------------------------------------------
+/** Ask GeckoTerminal from this browser (it limits the shared addresses servers ask from); our server if that fails. */
+async function chartHere(chain: ChainKey, token: string): Promise<ChartRes> {
+  const get = async (u: string) => {
+    try {
+      const r = await fetch(u, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    }
+  };
+  const got = await chartFromGecko(get, chain, token);
+  if (!("error" in got)) return got;
+  if (got.code === "invalid") throw new ApiFailure("invalid", got.error);
+  return api.tokenChart(chain, token);
+}
+
 function drawChart(cv: HTMLCanvasElement, r: ChartRes) {
   const W = 760, H = 320, L = 64, R = 16, T = 40, B = 34;
   cv.width = W * 2;
@@ -168,7 +184,8 @@ function drawChart(cv: HTMLCanvasElement, r: ChartRes) {
   const vmax = Math.max(...cs.map((c) => c[5]), 1);
   const x = (i: number) => L + ((W - L - R) * (i + 0.5)) / cs.length;
   const y = (p: number) => T + (H - T - B) * 0.72 * (1 - (p - lo) / (hi - lo || 1));
-  const bw = Math.max(3, ((W - L - R) / cs.length) * 0.6);
+  // a young token has only a few days: keep the candles candle-sized
+  const bw = Math.min(16, Math.max(3, ((W - L - R) / cs.length) * 0.6));
   // volume bars along the bottom
   cs.forEach((c, i) => {
     const h = ((H - T - B) * 0.24 * c[5]) / vmax;
@@ -224,7 +241,7 @@ function ChartCard({ token, chain }: { token: string; chain: ChainKey }) {
       </header>
       {!call.res && (
         <div className="result-actions">
-          <button type="button" className="btn small" disabled={call.busy} onClick={() => void call.run(() => api.tokenChart(chain, token))}>
+          <button type="button" className="btn small" disabled={call.busy} onClick={() => void call.run(() => chartHere(chain, token))}>
             {call.busy ? "Loading…" : "Show 30 days"}
           </button>
         </div>

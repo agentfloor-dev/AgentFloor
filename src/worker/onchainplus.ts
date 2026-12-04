@@ -4,6 +4,7 @@
 import { Hono, type Context } from "hono";
 import type { ApiError } from "../shared/api";
 import {
+  chartFromGecko,
   contractReadSchema,
   decodeSign,
   EXPLORER_CHAINS,
@@ -339,20 +340,9 @@ onchainPlusRoutes.get("/chart", async (c) => {
   const key = new Request(`https://agentfloor.works/cache/chart/${net}/${token}`);
   const hit = await cache.match(key).catch(() => undefined);
   if (hit) return hit;
-  const pools = await getJson<{ data?: { attributes?: { address?: string; name?: string; reserve_in_usd?: string }; relationships?: { dex?: { data?: { id?: string } } } }[] }>(`https://api.geckoterminal.com/api/v2/networks/${net}/tokens/${token}/pools?page=1`);
-  const best = [...(pools?.data ?? [])].sort((x, y) => Number(y.attributes?.reserve_in_usd ?? 0) - Number(x.attributes?.reserve_in_usd ?? 0))[0];
-  const pool = best?.attributes?.address;
-  if (!pool) return c.json<ApiError>({ error: "No trading pool found for that token on GeckoTerminal.", code: "invalid" }, 404);
-  const o = await getJson<{ data?: { attributes?: { ohlcv_list?: number[][] } } }>(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/day?limit=30&currency=usd&token=${token}`);
-  const list = (o?.data?.attributes?.ohlcv_list ?? []).filter((r) => r.length >= 6).map((r) => r.slice(0, 6) as ChartRes["candles"][number]);
-  if (!list.length) return c.json<ApiError>({ error: "GeckoTerminal has no daily candles for that pool yet.", code: "upstream" }, 502);
-  const res = c.json<ChartRes>({
-    chain: EVM_CHAINS.find((x) => x.key === chainKey)?.name ?? chainKey,
-    token,
-    pool: { name: best.attributes?.name ?? short(pool), address: pool, dex: best.relationships?.dex?.data?.id ?? null, url: `https://www.geckoterminal.com/${net}/pools/${pool}` },
-    candles: list.sort((x, y) => x[0] - y[0]),
-    readAt: new Date().toISOString(),
-  });
+  const got = await chartFromGecko((u) => getJson(u), chainKey, token);
+  if ("error" in got) return c.json<ApiError>({ error: got.error, code: got.code }, got.code === "invalid" ? 404 : 502);
+  const res = c.json<ChartRes>(got);
   res.headers.set("Cache-Control", "public, max-age=900");
   c.executionCtx.waitUntil(cache.put(key, res.clone()).catch(() => undefined));
   return res;

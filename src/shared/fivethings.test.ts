@@ -121,3 +121,23 @@ describe("contract reader and linked holders", () => {
     expect(g.some((x) => x.key === "0xpool")).toBe(false);
   });
 });
+
+import { chartFromGecko } from "./onchainplus";
+describe("chartFromGecko", () => {
+  it("takes the biggest pool and sorts the candles oldest first", async () => {
+    const get = async (u: string) =>
+      u.includes("/tokens/")
+        ? { data: [{ attributes: { address: "0xsmall", name: "A / B", reserve_in_usd: "10" } }, { attributes: { address: "0xbig", name: "PEPE / WETH", reserve_in_usd: "9000" }, relationships: { dex: { data: { id: "uniswap_v2" } } } }] }
+        : u.includes("/pools/0xbig/") ? { data: { attributes: { ohlcv_list: [[200, 1, 2, 0.5, 1.5, 9], [100, 1, 1, 1, 1, 3]] } } } : null;
+    const r = await chartFromGecko(get, "ethereum", "0xABC");
+    expect("error" in r).toBe(false);
+    if ("error" in r) return;
+    expect(r.pool.name).toBe("PEPE / WETH");
+    expect(r.candles.map((c) => c[0])).toEqual([100, 200]);
+    expect(r.chain).toBe("Ethereum");
+  });
+  it("says why when there's no pool or no answer", async () => {
+    expect(await chartFromGecko(async () => ({ data: [] }), "base", "0x1")).toMatchObject({ code: "invalid" });
+    expect(await chartFromGecko(async () => null, "base", "0x1")).toMatchObject({ code: "upstream" });
+  });
+});

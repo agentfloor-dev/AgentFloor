@@ -414,3 +414,33 @@ export interface SnapshotRes {
 
 /** The chains whose public explorer the desk can page through (holders and transfers). */
 export const EXPLORER_CHAINS: (typeof CHAIN_KEYS_PLUS)[number][] = ["ethereum", "robinhood"];
+
+export const CHAIN_NAMES_PLUS: Record<(typeof CHAIN_KEYS_PLUS)[number], string> = { ethereum: "Ethereum", base: "Base", arbitrum: "Arbitrum", optimism: "Optimism", polygon: "Polygon", bsc: "BNB Chain", avalanche: "Avalanche", gnosis: "Gnosis", robinhood: "Robinhood Chain" };
+
+type GtPools = { data?: { attributes?: { address?: string; name?: string; reserve_in_usd?: string }; relationships?: { dex?: { data?: { id?: string } } } }[] };
+type GtOhlcv = { data?: { attributes?: { ohlcv_list?: number[][] } } };
+
+/**
+ * The 30-day chart from GeckoTerminal: the token's biggest pool, then its daily candles. Run in the visitor's browser
+ * first (GeckoTerminal limits the shared addresses servers ask from), with the server as the fallback; `get` returns
+ * the parsed JSON or null.
+ */
+export async function chartFromGecko(get: (url: string) => Promise<unknown>, chainKey: (typeof CHAIN_KEYS_PLUS)[number], token: string): Promise<ChartRes | { error: string; code: "invalid" | "upstream" }> {
+  const net = GT_NETWORK[chainKey];
+  const t = token.toLowerCase();
+  const pools = (await get(`https://api.geckoterminal.com/api/v2/networks/${net}/tokens/${t}/pools?page=1`)) as GtPools | null;
+  if (!pools) return { error: "GeckoTerminal didn't answer just now. Try again in a minute.", code: "upstream" };
+  const best = [...(pools.data ?? [])].sort((x, y) => Number(y.attributes?.reserve_in_usd ?? 0) - Number(x.attributes?.reserve_in_usd ?? 0))[0];
+  const pool = best?.attributes?.address;
+  if (!pool) return { error: "No trading pool found for that token on GeckoTerminal.", code: "invalid" };
+  const o = (await get(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/day?limit=30&currency=usd&token=${t}`)) as GtOhlcv | null;
+  const list = (o?.data?.attributes?.ohlcv_list ?? []).filter((r) => r.length >= 6).map((r) => r.slice(0, 6) as ChartRes["candles"][number]);
+  if (!list.length) return { error: "GeckoTerminal has no daily candles for that pool yet.", code: "upstream" };
+  return {
+    chain: CHAIN_NAMES_PLUS[chainKey],
+    token: t,
+    pool: { name: best.attributes?.name ?? short(pool), address: pool, dex: best.relationships?.dex?.data?.id ?? null, url: `https://www.geckoterminal.com/${net}/pools/${pool}` },
+    candles: list.sort((x, y) => x[0] - y[0]),
+    readAt: new Date().toISOString(),
+  };
+}
