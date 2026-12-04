@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Fri, 04 Dec 2026 10:21:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 04 Dec 2026 15:26:00 GMT</lastBuildDate>
+<item>
+<title>Four reasons to come back</title>
+<link>https://agentfloor.works/changelog#2026-12-04-9f4dcf6</link>
+<guid isPermaLink="false">agentfloor-2026-12-04-9f4dcf6</guid>
+<pubDate>Fri, 04 Dec 2026 15:26:00 GMT</pubDate>
+<description>Every website, app, game, poster and kit can now get a share card: press Share card and it gets its own page at agentfloor.works/r/, with a picture that shows up when you post the link on X or Telegram, and buttons to post it. When someone else opens a card you shared, you get 5 points on the leaderboard, up to 10 people a day; your own network and link preview bots don't count. The week's top three on the leaderboard win a prize for the whole next week: double limits on tasks, images and the studios, a medal next to their name, and two pieces of decor only top-three finishers can place in their office, the winner's podium and a gold tree, theirs to keep. And a daily streak: use the office seven days in a row for 50 points, an extra team task that day and a streak badge on the leaderboard. The new flame in the top bar shows your streak, your prize and your cards.</description>
+</item>
 <item>
 <title>Five things move in</title>
 <link>https://agentfloor.works/changelog#2026-12-04-7f7d1cd</link>
