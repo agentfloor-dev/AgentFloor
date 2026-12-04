@@ -121,6 +121,16 @@ export function LeaderboardApp() {
               <span>Every {REWARDS.streakDays} days in a row you use the office (your streak)</span>
               <b>{REWARDS.streakPoints}</b>
             </li>
+            <li>
+              <span>A week you use the office on {REWARDS.weekDays} of its days (your weekly streak: more for each week in a row)</span>
+              <b>
+                {REWARDS.weekPoints}–{REWARDS.weekPoints * REWARDS.weekMaxTimes}
+              </b>
+            </li>
+            <li>
+              <span>Someone you invited gives the team their first task ({REWARDS.refPerDay} a day count)</span>
+              <b>{REWARDS.refPoints}</b>
+            </li>
           </ul>
         </section>
 

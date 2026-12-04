@@ -1,8 +1,8 @@
-// Reasons to come back: the streak pill in the top bar, the rewards panel (streak, this week's prize, your
-// share cards and today's opens) and the dialog that makes a share card for a result.
+// Reasons to come back: the streak pill in the top bar, the rewards panel (the daily and weekly streaks, this
+// week's prize, your invite link, your share cards and today's opens) and the dialog that makes a share card.
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { PRIZE_LABEL, REWARDS, cardShareText, tgIntent, xIntent, type CardKind, type MyCard, type RewardsMe } from "../../shared/rewards";
+import { INVITE_TEXT, PRIZE_LABEL, REWARDS, cardShareText, inviteUrl, tgIntent, weekBonus, xIntent, type CardKind, type MyCard, type RewardsMe } from "../../shared/rewards";
 import { api, ApiFailure } from "../api";
 import { setDecorPrize } from "../office/arrange";
 import { makeResultCard } from "../share/resultcard";
@@ -23,6 +23,42 @@ export const useRewards = create<RewardsState>(() => ({ me: null, open: false, t
 
 let last = 0;
 let inflight: Promise<void> | null = null;
+
+// an invite link (?ref=code): kept until the visitor id is ready, then claimed once, and taken out of the address
+const REF_KEY = "af-ref";
+const REF_DONE = "af-ref-done";
+try {
+  const ref = new URLSearchParams(location.search).get("ref");
+  if (ref) {
+    if (/^[a-z0-9]{8}$/.test(ref) && !localStorage.getItem(REF_DONE)) localStorage.setItem(REF_KEY, ref);
+    const u = new URL(location.href);
+    u.searchParams.delete("ref");
+    history.replaceState(history.state, "", `${u.pathname}${u.search}${u.hash}`);
+  }
+} catch {
+  /* no storage */
+}
+async function claimInvite() {
+  let code: string | null = null;
+  try {
+    code = localStorage.getItem(REF_KEY);
+    if (!code || localStorage.getItem(REF_DONE)) return;
+  } catch {
+    return;
+  }
+  const { visitorId } = useStore.getState();
+  if (!visitorId) return;
+  try {
+    localStorage.setItem(REF_DONE, "1");
+    localStorage.removeItem(REF_KEY);
+  } catch {
+    /* no storage */
+  }
+  const r = await api.refClaim(visitorId, code).catch(() => null);
+  if (!r?.ok) return;
+  actions.toast(`Welcome! You came through an invite, so you get ${r.welcome} extra team ${r.welcome === 1 ? "task" : "tasks"} today.`);
+  await api.quota(visitorId).then((q) => actions.setQuota(q), () => undefined);
+}
 
 /** What a result is, in a few words, for its kit card. */
 export function kitWhat(r: Result): string {
@@ -57,7 +93,19 @@ export const rewardsUi = {
       },
       () => {
         // the panel still opens (as a fresh start) when the server can't be reached
-        if (!useRewards.getState().me) useRewards.setState({ me: { streak: { days: 0, today: false, best: 0, next: REWARDS.streakDays }, prize: null, decor: false, views: { today: 0, cap: REWARDS.viewsPerDay }, cards: [], nick: null } });
+        if (!useRewards.getState().me)
+          useRewards.setState({
+            me: {
+              streak: { days: 0, today: false, best: 0, next: REWARDS.streakDays },
+              week: { days: 0, need: REWARDS.weekDays, weeks: 0, counted: false, best: 0, points: weekBonus(1) },
+              invite: { code: "", joined: 0, counted: 0, today: 0 },
+              prize: null,
+              decor: false,
+              views: { today: 0, cap: REWARDS.viewsPerDay },
+              cards: [],
+              nick: null,
+            },
+          });
       },
     );
     await inflight;
@@ -76,8 +124,11 @@ if (import.meta.env.DEV) (window as unknown as { __rewardsUi?: typeof rewardsUi 
 export function StreakPill() {
   const me = useRewards((s) => s.me);
   const quota = useStore((s) => s.quota);
+  const visitorId = useStore((s) => s.visitorId);
   // anything that used a unit may have marked today
   useEffect(() => void rewardsUi.refresh(), [quota]);
+  // arrived through an invite link: claim it once the visitor id is ready
+  useEffect(() => void claimInvite(), [visitorId]);
   const days = me?.streak.days ?? 0;
   const title = me
     ? `${days ? `${days}-day streak${me.streak.today ? "" : ": use the office today to keep it"}` : "Start a streak: use the office today"}. ${me.streak.next} more ${me.streak.next === 1 ? "day" : "days"} to the next bonus.${me.prize ? ` You're last week's ${PRIZE_LABEL[me.prize.rank]}: double limits this week.` : ""}`
@@ -123,7 +174,7 @@ export function RewardsDialog() {
         <header className="modal-head">
           <div>
             <h2>🔥 Your rewards</h2>
-            <p className="muted small">Your streak, this week's prize and the cards you've shared.</p>
+            <p className="muted small">Your streaks, this week's prize, your invite link and the cards you've shared.</p>
           </div>
           <button type="button" className="icon-btn" aria-label="Close" onClick={rewardsUi.close}>×</button>
         </header>
@@ -142,6 +193,42 @@ export function RewardsDialog() {
                 {days ? <><b>{days} {days === 1 ? "day" : "days"}</b> in a row{me.streak.today ? ", and today counts." : ". Use the office today to keep it going."}</> : "Use the office today to start a streak."}{" "}
                 Every {REWARDS.streakDays} days in a row: <b>+{REWARDS.streakPoints} leaderboard points</b>, <b>{REWARDS.streakTasks} extra task</b> that day, and a 🔥 streak badge next to your name on the leaderboard. Best so far: {me.streak.best}.
               </p>
+
+              <h3 className="rw-h">Weekly streak</h3>
+              <div className="rw-days rw-week" aria-label={`${Math.min(me.week.days, me.week.need)} of ${me.week.need} days this week`}>
+                {Array.from({ length: me.week.need }, (_, i) => (
+                  <span key={i} className={i < me.week.days ? "on" : ""}>{i < me.week.days ? "✓" : i + 1}</span>
+                ))}
+              </div>
+              <p className="small">
+                {me.week.counted ? (
+                  <>This week counts: <b>{me.week.weeks} {me.week.weeks === 1 ? "week" : "weeks"} in a row</b>, and it paid <b>+{weekBonus(me.week.weeks)} points</b>. </>
+                ) : (
+                  <>
+                    {me.week.weeks ? <><b>{me.week.weeks} {me.week.weeks === 1 ? "week" : "weeks"} in a row.</b> </> : null}
+                    Use the office on {me.week.need - Math.min(me.week.days, me.week.need)} more {me.week.need - me.week.days === 1 ? "day" : "days"} this week for <b>+{me.week.points} points</b>.{" "}
+                  </>
+                )}
+                A week counts when you use the office on {REWARDS.weekDays} of its days (Monday to Sunday, UTC). Each week in a row pays more: +{REWARDS.weekPoints}, +{REWARDS.weekPoints * 2}, up to +{REWARDS.weekPoints * REWARDS.weekMaxTimes} a week. Best so far: {me.week.best}.
+              </p>
+
+              <h3 className="rw-h">Invite someone</h3>
+              <p className="small">
+                Send your link to someone new. When they give the team their <b>first task</b>, you get <b>+{REWARDS.refPoints} points</b> (up to {REWARDS.refPerDay} people a day count), and they get <b>{REWARDS.refWelcomeTasks} extra team task</b> on their first day. People on your own network don't count.
+                {!me.nick && " Points need a leaderboard nickname."}
+              </p>
+              {me.invite.code ? (
+                <>
+                  <div className="result-actions">
+                    <PostButtons url={inviteUrl(location.origin, me.invite.code)} text={INVITE_TEXT} />
+                  </div>
+                  <p className="muted small">
+                    {me.invite.joined ? `${me.invite.joined} came through your link, ${me.invite.counted} gave the team a task.` : "Nobody has come through your link yet."}
+                  </p>
+                </>
+              ) : (
+                <p className="muted small">Your link isn't ready just now. Try again in a moment.</p>
+              )}
 
               <h3 className="rw-h">Weekly prize</h3>
               {me.prize ? (

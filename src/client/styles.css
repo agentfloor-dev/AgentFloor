@@ -3223,6 +3223,8 @@ tr.octio-other td { color: #64748b; }
 .rw-days { display: flex; gap: 6px; margin: 4px 0 8px; }
 .rw-days span { width: 34px; height: 40px; display: grid; place-items: center; border-radius: 9px; border: 2px solid #fecaca; color: #dc2626; font-weight: 800; font-size: 13px; background: #fff; }
 .rw-days span.on { background: #dc2626; border-color: #dc2626; color: #fff; }
+.rw-week span { border-color: #bfdbfe; color: #2563eb; }
+.rw-week span.on { background: #2563eb; border-color: #2563eb; color: #fff; }
 .rw-prize { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 10px; }
 .rw-cards { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; }
 .rw-cards li { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 10px; }

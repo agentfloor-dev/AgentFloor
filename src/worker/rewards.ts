@@ -24,12 +24,16 @@ import {
   cardPath,
   cardPosterSchema,
   liveStreak,
+  liveWeeks,
+  refClaimSchema,
   REWARDS,
   toNextBonus,
   type CardKind,
   type CardRes,
   type MyCard,
+  type RefClaimRes,
   type RewardsMe,
+  weekBonus,
   withArticle,
 } from "../shared/rewards";
 import type { Env } from "./env";
@@ -42,7 +46,7 @@ import { consume, ensureSchema, refund, utcDay } from "./quota";
 import { esc } from "./shareRender";
 import { ownedShare } from "./shares";
 import { randomId } from "./token";
-import { ensureRewardsSchema, prizeRank, streakOf } from "./streak";
+import { claimInvite, ensureRewardsSchema, inviteOf, prizeRank, streakOf, weekOf } from "./streak";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;
@@ -82,21 +86,28 @@ rewardRoutes.get("/me", async (c) => {
   const vid = c.req.query("visitorId") ?? "";
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(vid)) return c.json<ApiError>({ error: "Invalid request.", code: "invalid" }, 400);
   await ensureRewardsSchema(c.env.DB);
-  const { visitorKey } = await keys(c, vid);
+  const { visitorKey, ipKey } = await keys(c, vid);
   const today = utcDay();
-  const [s, rank, ever, views, cards, nick] = await Promise.all([
+  const [s, rank, ever, views, cards, nick, wk, invite] = await Promise.all([
     streakOf(c.env, visitorKey),
     prizeRank(c.env, visitorKey),
     c.env.DB.prepare("SELECT 1 AS ok FROM lb_prizes WHERE visitor_key = ? LIMIT 1").bind(visitorKey).first(),
     c.env.DB.prepare("SELECT COUNT(*) AS n FROM card_views WHERE owner_key = ? AND day = ?").bind(visitorKey, today).first<{ n: number }>(),
     cardsOf(c.env, visitorKey),
     c.env.DB.prepare("SELECT nick FROM lb_names WHERE visitor_key = ?").bind(visitorKey).first<{ nick: string }>().catch(() => null),
+    weekOf(c.env, visitorKey),
+    inviteOf(c.env, visitorKey, ipKey, today),
   ]);
   const days = liveStreak(s, today);
   const w = weekRange();
+  const weeks = liveWeeks(wk.row, w.from, weekRange(Date.now(), 1).from);
+  const counted = wk.row?.lastWeek === w.from;
   return c.json<RewardsMe>(
     {
       streak: { days, today: s?.lastDay === today, best: s?.best ?? 0, next: toNextBonus(days) },
+      // what this week pays: already paid when it counted, else one more week in a row than now
+      week: { days: wk.days, need: REWARDS.weekDays, weeks, counted, best: wk.row?.best ?? 0, points: weekBonus(counted ? weeks : weeks + 1) },
+      invite,
       prize: rank ? { rank, until: w.to } : null,
       decor: !!ever,
       views: { today: Math.min(views?.n ?? 0, REWARDS.viewsPerDay), cap: REWARDS.viewsPerDay },
@@ -109,6 +120,15 @@ rewardRoutes.get("/me", async (c) => {
 });
 
 /** Shared by the three ways to make a card: the human check, the daily cap, the stored row. */
+/** Someone arrived through an invite link: kept for someone new, with an extra team task today. */
+rewardRoutes.post("/ref", async (c) => {
+  const body = await parse(c, refClaimSchema);
+  if (body instanceof Response) return body;
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  const ok = await claimInvite(c.env, body.code, visitorKey, ipKey).catch(() => false);
+  return c.json<RefClaimRes>({ ok, welcome: ok ? REWARDS.refWelcomeTasks : 0 });
+});
+
 async function makeCard(c: C, visitorId: string, row: { kind: CardKind; title: string; what?: string; slug?: string; shareId?: string; image?: string; og: string; expiresAt: number }): Promise<Response> {
   const { visitorKey, ipKey } = await keys(c, visitorId);
   await ensureRewardsSchema(c.env.DB);

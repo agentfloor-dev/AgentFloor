@@ -35,6 +35,19 @@ export const REWARDS = {
   prizeFactor: 2,
   /** how long views are kept (only counts, as codes made from the network) */
   viewDays: 14,
+  /** the weekly streak: a week counts when you use the office on this many days of it (Monday to Sunday, UTC) */
+  weekDays: 3,
+  /** points when a week counts, times the weeks in a row (up to weekMaxTimes) */
+  weekPoints: 20,
+  weekMaxTimes: 5,
+  /** invites: points when someone you invited gives the team their first task */
+  refPoints: 25,
+  /** invites that earn points each day */
+  refPerDay: 5,
+  /** invites one network can accept a day */
+  refPerNetDay: 3,
+  /** extra team tasks for the person invited, on the day they arrive */
+  refWelcomeTasks: 1,
 } as const;
 
 export const CARD_KINDS = ["site", "app", "game", "poster", "kit"] as const;
@@ -78,6 +91,10 @@ export interface MyCard {
 export interface RewardsMe {
   /** the streak: days in a row, whether today already counts, the best so far */
   streak: { days: number; today: boolean; best: number; next: number };
+  /** the weekly streak: days used this week, weeks in a row that counted, and what this week pays when it counts */
+  week: { days: number; need: number; weeks: number; counted: boolean; best: number; points: number };
+  /** your invite link's code, and how it's doing */
+  invite: { code: string; joined: number; counted: number; today: number };
   /** this week's prize, when you were in last week's top three */
   prize: { rank: number; until: string } | null;
   /** ever in a week's top three: the prize decor is yours to place */
@@ -132,3 +149,38 @@ export const toNextBonus = (days: number) => REWARDS.streakDays - (days % REWARD
 
 /** What a prize place is called. */
 export const PRIZE_LABEL = ["", "1st", "2nd", "3rd"] as const;
+
+// ---- the weekly streak ------------------------------------------------------------------------------------
+
+export interface WeekRow {
+  lastWeek: string;
+  weeks: number;
+  best: number;
+}
+/** What a week pays when it counts, with this many weeks in a row (this one included). */
+export const weekBonus = (weeks: number) => REWARDS.weekPoints * Math.min(Math.max(1, weeks), REWARDS.weekMaxTimes);
+/** A week has just counted: one more week in a row, or a fresh start. `week` and `prevWeek` are Mondays. */
+export function weekStep(prev: WeekRow | null, week: string, prevWeek: string): { row: WeekRow; changed: boolean; points: number } {
+  if (prev && prev.lastWeek === week) return { row: prev, changed: false, points: 0 };
+  const weeks = prev && prev.lastWeek === prevWeek ? prev.weeks + 1 : 1;
+  const row = { lastWeek: week, weeks, best: Math.max(prev?.best ?? 0, weeks) };
+  return { row, changed: true, points: weekBonus(weeks) };
+}
+/** The weekly streak as it stands: alive while the last week that counted is this one or the one before. */
+export function liveWeeks(row: WeekRow | null, week: string, prevWeek: string): number {
+  if (!row) return 0;
+  return row.lastWeek === week || row.lastWeek === prevWeek ? row.weeks : 0;
+}
+
+// ---- invites ----------------------------------------------------------------------------------------------
+
+export const refCodeSchema = z.string().regex(/^[a-z0-9]{8}$/);
+export const refClaimSchema = z.object({ visitorId: visitorIdSchema, code: refCodeSchema });
+export interface RefClaimRes {
+  ok: boolean;
+  /** extra team tasks today, when the invite was accepted */
+  welcome: number;
+}
+/** The invite link for a code. */
+export const inviteUrl = (origin: string, code: string) => `${origin}/?ref=${code}`;
+export const INVITE_TEXT = "I've been using an office of AI employees. Give them a task and watch them work, it's free to try:";

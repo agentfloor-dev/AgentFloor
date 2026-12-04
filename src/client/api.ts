@@ -38,7 +38,7 @@ import type { ContestClaim, ContestRes } from "../shared/contest";
 import type { StandupRes } from "../shared/standup";
 import type { BattleRes, Side } from "../shared/battle";
 import type { PingPongRes } from "../shared/pingpong";
-import type { CardRes, RewardsMe } from "../shared/rewards";
+import type { CardRes, RefClaimRes, RewardsMe } from "../shared/rewards";
 import type { ChartRes, ContractRead, LinkedRes, SignCheck, SnapshotRes } from "../shared/onchainplus";
 import type { MacroRes, PortfolioRes, PulseRes } from "../shared/octio";
 import { contestTestAt } from "./contestClock";
@@ -425,6 +425,7 @@ export const api = {
   cardPoster: (b: { visitorId: string; title: string; image: string; sig: string; og: string }) => postHuman<CardRes>("/api/rewards/card/poster", b, "share"),
   cardKit: (b: { visitorId: string; shareId: string; token: string; what: string; og: string }) => postHuman<CardRes>("/api/rewards/card/kit", b, "share"),
   cardDelete: (visitorId: string, id: string) => post<{ ok: true }>("/api/rewards/card/delete", { visitorId, id }),
+  refClaim: (visitorId: string, code: string) => post<RefClaimRes>("/api/rewards/ref", { visitorId, code }),
   standup: (day?: string) => call<StandupRes>(`/api/standup${day ? `?day=${encodeURIComponent(day)}` : ""}`, { method: "GET" }),
   battle: (visitorId: string) => call<BattleRes>(`/api/battle?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
   battleVote: (visitorId: string, side: Side) => post<{ ok: true; mine: Side; votes: { a: number; b: number } }>("/api/battle/vote", { visitorId, side }),
