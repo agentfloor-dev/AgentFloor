@@ -8,7 +8,7 @@ const W = 1200;
 const H = 630;
 const KIND: Record<ShareKind, string> = { text: "TEAM RESULT", minutes: "MEETING MINUTES", analysis: "DATA ANALYSIS", image: "AI IMAGE" };
 
-function lines(ctx: CanvasRenderingContext2D, text: string, max: number, count: number): string[] {
+export function lines(ctx: CanvasRenderingContext2D, text: string, max: number, count: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   const out: string[] = [];
   let cur = "";
@@ -34,7 +34,7 @@ function lines(ctx: CanvasRenderingContext2D, text: string, max: number, count: 
   return out;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -43,7 +43,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+export function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
   const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
   const sw = w / s;
   const sh = h / s;
@@ -51,7 +51,7 @@ function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, 
 }
 
 /** A tiny team face: shirt, head and hair, like the office characters. */
-function face(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, e: (typeof TEAM)[number]) {
+export function face(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, e: (typeof TEAM)[number]) {
   ctx.fillStyle = "#FFFFFF";
   ctx.beginPath();
   ctx.arc(x, y, r + 3, 0, Math.PI * 2);

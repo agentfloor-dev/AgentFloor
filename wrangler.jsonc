@@ -7,7 +7,7 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/s/*", "/p/*", "/a/*", "/h/*", "/c/*", "/mcp", "/work", "/work/*", "/sitemap-work.xml"]
+    "run_worker_first": ["/api/*", "/s/*", "/p/*", "/a/*", "/h/*", "/c/*", "/r/*", "/mcp", "/work", "/work/*", "/sitemap-work.xml"]
   },
   "d1_databases": [
     {

@@ -64,6 +64,50 @@ export function drawDecorItem(ctx: CanvasRenderingContext2D, it: DecorItem, t: n
       box(ctx, x + 0.32, y + 0.32, 0.82, 0.36, 0.36, 0.34, { top: "#FDE68A", left: "#F59E0B", right: "#D97706" });
       break;
     }
+    case "podium": {
+      // three steps: silver, gold in the middle (tallest), bronze, with a star on top
+      box(ctx, x + 0.08, y + 0.3, 0, 0.28, 0.42, 0.34, { top: "#E5E7EB", left: "#CBD5E1", right: "#94A3B8" });
+      box(ctx, x + 0.36, y + 0.3, 0, 0.28, 0.42, 0.56, { top: "#FDE68A", left: "#F59E0B", right: "#D97706" });
+      box(ctx, x + 0.64, y + 0.3, 0, 0.28, 0.42, 0.24, { top: "#FDBA74", left: "#C2410C", right: "#9A3412" });
+      box(ctx, x + 0.45, y + 0.46, 0.56, 0.1, 0.1, 0.3, { top: "#FFF7D6", left: "#FCD34D", right: "#EAB308" });
+      const top = iso(x + 0.5, y + 0.5, 1.0);
+      ctx.fillStyle = "#FBBF24";
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 4 : 9;
+        ctx.lineTo(top.x + Math.cos(a) * r, top.y + Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case "goldTree": {
+      // a small tree in a black pot, with round gold leaves that catch the light
+      const shine = iso(x + 0.5, y + 0.5, 1.25);
+      const g = ctx.createRadialGradient(shine.x, shine.y, 0, shine.x, shine.y, 44);
+      g.addColorStop(0, "rgba(253,224,71,0.35)");
+      g.addColorStop(1, "rgba(253,224,71,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(shine.x - 44, shine.y - 44, 88, 88);
+      box(ctx, x + 0.3, y + 0.3, 0, 0.4, 0.4, 0.32, { top: "#1F2937", left: "#111827", right: "#0B1220" });
+      box(ctx, x + 0.47, y + 0.47, 0.32, 0.06, 0.06, 0.62, { top: "#A16207", left: "#854D0E", right: "#713F12" });
+      const leaves: [number, number, number, number][] = [
+        [0.32, 0.5, 1.0, 8.5], [0.68, 0.5, 1.0, 8.5], [0.5, 0.32, 1.05, 8.5], [0.5, 0.68, 0.98, 8.5],
+        [0.4, 0.42, 1.26, 7.5], [0.6, 0.58, 1.24, 7.5], [0.5, 0.5, 1.42, 7.5],
+      ];
+      for (const [lx, ly, lz, r] of leaves) {
+        const p = iso(x + lx, y + ly, lz);
+        const lg = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, 1, p.x, p.y, r);
+        lg.addColorStop(0, "#FEF3C7");
+        lg.addColorStop(0.45, "#FACC15");
+        lg.addColorStop(1, "#B45309");
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
     case "rug":
       flatRect(ctx, x + 0.08, y + 0.08, 1.84, 1.84, "#7C3AED");
       flatRect(ctx, x + 0.22, y + 0.22, 1.56, 1.56, "#EDE9FE");

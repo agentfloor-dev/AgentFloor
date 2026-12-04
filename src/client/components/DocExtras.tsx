@@ -23,6 +23,7 @@ import { SupportExtras } from "./SupportExtras";
 import { CreativeExtras } from "./CreativeExtras";
 import { ReplayExtras } from "./ReplayExtras";
 import { SiteExtras } from "./SiteExtras";
+import { rewardsUi } from "./Rewards";
 
 const PALETTE = ["#2F5BEA", "#FFB020", "#14B8A6", "#EC4899", "#8B5CF6", "#F97316", "#22C55E", "#64748B"];
 
@@ -325,6 +326,11 @@ function ImagesExtras({ images, title, request }: { images: GeneratedImage[]; ti
               >
                 🖼️ Frame on office wall{level < 5 ? " (Lv 5)" : ""}
               </button>
+              {img.sig && (
+                <button type="button" className="btn small" onClick={() => rewardsUi.cardPoster(img.dataUrl, img.sig!, img.caption || title)} title="A page of its own to post on X or Telegram; you earn points when people open it">
+                  📣 Share card
+                </button>
+              )}
               {img.sig && contestUi.open() && (
                 <button type="button" className="btn small" onClick={() => contestUi.enterPoster(img.dataUrl, img.sig!, img.caption || title)} title="Enter this picture in the Holiday Build Contest as a poster">
                   🏆 Enter as a poster

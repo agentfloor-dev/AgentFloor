@@ -104,6 +104,8 @@
 .lb-list li.top3 .lb-rank { background: #fbd5b5; color: #7c3a10; }
 .lb-nick { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lb-holder { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+.lb-streak { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #ffedd5; color: #9a3412; margin-left: 6px; }
+.lb-prize { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fef9c3; color: #713f12; margin-left: 6px; }
 .lb-winner { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #fee2e2; color: #991b1b; text-decoration: none; margin-left: 6px; }
 .lb-you { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #2f5bea; color: #fff; }
 .lb-points { font: 700 17px "Space Grotesk", Inter, sans-serif; color: #2f5bea; font-variant-numeric: tabular-nums; }

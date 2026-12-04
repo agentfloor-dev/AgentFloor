@@ -38,6 +38,8 @@ Please don't put passwords, payment details or other sensitive personal data int
 - High scores on published games, only when a player puts their name on a board: the name, the score and a hashed network ID (to limit how many scores one network sends). They're public on that game's board, deleted with the game, and at the latest after 120 days.
 - Your Holiday Build Contest entries, votes and reports: which page or poster you entered (posters are stored as the picture), your vote, with a code made from your visitor id and a hashed network ID; only the totals are shown after the reveal. If you place in the top three, the wallet address you give for the prize. All of it is deleted 120 days after it was made; withdrawing an entry deletes it and its votes.
 - Your Team Battle vote, with a code made from your visitor id and a hashed network ID, deleted 120 days after the battle. The daily standup and the battle answers are written from the office's own totals, never from anyone's tasks.
+- Share cards, until they expire or you take them down: the title, what it links to (your published page or share link), the picture made in your browser (and the poster, for a picture), a code made from your visitor id, a hashed network ID, and how many times it was opened. Each open that counts is kept as a hashed network ID for 14 days, so one network counts once a day.
+- Your streak: the last day you used the office and how many days in a row, with a code made from your visitor id. Weekly prizes: which browsers (as codes) finished a week in the leaderboard's top three.
 - Ping pong: only that you won (for the daily count on the leaderboard), like the other usage counters. The game itself runs in your browser.
 - Shared office layouts (where you placed decor), only when you press **Share my office**, for 90 days.
 - Chat bubbles for your site, only if you make one: what you wrote about your business, until you remove it or delete your account. Your site visitors' questions are sent to the AI providers to answer them and are not stored; only daily counts are kept, with IPs hashed. See [Chat bubble for your site](/website-chat).
@@ -76,7 +78,7 @@ When you paste an address or a transaction for Onchain Desk, only that address o
 
 If you step into the office with an avatar, people who have the office open at the same time see your avatar, the name you chose and where it stands. This is sent live and never stored. See [2D, 3D and visitors](/office-views).
 
-A Holiday Build Contest entry's title and your leaderboard nickname are public on the contest page and on the entry's own page, and may be posted in the AgentFloor Telegram group when you enter.
+A share card's title, picture and your leaderboard nickname are public to anyone with its link. A Holiday Build Contest entry's title and your leaderboard nickname are public on the contest page and on the entry's own page, and may be posted in the AgentFloor Telegram group when you enter.
 
 ## Safety
 

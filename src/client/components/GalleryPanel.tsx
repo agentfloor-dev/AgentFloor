@@ -3,6 +3,7 @@ import { previewHtml } from "../../shared/site";
 import { pagesUi, usePages } from "../pages/pages";
 import { SandboxPreview, type Device } from "./SiteExtras";
 import { contestUi } from "./ContestEnter";
+import { rewardsUi } from "./Rewards";
 
 const ago = (t: number) => {
   const s = Date.now() / 1000 - t;
@@ -109,6 +110,7 @@ export function GalleryPanel() {
                           <a className="small" href={p.url} target="_blank" rel="noopener">{p.url.replace(/^https?:\/\//, "")}</a>
                         </div>
                         <span className="result-actions">
+                          <button type="button" className="btn small" onClick={() => rewardsUi.cardPage(p.slug, p.token, p.title, p.kind === "app" ? "app" : p.kind === "game" ? "game" : "site")}>📣 Share card</button>
                           {contestUi.open() && (
                             <button type="button" className="btn small primary" onClick={() => contestUi.enterPage(p.slug, p.token, p.title)}>🏆 Enter the contest</button>
                           )}

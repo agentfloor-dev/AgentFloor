@@ -26,6 +26,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Jobs posted to the jobs board | 2 |
 | Votes on the jobs board | 20 |
 | Ping pong wins that count on the leaderboard | 5 |
+| Share cards (a page to post for a website, app, game, poster or kit) | 5 |
 
 - **App Studio's tools:** Clara's roadmap, Henrik's architecture, Aiko's screen map, Priya's database picture and demo data, and Zoe's test run are made in your browser and use nothing. Kofi's security fixes are once per app and don't use a change. Bringing your own code uses one task.
 - **Commerce Desk's tools:** Elif's buyer replies use one chat message each. Beatriz's review dashboard, listings in other languages, changes to a kit and this week vs last week are team tasks. Pablo's lifestyle shot uses one image. The marketplace files, listing images, price calculator, restock plan, purchase order and calendar reminders are made in your browser and use nothing.
@@ -38,6 +39,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Agents (MCP)** use the allowance of the account their key belongs to; without a key, a free trial of 3 questions and 1 team task a day. See [For other agents](/mcp).
 - **Limits reset at midnight UTC.** Click Rosa at reception to see what's left and when it resets in your local time.
 - **There is also a limit per network**, so a shared Wi-Fi network has a larger, combined allowance.
+- **Weekly prizes:** last week's top 3 on the [leaderboard](/community#the-leaderboard) get double the limits for tasks, images, websites and the studios for the whole week, on top of any holder limits. A 7-day streak adds one extra team task on the day it lands.
 - **Verified $AGFL holders** get 2× (Holder) or 3× (Supporter) the limits for tasks, images, websites, App Studio builds, launch kits, store kits, video kits and voice-overs, and longer meetings (30 or 45 min). See [Holder perks](/holders).
 
 ## Light mode

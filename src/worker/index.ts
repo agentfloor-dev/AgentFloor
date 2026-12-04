@@ -45,6 +45,8 @@ import { voiceRoutes } from "./voice";
 import { meetingRoutes } from "./meeting";
 import { docRoutes } from "./docs";
 import { adminApi, cleanupExpired, shareApi, sharePages } from "./shares";
+import { cardPages, rewardRoutes } from "./rewards";
+import { cleanupRewards } from "./streak";
 import { siteRoutes } from "./site";
 import { appRoutes } from "./app";
 import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
@@ -114,6 +116,7 @@ app.use("/api/*", async (c, next) => {
         await cleanupAgentPages(env);
         await cleanupHelpDesks(env);
         await cleanupScores(env);
+        await cleanupRewards(env);
         await cleanupOld(env);
         console.log(`[maintenance] removed ${n} expired shares and old rows`);
       }).catch((err) => console.error("[maintenance] failed:", err)),
@@ -584,6 +587,7 @@ app.route("/api/contest", contestRoutes);
 app.route("/api/battle", battleRoutes);
 app.route("/api/standup", standupRoutes);
 app.route("/api/pingpong", pingPongRoutes);
+app.route("/api/rewards", rewardRoutes);
 app.route("/api/research", researchRoutes);
 app.route("/mcp", mcpRoutes);
 app.route("/api/account", accountRoutes);
@@ -597,6 +601,7 @@ app.route("/a", agentPageSite);
 app.route("/h", helpDeskSite);
 app.route("/work", workPages);
 app.route("/c", contestCards);
+app.route("/r", cardPages);
 app.get("/sitemap-work.xml", (c) => workSitemap(c.env));
 
 app.all("/api/*", (c) => c.json<ApiError>({ error: "Not found.", code: "invalid" }, 404));

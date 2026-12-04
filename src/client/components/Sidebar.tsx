@@ -28,6 +28,7 @@ import { useShares } from "../share/share";
 import { PLAYBOOKS, runPlaybook, usePlaybook } from "../playbooks/playbooks";
 import { filesUi } from "../files/ui";
 import { displayPath } from "../files/fs";
+import { rewardsUi } from "./Rewards";
 
 export function Composer({ runner }: { runner: TaskRunner | null }) {
   const running = useStore((s) => s.running);
@@ -489,6 +490,9 @@ export function ResultPanel() {
         <button type="button" className="btn small" onClick={() => approval.gate(r, "email it", email)}>Email</button>
         <button type="button" className="btn small primary" onClick={() => approval.gate(r, "share a link", () => useShares.setState({ dialog: { resultId: r.id } }))}>
           Share link
+        </button>
+        <button type="button" className="btn small" onClick={() => approval.gate(r, "share a card", () => rewardsUi.cardKit(r))} title="A page of its own with a picture, to post on X or Telegram; you earn points when people open it">
+          📣 Share card
         </button>
       </div>
       {r.savedPath && (

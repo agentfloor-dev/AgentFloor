@@ -6,7 +6,7 @@ import { FLOOR2_Y, floorOf, LIFT, LIFT_3, LIFT_UP, liftOn } from "../../shared/g
 import { DOORS, HOME_SEATS, isWalkable, MEETING_SEATS, MEETING_STANDS, BREAK_SPOTS, COFFEE_SPOTS, LOUNGE_SPOTS, setDecorBlocked, type Tile } from "./layout";
 import { findPath } from "./path";
 
-export type DecorKind = "plant" | "bigPlant" | "lamp" | "shelf" | "beanbag" | "rug" | "armchair" | "brassLamp" | "trophy";
+export type DecorKind = "plant" | "bigPlant" | "lamp" | "shelf" | "beanbag" | "rug" | "armchair" | "brassLamp" | "trophy" | "podium" | "goldTree";
 export interface DecorItem {
   kind: DecorKind;
   x: number;
@@ -14,7 +14,7 @@ export interface DecorItem {
   y: number;
 }
 
-export const DECOR: Record<DecorKind, { label: string; icon: string; blocks: boolean; size: 1 | 2; holder?: boolean }> = {
+export const DECOR: Record<DecorKind, { label: string; icon: string; blocks: boolean; size: 1 | 2; holder?: boolean; prize?: boolean }> = {
   plant: { label: "Plant", icon: "🪴", blocks: true, size: 1 },
   bigPlant: { label: "Big plant", icon: "🌳", blocks: true, size: 1 },
   lamp: { label: "Floor lamp", icon: "💡", blocks: true, size: 1 },
@@ -25,10 +25,16 @@ export const DECOR: Record<DecorKind, { label: string; icon: string; blocks: boo
   armchair: { label: "Velvet armchair", icon: "🛋️", blocks: true, size: 1, holder: true },
   brassLamp: { label: "Brass lamp", icon: "🏮", blocks: true, size: 1, holder: true },
   trophy: { label: "Holder trophy", icon: "🏆", blocks: true, size: 1, holder: true },
+  // only people who finished a week in the leaderboard's top three can place these
+  podium: { label: "Winner's podium", icon: "🥇", blocks: true, size: 1, prize: true },
+  goldTree: { label: "Gold tree", icon: "✨", blocks: true, size: 1, prize: true },
 };
 /** The holder tier of this browser, set by the holder panel (holder-only decor checks it). */
 let decorTier = 0;
 export const setDecorTier = (t: number) => (decorTier = t);
+/** Has this browser finished a week in the leaderboard's top three? (prize decor checks it) */
+let decorPrize = false;
+export const setDecorPrize = (on: boolean) => (decorPrize = on);
 export const ARRANGE_LIMITS = { items: 40 } as const;
 const KEY = "agentfloor.decor";
 
@@ -130,6 +136,7 @@ export const arrangeUi = {
     }
     if (st.items.length >= ARRANGE_LIMITS.items) return `You can place up to ${ARRANGE_LIMITS.items} things.`;
     if (DECOR[st.tool].holder && !decorTier) return `The ${DECOR[st.tool].label.toLowerCase()} is for verified $AGFL holders. Open Holders to verify your wallet.`;
+    if (DECOR[st.tool].prize && !decorPrize) return `The ${DECOR[st.tool].label.toLowerCase()} is for the leaderboard's weekly top three. Finish a week in the top three to place it.`;
     const it: DecorItem = { kind: st.tool, x, y };
     const why = canPlace(st.items, it);
     if (why) return why;

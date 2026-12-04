@@ -42,6 +42,7 @@ import { randomId } from "./token";
 import { isOwnerRequest } from "./owner";
 import { runTeamTask } from "./mcp";
 import { contestBadgeNick, contestBonus } from "./contest";
+import { keepPrizes, rewardPoints, rowBadges } from "./streak";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 let ready = false;
@@ -339,8 +340,12 @@ async function weekRows(env: Env, from: string, to: string, fromMs: number, toMs
   }
   const pickedBy = new Map((picked.results ?? []).map((r) => [r.key, r.n]));
   const holder = new Set((holders.results ?? []).filter((h) => h.tier > 0).map((h) => h.visitor_key));
-  const bonus = await contestBonus(env, fromMs, toMs).catch(() => new Map<string, number>());
-  const rows = (names.results ?? []).map((n) => ({ key: n.visitor_key, nick: n.nick, points: scoreOf(counts.get(n.visitor_key) ?? {}, pickedBy.get(n.visitor_key) ?? 0) + (bonus.get(n.visitor_key) ?? 0), holder: holder.has(n.visitor_key) }));
+  const [bonus, extra] = await Promise.all([
+    contestBonus(env, fromMs, toMs).catch(() => new Map<string, number>()),
+    // card opens (capped per day) and streak bonuses
+    rewardPoints(env, from, to).catch(() => new Map<string, number>()),
+  ]);
+  const rows = (names.results ?? []).map((n) => ({ key: n.visitor_key, nick: n.nick, points: scoreOf(counts.get(n.visitor_key) ?? {}, pickedBy.get(n.visitor_key) ?? 0) + (bonus.get(n.visitor_key) ?? 0) + (extra.get(n.visitor_key) ?? 0), holder: holder.has(n.visitor_key) }));
   return rankRows(rows.filter((r) => r.points > 0));
 }
 
@@ -352,6 +357,8 @@ async function snapshotLastWeek(env: Env, now = Date.now()) {
   const has = await env.DB.prepare("SELECT 1 AS ok FROM lb_weeks WHERE week = ? LIMIT 1").bind(w.from).first();
   if (has) return;
   const top = (await weekRows(env, w.from, w.to, w.fromMs, w.toMs)).slice(0, 10);
+  // the top three's prizes for this week (double limits, a badge, the prize decor)
+  await keepPrizes(env, w.from, top).catch((err) => console.error("[leaderboard] prizes failed:", (err as Error).message));
   // an empty week is kept as one row with no one on it, so it isn't counted again
   const rows = top.length ? top : [{ rank: 0, nick: "", points: 0, holder: false }];
   await env.DB.batch(rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO lb_weeks (week, rank, nick, points, holder) VALUES (?, ?, ?, ?, ?)").bind(w.from, r.rank, r.nick, r.points, r.holder ? 1 : 0)));
@@ -359,19 +366,20 @@ async function snapshotLastWeek(env: Env, now = Date.now()) {
 
 export const leaderboardRoutes = new Hono<{ Bindings: Env }>();
 
-let cached: { at: number; rows: (BoardRow & { key: string })[]; lastWeek: BoardRow[]; players: number } | null = null;
+let cached: { at: number; rows: (BoardRow & { key: string })[]; lastWeek: BoardRow[]; players: number; streak: Map<string, number>; prize: Map<string, number> } | null = null;
 
 leaderboardRoutes.get("/", async (c) => {
   await ensureCommunitySchema(c.env.DB);
   const w = weekRange();
   if (!cached || Date.now() - cached.at > 30_000) {
     await snapshotLastWeek(c.env).catch(() => undefined);
-    const [rows, last, players] = await Promise.all([
+    const [rows, last, players, badges] = await Promise.all([
       weekRows(c.env, w.from, w.to, w.fromMs, w.toMs),
       c.env.DB.prepare("SELECT rank, nick, points, holder FROM lb_weeks WHERE week = ? AND rank > 0 ORDER BY rank ASC, points DESC LIMIT 3").bind(weekRange(Date.now(), 1).from).all<{ rank: number; nick: string; points: number; holder: number }>(),
       c.env.DB.prepare("SELECT COUNT(*) AS n FROM lb_names").first<{ n: number }>(),
+      rowBadges(c.env).catch(() => ({ streak: new Map<string, number>(), prize: new Map<string, number>() })),
     ]);
-    cached = { at: Date.now(), rows, lastWeek: (last.results ?? []).map((r) => ({ ...r, holder: !!r.holder })), players: players?.n ?? 0 };
+    cached = { at: Date.now(), rows, lastWeek: (last.results ?? []).map((r) => ({ ...r, holder: !!r.holder })), players: players?.n ?? 0, ...badges };
   }
   const badge = await contestBadgeNick(c.env).catch(() => null);
   let me: LeaderboardRes["me"] = null;
@@ -386,7 +394,15 @@ leaderboardRoutes.get("/", async (c) => {
   }
   return c.json<LeaderboardRes>({
     week: { from: w.from, to: w.to },
-    rows: cached.rows.slice(0, 50).map(({ rank, nick, points, holder }) => ({ rank, nick, points, holder, ...(badge && nick === badge ? { winner: true } : {}) })),
+    rows: cached.rows.slice(0, 50).map(({ key, rank, nick, points, holder }) => ({
+      rank,
+      nick,
+      points,
+      holder,
+      ...(badge && nick === badge ? { winner: true } : {}),
+      ...(cached!.streak.has(key) ? { streak: cached!.streak.get(key) } : {}),
+      ...(cached!.prize.has(key) ? { prize: cached!.prize.get(key) } : {}),
+    })),
     lastWeek: cached.lastWeek,
     me,
     players: cached.players,

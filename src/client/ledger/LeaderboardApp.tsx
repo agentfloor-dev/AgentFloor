@@ -1,6 +1,7 @@
 // agentfloor.works/leaderboard: the most active people in the office this week (opt-in, nicknames only).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NICK, PICKED_POINTS, POINTS, type LeaderboardRes } from "../../shared/community";
+import { PRIZE_LABEL, REWARDS } from "../../shared/rewards";
 import { api, ApiFailure, getVisitorId } from "../api";
 import { PageTop } from "./PageTop";
 import "./ledger.css";
@@ -58,6 +59,16 @@ export function LeaderboardApp() {
                         🏆 Contest winner
                       </a>
                     )}
+                    {r.prize && (
+                      <span className="lb-prize" title={`Finished ${PRIZE_LABEL[r.prize]} last week: double limits this week`}>
+                        {["", "🥇", "🥈", "🥉"][r.prize]} Last week's {PRIZE_LABEL[r.prize]}
+                      </span>
+                    )}
+                    {r.streak && (
+                      <span className="lb-streak" title={`Used the office ${r.streak} days in a row`}>
+                        🔥 {r.streak}-day streak
+                      </span>
+                    )}
                     {data.me?.nick === r.nick && <span className="lb-you">you</span>}
                   </span>
                   <b className="lb-points">{r.points.toLocaleString("en-US")}</b>
@@ -102,7 +113,23 @@ export function LeaderboardApp() {
               </span>
               <b>{PICKED_POINTS}</b>
             </li>
+            <li>
+              <span>Someone opens a share card you posted (one a day from each network, {REWARDS.viewsPerDay} a day count)</span>
+              <b>{REWARDS.viewPoints}</b>
+            </li>
+            <li>
+              <span>Every {REWARDS.streakDays} days in a row you use the office (your streak)</span>
+              <b>{REWARDS.streakPoints}</b>
+            </li>
           </ul>
+        </section>
+
+        <section aria-labelledby="prizes-h">
+          <h2 id="prizes-h">Weekly prizes</h2>
+          <p className="ledger-sub">
+            When the week ends on Monday at 00:00 UTC, the top {REWARDS.prizePlaces} get a prize for the whole next week: double limits on tasks, images and the studios, a medal next to their name here,
+            and two pieces of decor only top-three finishers can place in their office (the winner's podium and a gold tree, theirs to keep). A streak of {REWARDS.streakDays} days or more shows a 🔥 badge next to your name.
+          </p>
         </section>
         <p className="ledger-foot">Your nickname is kept with a code made from your browser's visitor id, nothing else. Leave any time and it's deleted, also from past weeks' top lists.</p>
       </main>

@@ -78,6 +78,26 @@ export function buildDecor3D(items: DecorItem[], floor: FloorId): THREE.Group {
         add(g, new THREE.CylinderGeometry(0.2, 0.08, 0.3, 18), gold, cx, 0.9, cz);
         break;
       }
+      case "podium": {
+        add(g, new THREE.BoxGeometry(0.28, 0.34, 0.42), mat("#D7DEE8", { m: 0.25, r: 0.4 }), cx - 0.28, 0.17, cz);
+        add(g, new THREE.BoxGeometry(0.28, 0.56, 0.42), mat("#F5C542", { m: 0.3, r: 0.35, e: "#7A5A00" }), cx, 0.28, cz);
+        add(g, new THREE.BoxGeometry(0.28, 0.24, 0.42), mat("#D08A4E", { m: 0.25, r: 0.45 }), cx + 0.28, 0.12, cz);
+        const star = add(g, new THREE.OctahedronGeometry(0.11), mat("#FBBF24", { m: 0.6, r: 0.3, e: "#F59E0B" }), cx, 0.78, cz);
+        star.scale.set(1, 1.2, 0.4);
+        break;
+      }
+      case "goldTree": {
+        add(g, new THREE.CylinderGeometry(0.2, 0.16, 0.32, 14), mat("#111827", { r: 0.5 }), cx, 0.16, cz);
+        add(g, new THREE.CylinderGeometry(0.03, 0.04, 0.5, 8), mat("#854D0E"), cx, 0.55, cz);
+        const leaf = mat("#F2C14E", { m: 0.8, r: 0.3, e: "#A16207" });
+        add(g, new THREE.ConeGeometry(0.34, 0.5, 12), leaf, cx, 0.95, cz);
+        add(g, new THREE.ConeGeometry(0.26, 0.42, 12), leaf, cx, 1.22, cz);
+        add(g, new THREE.ConeGeometry(0.16, 0.32, 12), leaf, cx, 1.45, cz);
+        const light = new THREE.PointLight("#FDE68A", 1.6, 2.5, 2);
+        light.position.set(cx, 1.1, cz);
+        g.add(light);
+        break;
+      }
       case "rug": {
         const r = add(g, new THREE.BoxGeometry(1.84, 0.012, 1.84), mat("#7C3AED", { r: 1 }), it.x + 1, 0.008, it.y + 1);
         r.castShadow = false;

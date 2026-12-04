@@ -355,3 +355,11 @@ sharePages.post("/:id/delete", async (c) => {
   await removeShare(c.env, row.id);
   return html(messagePage("Link deleted", "The shared page has been removed and no longer works for anyone."));
 });
+
+/** A share link, when the token is its secret delete token (so only the person who made it can use it). */
+export async function ownedShare(env: Env, id: string, token: string): Promise<{ id: string; title: string; expiresAt: number; hidden: boolean } | null> {
+  await ensureSchema(env.DB);
+  const row = await getShare(env, id);
+  if (!row || !(await tokenMatches(env, row, token))) return null;
+  return { id: row.id, title: row.title, expiresAt: row.expires_at, hidden: !!row.hidden };
+}

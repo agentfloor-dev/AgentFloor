@@ -9,6 +9,7 @@ import { GRID_W, FLOOR2_Y, FLOOR3_Y, FLOOR3_W, GRID_H } from "../shared/grid";
 import type { Env } from "./env";
 import { keys, parse } from "./http";
 import { consume, quotaInfo } from "./quota";
+import { everTopThree } from "./streak";
 import { randomId } from "./token";
 
 export const officeRoutes = new Hono<{ Bindings: Env }>();
@@ -25,8 +26,10 @@ const okY = (y: number) => (y >= 0 && y < GRID_H) || (y >= FLOOR2_Y && y < FLOOR
 /** floor 3 is narrower than the floors under it */
 const okXY = (x: number, y: number) => okY(y) && (y < FLOOR3_Y || x < FLOOR3_W);
 const HOLDER_DECOR: string[] = ["armchair", "brassLamp", "trophy"];
+/** only people who finished a week in the leaderboard's top three */
+const PRIZE_DECOR: string[] = ["podium", "goldTree"];
 const itemSchema = z.object({
-  kind: z.enum(["plant", "bigPlant", "lamp", "shelf", "beanbag", "rug", "armchair", "brassLamp", "trophy"]),
+  kind: z.enum(["plant", "bigPlant", "lamp", "shelf", "beanbag", "rug", "armchair", "brassLamp", "trophy", "podium", "goldTree"]),
   x: z.number().int().min(0).max(GRID_W - 1),
   y: z.number().int().refine(okY),
 }).refine((i) => okXY(i.x, i.y), "off the floor");
@@ -41,6 +44,9 @@ officeRoutes.post("/", async (c) => {
   }
   await ensure(c.env.DB);
   const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  if (body.items.some((i) => PRIZE_DECOR.includes(i.kind)) && !(await everTopThree(c.env, visitorKey))) {
+    return c.json<ApiError>({ error: "This layout has prize pieces (winner's podium, gold tree) for the leaderboard's weekly top three. Take them out to share it.", code: "invalid" }, 403);
+  }
   if (!(await consume(c.env, "share", visitorKey, ipKey))) return c.json<ApiError>({ error: "That's enough sharing for today. Try again tomorrow.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
   const id = randomId(6);
   await c.env.DB.prepare("INSERT INTO office_layouts (id, data, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(id, JSON.stringify(body.items), nowS(), nowS() + KEEP_DAYS * 86400).run();

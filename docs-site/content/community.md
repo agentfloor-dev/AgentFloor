@@ -34,8 +34,10 @@ Open it at [agentfloor.works/leaderboard](https://agentfloor.works/leaderboard).
 
 - **It's opt-in.** Pick a nickname to join (3 to 20 letters, numbers, spaces, dots, dashes or underscores; not a team member's name, a link or an address). Don't use your real name.
 - **Points** come from what you do in the office: a team task 10, a website 10, a kit from any studio 15, a meeting 8, an image 3, a recipe shared 5, a job posted 5, a vote 1, a chat message 1, a ping pong win 3 (five a day count), and **25** when the team does a job you posted. Each of these is already capped by the [daily limits](/limits), so there's no way to farm points.
+- **Share cards** count too: when someone else opens a [share card](/sharing#share-cards) you posted, you get **5 points**. One network counts once a day for you (whichever of your cards it opened), at most 10 a day, and never your own network, so it can't be farmed.
+- **Your streak:** use the office on 7 days in a row (UTC days) for **50 points**, one extra team task that day and a **🔥 streak badge** next to your nickname while the streak lasts. It pays again on day 14, 21 and so on. Anything that uses the office counts: a task, a chat message, an image, a studio, a vote, a ping pong win. Miss a day and it starts over. The 🔥 pill in the top bar of the office shows your streak.
 - Verified $AGFL holders get a **Holder** tag next to their nickname.
-- **Last week's top 3** stay on the page for the week after.
+- **Last week's top 3** stay on the page for the week after, and get a **weekly prize** for that whole week: double limits on tasks, images and the studios (on top of holder limits), a **🥇 🥈 🥉 medal** next to their nickname, and two pieces of decor only top-three finishers can place in their office: the **winner's podium** and a **gold tree**. The decor stays theirs after the week. The prize follows your browser, even if you change your nickname.
 - The winner of the [Holiday Build Contest](/holidays) gets a **🏆 Contest winner** tag for 45 days and 100 bonus points in the week of the party.
 - **Leave** any time from the same page: your nickname is deleted, also from past weeks' top lists. Points are counted again if you join later in the same week.
 

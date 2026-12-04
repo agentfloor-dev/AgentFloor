@@ -38,6 +38,7 @@ import type { ContestClaim, ContestRes } from "../shared/contest";
 import type { StandupRes } from "../shared/standup";
 import type { BattleRes, Side } from "../shared/battle";
 import type { PingPongRes } from "../shared/pingpong";
+import type { CardRes, RewardsMe } from "../shared/rewards";
 import type { ChartRes, ContractRead, LinkedRes, SignCheck, SnapshotRes } from "../shared/onchainplus";
 import { contestTestAt } from "./contestClock";
 
@@ -415,6 +416,11 @@ export const api = {
   linkedHolders: (b: { visitorId: string; token: string; chain: string }) => post<LinkedRes>("/api/onchainplus/linked", b),
   holderSnapshot: (b: { visitorId: string; token: string; chain: string }) => post<SnapshotRes>("/api/onchainplus/snapshot", b),
   tokenChart: (chain: string, token: string) => call<ChartRes>(`/api/onchainplus/chart?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  rewards: (visitorId: string) => call<RewardsMe>(`/api/rewards/me?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  cardPage: (b: { visitorId: string; slug: string; token: string; og: string }) => postHuman<CardRes>("/api/rewards/card/page", b, "share"),
+  cardPoster: (b: { visitorId: string; title: string; image: string; sig: string; og: string }) => postHuman<CardRes>("/api/rewards/card/poster", b, "share"),
+  cardKit: (b: { visitorId: string; shareId: string; token: string; what: string; og: string }) => postHuman<CardRes>("/api/rewards/card/kit", b, "share"),
+  cardDelete: (visitorId: string, id: string) => post<{ ok: true }>("/api/rewards/card/delete", { visitorId, id }),
   standup: (day?: string) => call<StandupRes>(`/api/standup${day ? `?day=${encodeURIComponent(day)}` : ""}`, { method: "GET" }),
   battle: (visitorId: string) => call<BattleRes>(`/api/battle?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
   battleVote: (visitorId: string, side: Side) => post<{ ok: true; mine: Side; votes: { a: number; b: number } }>("/api/battle/vote", { visitorId, side }),

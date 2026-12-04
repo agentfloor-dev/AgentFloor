@@ -224,7 +224,7 @@ export function InboxImport({ r, ex }: { r: Result; ex: Support }) {
   const go = (t: string, csv: boolean) => {
     const msgs = importMessages(t, csv);
     if (!msgs.length) return actions.toast("No customer messages found. Paste one message per paragraph, or use a CSV with a message column.");
-    void services.docs.supportImport(r.id, msgs).then(() => setText(""));
+    void services.docs?.supportImport(r.id, msgs).then(() => setText(""));
   };
   const file = async (f: File | undefined) => {
     if (!f) return;

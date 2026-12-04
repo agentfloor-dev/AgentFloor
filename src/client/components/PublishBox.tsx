@@ -3,6 +3,7 @@ import { approval } from "../trust/approval";
 import { pageHtml, pagesUi, usePages } from "../pages/pages";
 import { actions, type Result } from "../store";
 import { contestUi } from "./ContestEnter";
+import { rewardsUi } from "./Rewards";
 
 /** Put a website or app prototype online (pages.agentfloor.works), and optionally in the gallery. */
 export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: string }) {
@@ -47,6 +48,9 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
           )}
           <button type="button" className="btn small" disabled={busy} onClick={() => void pagesUi.update(r, { gallery: !pub.gallery })}>
             {pub.gallery ? "Remove from gallery" : "Add to gallery"}
+          </button>
+          <button type="button" className="btn small primary" onClick={() => rewardsUi.cardPage(pub.slug, pub.token, r.title, r.extra?.kind === "app" ? "app" : r.extra?.kind === "game" ? "game" : "site")} title="A page of its own to post on X or Telegram; you earn points when people open it">
+            📣 Share card
           </button>
           {contestUi.open() && (
             <button type="button" className="btn small primary" onClick={() => contestUi.enterPage(pub.slug, pub.token, r.title.slice(0, 80))} title="Enter it in the Holiday Build Contest">

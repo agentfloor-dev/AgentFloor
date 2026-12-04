@@ -144,6 +144,10 @@ export interface BoardRow {
   holder: boolean;
   /** won the Office Contest (the badge shows for a while after) */
   winner?: boolean;
+  /** a live streak of seven days or more */
+  streak?: number;
+  /** in last week's top three (1-3): this week's prize */
+  prize?: number;
 }
 export interface LeaderboardRes {
   week: { from: string; to: string };

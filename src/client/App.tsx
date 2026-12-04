@@ -1,4 +1,5 @@
 import { ContestEnterDialog } from "./components/ContestEnter";
+import { RewardsDialog, ShareCardDialog, StreakPill } from "./components/Rewards";
 import { PingPongDialog } from "./breakroom/PingPong";
 import { useEffect, useState } from "react";
 import { ApprovalDialog } from "./components/ReviewBar";
@@ -166,6 +167,7 @@ export function App() {
         </a>
         <div className="topbar-right">
           <LevelPill />
+          <StreakPill />
           <button
             type="button"
             className="quota-pill"
@@ -350,6 +352,8 @@ export function App() {
       <TrophyModal />
       <AdventCalendar />
       <ContestEnterDialog />
+      <ShareCardDialog />
+      <RewardsDialog />
       <PingPongDialog />
       <AvatarEditor />
       <HolderHub />

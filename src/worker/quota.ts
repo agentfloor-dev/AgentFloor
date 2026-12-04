@@ -5,9 +5,11 @@ import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from 
 import { requestHolderTier } from "./holderctx";
 import { meetingMaxSeconds } from "../shared/meeting";
 import { PINGPONG } from "../shared/pingpong";
+import { REWARDS } from "../shared/rewards";
+import { markStreak, prizeLimits, prizeRank } from "./streak";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover" | "agent" | "game" | "support" | "job" | "vote" | "nick" | "pingpong";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover", "agent", "game", "support", "job", "vote", "nick", "pingpong"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover" | "agent" | "game" | "support" | "job" | "vote" | "nick" | "pingpong" | "card";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover", "agent", "game", "support", "job", "vote", "nick", "pingpong", "card"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -65,6 +67,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     nick: 3,
     // ping pong wins in the break room that count on the leaderboard
     pingpong: PINGPONG.winsPerDay,
+    // share cards made (agentfloor.works/r/<id>)
+    card: REWARDS.cardsPerDay,
     // sign-in emails
     mail: 4,
     // results sent to Notion (passed on with the visitor's own token)
@@ -128,7 +132,7 @@ async function usageFor(db: D1Database, key: string, day: string): Promise<Recor
     .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
     .bind(key, day)
     .all<{ kind: QuotaKind; count: number }>();
-  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0, launch: 0, commerce: 0, mail: 0, notion: 0, recipe: 0, creative: 0, onchain: 0, voiceover: 0, agent: 0, game: 0, support: 0, job: 0, vote: 0, nick: 0 };
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0, launch: 0, commerce: 0, mail: 0, notion: 0, recipe: 0, creative: 0, onchain: 0, voiceover: 0, agent: 0, game: 0, support: 0, job: 0, vote: 0, nick: 0, pingpong: 0, card: 0 };
   for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
   return used;
 }
@@ -233,8 +237,9 @@ export async function addBonus(env: Env, visitorKey: string, kind: QuotaKind, ex
 }
 
 async function limitsFor(env: Env, visitorKey: string): Promise<Record<QuotaKind, number>> {
-  const [tier, bonus] = await Promise.all([tierOf(env, visitorKey), bonusFor(env, visitorKey, utcDay())]);
-  const l = limitsForTier(env, tier, visitorKey.startsWith("mcp:"));
+  const [tier, bonus, prize] = await Promise.all([tierOf(env, visitorKey), bonusFor(env, visitorKey, utcDay()), prizeRank(env, visitorKey)]);
+  // last week's top three get double limits all this week (on top of a holder's)
+  const l = prizeLimits(limitsForTier(env, tier, visitorKey.startsWith("mcp:")), prize);
   for (const [k, n] of Object.entries(bonus)) l[k as QuotaKind] += n ?? 0;
   return l;
 }
@@ -288,7 +293,11 @@ export async function consume(env: Env, kind: QuotaKind, visitorKey: string, ipK
     env.DB.prepare(upsert).bind(ipKey, day, kind, ipLimit),
   ]);
   const vOk = (v.meta.changes ?? 0) === 1, ipOk = (ip.meta.changes ?? 0) === 1;
-  if (vOk && ipOk) return true;
+  if (vOk && ipOk) {
+    // today counts for the visitor's streak (never fails the request)
+    await markStreak(env, kind, visitorKey).catch(() => undefined);
+    return true;
+  }
   const back = "UPDATE usage_daily SET count = MAX(count - 1, 0) WHERE key = ? AND day = ? AND kind = ?";
   if (vOk) await env.DB.prepare(back).bind(visitorKey, day, kind).run();
   if (ipOk) await env.DB.prepare(back).bind(ipKey, day, kind).run();
