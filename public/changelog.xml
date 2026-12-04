@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Fri, 04 Dec 2026 15:26:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 04 Dec 2026 16:07:00 GMT</lastBuildDate>
+<item>
+<title>Onchain Desk reads wallets, the chain and the macro calendar</title>
+<link>https://agentfloor.works/changelog#2026-12-04-8119542</link>
+<guid isPermaLink="false">agentfloor-2026-12-04-8119542</guid>
+<pubDate>Fri, 04 Dec 2026 16:07:00 GMT</pubDate>
+<description>Three new cards in Onchain Desk, with data read through Octio. Tobias lists every token a wallet holds on Robinhood Chain or Base, with USD values where there&#x27;s a reference price, and marks look-alikes: tokens named like a real one, such as a fake USDG or a fake ETH, that someone sent to the wallet to trick its owner. Download it as a CSV. Viktor shows the chain at a glance: the value locked in its apps and how it moved over 1, 7 and 30 days, the largest apps, and the stablecoins on the chain with how close they are to $1. And Lukas keeps the US macro calendar: Fed rate decisions, CPI, PPI and PCE, the jobs report, GDP and Treasury auctions for the next three weeks, with times in New York and the actual numbers once they&#x27;re out, to add to your calendar as an .ics file. Read-only and public data only: the only thing sent is the wallet address you type.</description>
+</item>
 <item>
 <title>Four reasons to come back</title>
 <link>https://agentfloor.works/changelog#2026-12-04-9f4dcf6</link>
