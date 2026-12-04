@@ -40,6 +40,7 @@ import type { BattleRes, Side } from "../shared/battle";
 import type { PingPongRes } from "../shared/pingpong";
 import type { CardRes, RewardsMe } from "../shared/rewards";
 import type { ChartRes, ContractRead, LinkedRes, SignCheck, SnapshotRes } from "../shared/onchainplus";
+import type { MacroRes, PortfolioRes, PulseRes } from "../shared/octio";
 import { contestTestAt } from "./contestClock";
 
 /** Local testing only: pretend it's another moment of the contest (the server honours it only locally). */
@@ -416,6 +417,9 @@ export const api = {
   linkedHolders: (b: { visitorId: string; token: string; chain: string }) => post<LinkedRes>("/api/onchainplus/linked", b),
   holderSnapshot: (b: { visitorId: string; token: string; chain: string }) => post<SnapshotRes>("/api/onchainplus/snapshot", b),
   tokenChart: (chain: string, token: string) => call<ChartRes>(`/api/onchainplus/chart?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  octioPortfolio: (b: { visitorId: string; address: string; chain: string }) => post<PortfolioRes>("/api/octio/portfolio", b),
+  octioPulse: (chain: string) => call<PulseRes>(`/api/octio/pulse?chain=${encodeURIComponent(chain)}`, { method: "GET" }),
+  octioCalendar: () => call<MacroRes>("/api/octio/calendar", { method: "GET" }),
   rewards: (visitorId: string) => call<RewardsMe>(`/api/rewards/me?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
   cardPage: (b: { visitorId: string; slug: string; token: string; og: string }) => postHuman<CardRes>("/api/rewards/card/page", b, "share"),
   cardPoster: (b: { visitorId: string; title: string; image: string; sig: string; og: string }) => postHuman<CardRes>("/api/rewards/card/poster", b, "share"),

@@ -21,3 +21,6 @@ ALCHEMY_API_KEY=
 # RESEND_FROM=AgentFloor <signin@your-domain>
 # Optional: Send to Google Drive (an OAuth web client ID from Google Cloud, with the Drive API on)
 # GOOGLE_CLIENT_ID=
+# Optional: Onchain Desk data via Octio (octio.xyz): wallet portfolio, chain TVL and stablecoins, US macro calendar
+# OCTIO_API_KEY=
+# OCTIO_CALLS_PER_DAY=250

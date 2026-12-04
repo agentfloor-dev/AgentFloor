@@ -33,6 +33,10 @@ export interface Env {
   ALCHEMY_API_KEY?: string;
   /** Paparazzi News API (verified news from our partner), server-side only. */
   PAPARAZZI_API_KEY?: string;
+  /** Octio (octio.xyz) data API for Onchain Desk, server-side only; public data only */
+  OCTIO_API_KEY?: string;
+  /** optional: paid Octio calls a day for the whole office (default 250) */
+  OCTIO_CALLS_PER_DAY?: string;
   /** optional: a private Solana RPC (or a Helius key) for Onchain Desk */
   SOLANA_RPC_URL?: string;
   HELIUS_API_KEY?: string;

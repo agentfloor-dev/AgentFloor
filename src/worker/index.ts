@@ -47,6 +47,7 @@ import { docRoutes } from "./docs";
 import { adminApi, cleanupExpired, shareApi, sharePages } from "./shares";
 import { cardPages, rewardRoutes } from "./rewards";
 import { cleanupRewards } from "./streak";
+import { cleanupOctio, octioRoutes } from "./octio";
 import { siteRoutes } from "./site";
 import { appRoutes } from "./app";
 import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
@@ -117,6 +118,7 @@ app.use("/api/*", async (c, next) => {
         await cleanupHelpDesks(env);
         await cleanupScores(env);
         await cleanupRewards(env);
+        await cleanupOctio(env);
         await cleanupOld(env);
         console.log(`[maintenance] removed ${n} expired shares and old rows`);
       }).catch((err) => console.error("[maintenance] failed:", err)),
@@ -564,6 +566,7 @@ app.route("/api/launch", launchRoutes);
 app.route("/api/commerce", commerceRoutes);
 app.route("/api/onchain", onchainRoutes);
 app.route("/api/onchainplus", onchainPlusRoutes);
+app.route("/api/octio", octioRoutes);
 app.route("/api/agentstudio", agentStudioRoutes);
 app.route("/api/agentpage", agentPageApi);
 app.route("/api/helpdesk", helpDeskApi);

@@ -60,6 +60,18 @@ Under every chain kit there's a second row of tools, **Level 2**. They're read-o
 
 If a tool can't finish (an explorer is busy, a contract isn't verified), the chat message comes back to you.
 
+## Wallets, the chain and the macro calendar (via Octio)
+
+Below Level 2 there are three more cards, with data read through [Octio](https://www.octio.xyz). They're read-only, and every number says where it came from and when it was read.
+
+| Card | Who | What you get | Uses |
+|---|---|---|---|
+| **The whole portfolio** | Tobias | Every token a wallet holds on Robinhood Chain or Base, found by an indexer, with USD values where there's a reference price (never a guess for the rest). He marks **look-alikes**: tokens named like a real one, such as a fake USDG or a fake ETH, that someone sent to the wallet. Don't sell, swap or follow a link in their name: that's how they drain wallets. Download it as a CSV. | One chat message |
+| **The chain at a glance** | Viktor | Robinhood Chain or Base as a whole: the value locked in its apps (TVL) with its 1, 7 and 30-day change, the largest apps, and the stablecoins on the chain with their supply there and how close they are to $1. DefiLlama's public numbers. | Nothing |
+| **US macro calendar** | Lukas | The dates that move markets for the next three weeks: Fed rate decisions and minutes, CPI, PPI and PCE, the jobs report, JOLTS, GDP and Treasury auctions, with times in New York and the actual numbers once they're out. From the agencies' own calendars. Add the coming ones to your calendar as an .ics file. Facts, never a forecast. | Nothing |
+
+The chain and calendar cards are shared by everyone and refreshed about every hour (the calendar every few hours), so they're free. If Octio can't be read, the cards show the last answer with a note, or say so.
+
 ## $AGFL's burns, live
 
 The [token page](https://agentfloor.works/token) shows a burn report counted from Robinhood Chain: everything sent to the dead address, as a share of the supply, and day by day since launch. It refreshes every ten minutes.
@@ -87,6 +99,7 @@ Each of them also answers in chat, in the office or on the [chat page](/chat). P
 - **Blockscout:** token balances, holders and transfers, where an explorer answers.
 - **Sourcify:** verified contract source, for Read the contract.
 - **GeckoTerminal:** daily candles for the 30-day chart, asked by your browser directly.
+- **Octio:** wallet portfolios on Robinhood Chain and Base, chain TVL and stablecoins (from DefiLlama), and the US macro calendar (from the Fed, BLS, BEA and TreasuryDirect), asked by our server.
 - **openchain.xyz:** function names, for transaction data the desk doesn't already know.
 - **Alchemy:** token transfers on Robinhood Chain, for linked holders and the snapshot.
 - **The ERC-8004 identity registry** on Robinhood Chain, and **Tokyo Futuro's public Bureau** for agent ids (an outside record, labelled as one).
