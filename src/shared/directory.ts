@@ -43,3 +43,22 @@ export const badgeHtml = (origin: string) => `<a href="${origin}/agents"><img sr
 
 /** MCP without a key: a small free trial per network per day, and all trials together per day. */
 export const MCP_TRIAL = { ask: 3, task: 1, allPerDay: 200 };
+
+/**
+ * Where the team's data comes from, shown on /agents (an agent can go to the same places). `listing` is
+ * AgentFloor's own page on that service, once there is one.
+ */
+export const DATA_SOURCES: { name: string; url: string; reads: string; listing: string }[] = [
+  {
+    name: "Octio",
+    url: "https://www.octio.xyz",
+    reads: "Pay-per-call data for agents. The Onchain Desk reads wallet portfolios on Robinhood Chain and Base, each chain's TVL and stablecoins, and the US macro calendar through Octio.",
+    listing: "",
+  },
+  {
+    name: "Paparazzi",
+    url: "https://paparazzi.fun",
+    reads: "Verified crypto and Robinhood Chain news, with a trust score for every story. The office newsroom and the chain_news tool read it.",
+    listing: "",
+  },
+];

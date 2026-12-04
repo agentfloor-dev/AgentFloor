@@ -22,7 +22,7 @@ export const mcpRoutes = new Hono<{ Bindings: Env }>();
 
 const PROTOCOL = "2025-06-18";
 /** Who other agents can call on: the delegatable team (no holder-only people, no image work). */
-const CALLABLE = DELEGATABLE_IDS.filter((id) => !HOLDER_ONLY_IDS.includes(id) && id !== "pablo");
+export const CALLABLE = DELEGATABLE_IDS.filter((id) => !HOLDER_ONLY_IDS.includes(id) && id !== "pablo");
 
 const TOOLS = [
   {
@@ -84,7 +84,7 @@ const text = (t: string, isError = false) => ({ content: [{ type: "text", text: 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** One employee answers. */
-async function askEmployee(env: Env, id: EmployeeId, request: string, context: string): Promise<string> {
+export async function askEmployee(env: Env, id: EmployeeId, request: string, context: string): Promise<string> {
   const mode = await currentMode(env);
   const r = await callLLM(env, {
     tier: "staff",
@@ -153,11 +153,11 @@ export async function runTeamTask(env: Env, task: string, context: string, note 
   return { markdown: reports.join("\n\n"), people, mode: merge.mode };
 }
 
-const TRIAL_USED =
+export const TRIAL_USED =
   "That's today's free trial from your network (3 questions and 1 team task a day). For more, make a free API key: sign in at agentfloor.works, open your account and press Make a key, then send it as Authorization: Bearer <key>.";
 
 /** Take one trial use, each count only while it's under its limit; nothing is kept when one is full. */
-async function trialTake(env: Env, kind: "chat" | "task", ipKey: string): Promise<boolean> {
+export async function trialTake(env: Env, kind: "chat" | "task", ipKey: string): Promise<boolean> {
   const day = new Date().toISOString().slice(0, 10);
   const counters: [string, string, number][] = [
     [`mcp:trial:${ipKey.slice(3, 19)}`, kind, kind === "chat" ? MCP_TRIAL.ask : MCP_TRIAL.task],

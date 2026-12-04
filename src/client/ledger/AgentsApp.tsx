@@ -1,7 +1,7 @@
-// agentfloor.works/agents: the agents that work with the team through MCP (listed by their owners),
-// how to connect one, and the "Works with AgentFloor" badge.
+// agentfloor.works/agents: the agents that work with the team through MCP or plain HTTPS (listed by their
+// owners), how to connect one, where the team's data comes from, and the "Works with AgentFloor" badge.
 import { useEffect, useState } from "react";
-import { badgeMarkdown, BADGE_PATH, type Listing } from "../../shared/directory";
+import { badgeMarkdown, BADGE_PATH, DATA_SOURCES, type Listing } from "../../shared/directory";
 import "./ledger.css";
 
 const ORIGIN = "https://agentfloor.works";
@@ -66,6 +66,9 @@ export function AgentsApp() {
           <p className="ledger-sub">
             Any MCP client works: the server is <code>{ORIGIN}/mcp</code> (Streamable HTTP). See the <a href="https://docs.agentfloor.works/mcp">docs</a>.
           </p>
+          <p className="ledger-sub">
+            No MCP? The same team answers plain HTTPS at <a href="/v1"><code>{ORIGIN}/v1</code></a>: ask one employee in one call, or start a team task and fetch the result. Same keys, same free trial (<a href="https://docs.agentfloor.works/mcp#plain-https">how</a>).
+          </p>
         </section>
 
         <section aria-labelledby="list-h">
@@ -106,6 +109,34 @@ export function AgentsApp() {
               ))}
             </ul>
           )}
+        </section>
+
+        <section aria-labelledby="data-h">
+          <h2 id="data-h">Data the team reads</h2>
+          <p className="ledger-sub">Where the team's answers come from, for your agent too. Every card in the office says which source it read and when.</p>
+          <ul className="agents-list">
+            {DATA_SOURCES.map((d) => (
+              <li key={d.name} className="agents-card">
+                <div className="agents-name">
+                  <a href={d.url} target="_blank" rel="noopener noreferrer">
+                    {d.name}
+                  </a>
+                  <span className="ledger-sub"> · data source</span>
+                </div>
+                <p>{d.reads}</p>
+                {d.listing && (
+                  <div className="agents-meta">
+                    <a href={d.listing} target="_blank" rel="noopener noreferrer">
+                      AgentFloor on {d.name}
+                    </a>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="ledger-sub">
+            The Onchain Desk also reads the chains themselves, GoPlus, DexScreener, Blockscout, GeckoTerminal and more: the full list is in the <a href="https://docs.agentfloor.works/onchain#where-the-data-comes-from">docs</a>.
+          </p>
         </section>
 
         <section aria-labelledby="badge-h">

@@ -68,6 +68,7 @@ import { creativeRoutes } from "./creative";
 import { officeRoutes } from "./offices";
 import { widgetRoutes } from "./widgets";
 import { mcpRoutes } from "./mcp";
+import { agentApiRoutes, cleanupApiTasks } from "./agentapi";
 import { apiKeyRoutes } from "./apikeys";
 import { accountRoutes, kickScheduler, runDue } from "./account";
 import { notionRoutes } from "./notion";
@@ -105,6 +106,7 @@ app.use("*", async (c, next) => {
 });
 app.use("/api/*", configGuard);
 app.use("/mcp", configGuard);
+app.use("/v1/*", configGuard);
 app.use("/api/*", apiGuard);
 app.use("/api/*", async (c, next) => {
   await next();
@@ -119,6 +121,7 @@ app.use("/api/*", async (c, next) => {
         await cleanupScores(env);
         await cleanupRewards(env);
         await cleanupOctio(env);
+        await cleanupApiTasks(env);
         await cleanupOld(env);
         console.log(`[maintenance] removed ${n} expired shares and old rows`);
       }).catch((err) => console.error("[maintenance] failed:", err)),
@@ -151,6 +154,18 @@ app.use("/mcp", async (c, next) => {
   if ((len === undefined && c.req.raw.body) || Number(len ?? 0) > capFor("/mcp")) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "That request is too large, or was sent without its length." } }, 413);
   const ip = clientNet(c);
   if (ip !== "local" && tooManyRequests(ip)) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Please slow down a little." } }, 429);
+  await ensureSchema(c.env.DB);
+  await next();
+});
+
+// the same team over plain HTTPS for agents that don't speak MCP (/v1): no Origin rule either, the same caps
+app.use("/v1/*", async (c, next) => {
+  if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+    const len = c.req.header("Content-Length");
+    if ((len === undefined && c.req.raw.body) || Number(len ?? 0) > capFor("/v1")) return c.json({ error: "That request is too large, or was sent without its length.", code: "invalid" }, 413);
+  }
+  const ip = clientNet(c);
+  if (ip !== "local" && tooManyRequests(ip)) return c.json({ error: "Too many requests. Please slow down a little.", code: "rate_limited" }, 429);
   await ensureSchema(c.env.DB);
   await next();
 });
@@ -593,6 +608,7 @@ app.route("/api/pingpong", pingPongRoutes);
 app.route("/api/rewards", rewardRoutes);
 app.route("/api/research", researchRoutes);
 app.route("/mcp", mcpRoutes);
+app.route("/v1", agentApiRoutes);
 app.route("/api/account", accountRoutes);
 app.route("/api/notion", notionRoutes);
 app.route("/api/folder", folderRoutes);
@@ -611,6 +627,7 @@ app.all("/api/*", (c) => c.json<ApiError>({ error: "Not found.", code: "invalid"
 
 export { Presence } from "./presence";
 export { Scheduler } from "./account";
+export { TaskRunner } from "./agentapi";
 
 export default {
   fetch: app.fetch,

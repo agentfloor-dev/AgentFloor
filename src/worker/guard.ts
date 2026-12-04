@@ -35,6 +35,7 @@ const BODY_CAPS: [string, number][] = [
   ["/api/widget", 0.03 * MB],
   ["/api/recipes", 0.02 * MB],
   ["/mcp", 0.1 * MB],
+  ["/v1", 0.1 * MB],
   ["/api/keys", 0.01 * MB],
   ["/api/account/items", 3 * MB],
   ["/api/", 0.25 * MB],

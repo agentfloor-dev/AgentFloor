@@ -91,6 +91,8 @@ export interface Env {
   RESEND_FROM?: string;
   SCHEDULE_GLOBAL_PER_DAY?: string;
   SCHEDULER?: DurableObjectNamespace;
+  /** runs one /v1 team task in an alarm (a request can't wait a minute) */
+  TASK_RUNNER?: DurableObjectNamespace;
   LAUNCH_GLOBAL_PER_DAY?: string;
   COMMERCE_GLOBAL_PER_DAY?: string;
   CREATIVE_GLOBAL_PER_DAY?: string;
