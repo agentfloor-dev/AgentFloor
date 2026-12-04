@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Fri, 04 Dec 2026 16:59:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 04 Dec 2026 17:43:00 GMT</lastBuildDate>
+<item>
+<title>Invites and a weekly streak</title>
+<link>https://agentfloor.works/changelog#2026-12-04-fa8f3c6</link>
+<guid isPermaLink="false">agentfloor-2026-12-04-fa8f3c6</guid>
+<pubDate>Fri, 04 Dec 2026 17:43:00 GMT</pubDate>
+<description>Two more reasons to come back, both in the rewards panel behind the flame in the top bar. Your own invite link: send it to someone new, and when they give the team their first task you get 25 points on the leaderboard, up to five people a day, while they get an extra team task on their first day. It only counts for a browser that hasn&#x27;t used the office yet, never from your own network, and one network can accept only three invites a day. And a weekly streak next to the daily one: a week counts when you use the office on three of its days, Monday to Sunday, and each week in a row pays more, 20 points the first week, 40 the second and up to 100 a week from the fifth, so you don&#x27;t have to come every day to keep it.</description>
+</item>
 <item>
 <title>The team over plain HTTPS, and the data it reads</title>
 <link>https://agentfloor.works/changelog#2026-12-04-e836006</link>
