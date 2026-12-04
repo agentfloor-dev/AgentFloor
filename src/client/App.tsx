@@ -1,4 +1,5 @@
 import { ContestEnterDialog } from "./components/ContestEnter";
+import { PingPongDialog } from "./breakroom/PingPong";
 import { useEffect, useState } from "react";
 import { ApprovalDialog } from "./components/ReviewBar";
 import { listenForExtension } from "./extension";
@@ -239,6 +240,8 @@ export function App() {
             <a href="/leaderboard">Leaderboard</a>
             <a href="/weekly">The Office Weekly</a>
             <a href="/work">Case studies</a>
+            <a href="/standup">The daily standup</a>
+            <a href="/battle">Team Battle</a>
             <a href="/contest">The contest</a>
             {seasonal && isHolidaySeason() && (
               <>
@@ -325,6 +328,8 @@ export function App() {
               <a href="/leaderboard" target="_blank" rel="noopener">Leaderboard</a>
               <a href="/weekly" target="_blank" rel="noopener">Weekly</a>
               <a href="/work" target="_blank" rel="noopener">Case studies</a>
+              <a href="/standup" target="_blank" rel="noopener">Standup</a>
+              <a href="/battle" target="_blank" rel="noopener">Team Battle</a>
               <a href="/contest" target="_blank" rel="noopener">Contest</a>
               <a href="/ledger" target="_blank" rel="noopener">Ledger</a>
               <a href="/agents" target="_blank" rel="noopener">Agents</a>
@@ -345,6 +350,7 @@ export function App() {
       <TrophyModal />
       <AdventCalendar />
       <ContestEnterDialog />
+      <PingPongDialog />
       <AvatarEditor />
       <HolderHub />
       <ProjectsPanel />

@@ -18,6 +18,8 @@ import {
   contestEntrySchema,
   contestPhase,
   dailyOrder,
+  ENTRY_LABEL,
+  entryPath,
   rankEntries,
   type ContestClaim,
   type ContestEntry,
@@ -34,6 +36,8 @@ import { getPage, pageUrl, reviewPage, tokenMatches } from "./pages";
 import { posterSigOk } from "./posterSig";
 import { ensureSchema, utcDay } from "./quota";
 import { randomId } from "./token";
+import { esc } from "./shareRender";
+import { telegramPost } from "./telegram";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 let ready = false;
@@ -164,11 +168,25 @@ contestRoutes.get("/", async (c) => {
       totalVotes: rows.reduce((s, r) => s + r.votes, 0),
       winners: ranked.slice(0, 3).map((r) => toEntry(c, r, true, myKey)),
       me,
+      latest: newest(rows),
     },
     200,
     { "Cache-Control": "no-store" },
   );
 });
+
+/** The newest entry, for the lobby screen and Floor FM. */
+function newest(rows: EntryRow[]): ContestRes["latest"] {
+  const r = rows.reduce<EntryRow | null>((a, b) => (!a || b.created_at > a.created_at ? b : a), null);
+  return r ? { id: r.id, title: r.title, nick: r.nick ?? "A visitor", kind: r.kind } : null;
+}
+
+/** Tell the community group about a new entry (when our bot is set up). */
+async function announce(c: Context<{ Bindings: Env }>, id: string, title: string, kind: EntryKind, visitorKey: string) {
+  const n = await c.env.DB.prepare("SELECT nick FROM lb_names WHERE visitor_key = ?").bind(visitorKey).first<{ nick: string }>();
+  const origin = new URL(c.req.url).origin;
+  await telegramPost(c.env, `New in the Holiday Build Contest: "${title}", a ${ENTRY_LABEL[kind].toLowerCase()} by ${n?.nick ?? "a visitor"}.\n\nSee it and vote: ${origin}${entryPath(id)}`);
+}
 
 /** Every entry needs a nickname: the same one as on the leaderboard. */
 async function entrant(c: Context<{ Bindings: Env }>, visitorId: string): Promise<{ visitorKey: string; ipKey: string } | Response> {
@@ -201,6 +219,7 @@ contestRoutes.post("/enter/page", async (c) => {
   if ((r.meta.changes ?? 0) !== 1) return c.json<ApiError>({ error: "That one is already in the contest.", code: "invalid" }, 409);
   if (!page.gallery) await c.env.DB.prepare("UPDATE pages SET gallery = 1 WHERE slug = ?").bind(page.slug).run();
   cached = null;
+  c.executionCtx.waitUntil(announce(c, id, page.title, page.kind as EntryKind, who.visitorKey).catch(() => undefined));
   return c.json({ ok: true, id });
 });
 
@@ -223,6 +242,7 @@ contestRoutes.post("/enter/poster", async (c) => {
     .bind(id, CONTEST.id, title, body.image, who.visitorKey, who.ipKey, nowS())
     .run();
   cached = null;
+  c.executionCtx.waitUntil(announce(c, id, title, "poster", who.visitorKey).catch(() => undefined));
   return c.json({ ok: true, id });
 });
 
@@ -333,4 +353,53 @@ contestRoutes.get("/claims", async (c) => {
   const claimed = await c.env.DB.prepare("SELECT entry_id, wallet FROM contest_claims WHERE contest = ?").bind(CONTEST.id).all<{ entry_id: string; wallet: string }>();
   const by = new Map((claimed.results ?? []).map((x) => [x.entry_id, x.wallet]));
   return c.json<{ claims: ContestClaim[] }>({ claims: ranked.map((r, i) => ({ place: i + 1, entryId: r.id, title: r.title, nick: r.nick ?? "A visitor", wallet: by.get(r.id) ?? null })) }, 200, { "Cache-Control": "no-store" });
+});
+
+// ---- an entry's own page (agentfloor.works/c/<id>): what people open from a shared link ---------------------------
+
+const CARD_CSS = `*{box-sizing:border-box}body{margin:0;background:#f4efe6;color:#13203f;font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}a{color:#b91c1c}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid #eadfcd}
+.brand{font:700 19px "Space Grotesk",system-ui,sans-serif;color:#13203f;text-decoration:none}.brand span{color:#e8960c}
+main{max-width:720px;margin:28px auto 60px;padding:0 18px}.k{margin:0;font:800 13px Inter,sans-serif;letter-spacing:3px;color:#b91c1c}
+h1{font:700 36px/1.15 "Space Grotesk",system-ui,sans-serif;margin:6px 0 6px;overflow-wrap:anywhere}.by{color:#5b5346;margin:0 0 18px}
+.card{background:#fff;border:1px solid #eadfcd;border-radius:18px;padding:18px;box-shadow:0 14px 30px rgba(60,45,20,.08)}
+.card img{display:block;width:100%;border-radius:12px}.thumb{display:grid;place-items:center;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#fee2e2,#fff7ed);font:700 22px "Space Grotesk",sans-serif;color:#7f1d1d;text-decoration:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.btn{display:inline-block;padding:11px 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#13203f;color:#fff}.btn.ghost{background:#fff;color:#13203f;border:1px solid #d6cbb8}
+.note{color:#5b5346;font-size:14.5px;margin-top:18px}footer{max-width:720px;margin:0 auto 40px;padding:0 18px;color:#8a7f6e;font-size:13px}`;
+
+const CARD_HEADERS: Record<string, string> = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Content-Type-Options": "nosniff",
+  "Cache-Control": "public, max-age=300",
+};
+
+export const contestCards = new Hono<{ Bindings: Env }>();
+
+contestCards.get("/:id", async (c) => {
+  const id = c.req.param("id");
+  const origin = new URL(c.req.url).origin;
+  const rows = /^[0-9a-f]{12}$/.test(id) ? await entryRows(c.env) : [];
+  const r = rows.find((x) => x.id === id);
+  const shell = (title: string, desc: string, image: string, body: string, robots = "noindex,follow") => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta name="robots" content="${robots}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="AgentFloor"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(`${origin}${entryPath(id)}`)}">
+<meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}">
+<link rel="icon" href="/favicon.svg"><style>${CARD_CSS}</style></head><body><header><a class="brand" href="/">Agent<span>Floor</span></a><a class="btn" href="/contest">The contest</a></header>${body}
+<footer>Made by a visitor with the AI team at AgentFloor. AI-generated. Websites, apps and games open on pages.agentfloor.works in a locked sandbox: never enter passwords or payment details on them.</footer></body></html>`;
+  if (!r) {
+    return c.html(shell("Entry not found · AgentFloor", "This contest entry isn't here.", `${origin}/og-contest.png`, `<main><p class="k">THE HOLIDAY BUILD CONTEST</p><h1>That entry isn't here</h1><p class="by">It may have been withdrawn or taken down.</p><div class="row"><a class="btn" href="/contest">See every entry</a></div></main>`), 404, CARD_HEADERS);
+  }
+  const phase = contestPhase();
+  const what = ENTRY_LABEL[r.kind];
+  const nick = r.nick ?? "a visitor";
+  const image = r.kind === "poster" ? `${origin}/api/contest/image/${r.id}` : `${origin}/og-contest.png`;
+  const url = r.slug ? pageUrl(c, r.slug) : null;
+  const status = phase === "open" ? "Votes are open until December 18." : phase === "soon" ? "Voting opens on December 7." : phase === "judging" ? "Voting is closed. Jason names the winner at the year-end party on December 19." : "The winners were named at the year-end party.";
+  const preview = r.kind === "poster" ? `<img src="/api/contest/image/${esc(r.id)}" alt="${esc(r.title)}">` : `<a class="thumb" href="${esc(url ?? "#")}" target="_blank" rel="noopener">Open the ${esc(what.toLowerCase())}</a>`;
+  const body = `<main><p class="k">THE HOLIDAY BUILD CONTEST</p><h1>${esc(r.title)}</h1><p class="by">A ${esc(what.toLowerCase())} by ${esc(nick)}, made in the office with the AI team.</p>
+<div class="card">${preview}<div class="row">${phase === "open" ? `<a class="btn" href="/contest#e-${esc(r.id)}">Vote for it</a>` : `<a class="btn" href="/contest">See the contest</a>`}${url ? `<a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">Open it</a>` : ""}<a class="btn ghost" href="/">Build your own</a></div></div>
+<p class="note">${esc(status)} Everyone gets one vote. The top three win a prize, and anyone can enter.</p></main>`;
+  return c.html(shell(`${r.title} · Holiday Build Contest`, `A ${what.toLowerCase()} by ${nick} in the Holiday Build Contest at AgentFloor. ${status}`, image, body), 200, CARD_HEADERS);
 });

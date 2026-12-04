@@ -105,7 +105,35 @@ export interface ContestRes {
   winners: ContestEntry[];
   /** your vote (an entry id), your nickname and how many entries you have */
   me: { vote: string | null; nick: string | null; entries: number; prizes?: ContestClaim[] };
+  /** the newest entry (for the lobby screen and Floor FM) */
+  latest?: { id: string; title: string; nick: string; kind: EntryKind } | null;
 }
+
+/** An entry's own page, with a picture for link previews: agentfloor.works/c/<id>. */
+export const entryPath = (id: string) => `/c/${id}`;
+
+/** The post text for sharing an entry. */
+export function entryShareText(e: { title: string; kind?: EntryKind }, mine: boolean): string {
+  const what = e.kind ? ENTRY_LABEL[e.kind].toLowerCase() : "build";
+  return mine
+    ? `I entered my ${what} "${e.title}" in the Holiday Build Contest at AgentFloor. Votes are open until December 18.`
+    : `Vote for "${e.title}", a ${what} in the Holiday Build Contest at AgentFloor.`;
+}
+
+/** Ideas to start from: each opens the office with the brief filled in. */
+export const CONTEST_IDEAS: { kind: EntryKind; title: string; brief: string }[] = [
+  { kind: "game", title: "Snowball dodge", brief: "Make a one-minute browser game: dodge falling snowballs, collect presents, a score and a high score, cozy winter colors." },
+  { kind: "site", title: "A holiday menu for a café", brief: "Make a one-page website for a small café's holiday menu: hot drinks, winter pastries, opening hours over the holidays and a warm, festive look." },
+  { kind: "poster", title: "A poster for the office party", brief: "Ask Pablo for a poster: a cozy office holiday party at night, string lights, a big tree, people dancing, flat illustration style." },
+  { kind: "app", title: "Gift budget tracker", brief: "Make a small app to plan holiday gifts: a list of people, a gift idea and a price for each, a total against my budget, and a checkbox when it's bought." },
+  { kind: "site", title: "A New Year's countdown page", brief: "Make a one-page website with a live countdown to New Year's Eve at midnight, fireworks in the background and a place to write a wish for next year." },
+  { kind: "game", title: "Wrap the presents", brief: "Make a quick browser game where presents come down a conveyor belt and you wrap each one in the right paper before it reaches the end. Levels get faster." },
+  { kind: "app", title: "Secret Santa picker", brief: "Make a small app for a Secret Santa draw: add names, set a budget, draw so nobody gets themselves, and show each person their match one at a time." },
+  { kind: "poster", title: "A winter city at night", brief: "Ask Pablo for a poster: a snowy city street at night with glowing shop windows, a tram and people with shopping bags, warm colors." },
+];
+
+/** The office link that starts an idea (the brief goes in the task box). */
+export const ideaHref = (brief: string) => `/?task=${encodeURIComponent(brief)}`;
 
 /** The most votes wins; a tie goes to the earlier entry. Entries with no votes don't place. */
 export function rankEntries<T extends { votes: number; createdAt: number }>(entries: T[]): T[] {

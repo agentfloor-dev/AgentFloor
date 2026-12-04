@@ -37,5 +37,8 @@ Build something in the office and enter it. Everyone votes, and Jason names the 
 - **How to enter:** publish it, then press **🏆 Enter the contest** under it (for a poster, **🏆 Enter as a poster** under the picture). You can also enter a page from **My pages** in the gallery. Entries go up under your leaderboard nickname; pick one if you don't have it yet. Up to 3 entries each, and you can withdraw one while the contest is open.
 - **Voting:** one vote each, which you can move until the contest closes, but not to your own entry. Vote counts stay hidden until the party. The most votes wins; a tie goes to the earlier entry.
 - **Prizes:** the top three win **$5 in $AGFL each**, sent on Robinhood Chain. The winner also gets the spotlight: the lobby screen, the Office Weekly, a badge and 100 points on the leaderboard.
+- **Need an idea?** The contest page has starter briefs for every kind of build: press **Start this** and the brief opens in the office, ready to send.
+- **Share your entry:** every entry has its own page (agentfloor.works/c/…) with a picture for link previews and a vote button. Press **Share** on any entry, or **Post it on X** right after you enter.
+- **In the office:** the newest entry shows on the lobby screen and Floor FM's host mentions new entries.
 - **Claiming a prize:** after the party, open the contest page in the browser you entered from and give your Robinhood Chain wallet address to send it to, within 30 days. We never ask for a seed phrase or a signature, and we never DM you first.
 - **Fair play:** entries with fake votes are taken out. Three reports hide an entry until we look at it.

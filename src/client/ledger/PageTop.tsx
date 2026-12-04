@@ -28,6 +28,8 @@ export function PageTop() {
         {link("/leaderboard", "Leaderboard")}
         {link("/weekly", "Weekly")}
         <a href="/work">Case studies</a>
+        {link("/standup", "Standup")}
+        {link("/battle", "Team Battle")}
         {link("/contest", "Contest")}
         {isHolidaySeason() && link("/santa", "Secret Santa")}
         <a className="btn primary small" href="/">

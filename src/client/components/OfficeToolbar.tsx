@@ -17,6 +17,7 @@ import { officeUi } from "../office/theme";
 import { roomUi } from "../presence";
 import { voiceMeetUi } from "../voicemeet";
 import { hiresUi } from "../hires/hires";
+import { pingPongUi } from "../breakroom/PingPong";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
@@ -67,6 +68,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     { key: "projects", label: "Projects", onClick: () => projectsUi.open(), phone: "more" },
     { key: "gallery", label: "Gallery", onClick: () => pagesUi.open(), title: "Websites and apps visitors built and shared. Remix one.", phone: "more" },
     { key: "invite", label: "Invite", onClick: () => void invite(), title: "Get a link that brings a colleague into this office with you", phone: "row" },
+    { key: "pong", label: "🏓 Ping pong", onClick: () => pingPongUi.open(), title: "Play one of the team at ping pong in the break room. Wins count on the leaderboard.", phone: "more" },
     { key: "cam", label: "📹 City Cam", onClick: () => cityCam.start(), title: "Security-camera view: it drifts from room to room and shows who's working on what", phone: "more" },
     { key: "office", label: "🎨 Office", onClick: () => officeUi.open(), title: "Name your office, add your logo, pick the floor", phone: "more" },
     { key: "holders", label: "Holders", onClick: () => holderUi.open(), cls: "holder-btn", phone: "row" },

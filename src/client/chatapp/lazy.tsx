@@ -87,3 +87,25 @@ export function ContestPage() {
     </Suspense>
   );
 }
+
+const StandupApp = lazy(() => import("../ledger/StandupApp").then((m) => ({ default: m.StandupApp })));
+
+/** The daily standup, loaded only on /standup. */
+export function StandupPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the standup…</div>}>
+      <StandupApp />
+    </Suspense>
+  );
+}
+
+const BattleApp = lazy(() => import("../ledger/BattleApp").then((m) => ({ default: m.BattleApp })));
+
+/** The Team Battle, loaded only on /battle. */
+export function BattlePage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the Team Battle…</div>}>
+      <BattleApp />
+    </Suspense>
+  );
+}

@@ -46,6 +46,20 @@ Under every chain kit, the desk turns what it read into things you can see, keep
 | **In the news** | Viktor | Verified stories that name the token, from our partner newsroom [Paparazzi](https://paparazzi.fun): each with its trust score, the number of outlets that reported it, and whether it reads as good news, bad news or neutral for the token. Alerts about the contract come first. The desk reads these stories too and mentions them where they matter. News, never a buy or sell call. See [Robinhood Chain news](/news). | Nothing |
 | **Fact card and plain words** | Mei | The key facts, red flags and reassurances on one shareable image, never a buy or sell call, and the whole kit rewritten for someone new to crypto. | One team task for the rewrite |
 
+## Level 2: before you sign, and more
+
+Under every chain kit there's a second row of tools, **Level 2**. They're read-only too, and they work on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Gnosis and Robinhood Chain unless the table says otherwise.
+
+| Tool | Who | What you get | Uses |
+|---|---|---|---|
+| **Check before you sign** | Tobias | Paste what your wallet asks you to approve: the signature request (the JSON), a message, or the transaction data (`0x…`, with the contract it goes to). He decodes it by code and says what it would let someone do: spend a token (and whether the amount is unlimited), move all your NFTs, list your NFTs for free, sign a blind hash, or just sign you in. You get a verdict (looks fine, be careful, or don't sign), the decoded fields, and GoPlus's flags on the spender. Nothing is signed or sent. | One chat message |
+| **Read the contract** | Nadia | Any contract's verified source, from Sourcify or the explorer, explained in plain words: what the owner or admins can do, what anyone can do, and what to check. She reads whether ownership is renounced and follows proxies to the code behind them. Every function is listed, sorted into owner or admin, anyone, and read-only. A reading of the source, not a security audit. | One chat message |
+| **30 days of price and volume** | Viktor | Daily candles and volume for the token's biggest pool, from GeckoTerminal, as a chart you can download as a PNG. History, never a forecast. | Nothing |
+| **Linked holders** | Ines | How the top wallets got their first tokens: wallets that got them in the same block, or from the same sender, are grouped as possibly one person. Pools and burn addresses are left out. A hint, not proof. Ethereum and Robinhood Chain. | One chat message |
+| **Holder snapshot** | Ines | Up to 500 holders with their balances and shares, as a CSV: for an airdrop list, a record, or to compare later. Ethereum and Robinhood Chain. | One chat message |
+
+If a tool can't finish (an explorer is busy, a contract isn't verified), the chat message comes back to you.
+
 ## $AGFL's burns, live
 
 The [token page](https://agentfloor.works/token) shows a burn report counted from Robinhood Chain: everything sent to the dead address, as a share of the supply, and day by day since launch. It refreshes every ten minutes.
@@ -70,7 +84,11 @@ Each of them also answers in chat, in the office or on the [chat page](/chat). P
 - **The chains themselves:** public RPC endpoints for each chain (and Robinhood Chain's own RPC), for balances, contract reads, owners and transactions.
 - **GoPlus Security:** automated risk checks: honeypot and tax flags, mint and owner powers, top holders, liquidity locks, open approvals and malicious-address flags.
 - **DexScreener:** pools, liquidity and volume.
-- **Blockscout:** token balances, where an explorer answers.
+- **Blockscout:** token balances, holders and transfers, where an explorer answers.
+- **Sourcify:** verified contract source, for Read the contract.
+- **GeckoTerminal:** daily candles for the 30-day chart.
+- **openchain.xyz:** function names, for transaction data the desk doesn't already know.
+- **Alchemy:** token transfers on Robinhood Chain, for linked holders and the snapshot.
 - **The ERC-8004 identity registry** on Robinhood Chain, and **Tokyo Futuro's public Bureau** for agent ids (an outside record, labelled as one).
 
 Every kit says which chains it read and when. Automated checks can miss things, and token names and symbols can be copied by anyone: always check an official address on the project's own site.

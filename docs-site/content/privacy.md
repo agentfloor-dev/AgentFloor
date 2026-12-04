@@ -37,6 +37,8 @@ Please don't put passwords, payment details or other sensitive personal data int
 - Help desks from Support Desk, until they expire 30 days after the last update or you take them offline: the business name and the help articles. The questions customers ask the bubble are kept for 30 days with emails and phone numbers removed, whether each was answered, and the stars it got. The conversations are not stored. We keep a hashed network ID per day to limit questions.
 - High scores on published games, only when a player puts their name on a board: the name, the score and a hashed network ID (to limit how many scores one network sends). They're public on that game's board, deleted with the game, and at the latest after 120 days.
 - Your Holiday Build Contest entries, votes and reports: which page or poster you entered (posters are stored as the picture), your vote, with a code made from your visitor id and a hashed network ID; only the totals are shown after the reveal. If you place in the top three, the wallet address you give for the prize. All of it is deleted 120 days after it was made; withdrawing an entry deletes it and its votes.
+- Your Team Battle vote, with a code made from your visitor id and a hashed network ID, deleted 120 days after the battle. The daily standup and the battle answers are written from the office's own totals, never from anyone's tasks.
+- Ping pong: only that you won (for the daily count on the leaderboard), like the other usage counters. The game itself runs in your browser.
 - Shared office layouts (where you placed decor), only when you press **Share my office**, for 90 days.
 - Chat bubbles for your site, only if you make one: what you wrote about your business, until you remove it or delete your account. Your site visitors' questions are sent to the AI providers to answer them and are not stored; only daily counts are kept, with IPs hashed. See [Chat bubble for your site](/website-chat).
 - API keys for agents (MCP), stored only as a hash, with the time they were last used, until you revoke them or delete your account.
@@ -68,11 +70,13 @@ An account is optional. If you [sign in](/accounts):
 
 ## Onchain lookups
 
-When you paste an address or a transaction for Onchain Desk, only that address or transaction is looked up on public chain services: each chain's public RPC, GoPlus Security, DexScreener and Blockscout. When you ask about an ERC-8004 agent id, only the id is looked up on the registry and on Tokyo Futuro's public Bureau. Your message isn't sent to them.
+When you paste an address or a transaction for Onchain Desk, only that address or transaction is looked up on public chain services: each chain's public RPC, GoPlus Security, DexScreener and Blockscout, and for the Level 2 tools Sourcify, GeckoTerminal, openchain.xyz and Alchemy. When you use Check before you sign, the request you paste is decoded on our server and not stored; only the addresses and function codes in it are looked up. When you ask about an ERC-8004 agent id, only the id is looked up on the registry and on Tokyo Futuro's public Bureau. Your message isn't sent to them.
 
 ## Seen by other visitors
 
 If you step into the office with an avatar, people who have the office open at the same time see your avatar, the name you chose and where it stands. This is sent live and never stored. See [2D, 3D and visitors](/office-views).
+
+A Holiday Build Contest entry's title and your leaderboard nickname are public on the contest page and on the entry's own page, and may be posted in the AgentFloor Telegram group when you enter.
 
 ## Safety
 

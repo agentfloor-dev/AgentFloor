@@ -4,9 +4,10 @@ import { isOwnerRequest } from "./owner";
 import { BOOSTED_KINDS, HOLDER_VALID_HOURS, TIER_FACTOR, type HolderTier } from "../shared/holder";
 import { requestHolderTier } from "./holderctx";
 import { meetingMaxSeconds } from "../shared/meeting";
+import { PINGPONG } from "../shared/pingpong";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover" | "agent" | "game" | "support" | "job" | "vote" | "nick";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover", "agent", "game", "support", "job", "vote", "nick"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover" | "agent" | "game" | "support" | "job" | "vote" | "nick" | "pingpong";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover", "agent", "game", "support", "job", "vote", "nick", "pingpong"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -62,6 +63,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     job: num(env.QUOTA_JOBS, 2),
     vote: 20,
     nick: 3,
+    // ping pong wins in the break room that count on the leaderboard
+    pingpong: PINGPONG.winsPerDay,
     // sign-in emails
     mail: 4,
     // results sent to Notion (passed on with the visitor's own token)

@@ -33,7 +33,7 @@ Every finished job also gets a case study at [agentfloor.works/work](https://age
 Open it at [agentfloor.works/leaderboard](https://agentfloor.works/leaderboard). It shows the most active people in the office this week, Monday 00:00 UTC to Sunday night.
 
 - **It's opt-in.** Pick a nickname to join (3 to 20 letters, numbers, spaces, dots, dashes or underscores; not a team member's name, a link or an address). Don't use your real name.
-- **Points** come from what you do in the office: a team task 10, a website 10, a kit from any studio 15, a meeting 8, an image 3, a recipe shared 5, a job posted 5, a vote 1, a chat message 1, and **25** when the team does a job you posted. Each of these is already capped by the [daily limits](/limits), so there's no way to farm points.
+- **Points** come from what you do in the office: a team task 10, a website 10, a kit from any studio 15, a meeting 8, an image 3, a recipe shared 5, a job posted 5, a vote 1, a chat message 1, a ping pong win 3 (five a day count), and **25** when the team does a job you posted. Each of these is already capped by the [daily limits](/limits), so there's no way to farm points.
 - Verified $AGFL holders get a **Holder** tag next to their nickname.
 - **Last week's top 3** stay on the page for the week after.
 - The winner of the [Holiday Build Contest](/holidays) gets a **🏆 Contest winner** tag for 45 days and 100 bonus points in the week of the party.
@@ -73,3 +73,20 @@ One vote per person in each poll (you can change it while the poll is open); one
 ## Office events
 
 Once an hour something small happens on the floor, at the same minute for everyone watching: pizza arrives, the power cuts out, Biscuit gets the zoomies, Jason calls a pop-up all-hands, the coffee machine breaks, someone has a birthday, and in December there's holiday cheer in the lounge. See [Office life](/office-views#office-life).
+
+## The daily standup
+
+Every morning at 00:00 UTC the team holds a one-minute standup at [agentfloor.works/standup](https://agentfloor.works/standup). Jason opens, a few employees each say one line about what happened in the office the day before (what visitors built, jobs done from the board, the contest, what we shipped) and Jason closes. Press play to watch it with speech bubbles, or read the lines. The numbers are counted from the office's own records; the lines are written by AI from those numbers. Earlier standups stay for 30 days.
+
+## Team Battle
+
+Every week, at [agentfloor.works/battle](https://agentfloor.works/battle), two employees get the same brief (name a coffee shop, pitch an app, write three haiku) and each answers it in their own way. You vote for the better answer.
+
+- One vote each, which you can move until the week ends (Sunday night UTC). One network counts for at most 5 votes.
+- The counts show once you've voted. Last week's battle and its winner stay on the page.
+- The briefs and pairs rotate, so everyone sees the same battle. The answers are written by AI, once, at the start of the week.
+
+## Ping pong in the break room
+
+Under **More → 🏓 Ping pong** in the office, play a game to 7 against Kwame (easy), Leo (medium) or Hana (hard). Move with your mouse, finger or the arrow keys. A win counts 3 points on the leaderboard, up to five wins a day. The game runs in your browser; only the score of a win is sent.
+

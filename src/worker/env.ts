@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
-  ASSETS: Fetcher;
+  /** the static files (the changelog feed, for the standup) */
+  ASSETS?: Fetcher;
 
   // secrets (.dev.vars locally, `wrangler secret put` in production)
   OPENROUTER_API_KEY?: string;
@@ -42,6 +43,9 @@ export interface Env {
   AGENT_SEARCH_PER_IP?: string;
   AGENT_SEARCH_PER_DAY?: string;
   AGENT_PAGE_GLOBAL_PER_DAY?: string;
+  /** optional: our own bot posts contest entries, the standup and the Team Battle to the community group */
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_CHAT_ID?: string;
   /** Support Desk level 2: answers by every help desk bubble a day, in total */
   HELP_DESK_GLOBAL_PER_DAY?: string;
   QUOTA_AGENT?: string;

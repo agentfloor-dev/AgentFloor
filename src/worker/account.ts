@@ -3,6 +3,8 @@
 // Durable Object alarm, no cron needed) and lands in the account as a result.
 import { runJobs } from "./community";
 import { makeWeeklyIssue } from "./weekly";
+import { battleOfWeek } from "./battle";
+import { makeStandup } from "./standup";
 import { makeSantaGifts } from "./santa";
 import { DurableObject } from "cloudflare:workers";
 import { Hono, type Context } from "hono";
@@ -793,6 +795,9 @@ export class Scheduler extends DurableObject<Env> {
       if (j) console.log(`[jobs] did ${j}`);
       // the Office Weekly on Monday, and the Secret Santa gifts from December 15
       if (await makeWeeklyIssue(this.env).catch((err) => (console.error("[weekly] issue failed:", (err as Error).message), false))) console.log("[weekly] made an issue");
+      // this week's Team Battle, then today's standup (it mentions the battle)
+      await battleOfWeek(this.env).catch((err) => console.error("[battle] clock failed:", (err as Error).message));
+      await makeStandup(this.env).catch((err) => console.error("[standup] clock failed:", (err as Error).message));
       const g = await makeSantaGifts(this.env).catch((err) => (console.error("[santa] clock failed:", (err as Error).message), 0));
       if (g) console.log(`[santa] made ${g}`);
     } finally {

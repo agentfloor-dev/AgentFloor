@@ -510,3 +510,44 @@ export async function burnReceipt(env: Env, hash: string, token: string): Promis
   const block = await rpc<{ timestamp?: string } | null>(env, "eth_getBlockByNumber", [receipt.blockNumber, false]);
   return { success: receipt.status === "0x1", from, burned, time: block?.timestamp ? Number(big(block.timestamp)) : 0 };
 }
+
+/**
+ * Every transfer of a token on Robinhood Chain, oldest first (from Alchemy): for the holder snapshot and the linked
+ * holders check. Null without an Alchemy key, or when the history is longer than `maxPages` × 1000 transfers.
+ */
+export async function tokenTransfers(env: Env, token: string, maxPages = 6): Promise<{ from: string; to: string; value: bigint; block: number }[] | null> {
+  if (!alchemyUrl(env)) return null;
+  const a = token.toLowerCase();
+  const out: { from: string; to: string; value: bigint; block: number }[] = [];
+  let pageKey: string | undefined;
+  let pages = 0;
+  do {
+    const r = await rpc<TransferPage & { transfers?: { blockNum?: string }[] }>(env, "alchemy_getAssetTransfers", [
+      { fromBlock: "0x0", toBlock: "latest", contractAddresses: [a], category: ["erc20"], excludeZeroValue: true, maxCount: "0x3e8", order: "asc", ...(pageKey ? { pageKey } : {}) },
+    ]);
+    for (const x of (r.transfers ?? []) as { from: string; to: string; blockNum?: string; rawContract?: { value?: string | null } }[]) {
+      const v = big(x.rawContract?.value ?? "0x0");
+      if (v > 0n) out.push({ from: x.from.toLowerCase(), to: x.to.toLowerCase(), value: v, block: Number(big(x.blockNum ?? "0x0")) });
+    }
+    pageKey = r.pageKey;
+    if (++pages >= maxPages && pageKey) return null;
+  } while (pageKey);
+  return out;
+}
+
+/** Balances and each holder's first incoming transfer, replayed from a token's transfers (biggest first; burns left out). */
+export function replayTransfers(list: { from: string; to: string; value: bigint; block: number }[]) {
+  const bal = new Map<string, bigint>();
+  const first = new Map<string, { block: number; from: string }>();
+  for (const x of list) {
+    if (x.from !== ZERO) bal.set(x.from, (bal.get(x.from) ?? 0n) - x.value);
+    bal.set(x.to, (bal.get(x.to) ?? 0n) + x.value);
+    if (!first.has(x.to)) first.set(x.to, { block: x.block, from: x.from });
+  }
+  return [...bal]
+    .filter(([k, v]) => v > 0n && k !== ZERO && k !== DEAD)
+    .sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0))
+    .map(([address, balance]) => ({ address, balance, first: first.get(address) ?? null }));
+}
+
+export const rhCode = (env: Env, a: string) => rpc<string>(env, "eth_getCode", [a, "latest"]).catch(() => "0x");

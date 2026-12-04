@@ -2,7 +2,7 @@
 // Entries go up under your leaderboard nickname, so the dialog asks for one if you don't have it yet.
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { CONTEST, CONTEST_LIMITS } from "../../shared/contest";
+import { CONTEST, CONTEST_LIMITS, entryPath, entryShareText } from "../../shared/contest";
 import { api, ApiFailure } from "../api";
 import { contestPhaseNow } from "../contestClock";
 import { actions, useStore } from "../store";
@@ -32,7 +32,7 @@ export function ContestEnterDialog() {
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<string | false>(false);
 
   useEffect(() => {
     if (!target) return;
@@ -56,9 +56,8 @@ export function ContestEnterDialog() {
         const r = await api.joinBoard(visitorId, nickIn.trim());
         setNick(r.nick);
       }
-      if (target.kind === "page") await api.contestEnterPage({ visitorId, slug: target.slug, token: target.token });
-      else await api.contestEnterPoster({ visitorId, title: title.trim(), image: target.image, sig: target.sig });
-      setDone(true);
+      const r = target.kind === "page" ? await api.contestEnterPage({ visitorId, slug: target.slug, token: target.token }) : await api.contestEnterPoster({ visitorId, title: title.trim(), image: target.image, sig: target.sig });
+      setDone(r.id);
       actions.toast("You're in the contest!");
     } catch (err) {
       setError(err instanceof ApiFailure ? err.message : "Couldn't enter it just now. Please try again.");
@@ -85,11 +84,19 @@ export function ContestEnterDialog() {
           {done ? (
             <>
               <p>
-                <b>{target.kind === "poster" ? title : target.title}</b> is in. Share the contest page so people can vote for it.
+                <b>{target.kind === "poster" ? title : target.title}</b> is in. Share its page so people can vote for it.
               </p>
               <div className="result-actions">
-                <a className="btn small primary" href="/contest" target="_blank" rel="noopener">
-                  Open the contest page
+                <a
+                  className="btn small primary"
+                  href={`https://x.com/intent/post?text=${encodeURIComponent(entryShareText({ title: target.kind === "poster" ? title : target.title, kind: target.kind === "poster" ? "poster" : undefined }, true))}&url=${encodeURIComponent(`${location.origin}${entryPath(done)}`)}`}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Post it on X
+                </a>
+                <a className="btn small" href={`${entryPath(done)}`} target="_blank" rel="noopener">
+                  Open its page
                 </a>
                 <button type="button" className="btn small" onClick={contestUi.close}>
                   Close

@@ -97,6 +97,7 @@ export const POINTS: { kind: string; label: string; points: number }[] = [
   { kind: "recipe", label: "A recipe shared", points: 5 },
   { kind: "job", label: "A job posted", points: 5 },
   { kind: "vote", label: "A vote on a job", points: 1 },
+  { kind: "pingpong", label: "A ping pong win in the break room (5 a day count)", points: 3 },
   { kind: "chat", label: "A chat message", points: 1 },
 ];
 /** When the team does a job you posted. */

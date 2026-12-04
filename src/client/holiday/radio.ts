@@ -241,9 +241,14 @@ let talk = 0;
 /** Called for each new DJ line (the office makes Kwame say it). */
 let onLine: ((line: string) => void) | null = null;
 
+/** Lines about what's happening in the office right now (a new contest entry, the standup, the Team Battle), by topic. */
+const live = new Map<string, string[]>();
+
 function nextLine() {
   const { holiday, line } = useRadio.getState();
-  const pool = holiday ? [...DJ_HOLIDAY, ...DJ_LINES] : DJ_LINES;
+  const now = [...live.values()].flat();
+  // the news of the day comes up about every other line
+  const pool = now.length && Math.random() < 0.5 ? now : holiday ? [...DJ_HOLIDAY, ...DJ_LINES] : DJ_LINES;
   let pick = pool[Math.floor(Math.random() * pool.length)];
   if (pick === line) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
   useRadio.setState({ line: pick });
@@ -291,5 +296,10 @@ export const radio = {
   },
   onLine(fn: ((line: string) => void) | null) {
     onLine = fn;
+  },
+  /** What Kwame can mention about one topic ([] to drop it). */
+  setLive(topic: string, lines: string[]) {
+    if (lines.length) live.set(topic, lines);
+    else live.delete(topic);
   },
 };

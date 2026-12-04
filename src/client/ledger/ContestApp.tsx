@@ -1,7 +1,7 @@
 // agentfloor.works/contest: the Office Contest. What to build, how to enter, every entry with a vote
 // button, and after the reveal at the year-end party, the winners.
 import { useEffect, useState } from "react";
-import { CONTEST_LIMITS, ENTRY_LABEL, type ContestClaim, type ContestEntry, type ContestRes } from "../../shared/contest";
+import { CONTEST_IDEAS, CONTEST_LIMITS, ENTRY_LABEL, entryPath, entryShareText, ideaHref, type ContestClaim, type ContestEntry, type ContestRes } from "../../shared/contest";
 import { api, ApiFailure, getVisitorId } from "../api";
 import { contestNow } from "../contestClock";
 import { PageTop } from "./PageTop";
@@ -22,6 +22,8 @@ export function ContestApp() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [poster, setPoster] = useState<ContestEntry | null>(null);
+  const [share, setShare] = useState<ContestEntry | null>(null);
+  const [focus] = useState(() => /^#e-([0-9a-f]{12})$/.exec(location.hash)?.[1] ?? null);
   const [, tick] = useState(0);
 
   const load = () => api.contest(visitorId).then((r) => (setData(r), setError(false)), () => setError(true));
@@ -47,6 +49,17 @@ export function ContestApp() {
       setBusy(false);
     }
   };
+
+  // a shared link (/contest#e-<id>) scrolls to its entry once the entries are in
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!focus || scrolled || !data) return;
+    const el = document.getElementById(`e-${focus}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setScrolled(true);
+    }
+  }, [data, focus, scrolled]);
 
   const now = contestNow();
   const c = data?.contest;
@@ -138,6 +151,25 @@ export function ContestApp() {
           </section>
         )}
 
+        {phase !== "revealed" && phase !== "judging" && (
+          <section className="ct-ideas" aria-labelledby="ideas-h">
+            <h2 id="ideas-h">Need an idea?</h2>
+            <p className="ledger-sub">Pick one and the office opens with the brief filled in. Change anything you like before you send it.</p>
+            <ul>
+              {CONTEST_IDEAS.map((i) => (
+                <li key={i.title}>
+                  <span className="ct-tag">{ENTRY_LABEL[i.kind]}</span>
+                  <b>{i.title}</b>
+                  <span className="ct-brief">{i.brief}</span>
+                  <a className="btn small" href={ideaHref(i.brief)}>
+                    Start this
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {data && (phase === "open" || phase === "judging" || phase === "revealed") && (
           <section aria-labelledby="entries-h">
             <h2 id="entries-h">
@@ -156,7 +188,7 @@ export function ContestApp() {
                 {data.entries.map((e) => {
                   const voted = data.me.vote === e.id;
                   return (
-                    <li key={e.id} className={`ct-card ${voted ? "voted" : ""} ${e.mine ? "mine" : ""}`}>
+                    <li key={e.id} id={`e-${e.id}`} className={`ct-card ${voted ? "voted" : ""} ${e.mine ? "mine" : ""} ${focus === e.id ? "focus" : ""}`}>
                       {e.image ? (
                         <button type="button" className="ct-thumb" onClick={() => setPoster(e)} aria-label={`See the poster ${e.title}`}>
                           <img src={e.image} alt="" loading="lazy" />
@@ -178,6 +210,9 @@ export function ContestApp() {
                             Open
                           </a>
                         )}
+                        <button type="button" className="btn small ghost" onClick={() => setShare(e)}>
+                          Share
+                        </button>
                         {phase === "open" && !e.mine && (
                           <button type="button" className={`btn small ${voted ? "primary" : ""}`} disabled={busy || voted} onClick={() => void act(() => api.contestVote(visitorId, e.id), "Your vote is in. You can move it until December 18.")}>
                             {voted ? "✓ Your vote" : "Vote"}
@@ -210,6 +245,8 @@ export function ContestApp() {
           </section>
         )}
 
+        {share && <ShareEntry e={share} onClose={() => setShare(null)} />}
+
         {poster && (
           <div className="modal-backdrop" role="presentation" onClick={(ev) => ev.target === ev.currentTarget && setPoster(null)}>
             <section className="ct-poster" role="dialog" aria-modal="true" aria-label={poster.title}>
@@ -237,6 +274,45 @@ export function ContestApp() {
 }
 
 const PLACE = ["1st", "2nd", "3rd"];
+
+/** Share an entry: its own page (with a picture for link previews), on X or Telegram, or the link. */
+export function ShareEntry({ e, onClose }: { e: Pick<ContestEntry, "id" | "title" | "kind" | "mine">; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${location.origin}${entryPath(e.id)}`;
+  const text = entryShareText(e, !!e.mine);
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={(ev) => ev.target === ev.currentTarget && onClose()}>
+      <section className="ct-share" role="dialog" aria-modal="true" aria-label={`Share ${e.title}`}>
+        <b>Share “{e.title}”</b>
+        <span className="small muted">The link opens the entry's own page, with a vote button.</span>
+        <code>{url}</code>
+        <span className="ct-claim-row">
+          <a className="btn small primary" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener">
+            Post on X
+          </a>
+          <a className="btn small" href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener">
+            Telegram
+          </a>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() =>
+              void navigator.clipboard?.writeText(url).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              )
+            }
+          >
+            {copied ? "Copied ✓" : "Copy the link"}
+          </button>
+          <button type="button" className="btn small ghost" onClick={onClose}>
+            Close
+          </button>
+        </span>
+      </section>
+    </div>
+  );
+}
 
 /** A top-three entrant gives the wallet for their prize. */
 function PrizeClaim({ prize, visitorId, onDone }: { prize: ContestClaim; visitorId: string; onDone: () => void }) {

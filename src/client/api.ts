@@ -35,6 +35,10 @@ import type { JobsRes, JobWithResult, LeaderboardRes } from "../shared/community
 import type { EotwRes, PetRes, WeeklyIssue, WeeklyRes } from "../shared/weekly";
 import type { SantaRes } from "../shared/holiday";
 import type { ContestClaim, ContestRes } from "../shared/contest";
+import type { StandupRes } from "../shared/standup";
+import type { BattleRes, Side } from "../shared/battle";
+import type { PingPongRes } from "../shared/pingpong";
+import type { ChartRes, ContractRead, LinkedRes, SignCheck, SnapshotRes } from "../shared/onchainplus";
 import { contestTestAt } from "./contestClock";
 
 /** Local testing only: pretend it's another moment of the contest (the server honours it only locally). */
@@ -406,6 +410,15 @@ export const api = {
   contest: (visitorId: string) => call<ContestRes>(`/api/contest?visitorId=${encodeURIComponent(visitorId)}${contestAt("&")}`, { method: "GET" }),
   contestEnterPage: (b: { visitorId: string; slug: string; token: string }) => postHuman<{ ok: true; id: string }>(`/api/contest/enter/page${contestAt("?")}`, b, "contest"),
   contestEnterPoster: (b: { visitorId: string; title: string; image: string; sig: string }) => postHuman<{ ok: true; id: string }>(`/api/contest/enter/poster${contestAt("?")}`, b, "contest"),
+  signCheck: (b: { visitorId: string; input: string; to?: string; chain?: string }) => post<{ check: SignCheck; chain: string; readAt: string }>("/api/onchainplus/sign", b),
+  contractRead: (b: { visitorId: string; address: string; chain?: string }) => post<ContractRead>("/api/onchainplus/contract", b),
+  linkedHolders: (b: { visitorId: string; token: string; chain: string }) => post<LinkedRes>("/api/onchainplus/linked", b),
+  holderSnapshot: (b: { visitorId: string; token: string; chain: string }) => post<SnapshotRes>("/api/onchainplus/snapshot", b),
+  tokenChart: (chain: string, token: string) => call<ChartRes>(`/api/onchainplus/chart?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  standup: (day?: string) => call<StandupRes>(`/api/standup${day ? `?day=${encodeURIComponent(day)}` : ""}`, { method: "GET" }),
+  battle: (visitorId: string) => call<BattleRes>(`/api/battle?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  battleVote: (visitorId: string, side: Side) => post<{ ok: true; mine: Side; votes: { a: number; b: number } }>("/api/battle/vote", { visitorId, side }),
+  pingPongResult: (b: { visitorId: string; opponent: string; you: number; them: number; hits: number; ms: number }) => post<PingPongRes>("/api/pingpong/result", b),
   contestVote: (visitorId: string, entryId: string) => post<{ ok: true; vote: string }>(`/api/contest/vote${contestAt("?")}`, { visitorId, entryId }),
   contestWithdraw: (visitorId: string, entryId: string) => post<{ ok: true }>(`/api/contest/withdraw${contestAt("?")}`, { visitorId, entryId }),
   contestReport: (visitorId: string, entryId: string) => post<{ ok: true }>("/api/contest/report", { visitorId, entryId }),

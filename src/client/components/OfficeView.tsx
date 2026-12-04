@@ -61,7 +61,18 @@ function loadContest() {
   if (!contestScene) return;
   const sc = contestScene;
   api.contest(getVisitorId()).then(
-    (r) => sc.setContest({ phase: r.phase, entries: r.entries.length, winner: r.winners[0] ? { title: r.winners[0].title, nick: r.winners[0].nick } : null }),
+    (r) => {
+      const latest = r.phase === "open" && r.latest ? { title: r.latest.title, nick: r.latest.nick } : null;
+      sc.setContest({ phase: r.phase, entries: r.entries.length, winner: r.winners[0] ? { title: r.winners[0].title, nick: r.winners[0].nick } : null, latest });
+      radio.setLive(
+        "contest",
+        latest
+          ? [`New in the Holiday Build Contest: "${latest.title}" by ${latest.nick}. Go vote at agentfloor dot works slash contest.`, `${r.entries.length} ${r.entries.length === 1 ? "entry" : "entries"} in the contest so far. Got a build? Enter it before December 18.`]
+          : r.phase === "soon"
+            ? ["The Holiday Build Contest opens December 7. Start your build now."]
+            : [],
+      );
+    },
     () => undefined,
   );
 }
@@ -262,6 +273,18 @@ export function OfficeView({ onScene }: { onScene: (s: OfficeScene) => void }) {
       api.eotw(vid).then((r) => !stop && scene.setEotw((r.winner?.id as never) ?? null), () => undefined);
       api.pet(vid).then((r) => !stop && scene.setPet(r.pet), () => undefined);
       loadContest();
+      // what Kwame can mention on Floor FM: this week's Team Battle and today's standup
+      api.battle(vid).then(
+        (r) => r.battle && radio.setLive("battle", [`This week's Team Battle: ${r.battle.a.name} against ${r.battle.b.name}. The brief: ${r.battle.brief} Pick a winner at slash battle.`]),
+        () => undefined,
+      );
+      api.standup().then(
+        (r) => {
+          const line = r.standup?.lines.find((l) => l.who !== "jason");
+          if (line) radio.setLive("standup", [`From this morning's standup: ${line.text} Watch the whole thing at slash standup.`]);
+        },
+        () => undefined,
+      );
     };
     load();
     const id = setInterval(load, 10 * 60 * 1000);

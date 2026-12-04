@@ -14,6 +14,7 @@ import { canvasBlob, factCard, holderChart, HOLDER_KINDS, txDiagram } from "../o
 import { ago, NEWS_HOME, TONE_LABEL, type TokenNews } from "../../shared/news";
 import { services } from "../services";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { OnchainLevelUp } from "./OnchainLevelUp";
 
 type Onchain = Extract<ResultExtra, { kind: "onchain" }>;
 
@@ -107,6 +108,7 @@ export function OnchainExtras({ r, kit }: { r: Result; kit: Onchain }) {
         <Compare first={token?.address ?? ""} />
         <Tokenomics kit={kit} base={base} token={token} />
         <FactCard r={r} kit={kit} view={view} base={base} />
+        <OnchainLevelUp token={token?.address} chain={token ? chainKey(token.chain) : view.wallets[0] ? chainKey(view.wallets[0].chain) : null} />
       </div>
       <div className="result-actions">
         {sheets.length > 0 && (
