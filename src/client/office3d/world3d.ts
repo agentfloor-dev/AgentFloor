@@ -2,7 +2,9 @@
 // 1 tile = 1 metre. Tile (x, y) → world (X = x, Z = y), Y is up.
 import * as THREE from "three";
 import { COMMERCE_SCREEN, CREATIVE_SCREEN, DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, LAUNCH_SCREEN, LIFT_DOOR, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, SPARE_CHAIRS, TERRACE_X, UP_NORTH_WINDOWS, UP_WEST_WINDOWS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
-import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, floorOf, floorY } from "../../shared/grid";
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, floorOf, floorY } from "../../shared/grid";
+import { BOARD_SCREEN, F4_ROOMS_Y, F4_X0, F4_X1, FINANCE_SCREEN } from "../office/layout";
+import { drawBoardScreen, drawFinanceScreen, type FinanceScreenState } from "../office/upstairs";
 import { TERRACE_WALL_WIN_Z, TERRACE_WALL_WINDOWS } from "../office/layout";
 /** The 2D storey height (the 2D window heights are in it). */
 const UP_H_2D = 2.3;
@@ -92,12 +94,18 @@ export interface Office3D {
   up3: THREE.Group;
   up3Keep: THREE.Object3D[];
   walls3: { south: THREE.Group; east: THREE.Group };
+  /** Floor 4 (Finance Desk, on top of floor 3, in floor-4 rows); shown when the view is on floor 4. */
+  up4: THREE.Group;
+  up4Keep: THREE.Object3D[];
+  walls4: { south: THREE.Group; east: THREE.Group };
+  /** Finance Desk's screen (null: a sample month). */
+  drawFinance: (s: FinanceScreenState | null, t: number) => void;
   drawArena: (s: ArenaState | null, t: number) => void;
   /** Game Studio's playtest TV (null: its pong demo). */
   drawPlaytest: (s: ArenaState | null, t: number) => void;
   /** Support Desk's queue screen (null: all caught up). */
   drawQueue: (s: ArenaState | null, t: number) => void;
-  setLift: (open: readonly [number, number, number]) => void;
+  setLift: (open: readonly [number, number, number, number]) => void;
   /** the glass lift shaft between the floors (stretched to the gap in the overview) */
   shaft: THREE.Object3D;
   drawLaunch: (s: StudioState, t: number) => void;
@@ -132,8 +140,14 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   up3.visible = false;
   root.add(up3);
   const up3Keep: THREE.Object3D[] = [];
+  // floor 4: its rows (y >= FLOOR4_Y) go on top of floor 3, three storeys up
+  const up4 = new THREE.Group();
+  up4.position.set(0, 3 * UP_Y, -FLOOR4_Y);
+  up4.visible = false;
+  root.add(up4);
+  const up4Keep: THREE.Object3D[] = [];
   /** the group a thing in these rows belongs to */
-  const groupFor = (y: number) => { const f = floorOf(y); return f === 3 ? up3 : f === 2 ? up : base; };
+  const groupFor = (y: number) => { const f = floorOf(y); return f === 4 ? up4 : f === 3 ? up3 : f === 2 ? up : base; };
   const levels = Array.from({ length: 11 }, () => { const g = new THREE.Group(); root.add(g); return g; });
   const hotspots: THREE.Object3D[] = [];
 
@@ -159,6 +173,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   /** floor 2's tiles (set when floor 2 is built below) */
   let upFloor: THREE.BufferGeometry | null = null;
   let up3Floor: THREE.BufferGeometry | null = null;
+  let up4Floor: THREE.BufferGeometry | null = null;
   const paintFloor = (theme: OfficeTheme) => {
     const paint = (g: THREE.BufferGeometry, rowOffset: number, width = W) => {
       const attr = g.getAttribute("color") as THREE.BufferAttribute;
@@ -172,6 +187,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     paint(fg, 0);
     if (upFloor) paint(upFloor, FLOOR2_Y);
     if (up3Floor) paint(up3Floor, FLOOR3_Y, FLOOR3_W);
+    if (up4Floor) paint(up4Floor, FLOOR4_Y, FLOOR4_W);
   };
   // rugs
   box(4.4, 0.012, 3.2, mat("#C8643A", { r: 1 }), 2.2, 0.008, 9.8, root, { cast: false });
@@ -392,7 +408,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
         box(0.12, DESK_H, f.d * 0.6, leg, f.x + f.w - 0.4, DESK_H / 2, cz, root);
         break;
       case "sofa": {
-        const blue = mat(f.y >= FLOOR3_Y ? "#B9A7F0" : "#3559D8", { r: 0.85 });
+        const blue = mat(f.y >= FLOOR4_Y ? "#3E5687" : f.y >= FLOOR3_Y ? "#B9A7F0" : "#3559D8", { r: 0.85 });
         const open = f.arms === "left";
         box(f.w, 0.42, f.d * 0.9, blue, cx, 0.21, cz + 0.05, root);
         box(f.w, 0.5, 0.22, blue, cx, 0.6, f.y + 0.12, root);
@@ -782,12 +798,96 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   })();
   drawArena(null, 0);
 
+  // ---- floor 4: slab, floors, rugs, walls, glass front, Finance Desk's screen and the boardroom's ---------------
+  const walls4 = { south: new THREE.Group(), east: new THREE.Group() };
+  const drawFinance = (() => {
+    const Y = FLOOR4_Y, FW = FLOOR4_W;
+    box(FW + 0.4, 0.24, D + 0.4, mat("#D3DBE7", { r: 0.9 }), FW / 2, -0.12, Y + D / 2, up4);
+    const p4: number[] = [], c4: number[] = [], i4: number[] = [];
+    for (let y = 0; y < D; y++) for (let x = 0; x < FW; x++) {
+      const c = C(ZONE[zoneAt(x, y + Y)][(x + y) % 2]);
+      const i = p4.length / 3;
+      p4.push(x, 0.005, y + Y, x + 1, 0.005, y + Y, x + 1, 0.005, y + Y + 1, x, 0.005, y + Y + 1);
+      for (let k = 0; k < 4; k++) c4.push(c.r, c.g, c.b);
+      i4.push(i, i + 2, i + 1, i, i + 3, i + 2);
+    }
+    const g4 = new THREE.BufferGeometry();
+    up4Floor = g4;
+    g4.setAttribute("position", new THREE.Float32BufferAttribute(p4, 3));
+    g4.setAttribute("color", new THREE.Float32BufferAttribute(c4, 3));
+    g4.setIndex(i4);
+    g4.computeVertexNormals();
+    const f4 = new THREE.Mesh(g4, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+    f4.receiveShadow = q.shadows;
+    up4.add(f4);
+    up4Keep.push(f4);
+    // rugs: the atrium's, the reading corner's, Finance Desk's runner, the boardroom's carpet
+    box(7.8, 0.01, 4.8, mat("#C9D6EA", { r: 1 }), 11.6 + 3.9, 0.01, Y + 10.4 + 2.4, up4, { cast: false });
+    box(7.4, 0.012, 4.4, mat("#EEF3FA", { r: 1 }), 11.8 + 3.7, 0.012, Y + 10.6 + 2.2, up4, { cast: false });
+    box(5.6, 0.01, 4.2, mat("#E7D9B8", { r: 1 }), 24.2 + 2.8, 0.01, Y + 9.4 + 2.1, up4, { cast: false });
+    box(11.2, 0.01, 5.2, mat("#D7E5F6", { r: 1 }), 9.4 + 5.6, 0.01, Y + 2.6 + 2.6, up4, { cast: false });
+    box(5.4, 0.01, 3.6, mat("#EADBC4", { r: 1 }), 24.3 + 2.7, 0.01, Y + 1.3 + 1.8, up4, { cast: false });
+    // walls: cool white plaster, north and west, with the same windows as floor 3; the front is glass
+    const wallM = mat("#F2F5FA", { r: 0.95 });
+    windowWall(up4 as unknown as THREE.Group, "x", Y - 0.1, -0.2, FW + 0.2, F3_NORTH_WINDOWS, wallM);
+    windowWall(up4 as unknown as THREE.Group, "z", -0.1, Y, Y + D, F3_WEST_WINDOWS.map(([a, b]) => [a + Y, b + Y] as [number, number]), wallM);
+    const chrome = mat("#B8BCD0", { m: 0.6, r: 0.3 });
+    up4.add(walls4.south, walls4.east);
+    store(walls4.south, "x", Y + D + 0.1, -0.2, FW + 0.2, [], chrome);
+    // a muted paint band along the bottom of the back walls, room by room
+    for (const [a, b, col] of [[0, F4_X0, "#E7D9B8"], [F4_X0, F4_X1, "#C9D9F0"], [F4_X1, FW, "#E2CDB0"]] as const) box(b - a, 0.55, 0.02, mat(col, { r: 0.9 }), (a + b) / 2, 0.38, Y + 0.01, up4, { cast: false });
+    for (const [a, b, col] of [[0, F4_ROOMS_Y, "#E7D9B8"], [F4_ROOMS_Y, D, "#DCE3EE"]] as const) box(0.02, 0.55, b - a, mat(col, { r: 0.9 }), 0.01, 0.38, Y + (a + b) / 2, up4, { cast: false });
+    // the ceiling (walk mode)
+    const uc = new THREE.Mesh(new THREE.PlaneGeometry(FW + 0.2, D + 0.2), mat("#FAFBFE", { ds: true, r: 1 }));
+    uc.rotation.x = Math.PI / 2;
+    uc.position.set(FW / 2, H_WALL, Y + D / 2);
+    up4.add(uc);
+    ceiling.push(uc);
+    // the boardroom's review screen
+    {
+      const BS = BOARD_SCREEN;
+      const bc = document.createElement("canvas");
+      bc.width = 480; bc.height = Math.round((480 * (BS.z1 - BS.z0) * 40) / ((BS.x1 - BS.x0) * 32));
+      const bt = new THREE.CanvasTexture(bc);
+      bt.colorSpace = THREE.SRGBColorSpace;
+      const bk = bc.width / ((BS.x1 - BS.x0) * 32);
+      const g = bc.getContext("2d")!;
+      g.setTransform(bk, 0, 0, bk, 0, 0);
+      drawBoardScreen(g, bc.width / bk, bc.height / bk);
+      const bh = (BS.z1 - BS.z0) * 1.2;
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(BS.x1 - BS.x0, bh), new THREE.MeshBasicMaterial({ map: bt, toneMapped: false }));
+      bm.position.set((BS.x0 + BS.x1) / 2, BS.z0 * 1.2 + bh / 2, Y + 0.04);
+      up4.add(bm);
+    }
+    // Finance Desk's numbers screen, redrawn when a finance kit is ready
+    const FS = FINANCE_SCREEN;
+    const fc = document.createElement("canvas");
+    fc.width = 960; fc.height = Math.round((960 * (FS.z1 - FS.z0) * 40) / ((FS.x1 - FS.x0) * 32));
+    const ft = new THREE.CanvasTexture(fc);
+    ft.colorSpace = THREE.SRGBColorSpace;
+    const fh = (FS.z1 - FS.z0) * 1.2;
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(FS.x1 - FS.x0, fh), new THREE.MeshBasicMaterial({ map: ft, toneMapped: false }));
+    fm.position.set((FS.x0 + FS.x1) / 2, FS.z0 * 1.2 + fh / 2, Y + 0.04);
+    up4.add(fm);
+    up4Keep.push(fm);
+    const fk = fc.width / ((FS.x1 - FS.x0) * 32);
+    return (st: FinanceScreenState | null, t: number) => {
+      const c = fc.getContext("2d")!;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, fc.width, fc.height);
+      c.setTransform(fk, 0, 0, fk, 0, 0);
+      drawFinanceScreen(c, fc.width / fk, fc.height / fk, st, t);
+      ft.needsUpdate = true;
+    };
+  })();
+  drawFinance(null, 4);
+
   // the lift on every floor: a steel frame and two doors on the west wall, a floor number above
-  const liftDoors: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], []];
+  const liftDoors: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], []];
   {
     const steel = mat("#CBD5E1", { m: 0.7, r: 0.3 }), frameM = mat("#94A3B8", { m: 0.6, r: 0.35 }), car = mat("#FDE9B8", { r: 0.8, e: "#FDE9B8", ei: 0.25 });
     const z0 = LIFT_DOOR.y0, z1 = LIFT_DOOR.y1, zh = 2.15, mid = (z0 + z1) / 2, half = (z1 - z0) / 2;
-    ([[base, 0], [up, FLOOR2_Y], [up3, FLOOR3_Y]] as const).forEach(([g, off], fi) => {
+    ([[base, 0], [up, FLOOR2_Y], [up3, FLOOR3_Y], [up4, FLOOR4_Y]] as const).forEach(([g, off], fi) => {
       box(0.06, zh + 0.2, z1 - z0 + 0.3, frameM, 0.03, (zh + 0.2) / 2, off + mid, g);
       box(0.02, zh, z1 - z0, car, 0.06, zh / 2, off + mid, g, { cast: false });
       for (const k of [-1, 1]) {
@@ -797,6 +897,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
         liftDoors[fi].push(d);
         if (fi === 1) upKeep.push(d);
         if (fi === 2) up3Keep.push(d);
+        if (fi === 3) up4Keep.push(d);
       }
       const num = canvasTex(64, 64, (c) => { c.fillStyle = "#0F172A"; c.fillRect(0, 0, 64, 64); c.fillStyle = "#FFB020"; c.font = "700 44px Inter, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(fi + 1), 32, 34); });
       const n = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), new THREE.MeshBasicMaterial({ map: num }));
@@ -816,7 +917,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     shaft.scale.y = 0.001;
     root.add(shaft);
   }
-  const setLift = (open: readonly [number, number, number]) => {
+  const setLift = (open: readonly [number, number, number, number]) => {
     liftDoors.forEach((doors, fi) => {
       for (const d of doors) d.position.z = d.userData.base + d.userData.dir * open[fi] * ((LIFT_DOOR.y1 - LIFT_DOOR.y0) / 2) * 0.95;
     });
@@ -994,5 +1095,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), drawQueue: (st: ArenaState | null, t: number) => drawQueue3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, up4, up4Keep, walls4, drawFinance, drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), drawQueue: (st: ArenaState | null, t: number) => drawQueue3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

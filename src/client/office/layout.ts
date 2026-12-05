@@ -5,8 +5,8 @@
 // Grid units are tiles.
 import type { EmployeeId } from "../../shared/team";
 
-import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, GRID_H, GRID_W, HOLDER_LOUNGE, inBuilding } from "../../shared/grid";
-export { FLOOR2_Y, FLOOR3_Y, FLOOR3_W };
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, GRID_H, GRID_W, HOLDER_LOUNGE, inBuilding } from "../../shared/grid";
+export { FLOOR2_Y, FLOOR3_Y, FLOOR3_W, FLOOR4_Y, FLOOR4_W };
 export { GRID_H, GRID_W };
 
 /** Facing directions in grid space. "+y"/"+x" face the viewer, "-x"/"-y" face away. */
@@ -23,9 +23,16 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain" | "creator" | "agentstudio" | "gaming" | "loft";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain" | "creator" | "agentstudio" | "gaming" | "loft" | "records" | "finance" | "boardroom" | "atrium";
 
 export function zoneAt(x: number, y: number): ZoneId {
+  if (y >= FLOOR4_Y) {
+    const ly = y - FLOOR4_Y;
+    if (x < F4_X0 && ly < F4_ROOMS_Y) return "records";
+    if (x >= F4_X1 && ly < F4_ROOMS_Y) return "boardroom";
+    if (x >= F4_X0 && x < F4_X1 && ly < F4_FRONT_Y) return "finance";
+    return "atrium";
+  }
   if (y >= FLOOR3_Y) {
     const ly = y - FLOOR3_Y;
     if (x < AS_X0 && ly < F3_ROOMS_Y) return "creator";
@@ -73,6 +80,15 @@ export const AS_X1 = 23;
 export const AS_FRONT_Y = 9;
 /** Creator corner and the Gaming nook end at this floor-3 row. */
 export const F3_ROOMS_Y = 6;
+/**
+ * Floor 4 (FLOOR4_W wide, on top of floor 3): the records room (back left), Finance Desk (back middle, x
+ * F4_X0–F4_X1, to row F4_FRONT_Y), the boardroom (back right); in front, the atrium with the lift, the
+ * coffee bar and two sofas, all open. Same footprint and windows as floor 3.
+ */
+export const F4_X0 = 8;
+export const F4_X1 = 23;
+export const F4_FRONT_Y = 9;
+export const F4_ROOMS_Y = 6;
 export const F3_NORTH_WINDOWS: [number, number][] = [
   [9, 10.5],
   [19.8, 21.3],
@@ -89,6 +105,10 @@ export const POLAROIDS = { y0: 14, y1: 15.8 };
 export const SUPPORT_SCREEN = { x0: 2.4, x1: 5.9, z0: 0.95, z1: 2.0 };
 /** The Agent Studio "test arena" screen on floor 3's back wall (x tiles, z height). */
 export const AGENT_SCREEN = { x0: 12.6, x1: 18.4, z0: 0.95, z1: 2.15 };
+/** Finance Desk's numbers screen on floor 4's back wall (x tiles, z height). */
+export const FINANCE_SCREEN = { x0: 12.6, x1: 18.4, z0: 0.95, z1: 2.15 };
+/** The boardroom's screen on floor 4's back wall. */
+export const BOARD_SCREEN = { x0: 24.8, x1: 28.4, z0: 0.95, z1: 1.85 };
 /** The Gaming nook's TV on the back wall. */
 export const GAME_TV = { x0: 25, x1: 28.4, z0: 0.75, z1: 1.75 };
 /** Windows in floor 2's outside wall onto the terrace (floor-2 rows), and their height. */
@@ -191,6 +211,15 @@ export const PARTITIONS: Partition[] = [
   { axis: "y", at: FLOOR3_Y + AS_FRONT_Y, from: AS_X0, to: AS_X1, doors: [11, 19], tint: "#C4B5FD", material: "glass" },
   { axis: "x", at: AS_X1, from: FLOOR3_Y, to: FLOOR3_Y + AS_FRONT_Y, doors: [], tint: "#A7F3D0", material: "wall" },
   { axis: "y", at: FLOOR3_Y + F3_ROOMS_Y, from: AS_X1, to: FLOOR3_W, doors: [26], tint: "#A7F3D0", material: "glass" },
+  // Floor 4: its outside wall on the east, like floor 3's
+  { axis: "x", at: FLOOR4_W, from: FLOOR4_Y, to: FLOOR4_Y + 16, doors: [], tint: "#A5D8FF", material: "facade", windows: [[0.8, 2.6], [3.4, 5.4], [7.2, 9.8], [11.2, 14.4]] },
+  // Floor 4: the records room and the boardroom have glass fronts with a door; Finance Desk a glass front
+  // with two doors; solid walls where the three back rooms meet
+  { axis: "y", at: FLOOR4_Y + F4_ROOMS_Y, from: 0, to: F4_X0, doors: [5], tint: "#E7D9B8", material: "glass" },
+  { axis: "x", at: F4_X0, from: FLOOR4_Y, to: FLOOR4_Y + F4_FRONT_Y, doors: [], tint: "#93C5FD", material: "wall" },
+  { axis: "y", at: FLOOR4_Y + F4_FRONT_Y, from: F4_X0, to: F4_X1, doors: [11, 19], tint: "#93C5FD", material: "glass" },
+  { axis: "x", at: F4_X1, from: FLOOR4_Y, to: FLOOR4_Y + F4_FRONT_Y, doors: [], tint: "#D6BFA0", material: "wall" },
+  { axis: "y", at: FLOOR4_Y + F4_ROOMS_Y, from: F4_X1, to: FLOOR4_W, doors: [26], tint: "#D6BFA0", material: "glass" },
 ];
 
 /**
@@ -404,8 +433,51 @@ const F3_LOCAL: Furniture[] = [
   { kind: "plant", x: 30, y: 15, w: 1, d: 1 },
 ];
 const FLOOR3: Furniture[] = F3_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR3_Y }));
+
+/** Floor 4 furniture, written in floor-4 rows. */
+const F4_LOCAL: Furniture[] = [
+  // the records room: filing cabinets along the back and side walls, the printer, a plant
+  { kind: "cabinet", x: 0, y: 0, w: 1, d: 1 },
+  { kind: "cabinet", x: 1, y: 0, w: 1, d: 1 },
+  { kind: "cabinet", x: 2, y: 0, w: 1, d: 1 },
+  { kind: "cabinet", x: 3, y: 0, w: 1, d: 1 },
+  { kind: "cabinet", x: 0, y: 2, w: 1, d: 1 },
+  { kind: "cabinet", x: 0, y: 3, w: 1, d: 1 },
+  { kind: "printer", x: 6, y: 0, w: 1, d: 1 },
+  { kind: "plant", x: 7, y: 0, w: 1, d: 1 },
+  // Finance Desk: two rows of three desks facing the numbers screen on the back wall
+  { kind: "desk", x: 10, y: 3, w: 1, d: 1, seatSide: "+y", owner: "tomas" },
+  { kind: "desk", x: 14, y: 3, w: 1, d: 1, seatSide: "+y", owner: "leila" },
+  { kind: "desk", x: 18, y: 3, w: 1, d: 1, seatSide: "+y", owner: "malik" },
+  { kind: "desk", x: 12, y: 6, w: 1, d: 1, seatSide: "+y", owner: "greta" },
+  { kind: "desk", x: 16, y: 6, w: 1, d: 1, seatSide: "+y", owner: "caleb" },
+  { kind: "desk", x: 20, y: 6, w: 1, d: 1, seatSide: "+y", owner: "evelyn" },
+  { kind: "bigPlant", x: 8, y: 0, w: 1, d: 1 },
+  { kind: "bigPlant", x: 22, y: 0, w: 1, d: 1 },
+  { kind: "cabinet", x: 22, y: 7, w: 1, d: 1 },
+  { kind: "plant", x: 8, y: 8, w: 1, d: 1 },
+  // the boardroom: a table for the monthly review, a cabinet and a plant
+  { kind: "meetingTable", x: 25, y: 2, w: 3, d: 2 },
+  { kind: "cabinet", x: 30, y: 0, w: 1, d: 1 },
+  { kind: "plant", x: 23, y: 0, w: 1, d: 1 },
+  // the atrium: the coffee bar against the records room's glass, a sofa with a table, a reading sofa, plants
+  { kind: "coffeeBar", x: 2, y: 6, w: 2, d: 1 },
+  { kind: "plant", x: 0, y: 7, w: 1, d: 1 },
+  { kind: "sofa", x: 14, y: 11, w: 3, d: 1 },
+  { kind: "coffeeTable", x: 14, y: 13, w: 3, d: 1 },
+  { kind: "sofa", x: 25, y: 10, w: 3, d: 1 },
+  { kind: "coffeeTable", x: 25, y: 12, w: 3, d: 1 },
+  { kind: "bigPlant", x: 5, y: 15, w: 1, d: 1 },
+  { kind: "bigPlant", x: 8, y: 15, w: 1, d: 1 },
+  { kind: "bigPlant", x: 23, y: 15, w: 1, d: 1 },
+  { kind: "bigPlant", x: 30, y: 6, w: 1, d: 1 },
+  { kind: "plant", x: 30, y: 15, w: 1, d: 1 },
+  { kind: "plant", x: 11, y: 15, w: 1, d: 1 },
+];
+const FLOOR4: Furniture[] = F4_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR4_Y }));
 /** A spot on floor 3, given in floor-3 rows. */
 const up3 = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR3_Y });
+const up4 = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR4_Y });
 /** A spot on floor 2, given in floor-2 rows. */
 const up = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR2_Y });
 
@@ -512,6 +584,7 @@ export const FURNITURE: Furniture[] = [
   { kind: "plant", x: 30, y: 11, w: 1, d: 1 },
   ...UPSTAIRS,
   ...FLOOR3,
+  ...FLOOR4,
 ];
 
 /** Where each employee sits when at their desk. */
@@ -586,6 +659,13 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   milo: up3({ x: 28, y: 1, facing: "-x" }),
   ezra: up3({ x: 28, y: 3, facing: "-x" }),
   lena: up3({ x: 28, y: 5, facing: "-x" }),
+  // Finance Desk (floor 4): everyone faces the numbers screen
+  tomas: up4({ x: 10, y: 4, facing: "-y" }),
+  leila: up4({ x: 14, y: 4, facing: "-y" }),
+  malik: up4({ x: 18, y: 4, facing: "-y" }),
+  greta: up4({ x: 12, y: 7, facing: "-y" }),
+  caleb: up4({ x: 16, y: 7, facing: "-y" }),
+  evelyn: up4({ x: 20, y: 7, facing: "-y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
   // the visitor's own hires sit at the free ends of the business wing's shared desk
   hire1: { x: 24, y: 1, facing: "+y" },
@@ -593,8 +673,13 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   hire3: { x: 24, y: 4, facing: "-y" },
 };
 
-/** Chairs at desks nobody owns (none at the moment). */
-export const SPARE_CHAIRS: Spot[] = [];
+/** Chairs nobody owns: around the boardroom table on floor 4. */
+export const SPARE_CHAIRS: Spot[] = [
+  up4({ x: 25, y: 1, facing: "+y" }),
+  up4({ x: 27, y: 1, facing: "+y" }),
+  up4({ x: 25, y: 4, facing: "-y" }),
+  up4({ x: 27, y: 4, facing: "-y" }),
+];
 
 /** Employees who stand at their workplace instead of sitting (none at the moment). */
 export const STANDS_AT_HOME: Partial<Record<EmployeeId, true>> = {};
@@ -690,6 +775,13 @@ export const MEETING_STANDS: Spot[] = [
   { x: 22, y: 4, facing: "-x" },
   { x: 22, y: 5, facing: "-x" },
   { x: 23, y: 5, facing: "-x" },
+  // with Finance Desk (75 people) a row further back along the aisle
+  { x: 13, y: 6, facing: "-x" },
+  { x: 14, y: 6, facing: "-x" },
+  { x: 15, y: 6, facing: "-x" },
+  { x: 16, y: 6, facing: "-x" },
+  { x: 18, y: 6, facing: "-x" },
+  { x: 19, y: 6, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [
@@ -730,6 +822,13 @@ export const LOUNGE_SPOTS: Spot[] = [
   up3({ x: 27, y: 9, facing: "+y" }),
   up3({ x: 25, y: 9, facing: "+x" }),
   up3({ x: 28, y: 11, facing: "-x" }),
+  // floor 4: the atrium sofa and the reading sofa
+  up4({ x: 14, y: 12, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up4({ x: 15, y: 12, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up4({ x: 16, y: 12, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up4({ x: 25, y: 11, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up4({ x: 26, y: 11, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
+  up4({ x: 27, y: 11, facing: "+y", sitOffset: { x: 0, y: -0.72 } }),
 ];
 
 export const COFFEE_SPOTS: Spot[] = [
@@ -786,6 +885,11 @@ export const BREAK_SPOTS: Spot[] = [
   up3({ x: 17, y: 14, facing: "-y" }),
   up3({ x: 26, y: 12, facing: "-x" }),
   up3({ x: 29, y: 8, facing: "-y" }),
+  // floor 4: the coffee bar and the atrium
+  up4({ x: 2, y: 7, facing: "-y" }),
+  up4({ x: 3, y: 7, facing: "-y" }),
+  up4({ x: 6, y: 12, facing: "-y" }),
+  up4({ x: 20, y: 13, facing: "-x" }),
 ]; 
 
 export const STRETCH_SPOTS: Tile[] = [
@@ -804,6 +908,8 @@ export const STRETCH_SPOTS: Tile[] = [
   { x: 6, y: FLOOR3_Y + 11 },
   { x: 18, y: FLOOR3_Y + 13 },
   { x: 27, y: FLOOR3_Y + 13 },
+  { x: 7, y: FLOOR4_Y + 11 },
+  { x: 20, y: FLOOR4_Y + 12 },
 ];
 
 // ---------------------------------------------------------------------------------------------

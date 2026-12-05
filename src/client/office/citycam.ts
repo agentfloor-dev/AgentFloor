@@ -2,7 +2,7 @@
 // on what. The cameras are the rooms of both floors, aimed at the middle of their desks; the next one
 // is the room where most is happening that wasn't on screen lately.
 import { create } from "zustand";
-import { FLOOR2_Y, FLOOR3_Y, floorOf, floorY, type FloorId } from "../../shared/grid";
+import { FLOOR2_Y, floorOf, floorY, type FloorId } from "../../shared/grid";
 import { TEAM } from "../../shared/team";
 import { HOME_SEATS, zoneAt, type ZoneId } from "./layout";
 
@@ -31,6 +31,7 @@ const LABEL: Partial<Record<ZoneId, string>> = {
   agentstudio: "Agent Studio",
   creator: "Support Desk",
   gaming: "Game Studio",
+  finance: "Finance Desk",
 };
 
 /** The cameras: one per room with desks (aimed at the middle of them), plus the meeting room and the terrace. */
@@ -68,7 +69,8 @@ export function camShots(): CamShot[] {
     });
   }
   shots.push({ id: "terrace", label: "Roof terrace", floor: 2, x: 34.5, y: 6, zoom: 2.1, inRoom: (x, y) => floorOf(y) === 2 && zoneAt(x, y) === "terrace" });
-  shots.push({ id: "loft", label: "The Loft", floor: 3, x: 15, y: 12, zoom: 2.0, inRoom: (x, y) => y >= FLOOR3_Y && zoneAt(x, y) === "loft" });
+  shots.push({ id: "loft", label: "The Loft", floor: 3, x: 15, y: 12, zoom: 2.0, inRoom: (x, y) => floorOf(y) === 3 && zoneAt(x, y) === "loft" });
+  shots.push({ id: "atrium", label: "The atrium", floor: 4, x: 15, y: 12, zoom: 2.0, inRoom: (x, y) => floorOf(y) === 4 && zoneAt(x, y) === "atrium" });
   return shots;
 }
 

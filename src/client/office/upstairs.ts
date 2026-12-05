@@ -1,11 +1,16 @@
 // Floor 2 in the 2D view: floor 1 seen from outside as the building's ground storey, floor 2 on top
 // of it (its own slab, floors, back walls, the lift, the Launch Studio screen and the roof terrace),
 // and the lift doors on the west wall of both floors.
-import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, GRID_H, GRID_W, type FloorId } from "../../shared/grid";
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, GRID_H, GRID_W, type FloorId } from "../../shared/grid";
 import { drawArenaScreen, drawGameTv, type ArenaState } from "./agentboard";
 import { backWallX, backWallY, box, flatRect, floorTile, iso, PARTITION_H, poly } from "./draw";
 import {
   AGENT_SCREEN,
+  BOARD_SCREEN,
+  F4_ROOMS_Y,
+  F4_X0,
+  F4_X1,
+  FINANCE_SCREEN,
   AS_X0,
   AS_X1,
   F3_NORTH_WINDOWS,
@@ -458,5 +463,152 @@ export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     ctx.stroke();
+  }
+}
+
+
+/** Floor 3's south outside wall under floor 4, seen from floor 4, in floor-3 rows. */
+export function drawFloor3Facade(ctx: CanvasRenderingContext2D) {
+  const H = UP_H;
+  const S: Plane = (u, z) => iso(u, GRID_H, z);
+  const south: [number, number][] = [[2.4, 6.4], [9.6, 13.6], [16.8, 20.8], [24, 28]];
+  const hole = ([a, b]: [number, number]) => [a, b, WIN_Z[0], WIN_Z[1]] as [number, number, number, number];
+  facadeFace(ctx, S, 0, FLOOR3_W, south.map(hole), "#F1ECF8");
+  for (const [a, b] of south) facadeGlass(ctx, S, a, b, WIN_Z[0], WIN_Z[1], 2);
+  // the band between floors 3 and 4, in slate blue
+  poly(ctx, [S(0, H - 0.12), S(FLOOR3_W, H - 0.12), S(FLOOR3_W, H), S(0, H)], "#C9D6EA");
+}
+
+/** What Finance Desk's screen shows: the visitor's latest finance kit, or a sample. */
+export interface FinanceScreenState {
+  title: string;
+  kpis: { k: string; v: string; good?: boolean }[];
+  /** cash at the end of each period, oldest first */
+  series: number[];
+}
+const FIN_SAMPLE: FinanceScreenState = {
+  title: "SAMPLE MONTH",
+  kpis: [{ k: "IN", v: "$18.4k", good: true }, { k: "OUT", v: "$14.9k" }, { k: "RUNWAY", v: "7.5 mo", good: true }],
+  series: [9.2, 9.8, 9.1, 10.4, 11.2, 10.8, 12.1, 12.9, 12.4, 13.6, 14.2, 15.0],
+};
+
+export function drawFinanceScreen(ctx: CanvasRenderingContext2D, w: number, h: number, st: FinanceScreenState | null, t: number) {
+  const S = st ?? FIN_SAMPLE;
+  ctx.fillStyle = "#0B1A33";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#93C5FD";
+  ctx.font = "800 5px 'SF Mono', Menlo, monospace";
+  ctx.textBaseline = "top";
+  ctx.fillText(`CASH · ${S.title}`, 5, 4);
+  // the cash line, drawn in over a few seconds and kept
+  const pts = S.series.length ? S.series : [0, 0];
+  const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
+  const x0 = 5, x1 = w * 0.62, y0 = 12, y1 = h - 6;
+  const k = Math.min(1, ((t % 9) / 3));
+  ctx.strokeStyle = "rgba(147,197,253,0.18)";
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i < 3; i++) {
+    const y = y0 + ((y1 - y0) * i) / 2;
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  }
+  ctx.strokeStyle = "#34D399";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  const n = Math.max(2, Math.ceil(pts.length * k));
+  for (let i = 0; i < n && i < pts.length; i++) {
+    const x = x0 + ((x1 - x0) * i) / (pts.length - 1), y = y1 - ((pts[i] - lo) / span) * (y1 - y0);
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+  // the three numbers on the right
+  S.kpis.slice(0, 3).forEach((m, i) => {
+    const y = 4 + i * ((h - 6) / 3);
+    ctx.fillStyle = "#64748B";
+    ctx.font = "700 3.6px 'SF Mono', Menlo, monospace";
+    ctx.fillText(m.k, w * 0.7, y);
+    ctx.fillStyle = m.good === false ? "#FCA5A5" : m.good ? "#86EFAC" : "#E2E8F0";
+    ctx.font = "800 6px 'Space Grotesk', Inter, sans-serif";
+    ctx.fillText(m.v, w * 0.7, y + 4.4);
+  });
+  ctx.textBaseline = "alphabetic";
+}
+
+export function drawBoardScreen(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = "#F8FAFC";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#1E3A8A";
+  ctx.font = "800 5px 'Space Grotesk', Inter, sans-serif";
+  ctx.textBaseline = "top";
+  ctx.fillText("MONTHLY REVIEW", 5, 4);
+  const bars = [0.5, 0.7, 0.62, 0.85, 0.78];
+  bars.forEach((b, i) => {
+    ctx.fillStyle = i === bars.length - 1 ? "#2563EB" : "#93C5FD";
+    const bw = (w - 14) / bars.length - 3, x = 6 + i * (bw + 3), bh = (h - 16) * b;
+    ctx.fillRect(x, h - 4 - bh, bw, bh);
+  });
+  ctx.textBaseline = "alphabetic";
+}
+
+/** Floor 4's slab, floors, rugs, back walls, lift, sign, Finance Desk's screen and the boardroom's (floor-4 rows). */
+export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, finance: FinanceScreenState | null) {
+  box(ctx, 0, 0, -0.12, FLOOR4_W, GRID_H, 0.12, { top: "#E5EAF2", left: "#D3DBE7", right: "#C5CEDC" });
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < FLOOR4_W; x++) {
+      const z = zoneAt(x, y + FLOOR4_Y);
+      floorTile(ctx, x, y, FLOORS[theme][z][(x + y) % 2 === 0 ? 0 : 1]);
+    }
+  }
+  // the atrium's big stone rug and the reading corner's, Finance Desk's runner, the boardroom's carpet
+  flatRect(ctx, 11.6, 10.4, 7.8, 4.8, "#C9D6EA");
+  flatRect(ctx, 11.8, 10.6, 7.4, 4.4, "#EEF3FA");
+  flatRect(ctx, 24.2, 9.4, 5.6, 4.2, "#E7D9B8");
+  flatRect(ctx, 24.4, 9.6, 5.2, 3.8, "#F6EFDD");
+  flatRect(ctx, 9.4, 2.6, 11.2, 5.2, "rgba(147,197,253,0.22)");
+  flatRect(ctx, 24.3, 1.3, 5.4, 3.6, "#D6BFA0");
+  flatRect(ctx, 24.5, 1.5, 5.0, 3.2, "#EADBC4");
+  // lift lobby mat
+  flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(147,197,253,0.35)");
+
+  // back walls: cool white, with a muted paint band along the bottom of each room
+  backWallY(ctx, 0, FLOOR4_W, F3_NORTH_WINDOWS, "#F5F7FB");
+  backWallX(ctx, 0, GRID_H, F3_WEST_WINDOWS, "#EEF2F8");
+  const N: Plane = (u, z) => iso(u, 0.01, z);
+  const W: Plane = (u, z) => iso(0.01, u, z);
+  wainscot(ctx, N, 0, F4_X0, "#E7D9B8");
+  wainscot(ctx, N, F4_X0, F4_X1, "#C9D9F0");
+  wainscot(ctx, N, F4_X1, FLOOR4_W, "#E2CDB0");
+  wainscot(ctx, W, 0, F4_ROOMS_Y, "#E7D9B8");
+  wainscot(ctx, W, F4_ROOMS_Y, GRID_H, "#DCE3EE");
+  drawLiftDoor(ctx, liftOpen, 4);
+  floorSign(ctx, 4, "#DCE6F5", "#1E3A8A");
+
+  // Finance Desk: the numbers screen, with a sign over it
+  northPanel(ctx, FINANCE_SCREEN, (w, h) => drawFinanceScreen(ctx, w, h, finance, t));
+  {
+    const c = N((FINANCE_SCREEN.x0 + FINANCE_SCREEN.x1) / 2, FINANCE_SCREEN.z1 + 0.13);
+    ctx.save();
+    ctx.transform(1, 0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = "#1E3A8A";
+    ctx.font = "800 6.5px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("FINANCE DESK", 0, 0);
+    ctx.restore();
+  }
+  // the boardroom's review screen
+  northPanel(ctx, BOARD_SCREEN, (w, h) => drawBoardScreen(ctx, w, h));
+  // the records room: a framed "RECORDS" plate on the west wall
+  {
+    const y0 = 1.6, y1 = 4.2;
+    poly(ctx, [W(y0, 1.5), W(y1, 1.5), W(y1, 1.9), W(y0, 1.9)], "#FFFFFF", "rgba(15,23,42,0.15)", 0.8);
+    const c = W((y0 + y1) / 2, 1.7);
+    ctx.save();
+    ctx.transform(1, -0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = "#7C5E2C";
+    ctx.font = "800 6px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("RECORDS", 0, 0);
+    ctx.restore();
   }
 }

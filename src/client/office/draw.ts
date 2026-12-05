@@ -1,7 +1,7 @@
 // Procedural isometric drawing: projection, boxes, furniture and characters.
 import { TEAM_BY_ID, type Employee, type HairStyle } from "../../shared/team";
 import type { Facing, Furniture } from "./layout";
-import { FLOOR3_Y } from "../../shared/grid";
+import { FLOOR3_Y, FLOOR4_Y } from "../../shared/grid";
 import { F3_BEANBAGS } from "./theme";
 import { PERSONAS, type DeskProp, type DeskStyle, type Look, type Slot } from "./personas";
 
@@ -892,7 +892,7 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
     }
     case "sofa": {
       // floor 3's sofa is lavender
-      const base = f.y >= FLOOR3_Y ? "#B9A7F0" : "#5B7FD6";
+      const base = f.y >= FLOOR4_Y ? "#475F8F" : f.y >= FLOOR3_Y ? "#B9A7F0" : "#5B7FD6";
       // an L-shaped sofa's back run leaves out the right arm and runs on into its corner seat
       const open = f.arms === "left";
       const w = open ? f.w - 0.05 : f.w - 0.1;

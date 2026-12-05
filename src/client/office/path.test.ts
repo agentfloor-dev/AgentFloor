@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
-import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, floorOf, inBuilding, LIFT, LIFT_3, LIFT_UP } from "../../shared/grid";
+import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, floorOf, inBuilding, LIFT, LIFT_3, LIFT_4, LIFT_UP } from "../../shared/grid";
 import {
   BOSS_VISITOR_SPOTS,
   zoneAt,
@@ -149,5 +149,31 @@ describe("office layout & pathfinding", () => {
     // floor 3 is narrower: nothing past its east wall
     expect(inBuilding(FLOOR3_W, FLOOR3_Y + 5)).toBe(false);
     expect(isWalkable(FLOOR3_W, FLOOR3_Y + 5)).toBe(false);
+  });
+
+  it("floor 4: one ride up from any floor, Finance Desk desk to desk inside its glass, the boardroom and records room reachable", () => {
+    expect(isWalkable(LIFT_4.x, LIFT_4.y)).toBe(true);
+    for (const from of [HOME_SEATS.jason, HOME_SEATS.marcus, HOME_SEATS.nora]) {
+      const p = findPath(from, visitSpotFor("evelyn"))!;
+      expect(p).not.toBeNull();
+      expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
+      expect(floorOf(p[p.length - 1].y)).toBe(4);
+    }
+    expect(findPath(HOME_SEATS.evelyn, visitSpotFor("jason"))).not.toBeNull();
+    for (let i = 1; i < FINANCE_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[FINANCE_IDS[i - 1]], visitSpotFor(FINANCE_IDS[i]))!;
+      expect(p, `${FINANCE_IDS[i - 1]} → ${FINANCE_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR4_Y)).toBe(true);
+    }
+    for (const id of FINANCE_IDS) {
+      const s = HOME_SEATS[id]!;
+      expect(floorOf(s.y)).toBe(4);
+      expect(zoneAt(s.x, s.y)).toBe("finance");
+    }
+    // the boardroom and the records room open from the atrium
+    expect(findPath(HOME_SEATS.evelyn, { x: 26, y: FLOOR4_Y + 5 })).not.toBeNull();
+    expect(findPath(HOME_SEATS.evelyn, { x: 4, y: FLOOR4_Y + 3 })).not.toBeNull();
+    expect(inBuilding(FLOOR4_W, FLOOR4_Y + 5)).toBe(false);
+    expect(isWalkable(FLOOR4_W, FLOOR4_Y + 5)).toBe(false);
   });
 });

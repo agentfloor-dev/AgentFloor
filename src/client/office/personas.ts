@@ -544,6 +544,36 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.15, desk: 0.3, quirks: ["Pressing only one button", "Writing a bug report", "Playing it to the end again"], idle: [26, 62], visit: "Reporting a bug to" },
   },
+  evelyn: {
+    look: { glasses: "round", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Checking the month against the budget", "Asking what a number means", "Signing off the close"], idle: [26, 62], visit: "Going over the numbers with" },
+  },
+  tomas: {
+    look: { pants: "#334155", shoes: "#1F2937", build: "regular" },
+    desk: { top: "#CCFBF1", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontLeft: "penCup", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Sorting a transaction", "Finding a duplicate charge", "Labelling a subscription"], idle: [28, 66], visit: "Asking about a strange charge with" },
+  },
+  leila: {
+    look: { earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#FCE7F3", monitors: 1, keyboard: "compact", props: { backLeft: "flowers", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Sending a friendly reminder", "Numbering an invoice", "Checking who's paid"], idle: [26, 62], visit: "Checking an invoice with" },
+  },
+  malik: {
+    look: { glasses: "square", pants: "#1E3A8A", shoes: "#111827", build: "regular" },
+    desk: { top: "#FEF3C7", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "bigMug" } },
+    habits: { coffee: 0.35, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.4, quirks: ["Moving a payment a week later", "Trying a what-if", "Counting the runway"], idle: [26, 62], visit: "Showing the forecast to" },
+  },
+  greta: {
+    look: { pants: "#374151", shoes: "#1F2937", build: "slim" },
+    desk: { top: "#ECFCCB", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "penCup", frontRight: "tea" } },
+    habits: { coffee: 0.25, sofa: 0.15, chat: 0.2, stretch: 0.15, desk: 0.4, quirks: ["Ticking a checklist", "Marking a deadline", "Filing a receipt"], idle: [28, 66], visit: "Reminding about a deadline to" },
+  },
+  caleb: {
+    look: { pants: "#111827", shoes: "#111827", build: "regular" },
+    desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.1, desk: 0.35, quirks: ["Drawing a chart", "Rounding a number honestly", "Writing one plain sentence"], idle: [26, 62], visit: "Showing a chart to" },
+  },
   iris: {
     look: { headwear: "headset", headwearColor: "#1E3A8A", earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
     desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },

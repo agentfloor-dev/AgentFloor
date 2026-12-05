@@ -71,12 +71,18 @@ export type EmployeeId =
   | "silas"
   | "jade"
   | "rosa"
+  | "evelyn"
+  | "tomas"
+  | "leila"
+  | "malik"
+  | "greta"
+  | "caleb"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -111,6 +117,8 @@ export interface Employee {
   game?: boolean;
   /** Member of Support Desk, on floor 3 (Iris leads it). */
   support?: boolean;
+  /** Member of Finance Desk, on floor 4 (Evelyn leads it). */
+  finance?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1300,6 +1308,108 @@ export const TEAM: Employee[] = [
     hairStyle: "ponytail",
     skin: "#E3B18B",
   },
+  {
+    id: "evelyn",
+    name: "Evelyn",
+    role: "Finance Lead",
+    bio: "Leads Finance Desk on floor 4. Closes the month on time, and asks what a number means before anyone celebrates it.",
+    room: "finance",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    finance: true,
+    skills: "Small-business finance: budgets, budget vs actual, the monthly close, what the numbers say and what to do next. Leads Finance Desk; full finance kits come from the Finance kit output. Never gives tax, legal or investment advice.",
+    workingStatus: "Closing the month…",
+    shirt: "#1E3A8A",
+    hair: "#2B1B12",
+    hairStyle: "bun",
+    skin: "#F1C9A5",
+  },
+  {
+    id: "tomas",
+    name: "Tomas",
+    role: "Bookkeeper",
+    bio: "Sorts every transaction into the right place, and notices the subscription nobody remembers signing up for.",
+    room: "finance",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    finance: true,
+    skills: "Bookkeeping: categorizing bank and payment exports, a clean ledger, spotting duplicates, odd charges and recurring subscriptions.",
+    workingStatus: "Sorting transactions…",
+    shirt: "#0F766E",
+    hair: "#6B4423",
+    hairStyle: "short",
+    skin: "#E8B992",
+  },
+  {
+    id: "leila",
+    name: "Leila",
+    role: "Invoices & Billing",
+    bio: "Sends invoices that get paid, and reminders that stay friendly until they don't need to be.",
+    room: "finance",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    finance: true,
+    skills: "Invoices, payment terms, payment reminders in the right tone, and keeping track of who owes what.",
+    workingStatus: "Drafting an invoice…",
+    shirt: "#BE185D",
+    hair: "#1C1917",
+    hairStyle: "long",
+    skin: "#C68E68",
+  },
+  {
+    id: "malik",
+    name: "Malik",
+    role: "Cash Flow Analyst",
+    bio: "Looks thirteen weeks ahead so the business never gets surprised by its own bank balance.",
+    room: "finance",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    finance: true,
+    skills: "Cash flow forecasts, runway, what-if scenarios (sales drop, a new hire, a big order), and when money will be tight.",
+    workingStatus: "Forecasting cash…",
+    shirt: "#B45309",
+    hair: "#111827",
+    hairStyle: "short",
+    skin: "#8D5A3B",
+  },
+  {
+    id: "greta",
+    name: "Greta",
+    role: "Tax Prep",
+    bio: "Keeps the paperwork ready before the deadline, and always says when it's time to ask an accountant.",
+    room: "finance",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    finance: true,
+    skills: "Tax preparation checklists, records to keep, common deductible categories and filing deadlines, general and by region. Not tax advice: points to a qualified accountant for decisions.",
+    workingStatus: "Checking the paperwork…",
+    shirt: "#4D7C0F",
+    hair: "#E9C46A",
+    hairStyle: "bob",
+    skin: "#F6D5BC",
+  },
+  {
+    id: "caleb",
+    name: "Caleb",
+    role: "Reports & KPIs",
+    bio: "Turns a month of transactions into one page and two charts that anyone can read.",
+    room: "finance",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    finance: true,
+    skills: "Profit and loss, monthly reports, KPIs (margin, burn, average order), and charts that explain the numbers in plain words.",
+    workingStatus: "Building the report…",
+    shirt: "#6D28D9",
+    hair: "#4A2C17",
+    hairStyle: "curly",
+    skin: "#D9A57E",
+  },
 ];
 
 /** The slots for employees visitors design themselves ("Hire your own"). They are filled in the
@@ -1346,6 +1456,8 @@ export const ONCHAIN_IDS: EmployeeId[] = ["viktor", "nadia", "ines", "felipe", "
 export const AGENT_IDS: EmployeeId[] = ["nora", "elias", "kai", "sasha", "nils"];
 export const GAME_IDS: EmployeeId[] = ["milo", "harper", "celeste", "ezra", "lena"];
 export const SUPPORT_IDS: EmployeeId[] = ["iris", "otto", "ruby", "silas", "jade"];
+/** Finance Desk (floor 4), in the order the finance kit moves through it. */
+export const FINANCE_IDS: EmployeeId[] = ["evelyn", "tomas", "leila", "malik", "greta", "caleb"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

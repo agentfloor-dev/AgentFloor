@@ -560,13 +560,14 @@ function MiniFloor({ scene }: { scene: OfficeScene }) {
 const FLOOR_TITLES: Record<FloorId, string> = {
   1: "Floor 1: the team, App Studio and the Holder Lounge",
   2: "Floor 2: Launch Studio, Commerce Desk, Creative Studio, Onchain Desk and the roof terrace",
-  3: "Floor 3: Agent Studio, the Creator corner, the Gaming nook and the Loft",
+  3: "Floor 3: Agent Studio, Support Desk, Game Studio and the Loft",
+  4: "Floor 4: Finance Desk, the records room, the boardroom and the atrium",
 };
 
-/** Floor 1 / 2 / 3. A dot shows when someone is working on another floor. */
+/** Floor 1 / 2 / 3 / 4. A dot shows when someone is working on another floor. */
 function FloorSwitch({ scene, onChange }: { scene: OfficeScene; onChange: (f: FloorId) => void }) {
   const [floor, setFloor] = useState(scene.getFloor());
-  const [busy, setBusy] = useState<Record<FloorId, number>>({ 1: 0, 2: 0, 3: 0 });
+  const [busy, setBusy] = useState<Record<FloorId, number>>({ 1: 0, 2: 0, 3: 0, 4: 0 });
   useEffect(() => {
     const off = scene.onFloor((f) => {
       setFloor(f);

@@ -65,7 +65,7 @@ import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type Stu
 import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
 import type { ArenaState } from "./agentboard";
-import { drawFloor1Facade, drawFloor2Facade, drawFloor3Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H } from "./upstairs";
+import { drawFloor1Facade, drawFloor2Facade, drawFloor3Facade, drawFloor3Static, drawFloor4Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H, type FinanceScreenState } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -250,7 +250,7 @@ export class OfficeScene {
   private queue: ArenaState | null = null;
   private floorListeners = new Set<(f: FloorId) => void>();
   /** how far each lift door is open (floor 1, floor 2) */
-  private liftOpen: [number, number, number] = [0, 0, 0];
+  private liftOpen: [number, number, number, number] = [0, 0, 0, 0];
   /** how far each sliding door is open, 0 (closed) to 1 */
   private doors = new Map<string, number>();
   private milestone: number | null = null;
@@ -503,7 +503,7 @@ export class OfficeScene {
   }
   /** Who is working, walking or riding on each floor (the floor switcher shows it). */
   floorActivity(): Record<FloorId, number> {
-    const out: Record<FloorId, number> = { 1: 0, 2: 0, 3: 0 };
+    const out: Record<FloorId, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
     for (const c of this.chars.values()) if (c.busy) out[floorOf(c.ride ? c.ride.to.y : c.y)]++;
     return out;
   }
@@ -528,6 +528,11 @@ export class OfficeScene {
     return floorOf(y) === this.floor;
   }
 
+  /** Finance Desk's screen on floor 4 (null: a sample month). */
+  private finance: FinanceScreenState | null = null;
+  setFinanceScreen(f: FinanceScreenState | null) {
+    this.finance = f;
+  }
   /** The Agent Studio test arena screen on floor 3 (null: waiting for the next agent). */
   setArena(a: ArenaState | null) {
     this.arena = a;
@@ -1934,10 +1939,11 @@ export class OfficeScene {
       blackout: this.blackoutK() > 0,
       winter: this.winter(),
       floor: this.floor,
-      lift: this.liftOpen as readonly [number, number, number],
+      lift: this.liftOpen as readonly [number, number, number, number],
       arena: this.arena,
       playtest: this.playtest,
       queue: this.queue,
+      finance: this.finance,
       doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
@@ -2001,7 +2007,7 @@ export class OfficeScene {
       ctx.translate(0, -UP_H * 40);
       drawUpperStatic(ctx, this.look.theme, this.t, this.liftOpen[1], this.launch, this.level);
       ctx.restore();
-      if (top === 3) {
+      if (top >= 3) {
         // floor 2's rooms (seen through its windows), its front walls, then the terrace in front of them,
         // then floor 3 on top of the rooms
         this.floor = 2;
@@ -2018,12 +2024,29 @@ export class OfficeScene {
           this.renderItems(ctx, false);
         } finally {
           this.xPart = null;
-          this.floor = 3;
+          this.floor = top;
         }
         ctx.save();
         ctx.translate(0, -2 * UP_H * 40);
         drawFloor3Static(ctx, this.look.theme, this.t, this.liftOpen[2], this.arena, this.playtest, this.queue);
         ctx.restore();
+        if (top === 4) {
+          // floor 3's rooms and people (seen through its windows), its front wall, then floor 4 on top
+          this.floor = 3;
+          try {
+            this.renderItems(ctx, false);
+          } finally {
+            this.floor = top;
+          }
+          ctx.save();
+          ctx.translate(0, -2 * UP_H * 40);
+          drawFloor3Facade(ctx);
+          ctx.restore();
+          ctx.save();
+          ctx.translate(0, -3 * UP_H * 40);
+          drawFloor4Static(ctx, this.look.theme, this.t, this.liftOpen[3], this.finance);
+          ctx.restore();
+        }
       }
     } else this.renderGround1(ctx);
     this.renderItems(ctx);
