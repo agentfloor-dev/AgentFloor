@@ -311,6 +311,8 @@ export interface Books {
   last: string;
 }
 
+/** Recurring, but not something you could cancel like a subscription. */
+const NOT_SUBSCRIPTIONS = ["Payroll & contractors", "Rent & utilities", "Taxes", "Cost of goods & supplies"];
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -346,11 +348,14 @@ export function buildBooks(txns: Txn[], currency = "USD", endBalance: number | n
   for (const t of txns) if (t.amount < 0 && !isNeutral(t.category)) outs.set(t.merchant, [...(outs.get(t.merchant) ?? []), t]);
   const subscriptions: Subscription[] = [];
   for (const [merchant, list] of outs) {
+    // payroll, rent, taxes and stock come back every month too, but they aren't subscriptions you could stop
+    if (NOT_SUBSCRIPTIONS.includes(list[list.length - 1].category)) continue;
     const ms = new Set(list.map((t) => t.date.slice(0, 7)));
     if (ms.size < 2 || merchant === "Unknown") continue;
     const amounts = list.map((t) => -t.amount), med = median(amounts);
-    const steady = amounts.filter((a) => Math.abs(a - med) <= Math.max(1, med * 0.15)).length;
-    if (steady < Math.max(2, list.length * 0.7) || list.length > ms.size * 2) continue;
+    // a subscription costs the same each time (a little drift for tax or exchange rates, not ads or supplies that vary)
+    const steady = amounts.filter((a) => Math.abs(a - med) <= Math.max(0.5, med * 0.05)).length;
+    if (steady < Math.max(2, Math.ceil(list.length * 0.9)) || list.length > ms.size * 2) continue;
     subscriptions.push({ merchant, each: r2(med), months: ms.size, last: list[list.length - 1].date, yearly: r2(med * 12), category: list[list.length - 1].category });
   }
   subscriptions.sort((a, b) => b.yearly - a.yearly);

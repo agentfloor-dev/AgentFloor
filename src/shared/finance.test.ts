@@ -78,6 +78,10 @@ describe("the books, worked out in code", () => {
     expect(b.income).toBe(7950);
     expect(b.net).toBe(r2(7950 - b.expenses));
   });
+  it("doesn't call payroll or rent a subscription", () => {
+    const t = readTransactions([["Date", "Description", "Amount"], ["01/15/2026", "GUSTO PAYROLL", "-3200"], ["02/15/2026", "GUSTO PAYROLL", "-3200"], ["01/01/2026", "Rent office", "-1450"], ["02/01/2026", "Rent office", "-1450"], ["01/05/2026", "Notion", "-10"], ["02/05/2026", "Notion", "-10"]]);
+    expect(buildBooks(t.txns).subscriptions.map((x) => x.merchant)).toEqual(["Notion"]);
+  });
   it("finds the subscription and the duplicate coffee", () => {
     expect(b.subscriptions.map((s) => [s.merchant, s.each, s.months])).toEqual([["GOOGLE", 12, 3]]);
     expect(b.duplicates).toHaveLength(1);
