@@ -152,7 +152,7 @@ describe("office layout & pathfinding", () => {
     expect(isWalkable(FLOOR3_W, FLOOR3_Y + 5)).toBe(false);
   });
 
-  it("floor 4: one ride up from any floor, Finance Desk desk to desk inside its glass, the boardroom and records room reachable", () => {
+  it("floor 4: one ride up from any floor, Finance Desk desk to desk inside its glass, the boardroom and the sofa corner reachable", () => {
     expect(isWalkable(LIFT_4.x, LIFT_4.y)).toBe(true);
     for (const from of [HOME_SEATS.jason, HOME_SEATS.marcus, HOME_SEATS.nora]) {
       const p = findPath(from, visitSpotFor("evelyn"))!;
@@ -171,9 +171,9 @@ describe("office layout & pathfinding", () => {
       expect(floorOf(s.y)).toBe(4);
       expect(zoneAt(s.x, s.y)).toBe("finance");
     }
-    // the boardroom and the records room open from the atrium
+    // the boardroom and the sofa corner open from the atrium
     expect(findPath(HOME_SEATS.evelyn, { x: 8, y: FLOOR4_Y + 3 })).not.toBeNull(); // the boardroom
-    expect(findPath(HOME_SEATS.evelyn, { x: 3, y: FLOOR4_Y + 3 })).not.toBeNull(); // the records room
+    expect(findPath(HOME_SEATS.evelyn, { x: 3, y: FLOOR4_Y + 3 })).not.toBeNull(); // the sofa corner
     // nobody at Finance Desk sits with their back to a door: they all face the front glass
     for (const id of FINANCE_IDS) expect(HOME_SEATS[id]!.facing, id).toBe("+y");
     expect(inBuilding(FLOOR4_W, FLOOR4_Y + 5)).toBe(false);

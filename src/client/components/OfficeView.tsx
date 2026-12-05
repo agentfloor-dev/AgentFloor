@@ -561,7 +561,7 @@ const FLOOR_TITLES: Record<FloorId, string> = {
   1: "Floor 1: the team, App Studio and the Holder Lounge",
   2: "Floor 2: Launch Studio, Commerce Desk, Creative Studio, Onchain Desk and the roof terrace",
   3: "Floor 3: Agent Studio, Support Desk, Game Studio and the Loft",
-  4: "Floor 4: Finance Desk, People Desk, the records room, the boardroom and the atrium",
+  4: "Floor 4: Finance Desk, People Desk, the boardroom, the sofa corner and the atrium",
 };
 
 /** Floor 1 / 2 / 3 / 4. A dot shows when someone is working on another floor. */

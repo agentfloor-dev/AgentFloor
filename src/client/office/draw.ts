@@ -896,11 +896,15 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
       // an L-shaped sofa's back run leaves out the right arm and runs on into its corner seat
       const open = f.arms === "left";
       const w = open ? f.w - 0.05 : f.w - 0.1;
-      box(ctx, f.x + 0.05, f.y + 0.15, 0, w, 0.8, 0.32, tone(base));
-      box(ctx, f.x + 0.05, f.y + 0.05, 0.32, open ? f.w - 0.05 : f.w - 0.1, 0.22, 0.42, tone(shade(base, -0.05)));
-      box(ctx, f.x + 0.05, f.y + 0.15, 0.32, 0.2, 0.8, 0.22, tone(shade(base, -0.08)));
-      if (!open) box(ctx, f.x + f.w - 0.25, f.y + 0.15, 0.32, 0.2, 0.8, 0.22, tone(shade(base, -0.08)));
-      for (let i = 0; i < f.w; i++) box(ctx, f.x + 0.3 + i * 0.95, f.y + 0.35, 0.32, 0.55, 0.5, 0.06, tone(shade(base, 0.08)));
+      // turned round ("-y"), everything is mirrored front to back: the back on the south side
+      const yy = (off: number, d: number) => f.y + (f.faces === "-y" ? 1 - off - d : off);
+      const back = () => box(ctx, f.x + 0.05, yy(0.05, 0.22), 0.32, w, 0.22, 0.42, tone(shade(base, -0.05)));
+      if (f.faces !== "-y") back();
+      box(ctx, f.x + 0.05, yy(0.15, 0.8), 0, w, 0.8, 0.32, tone(base));
+      box(ctx, f.x + 0.05, yy(0.15, 0.8), 0.32, 0.2, 0.8, 0.22, tone(shade(base, -0.08)));
+      if (!open) box(ctx, f.x + f.w - 0.25, yy(0.15, 0.8), 0.32, 0.2, 0.8, 0.22, tone(shade(base, -0.08)));
+      for (let i = 0; i < f.w; i++) box(ctx, f.x + 0.3 + i * 0.95, yy(0.35, 0.5), 0.32, 0.55, 0.5, 0.06, tone(shade(base, 0.08)));
+      if (f.faces === "-y") back();
       return;
     }
     case "sofaCorner": {

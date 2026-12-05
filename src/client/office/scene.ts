@@ -2236,6 +2236,8 @@ export class OfficeScene {
         const tx = Math.floor(c.x + c.sitOffset.x), ty = Math.floor(c.y + c.sitOffset.y);
         const f = FURNITURE.find((g) => tx >= g.x && tx < g.x + g.w && ty >= g.y && ty < g.y + g.d);
         k = f ? f.x + f.w - 0.5 + f.y + f.d - 0.5 + 0.05 : k + 1.2;
+        // a sofa turned round has its back towards you: whoever sits on it is drawn before it, behind the back
+        if (f?.faces === "-y") k -= 0.1;
       }
       items.push({ k, draw: () => this.drawChar(c) });
     }

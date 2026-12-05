@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { COMMERCE_SCREEN, CREATIVE_SCREEN, DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, LAUNCH_SCREEN, LIFT_DOOR, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, SPARE_CHAIRS, TERRACE_X, UP_NORTH_WINDOWS, UP_WEST_WINDOWS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, floorOf, floorY } from "../../shared/grid";
-import { BOARD_SCREEN, F4_FIN_X, F4_PPL_Y, F4_REC_X, F4_REC_Y, FINANCE_SCREEN, PEOPLE_SCREEN } from "../office/layout";
+import { BOARD_SCREEN, F4_BOARD_X, F4_FIN_X, F4_PPL_Y, FINANCE_SCREEN, PEOPLE_SCREEN } from "../office/layout";
 import { drawBoardScreen, drawFinanceScreen, drawPeopleScreen, type FinanceScreenState, type PeopleScreenState } from "../office/upstairs";
 import { TERRACE_WALL_WIN_Z, TERRACE_WALL_WINDOWS } from "../office/layout";
 /** The 2D storey height (the 2D window heights are in it). */
@@ -411,11 +411,13 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
       case "sofa": {
         const blue = mat(f.y >= FLOOR4_Y ? "#3E5687" : f.y >= FLOOR3_Y ? "#B9A7F0" : "#3559D8", { r: 0.85 });
         const open = f.arms === "left";
-        box(f.w, 0.42, f.d * 0.9, blue, cx, 0.21, cz + 0.05, root);
-        box(f.w, 0.5, 0.22, blue, cx, 0.6, f.y + 0.12, root);
-        box(0.22, 0.6, f.d * 0.9, blue, f.x + 0.11, 0.3, cz + 0.05, root);
-        if (!open) box(0.22, 0.6, f.d * 0.9, blue, f.x + f.w - 0.11, 0.3, cz + 0.05, root);
-        for (let i = 0; i < f.w; i++) box(0.9, 0.12, 0.6, mat(f.y >= FLOOR3_Y ? "#D8CCFA" : "#4A6CF0", { r: 0.9 }), f.x + i + 0.5, 0.48, cz + 0.12, root);
+        // turned round ("-y"): mirrored front to back, the back on the south side
+        const s = f.faces === "-y" ? -1 : 1;
+        box(f.w, 0.42, f.d * 0.9, blue, cx, 0.21, cz + 0.05 * s, root);
+        box(f.w, 0.5, 0.22, blue, cx, 0.6, s > 0 ? f.y + 0.12 : f.y + f.d - 0.12, root);
+        box(0.22, 0.6, f.d * 0.9, blue, f.x + 0.11, 0.3, cz + 0.05 * s, root);
+        if (!open) box(0.22, 0.6, f.d * 0.9, blue, f.x + f.w - 0.11, 0.3, cz + 0.05 * s, root);
+        for (let i = 0; i < f.w; i++) box(0.9, 0.12, 0.6, mat(f.y >= FLOOR3_Y ? "#D8CCFA" : "#4A6CF0", { r: 0.9 }), f.x + i + 0.5, 0.48, cz + 0.12 * s, root);
         break;
       }
       case "sofaCorner": {
@@ -823,8 +825,8 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     f4.receiveShadow = q.shadows;
     up4.add(f4);
     up4Keep.push(f4);
-    // rugs: the atrium's two, the reading corner's, Finance Desk's runner, the boardroom's carpet, People Desk's runner
-    for (const [x0, y0, w, d] of [[7.4, 6.5, 4.2, 3.3], [11.4, 11.4, 4.2, 4.2]] as const) {
+    // rugs: the sofa corner's, the reading corner's, Finance Desk's runner, the boardroom's carpet, People Desk's runner
+    for (const [x0, y0, w, d] of [[0.5, 0.2, 4.0, 4.6]] as const) {
       box(w, 0.01, d, mat("#C9D6EA", { r: 1 }), x0 + w / 2, 0.01, Y + y0 + d / 2, up4, { cast: false });
       box(w - 0.4, 0.012, d - 0.4, mat("#EEF3FA", { r: 1 }), x0 + w / 2, 0.012, Y + y0 + d / 2, up4, { cast: false });
     }
@@ -840,8 +842,8 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     up4.add(walls4.south, walls4.east);
     store(walls4.south, "x", Y + D + 0.1, -0.2, FW + 0.2, [], chrome);
     // a muted paint band along the bottom of the back walls, room by room
-    for (const [a, b, col] of [[0, F4_REC_X, "#E7D9B8"], [F4_REC_X, F4_FIN_X, "#E2CDB0"], [F4_FIN_X, FW, "#C9D9F0"]] as const) box(b - a, 0.55, 0.02, mat(col, { r: 0.9 }), (a + b) / 2, 0.38, Y + 0.01, up4, { cast: false });
-    for (const [a, b, col] of [[0, F4_REC_Y, "#E7D9B8"], [F4_REC_Y, F4_PPL_Y, "#DCE3EE"], [F4_PPL_Y, D, "#F5C6CF"]] as const) box(0.02, 0.55, b - a, mat(col, { r: 0.9 }), 0.01, 0.38, Y + (a + b) / 2, up4, { cast: false });
+    for (const [a, b, col] of [[0, F4_BOARD_X, "#DCE3EE"], [F4_BOARD_X, F4_FIN_X, "#E2CDB0"], [F4_FIN_X, FW, "#C9D9F0"]] as const) box(b - a, 0.55, 0.02, mat(col, { r: 0.9 }), (a + b) / 2, 0.38, Y + 0.01, up4, { cast: false });
+    for (const [a, b, col] of [[0, F4_PPL_Y, "#DCE3EE"], [F4_PPL_Y, D, "#F5C6CF"]] as const) box(0.02, 0.55, b - a, mat(col, { r: 0.9 }), 0.01, 0.38, Y + (a + b) / 2, up4, { cast: false });
     // the ceiling (walk mode)
     const uc = new THREE.Mesh(new THREE.PlaneGeometry(FW + 0.2, D + 0.2), mat("#FAFBFE", { ds: true, r: 1 }));
     uc.rotation.x = Math.PI / 2;

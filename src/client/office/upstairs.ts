@@ -10,8 +10,7 @@ import {
   F4_FIN_X,
   F4_PPL_X,
   F4_PPL_Y,
-  F4_REC_X,
-  F4_REC_Y,
+  F4_BOARD_X,
   FINANCE_SCREEN,
   PEOPLE_SCREEN,
   AS_X0,
@@ -609,7 +608,7 @@ export function drawBoardScreen(ctx: CanvasRenderingContext2D, w: number, h: num
   ctx.textBaseline = "alphabetic";
 }
 
-/** Floor 4's slab, floors, rugs, back walls, lift, sign, Finance Desk's screen and the boardroom's (floor-4 rows). */
+/** Floor 4's slab, floors, rugs, back walls, lift, sign, Finance Desk's and People Desk's screens and the boardroom's (floor-4 rows). */
 export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, finance: FinanceScreenState | null, people: PeopleScreenState | null = null) {
   box(ctx, 0, 0, -0.12, FLOOR4_W, GRID_H, 0.12, { top: "#E5EAF2", left: "#D3DBE7", right: "#C5CEDC" });
   for (let y = 0; y < GRID_H; y++) {
@@ -618,12 +617,10 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
       floorTile(ctx, x, y, FLOORS[theme][z][(x + y) % 2 === 0 ? 0 : 1]);
     }
   }
-  // the atrium's stone rugs under its two sofas, the waiting corner's, Finance Desk's aisle runner, the boardroom's
-  // carpet, People Desk's runner between its two rows
-  flatRect(ctx, 7.4, 6.5, 4.2, 3.3, "#C9D6EA");
-  flatRect(ctx, 7.6, 6.7, 3.8, 2.9, "#EEF3FA");
-  flatRect(ctx, 11.4, 11.4, 4.2, 4.2, "#C9D6EA");
-  flatRect(ctx, 11.6, 11.6, 3.8, 3.8, "#EEF3FA");
+  // the stone rug under the two sofas in the back-left corner, the waiting corner's, Finance Desk's aisle runner,
+  // the boardroom's carpet, People Desk's runner between its two rows
+  flatRect(ctx, 0.5, 0.2, 4.0, 4.6, "#C9D6EA");
+  flatRect(ctx, 0.7, 0.4, 3.6, 4.2, "#EEF3FA");
   flatRect(ctx, 4.15, 11.3, 1.7, 4.5, "rgba(249,168,184,0.35)");
   flatRect(ctx, 23.2, 11.4, 4.6, 4.0, "#E7D9B8");
   flatRect(ctx, 23.4, 11.6, 4.2, 3.6, "#F6EFDD");
@@ -638,11 +635,10 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
   backWallX(ctx, 0, GRID_H, F3_WEST_WINDOWS, "#EEF2F8");
   const N: Plane = (u, z) => iso(u, 0.01, z);
   const W: Plane = (u, z) => iso(0.01, u, z);
-  wainscot(ctx, N, 0, F4_REC_X, "#E7D9B8");
-  wainscot(ctx, N, F4_REC_X, F4_FIN_X, "#E2CDB0");
+  wainscot(ctx, N, 0, F4_BOARD_X, "#DCE3EE");
+  wainscot(ctx, N, F4_BOARD_X, F4_FIN_X, "#E2CDB0");
   wainscot(ctx, N, F4_FIN_X, FLOOR4_W, "#C9D9F0");
-  wainscot(ctx, W, 0, F4_REC_Y, "#E7D9B8");
-  wainscot(ctx, W, F4_REC_Y, F4_PPL_Y, "#DCE3EE");
+  wainscot(ctx, W, 0, F4_PPL_Y, "#DCE3EE");
   wainscot(ctx, W, F4_PPL_Y, GRID_H, "#F5C6CF");
   drawLiftDoor(ctx, liftOpen, 4);
   floorSign(ctx, 4, "#DCE6F5", "#1E3A8A");
@@ -676,18 +672,4 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
   void F4_PPL_X;
   // the boardroom's review screen
   northPanel(ctx, BOARD_SCREEN, (w, h) => drawBoardScreen(ctx, w, h));
-  // the records room: a framed "RECORDS" plate on the west wall
-  {
-    const y0 = 1.6, y1 = 4.2;
-    poly(ctx, [W(y0, 1.5), W(y1, 1.5), W(y1, 1.9), W(y0, 1.9)], "#FFFFFF", "rgba(15,23,42,0.15)", 0.8);
-    const c = W((y0 + y1) / 2, 1.7);
-    ctx.save();
-    ctx.transform(1, -0.5, 0, 1, c.x, c.y);
-    ctx.fillStyle = "#7C5E2C";
-    ctx.font = "800 6px 'Space Grotesk', Inter, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("RECORDS", 0, 0);
-    ctx.restore();
-  }
 }
