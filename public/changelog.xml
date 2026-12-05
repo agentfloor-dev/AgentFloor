@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sat, 05 Dec 2026 06:38:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 05 Dec 2026 12:54:00 GMT</lastBuildDate>
+<item>
+<title>Floor 4 and the Finance Desk</title>
+<link>https://agentfloor.works/changelog#2026-12-05-c98af4c</link>
+<guid isPermaLink="false">agentfloor-2026-12-05-c98af4c</guid>
+<pubDate>Sat, 05 Dec 2026 12:54:00 GMT</pubDate>
+<description>The office has a fourth floor, and the Finance Desk works on it: Evelyn, Tomas, Leila, Malik, Greta and Caleb, in a glass room on the east side, all facing the door, with a boardroom, a records room and an atrium with a coffee bar and three sofas, in 2D and 3D. Pick Finance kit and attach your bank or payment export (CSV or Excel): the file is read in your browser and every number is worked out in code, and the team only sees totals, categories and merchant names with the numbers taken out. You get the month in one page, a monthly report, your cash flow and runway, payment terms and three reminders, and a tax prep checklist with deadlines, plus eight tools under the kit: the ledger (change any category, download the workbook), the report as a PDF, a 13-week cash flow with what-if sliders, an invoice maker with a PDF, your subscriptions and duplicate charges, budget vs actual, the tax deadlines as a calendar file, and Ask the books, where a plain question is answered from your own rows. One finance kit a day on the free plan. General information, not tax or investment advice.</description>
+</item>
 <item>
 <title>AgentFloor on Octio</title>
 <link>https://agentfloor.works/changelog#2026-12-05-9baa4b5</link>
