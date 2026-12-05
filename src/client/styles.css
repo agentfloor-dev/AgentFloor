@@ -3285,3 +3285,27 @@ tr.octio-other td { color: #64748b; }
 @media (max-width: 860px) { .fin-budget li { grid-template-columns: 1fr 70px 76px; } .fin-budget .fb-bar { grid-column: 1 / -1; order: 2; } .fin-form { grid-template-columns: 1fr; } }
 .fin-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .fin-answer { background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+
+/* People Desk (floor 4): the people kit's eight tools */
+.people-extras .fin-tabs button.on { background: #9F1239; border-color: #9F1239; }
+.ppl-count { font-style: normal; margin-left: 5px; font-size: 10.5px; background: rgba(159,18,57,.12); color: #9F1239; border-radius: 999px; padding: 0 6px; }
+.fin-tabs button.on .ppl-count { background: rgba(255,255,255,.25); color: #fff; }
+.ppl-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
+.ppl-card h4 { margin: 2px 0 6px; font-size: 13.5px; }
+.ppl-card .markdown { font-size: 13.5px; }
+.ppl-letter { background: #FFFDF9; }
+.ppl-note { background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.ppl-note ul { margin: 4px 0 0; padding-left: 18px; }
+.ppl-form label { text-transform: capitalize; }
+.ppl-queue { list-style: none; padding: 0; margin: 8px 0; font-size: 13px; display: grid; gap: 6px; }
+.ppl-queue li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ppl-cv { width: 100%; max-height: 260px; overflow: auto; white-space: pre-wrap; font: 12px/1.45 "SF Mono", Menlo, monospace; background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0 0; }
+.ppl-rank td { vertical-align: top; }
+.ppl-detail td { background: #FFF7F8; }
+.ppl-detail p { margin: 2px 0; }
+.ppl-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 8px; }
+.ppl-checks { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+.ppl-checks li { margin: 3px 0; }
+.ppl-checks label { display: flex; gap: 6px; align-items: flex-start; }
+.ppl-checks input { margin-top: 3px; }
+.ppl-answer p { margin: 2px 0; }

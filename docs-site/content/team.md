@@ -146,7 +146,7 @@ Five people who set up customer support for your business. See [Support Desk](/s
 
 ## Finance Desk (floor 4)
 
-Six people who do the money side of a small business from your own bank or payment export. See [Finance Desk](/finance-desk). They work behind the blue glass in the middle of floor 4, facing the numbers screen.
+Six people who do the money side of a small business from your own bank or payment export. See [Finance Desk](/finance-desk). They work behind the blue glass on the east side of floor 4, facing the front glass, with the numbers screen behind them.
 
 | | Role | Good for |
 |---|---|---|
@@ -156,6 +156,19 @@ Six people who do the money side of a small business from your own bank or payme
 | **Malik** | Cash Flow Analyst | Cash flow forecasts, runway and what-ifs. |
 | **Greta** | Tax Prep | Tax prep checklists and deadlines (not tax advice). |
 | **Caleb** | Reports & KPIs | Profit and loss, monthly reports and charts. |
+
+## People Desk (floor 4)
+
+Six people who do the hiring and people side of a small business. See [People Desk](/people-desk). They work in the rose glass room in the front corner of floor 4, by the lift, facing the hiring pipeline on the west wall.
+
+| | Role | Good for |
+|---|---|---|
+| **Audrey** | People Lead | A hiring plan, timelines and a fair process. |
+| **Julian** | Recruiter | Job posts, where to post them, screening CVs against a scorecard. |
+| **Mira** | Interview Coach | Interview stages, structured questions and scorecards. |
+| **Talia** | Handbook & Policy | Offer letters, team handbooks and policies (not legal advice). |
+| **Rowan** | Onboarding | Before day one, week one and 30/60/90-day goals. |
+| **Ansel** | Reviews & Growth | Review forms, one-on-ones and growth plans. |
 
 ## Office
 

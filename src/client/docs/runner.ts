@@ -2,13 +2,14 @@
 import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
-import type { FinanceScreenState } from "../office/upstairs";
+import type { FinanceScreenState, PeopleScreenState } from "../office/upstairs";
+import { PEOPLE_LIMITS, PEOPLE_SECTIONS, fallbackScorecard, interviewMarkdown, jobMarkdown, offerMarkdown, onboardingMarkdown, parseInterview, parseJob, parseOffer, parseOnboarding, parseReviews, parseScreen, rankCandidates, reviewsMarkdown, weightedScore, type Candidate, type PeopleKit } from "../../shared/people";
 import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
 import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, FINANCE_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, sequelTitle, withHero, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
@@ -68,6 +69,22 @@ function financeScreen(b: Books, f: Forecast | null): FinanceScreenState {
       f?.runway != null ? { k: "RUNWAY", v: `${f.runway} mo`, good: f.runway >= 6 } : { k: "NET", v: moneyShort(m?.net ?? 0, b.currency), good: (m?.net ?? 0) >= 0 },
     ],
     series,
+  };
+}
+
+/** What People Desk's pipeline screen shows for a kit: the role, and how far the hire has got. */
+function peopleScreen(kit: PeopleKit, active: number): PeopleScreenState {
+  const scored = kit.candidates.filter((c) => c.total != null);
+  const strong = scored.filter((c) => (c.total ?? 0) >= 60).length;
+  return {
+    role: (kit.job?.title || kit.role || "YOUR ROLE").toUpperCase(),
+    stages: [
+      { k: "POSTED", n: kit.job ? 1 : 0 },
+      { k: "SCREENED", n: scored.length },
+      { k: "SHORTLIST", n: strong },
+      { k: "OFFER", n: kit.offer ? 1 : 0 },
+    ],
+    active,
   };
 }
 
@@ -1926,6 +1943,144 @@ ${credit}`,
     } finally {
       window.clearInterval(timer);
       this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // People Desk (floor 4): Jason takes the lift up to brief Audrey; the kit goes desk to desk (job post →
+  // interview kit → offer letter → onboarding → handbook → reviews → Audrey's one page) while the pipeline
+  // screen fills in. CVs are screened afterwards from the kit (peopleScreen), with personal details taken out
+  // in the browser first.
+  async people(task: string, context?: string) {
+    const token = await this.begin(task, "people", `People kit: ${task}`, undefined, (visitorId, t) => api.peopleStart({ visitorId, task: t, context: context?.slice(0, 16_000) }));
+    if (!token) return;
+    const ctx = withProfile(context, 15_000);
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const kit: PeopleKit = { business: shortTitle(task), role: shortTitle(task), job: null, interview: null, offer: null, onboarding: null, handbook: "", reviews: null, sections: [], candidates: [] };
+    try {
+      actions.log("Jason took the lift to floor 4 to brief People Desk.", JASON);
+      this.follow(JASON, 4);
+      await this.brief("audrey", "plan this hire and set the team up for it");
+      this.scene.setPeopleScreen(peopleScreen(kit, 0));
+      for (let i = 0; i < PEOPLE_SECTIONS.length; i++) {
+        const sec = PEOPLE_SECTIONS[i];
+        if (i > 0 && PEOPLE_SECTIONS[i - 1].who !== sec.who) await this.handOff(PEOPLE_SECTIONS[i - 1].who, sec.who, `${PEOPLE_SECTIONS[i - 1].title}: done`);
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        let k = 0;
+        this.work(sec.who, sec.status[0]);
+        window.clearInterval(timer);
+        timer = window.setInterval(() => {
+          k = Math.min(sec.status.length - 1, k + 1);
+          this.work(sec.who, sec.status[k]);
+        }, 6000);
+        const brief = kit.sections.map((x) => x.markdown).join("\n\n").slice(-PEOPLE_LIMITS.maxBrief + 2000);
+        const body = { token, task, context: ctx, brief };
+        let res;
+        try {
+          res = await api.peopleStep(sec.role, body);
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+          res = await api.peopleStep(sec.role, body);
+        } finally {
+          window.clearInterval(timer);
+        }
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        let md = res.text;
+        if (sec.role === "job") {
+          kit.job = parseJob(res.text);
+          if (kit.job) kit.role = kit.job.title;
+          md = `## Job post\n\n${kit.job ? jobMarkdown(kit.job) : res.text}`;
+          this.scene.setPeopleScreen(peopleScreen(kit, 1));
+          actions.log(kit.job ? `Julian wrote the job post for ${kit.job.title}.` : "Julian wrote the job post.", "julian");
+        } else if (sec.role === "interview") {
+          kit.interview = parseInterview(res.text);
+          md = `## Interview kit\n\n${kit.interview ? interviewMarkdown(kit.interview) : res.text}`;
+          if (kit.interview) actions.log(`Mira planned ${kit.interview.stages.length} interview stages and a ${kit.interview.scorecard.length}-point scorecard.`, "mira");
+        } else if (sec.role === "offer") {
+          kit.offer = parseOffer(res.text);
+          md = `## Offer letter\n\n${kit.offer ? offerMarkdown(kit.offer) : res.text}`;
+          this.scene.setPeopleScreen(peopleScreen(kit, 3));
+        } else if (sec.role === "onboarding") {
+          kit.onboarding = parseOnboarding(res.text);
+          md = `## Onboarding\n\n${kit.onboarding ? onboardingMarkdown(kit.onboarding) : res.text}`;
+        } else if (sec.role === "handbook") {
+          kit.handbook = res.text.replace(/^##\s*Team handbook\s*/i, "").trim();
+          md = `## Team handbook\n\n${kit.handbook}`;
+        } else if (sec.role === "reviews") {
+          kit.reviews = parseReviews(res.text);
+          md = `## Reviews and growth\n\n${kit.reviews ? reviewsMarkdown(kit.reviews) : res.text}`;
+        }
+        kit.sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: md });
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+      }
+      this.scene.setStatus("audrey", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 4) this.follow("audrey", 1);
+      await this.report("audrey");
+      const lead = kit.sections.find((x) => x.role === "lead");
+      const rest = kit.sections.filter((x) => x.role !== "lead");
+      const md = `# People kit: ${kit.role}\n\n*Made by People Desk on floor 4: Audrey (lead), Julian (job post), Mira (interviews), Talia (offer letter and handbook), Rowan (onboarding) and Ansel (reviews). Fill in every [placeholder]. Screen CVs in the CVs tab: names and contacts are taken out in your browser first. General information, not legal advice.*\n\n${[lead, ...rest].filter(Boolean).map((x) => x!.markdown).join("\n\n")}`;
+      this.finish({ title: `People kit: ${kit.role}`, markdown: md, task, mode, extra: { kind: "people", kit, token, tokenExp: Date.now() + PEOPLE_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...PEOPLE_IDS]);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  /** Julian screens CVs (personal details already taken out in the browser) against Mira's scorecard, four at a
+   *  time; the weighted totals and the ranking are worked out here, in code. */
+  async peopleScreen(resultId: string, candidates: Candidate[]) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    const ex = r?.extra;
+    if (!r || ex?.kind !== "people") return;
+    if (!candidates.length) return actions.toast("Add one or more CVs first (PDF, Word or text).");
+    if (!ex.token || (ex.tokenExp ?? 0) < Date.now()) return actions.toast("This People Desk session has ended. Ask the desk for a new kit to screen more CVs.");
+    const st = useStore.getState();
+    if (st.running || st.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    this.claim("julian");
+    const card = ex.kit.interview?.scorecard.length ? ex.kit.interview.scorecard : fallbackScorecard(ex.kit.job);
+    const criteria = card.map((c) => ({ name: c.criterion, weight: c.weight }));
+    const role = ex.kit.job ? jobMarkdown(ex.kit.job).slice(0, 6000) : ex.kit.role;
+    let done = [...ex.kit.candidates.filter((c) => !candidates.some((n) => n.id === c.id))];
+    try {
+      this.follow("julian", 4);
+      this.work("julian", `Reading ${candidates.length} CV${candidates.length === 1 ? "" : "s"}…`);
+      actions.log(`Julian got ${candidates.length} CV${candidates.length === 1 ? "" : "s"} to screen, with names and contacts taken out in your browser.`, "julian");
+      let scoredNow = 0;
+      for (let i = 0; i < candidates.length; i += PEOPLE_LIMITS.cvBatch) {
+        const batch = candidates.slice(i, i + PEOPLE_LIMITS.cvBatch);
+        this.work("julian", `Scoring candidate${batch.length > 1 ? "s" : ""} ${batch.map((c) => c.id).join(", ")}…`);
+        const res = await api.peopleScreen({ token: ex.token, role, criteria, candidates: batch.map((c) => ({ id: c.id, text: c.text })) });
+        actions.noteMode(res.mode);
+        const got = parseScreen(res.text, criteria.map((c) => c.name));
+        for (const c of batch) {
+          const g = got.find((x) => x.id === c.id);
+          done.push(g ? { ...c, scores: g.scores, total: weightedScore(g.scores, card), summary: g.summary, strengths: g.strengths, gaps: g.gaps, ask: g.ask } : c);
+          if (g) scoredNow++;
+        }
+        done = rankCandidates(done);
+        const cur = useStore.getState().results.find((x) => x.id === resultId)?.extra;
+        if (cur?.kind !== "people") return;
+        const kit = { ...cur.kit, candidates: done };
+        actions.updateExtra(resultId, { ...cur, kit });
+        this.scene.setPeopleScreen(peopleScreen(kit, 2));
+      }
+      const top = done[0];
+      actions.log(`Julian scored ${scoredNow} CV${scoredNow === 1 ? "" : "s"}${top?.total != null ? `. Top so far: Candidate ${top.id} (${top.file}) at ${top.total}/100` : ""}.`, "julian");
+      actions.toast(scoredNow ? `Julian scored ${scoredNow} CV${scoredNow === 1 ? "" : "s"}. The ranking is in the CVs tab.` : "Julian couldn't score those CVs. Try again, or with fewer at once.");
+    } catch (err) {
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This People Desk session has run out of steps. Ask the desk for a new kit to screen more CVs.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("julian", false);
+      this.scene.setBusy("julian", false);
+      this.involved.delete("julian");
     }
   }
 

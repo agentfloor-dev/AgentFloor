@@ -43,7 +43,7 @@ export async function ensureRewardsSchema(db: D1Database) {
 // ---- the streak -----------------------------------------------------------------------------------
 
 /** The kinds that count as using the office (not checks, sign-ins or reports). */
-const STREAK_KINDS = new Set<QuotaKind>(["task", "chat", "meeting", "image", "site", "plan", "app", "launch", "commerce", "creative", "onchain", "agent", "game", "support", "finance", "job", "vote", "pingpong", "recipe", "publish", "voiceover"]);
+const STREAK_KINDS = new Set<QuotaKind>(["task", "chat", "meeting", "image", "site", "plan", "app", "launch", "commerce", "creative", "onchain", "agent", "game", "support", "finance", "people", "job", "vote", "pingpong", "recipe", "publish", "voiceover"]);
 /** Visitors already marked today in this isolate (saves a read on every request). */
 const marked = new Map<string, string>();
 

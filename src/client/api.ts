@@ -305,6 +305,10 @@ export const api = {
   financeStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/finance").FinanceStartRes>("/api/finance/start", b, "finance"),
   financeStep: (role: import("../shared/finance").FinanceRole, b: { token: string; task: string; context?: string; facts: string; brief: string; merchants?: { name: string; dir: "in" | "out"; n: number }[] }) =>
     post<{ text: string; mode: TextRes["mode"] }>(`/api/finance/${role}`, b),
+  peopleStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/people").PeopleStartRes>("/api/people/start", b, "people"),
+  peopleStep: (role: import("../shared/people").PeopleRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ text: string; mode: TextRes["mode"] }>(`/api/people/${role}`, b),
+  peopleScreen: (b: { token: string; role: string; criteria: { name: string; weight: number }[]; candidates: { id: string; text: string }[] }) => post<{ text: string; mode: TextRes["mode"] }>("/api/people/screen", b),
+  peopleAsk: (b: { visitorId: string; question: string; handbook: string }) => post<{ text: string; quota: QuotaInfo }>("/api/people/ask", b),
   financeAsk: (b: { visitorId: string; question: string; categories: string[]; merchants: string[]; months: string[] }) => post<{ text: string; quota: QuotaInfo }>("/api/finance/ask", b),
   supportStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/supportdesk").SupportStartRes>("/api/supportdesk/start", b, "support"),
   supportStep: (role: import("../shared/supportdesk").SupportRole, b: { token: string; task: string; context?: string; brief: string; import?: boolean }) =>

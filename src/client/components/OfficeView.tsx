@@ -561,7 +561,7 @@ const FLOOR_TITLES: Record<FloorId, string> = {
   1: "Floor 1: the team, App Studio and the Holder Lounge",
   2: "Floor 2: Launch Studio, Commerce Desk, Creative Studio, Onchain Desk and the roof terrace",
   3: "Floor 3: Agent Studio, Support Desk, Game Studio and the Loft",
-  4: "Floor 4: Finance Desk, the records room, the boardroom and the atrium",
+  4: "Floor 4: Finance Desk, People Desk, the records room, the boardroom and the atrium",
 };
 
 /** Floor 1 / 2 / 3 / 4. A dot shows when someone is working on another floor. */
@@ -782,6 +782,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           📊 Get a finance kit from Finance Desk
         </button>
       )}
+      {TEAM_BY_ID[id].people && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "people", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Tell People Desk about the role you're hiring for. You can screen CVs in the kit afterwards: names and contacts are taken out in your browser.");
+          }}
+        >
+          🤝 Get a people kit from People Desk
+        </button>
+      )}
       {TEAM_BY_ID[id].commerce && (
         <button
           type="button"
@@ -846,7 +860,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -884,6 +898,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("game")}</b> game from Game Studio</li>
         <li><b>{left("support")}</b> support kit from Support Desk</li>
         <li><b>{left("finance")}</b> finance kit from Finance Desk</li>
+        <li><b>{left("people")}</b> people kit from People Desk</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

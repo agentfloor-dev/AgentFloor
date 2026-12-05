@@ -4,6 +4,7 @@ import { languagesIn } from "../../shared/docs";
 import { services } from "../services";
 import { actions, useStore } from "../store";
 import { webPageContext } from "../extension";
+import { documentText } from "./attach";
 
 const TRANSLATE_RE = /\b(translat\w*|terjemah\w*|alih bahasa)\b/i;
 
@@ -48,6 +49,12 @@ export function runComposer(task: string): boolean {
     // Finance Desk reads the bank or payment export in the browser: every number is worked out by code
     const sheet = att.sheets[s.docSheet] ?? att.sheets[0];
     void docs.finance(text.length >= 3 ? text : `A finance kit from ${att.name}`, undefined, { name: att.name, rows: sheet.rows });
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
+  if (att?.kind === "doc" && s.outputKind === "people") {
+    // People Desk reads a job description, a handbook or notes as context (CVs are screened inside the kit)
+    void docs.people(text.length >= 3 ? text : `A people kit from ${att.name}`, documentText(att).slice(0, 16_000));
     useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
     return true;
   }
@@ -104,6 +111,7 @@ export function runComposer(task: string): boolean {
   else if (out === "game") void docs.game(text);
   else if (out === "support") void docs.support(text);
   else if (out === "finance") void docs.finance(text);
+  else if (out === "people") void docs.people(text);
   else if (out === "sales") void docs.sales(text);
   else if (out === "board") void docs.advisors(text);
   else if (out === "research") void docs.research(text);

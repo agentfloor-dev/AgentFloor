@@ -22,11 +22,13 @@ const SALES_RE = /\b(find|list|build)\b[^.?!\n]{0,40}\b(target companies|prospec
 const BOARD_RE = /\b(stress[- ]?test|poke holes in|tear apart|devil'?s advocate)\b[^.?!\n]{0,40}\b(idea|plan|startup|business)\b|\bboard of advisors\b/i;
 
 const FINANCE_RE = /\b(finance kit|finance desk|bookkeeping|cash ?flow (forecast|plan)|profit (and|&) loss|p ?& ?l\b|bank statement|bank export|my (books|runway)|budget vs actual|tax prep)/i;
+const PEOPLE_RE = /\b(people kit|people desk|hiring kit|job (post|ad|description) for|interview (kit|questions|scorecard)|onboarding plan|offer letter|employee handbook|team handbook|screen(ing)? (cvs|resumes)|hire (a|an|our first|my first))\b/i;
 const SUPPORT_RE = /\b(customer (support|service)|help ?cent(er|re)|support (kit|desk|inbox)|refund policy|reply to (these|my) customers)\b/i;
 
 export function detectOutput(task: string): Exclude<OutputKind, "auto"> {
   if (SUPPORT_RE.test(task)) return "support";
   if (FINANCE_RE.test(task)) return "finance";
+  if (PEOPLE_RE.test(task)) return "people";
   if (BOARD_RE.test(task)) return "board";
   if (SALES_RE.test(task)) return "sales";
   if (GAME_RE.test(task)) return "game";

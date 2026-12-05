@@ -21,6 +21,7 @@ import { GameExtras } from "./GameExtras";
 import { BoardExtras, ProspectsExtras } from "./TrustExtras";
 import { SupportExtras } from "./SupportExtras";
 import { FinanceExtras } from "./FinanceExtras";
+import { PeopleExtras } from "./PeopleExtras";
 import { CreativeExtras } from "./CreativeExtras";
 import { ReplayExtras } from "./ReplayExtras";
 import { SiteExtras } from "./SiteExtras";
@@ -95,6 +96,8 @@ export function DocExtras({ r }: { r: Result }) {
       return <SupportExtras r={r} ex={ex} />;
     case "finance":
       return <FinanceExtras r={r} ex={ex} />;
+    case "people":
+      return <PeopleExtras r={r} ex={ex} />;
     case "prospects":
       return <ProspectsExtras r={r} ex={ex} />;
     case "board":
