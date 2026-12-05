@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sat, 05 Dec 2026 12:54:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 05 Dec 2026 22:32:00 GMT</lastBuildDate>
+<item>
+<title>People Desk on floor 4</title>
+<link>https://agentfloor.works/changelog#2026-12-05-a13a74e</link>
+<guid isPermaLink="false">agentfloor-2026-12-05-a13a74e</guid>
+<pubDate>Sat, 05 Dec 2026 22:32:00 GMT</pubDate>
+<description>Floor 4 gets a second team, the People Desk: Audrey, Julian, Mira, Talia, Rowan and Ansel, in a rose glass room in the front corner by the lift, all facing the hiring pipeline on the west wall, in 2D and 3D. The records room becomes a sofa corner, two sofas facing each other across one coffee table. Pick People kit and describe the role you're hiring for: you get a job post and a job page to put on your site, an interview kit with a scorecard, an offer letter with a form for its blanks, an onboarding plan with week one as a calendar file, a team handbook and review forms, and Ask HR, where a new hire's question is answered from your own handbook. Drop in up to 12 CVs and they're screened against the scorecard: names, contacts, links and personal details are taken out in your browser before any text leaves it, Julian scores Candidate A, B and C on the evidence of work only, and the score out of 100 is worked out in code. Wherever a detail isn't known, the team leaves a [placeholder] instead of making it up. One people kit a day on the free plan. General information, not legal advice.</description>
+</item>
 <item>
 <title>Floor 4 and the Finance Desk</title>
 <link>https://agentfloor.works/changelog#2026-12-05-c98af4c</link>
