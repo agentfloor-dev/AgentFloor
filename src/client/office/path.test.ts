@@ -171,8 +171,10 @@ describe("office layout & pathfinding", () => {
       expect(zoneAt(s.x, s.y)).toBe("finance");
     }
     // the boardroom and the records room open from the atrium
-    expect(findPath(HOME_SEATS.evelyn, { x: 26, y: FLOOR4_Y + 5 })).not.toBeNull();
-    expect(findPath(HOME_SEATS.evelyn, { x: 4, y: FLOOR4_Y + 3 })).not.toBeNull();
+    expect(findPath(HOME_SEATS.evelyn, { x: 8, y: FLOOR4_Y + 3 })).not.toBeNull(); // the boardroom
+    expect(findPath(HOME_SEATS.evelyn, { x: 3, y: FLOOR4_Y + 3 })).not.toBeNull(); // the records room
+    // nobody at Finance Desk sits with their back to a door: they all face the front glass
+    for (const id of FINANCE_IDS) expect(HOME_SEATS[id]!.facing, id).toBe("+y");
     expect(inBuilding(FLOOR4_W, FLOOR4_Y + 5)).toBe(false);
     expect(isWalkable(FLOOR4_W, FLOOR4_Y + 5)).toBe(false);
   });

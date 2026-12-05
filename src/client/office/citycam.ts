@@ -70,7 +70,7 @@ export function camShots(): CamShot[] {
   }
   shots.push({ id: "terrace", label: "Roof terrace", floor: 2, x: 34.5, y: 6, zoom: 2.1, inRoom: (x, y) => floorOf(y) === 2 && zoneAt(x, y) === "terrace" });
   shots.push({ id: "loft", label: "The Loft", floor: 3, x: 15, y: 12, zoom: 2.0, inRoom: (x, y) => floorOf(y) === 3 && zoneAt(x, y) === "loft" });
-  shots.push({ id: "atrium", label: "The atrium", floor: 4, x: 15, y: 12, zoom: 2.0, inRoom: (x, y) => floorOf(y) === 4 && zoneAt(x, y) === "atrium" });
+  shots.push({ id: "atrium", label: "The atrium", floor: 4, x: 11, y: 11, zoom: 2.0, inRoom: (x, y) => floorOf(y) === 4 && zoneAt(x, y) === "atrium" });
   return shots;
 }
 

@@ -7,9 +7,9 @@ import { backWallX, backWallY, box, flatRect, floorTile, iso, PARTITION_H, poly 
 import {
   AGENT_SCREEN,
   BOARD_SCREEN,
-  F4_ROOMS_Y,
-  F4_X0,
-  F4_X1,
+  F4_FIN_X,
+  F4_REC_X,
+  F4_REC_Y,
   FINANCE_SCREEN,
   AS_X0,
   AS_X1,
@@ -558,14 +558,14 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
       floorTile(ctx, x, y, FLOORS[theme][z][(x + y) % 2 === 0 ? 0 : 1]);
     }
   }
-  // the atrium's big stone rug and the reading corner's, Finance Desk's runner, the boardroom's carpet
-  flatRect(ctx, 11.6, 10.4, 7.8, 4.8, "#C9D6EA");
-  flatRect(ctx, 11.8, 10.6, 7.4, 4.4, "#EEF3FA");
-  flatRect(ctx, 24.2, 9.4, 5.6, 4.2, "#E7D9B8");
-  flatRect(ctx, 24.4, 9.6, 5.2, 3.8, "#F6EFDD");
-  flatRect(ctx, 9.4, 2.6, 11.2, 5.2, "rgba(147,197,253,0.22)");
-  flatRect(ctx, 24.3, 1.3, 5.4, 3.6, "#D6BFA0");
-  flatRect(ctx, 24.5, 1.5, 5.0, 3.2, "#EADBC4");
+  // the atrium's long stone rug under its sofas, the waiting corner's, Finance Desk's aisle runner, the boardroom's carpet
+  flatRect(ctx, 7.4, 7.6, 8.4, 7.8, "#C9D6EA");
+  flatRect(ctx, 7.6, 7.8, 8.0, 7.4, "#EEF3FA");
+  flatRect(ctx, 23.2, 11.4, 4.6, 4.0, "#E7D9B8");
+  flatRect(ctx, 23.4, 11.6, 4.2, 3.6, "#F6EFDD");
+  flatRect(ctx, 17.2, 4.2, 12.6, 1.6, "rgba(147,197,253,0.3)");
+  flatRect(ctx, 8.6, 0.3, 6.8, 4.2, "#D6BFA0");
+  flatRect(ctx, 8.8, 0.5, 6.4, 3.8, "#EADBC4");
   // lift lobby mat
   flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(147,197,253,0.35)");
 
@@ -574,11 +574,11 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
   backWallX(ctx, 0, GRID_H, F3_WEST_WINDOWS, "#EEF2F8");
   const N: Plane = (u, z) => iso(u, 0.01, z);
   const W: Plane = (u, z) => iso(0.01, u, z);
-  wainscot(ctx, N, 0, F4_X0, "#E7D9B8");
-  wainscot(ctx, N, F4_X0, F4_X1, "#C9D9F0");
-  wainscot(ctx, N, F4_X1, FLOOR4_W, "#E2CDB0");
-  wainscot(ctx, W, 0, F4_ROOMS_Y, "#E7D9B8");
-  wainscot(ctx, W, F4_ROOMS_Y, GRID_H, "#DCE3EE");
+  wainscot(ctx, N, 0, F4_REC_X, "#E7D9B8");
+  wainscot(ctx, N, F4_REC_X, F4_FIN_X, "#E2CDB0");
+  wainscot(ctx, N, F4_FIN_X, FLOOR4_W, "#C9D9F0");
+  wainscot(ctx, W, 0, F4_REC_Y, "#E7D9B8");
+  wainscot(ctx, W, F4_REC_Y, GRID_H, "#DCE3EE");
   drawLiftDoor(ctx, liftOpen, 4);
   floorSign(ctx, 4, "#DCE6F5", "#1E3A8A");
 
