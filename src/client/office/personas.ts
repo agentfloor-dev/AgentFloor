@@ -574,6 +574,36 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.1, desk: 0.35, quirks: ["Drawing a chart", "Rounding a number honestly", "Writing one plain sentence"], idle: [26, 62], visit: "Showing a chart to" },
   },
+  audrey: {
+    look: { glasses: "round", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#FFE4E6", monitors: 2, keyboard: "normal", props: { backLeft: "flowers", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.35, stretch: 0.1, desk: 0.3, quirks: ["Moving a candidate to the next stage", "Asking why this role, why now", "Booking a check-in"], idle: [26, 62], visit: "Checking in with" },
+  },
+  julian: {
+    look: { pants: "#334155", shoes: "#1F2937", build: "slim" },
+    desk: { top: "#E0F2FE", monitors: 2, keyboard: "compact", props: { backLeft: "books", frontLeft: "penCup", frontRight: "bigMug" } },
+    habits: { coffee: 0.35, sofa: 0.1, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Reading a CV twice", "Cutting a buzzword from a job post", "Scoring against the card"], idle: [26, 62], visit: "Sharing a strong CV with" },
+  },
+  mira: {
+    look: { earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#EDE9FE", monitors: 1, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.25, sofa: 0.2, chat: 0.3, stretch: 0.15, desk: 0.35, quirks: ["Writing what a good answer sounds like", "Timing an interview", "Swapping a trick question for a real one"], idle: [26, 62], visit: "Practising an interview with" },
+  },
+  rowan: {
+    look: { pants: "#1E3A8A", shoes: "#1F2937", build: "regular" },
+    desk: { top: "#DCFCE7", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.15, desk: 0.35, quirks: ["Planning a first win", "Picking a buddy", "Ticking off day one"], idle: [26, 62], visit: "Walking a new hire round with" },
+  },
+  talia: {
+    look: { glasses: "square", pants: "#374151", shoes: "#111827", build: "slim" },
+    desk: { top: "#FFEDD5", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "penCup", frontRight: "tea" } },
+    habits: { coffee: 0.25, sofa: 0.15, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Rewriting a policy in plain words", "Marking a clause for a lawyer", "Numbering a handbook page"], idle: [28, 66], visit: "Checking a policy with" },
+  },
+  ansel: {
+    look: { pants: "#111827", shoes: "#111827", build: "regular" },
+    desk: { top: "#E2E8F0", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.1, desk: 0.35, quirks: ["Writing a growth goal", "Turning feedback into an example", "Filling in a level guide"], idle: [26, 62], visit: "Talking growth with" },
+  },
   iris: {
     look: { headwear: "headset", headwearColor: "#1E3A8A", earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
     desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },

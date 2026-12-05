@@ -3,8 +3,8 @@
 import * as THREE from "three";
 import { COMMERCE_SCREEN, CREATIVE_SCREEN, DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, LAUNCH_SCREEN, LIFT_DOOR, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, SPARE_CHAIRS, TERRACE_X, UP_NORTH_WINDOWS, UP_WEST_WINDOWS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, floorOf, floorY } from "../../shared/grid";
-import { BOARD_SCREEN, F4_FIN_X, F4_REC_X, F4_REC_Y, FINANCE_SCREEN } from "../office/layout";
-import { drawBoardScreen, drawFinanceScreen, type FinanceScreenState } from "../office/upstairs";
+import { BOARD_SCREEN, F4_FIN_X, F4_PPL_Y, F4_REC_X, F4_REC_Y, FINANCE_SCREEN, PEOPLE_SCREEN } from "../office/layout";
+import { drawBoardScreen, drawFinanceScreen, drawPeopleScreen, type FinanceScreenState, type PeopleScreenState } from "../office/upstairs";
 import { TERRACE_WALL_WIN_Z, TERRACE_WALL_WINDOWS } from "../office/layout";
 /** The 2D storey height (the 2D window heights are in it). */
 const UP_H_2D = 2.3;
@@ -100,6 +100,7 @@ export interface Office3D {
   walls4: { south: THREE.Group; east: THREE.Group };
   /** Finance Desk's screen (null: a sample month). */
   drawFinance: (s: FinanceScreenState | null, t: number) => void;
+  drawPeople: (s: PeopleScreenState | null, t: number) => void;
   drawArena: (s: ArenaState | null, t: number) => void;
   /** Game Studio's playtest TV (null: its pong demo). */
   drawPlaytest: (s: ArenaState | null, t: number) => void;
@@ -800,6 +801,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
 
   // ---- floor 4: slab, floors, rugs, walls, glass front, Finance Desk's screen and the boardroom's ---------------
   const walls4 = { south: new THREE.Group(), east: new THREE.Group() };
+  let drawPeople3: (st: PeopleScreenState | null, t: number) => void = () => {};
   const drawFinance = (() => {
     const Y = FLOOR4_Y, FW = FLOOR4_W;
     box(FW + 0.4, 0.24, D + 0.4, mat("#D3DBE7", { r: 0.9 }), FW / 2, -0.12, Y + D / 2, up4);
@@ -821,9 +823,12 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     f4.receiveShadow = q.shadows;
     up4.add(f4);
     up4Keep.push(f4);
-    // rugs: the atrium's, the reading corner's, Finance Desk's runner, the boardroom's carpet
-    box(8.4, 0.01, 7.8, mat("#C9D6EA", { r: 1 }), 7.4 + 4.2, 0.01, Y + 7.6 + 3.9, up4, { cast: false });
-    box(8.0, 0.012, 7.4, mat("#EEF3FA", { r: 1 }), 7.6 + 4.0, 0.012, Y + 7.8 + 3.7, up4, { cast: false });
+    // rugs: the atrium's two, the reading corner's, Finance Desk's runner, the boardroom's carpet, People Desk's runner
+    for (const [x0, y0, w, d] of [[7.4, 6.5, 4.2, 3.3], [11.4, 11.4, 4.2, 4.2]] as const) {
+      box(w, 0.01, d, mat("#C9D6EA", { r: 1 }), x0 + w / 2, 0.01, Y + y0 + d / 2, up4, { cast: false });
+      box(w - 0.4, 0.012, d - 0.4, mat("#EEF3FA", { r: 1 }), x0 + w / 2, 0.012, Y + y0 + d / 2, up4, { cast: false });
+    }
+    box(1.7, 0.01, 4.5, mat("#F8D5DC", { r: 1 }), 4.15 + 0.85, 0.01, Y + 11.3 + 2.25, up4, { cast: false });
     box(4.6, 0.01, 4.0, mat("#E7D9B8", { r: 1 }), 23.2 + 2.3, 0.01, Y + 11.4 + 2.0, up4, { cast: false });
     box(12.6, 0.01, 1.6, mat("#D7E5F6", { r: 1 }), 17.2 + 6.3, 0.01, Y + 4.2 + 0.8, up4, { cast: false });
     box(6.8, 0.01, 4.2, mat("#EADBC4", { r: 1 }), 8.6 + 3.4, 0.01, Y + 0.3 + 2.1, up4, { cast: false });
@@ -836,7 +841,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     store(walls4.south, "x", Y + D + 0.1, -0.2, FW + 0.2, [], chrome);
     // a muted paint band along the bottom of the back walls, room by room
     for (const [a, b, col] of [[0, F4_REC_X, "#E7D9B8"], [F4_REC_X, F4_FIN_X, "#E2CDB0"], [F4_FIN_X, FW, "#C9D9F0"]] as const) box(b - a, 0.55, 0.02, mat(col, { r: 0.9 }), (a + b) / 2, 0.38, Y + 0.01, up4, { cast: false });
-    for (const [a, b, col] of [[0, F4_REC_Y, "#E7D9B8"], [F4_REC_Y, D, "#DCE3EE"]] as const) box(0.02, 0.55, b - a, mat(col, { r: 0.9 }), 0.01, 0.38, Y + (a + b) / 2, up4, { cast: false });
+    for (const [a, b, col] of [[0, F4_REC_Y, "#E7D9B8"], [F4_REC_Y, F4_PPL_Y, "#DCE3EE"], [F4_PPL_Y, D, "#F5C6CF"]] as const) box(0.02, 0.55, b - a, mat(col, { r: 0.9 }), 0.01, 0.38, Y + (a + b) / 2, up4, { cast: false });
     // the ceiling (walk mode)
     const uc = new THREE.Mesh(new THREE.PlaneGeometry(FW + 0.2, D + 0.2), mat("#FAFBFE", { ds: true, r: 1 }));
     uc.rotation.x = Math.PI / 2;
@@ -858,6 +863,29 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
       const bm = new THREE.Mesh(new THREE.PlaneGeometry(BS.x1 - BS.x0, bh), new THREE.MeshBasicMaterial({ map: bt, toneMapped: false }));
       bm.position.set((BS.x0 + BS.x1) / 2, BS.z0 * 1.2 + bh / 2, Y + 0.04);
       up4.add(bm);
+    }
+    // People Desk's pipeline screen on the west wall, facing the room, redrawn when a people kit moves on
+    {
+      const PS = PEOPLE_SCREEN;
+      const pc = document.createElement("canvas");
+      pc.width = 720; pc.height = Math.round((720 * (PS.z1 - PS.z0) * 40) / ((PS.y1 - PS.y0) * 32));
+      const pt = new THREE.CanvasTexture(pc);
+      pt.colorSpace = THREE.SRGBColorSpace;
+      const ph = (PS.z1 - PS.z0) * 1.2;
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(PS.y1 - PS.y0, ph), new THREE.MeshBasicMaterial({ map: pt, toneMapped: false }));
+      pm.rotation.y = Math.PI / 2;
+      pm.position.set(0.04, PS.z0 * 1.2 + ph / 2, Y + (PS.y0 + PS.y1) / 2);
+      up4.add(pm);
+      up4Keep.push(pm);
+      const pk = pc.width / ((PS.y1 - PS.y0) * 32);
+      drawPeople3 = (st, t) => {
+        const c = pc.getContext("2d")!;
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, pc.width, pc.height);
+        c.setTransform(pk, 0, 0, pk, 0, 0);
+        drawPeopleScreen(c, pc.width / pk, pc.height / pk, st, t);
+        pt.needsUpdate = true;
+      };
     }
     // Finance Desk's numbers screen, redrawn when a finance kit is ready
     const FS = FINANCE_SCREEN;
@@ -881,6 +909,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     };
   })();
   drawFinance(null, 4);
+  drawPeople3(null, 4);
 
   // the lift on every floor: a steel frame and two doors on the west wall, a floor number above
   const liftDoors: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], []];
@@ -1095,5 +1124,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, up4, up4Keep, walls4, drawFinance, drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), drawQueue: (st: ArenaState | null, t: number) => drawQueue3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, up4, up4Keep, walls4, drawFinance, drawPeople: (st: PeopleScreenState | null, t: number) => drawPeople3(st, t), drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), drawQueue: (st: ArenaState | null, t: number) => drawQueue3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

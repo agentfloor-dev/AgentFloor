@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, PEOPLE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, floorOf, inBuilding, LIFT, LIFT_3, LIFT_4, LIFT_UP } from "../../shared/grid";
 import {
+  DOORS,
   BOSS_VISITOR_SPOTS,
   zoneAt,
   BREAK_SPOTS,
@@ -177,5 +178,38 @@ describe("office layout & pathfinding", () => {
     for (const id of FINANCE_IDS) expect(HOME_SEATS[id]!.facing, id).toBe("+y");
     expect(inBuilding(FLOOR4_W, FLOOR4_Y + 5)).toBe(false);
     expect(isWalkable(FLOOR4_W, FLOOR4_Y + 5)).toBe(false);
+  });
+
+  it("floor 4: People Desk desk to desk inside its glass, reachable from Finance Desk and from Jason", () => {
+    for (const id of PEOPLE_IDS) {
+      const s = HOME_SEATS[id]!;
+      expect(floorOf(s.y), id).toBe(4);
+      expect(zoneAt(s.x, s.y), id).toBe("people");
+      expect(s.facing, id).toBe("-x"); // everyone faces the pipeline screen on the west wall
+    }
+    for (let i = 1; i < PEOPLE_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[PEOPLE_IDS[i - 1]], visitSpotFor(PEOPLE_IDS[i]))!;
+      expect(p, `${PEOPLE_IDS[i - 1]} → ${PEOPLE_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR4_Y)).toBe(true);
+    }
+    expect(findPath(HOME_SEATS.evelyn, visitSpotFor("audrey"))).not.toBeNull();
+    expect(findPath(HOME_SEATS.audrey, visitSpotFor("evelyn"))).not.toBeNull();
+    const p = findPath(HOME_SEATS.jason, visitSpotFor("audrey"))!;
+    expect(p).not.toBeNull();
+    expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
+  });
+
+  it("floor 4: nobody sits with a door behind them", () => {
+    const back = { "+y": [0, -1], "-y": [0, 1], "+x": [-1, 0], "-x": [1, 0] } as const;
+    const seats = Object.entries(HOME_SEATS).filter(([, s]) => s && floorOf(s.y) === 4);
+    expect(seats.length).toBeGreaterThanOrEqual(12);
+    for (const [id, s] of seats) {
+      const [bx, by] = back[s!.facing as keyof typeof back];
+      for (const d of DOORS.filter((d) => !d.outer && floorOf(Math.floor(d.cy)) === 4)) {
+        const dx = d.cx - (s!.x + 0.5), dy = d.cy - (s!.y + 0.5);
+        const along = dx * bx + dy * by, across = Math.abs(dx * by - dy * bx);
+        expect(along > 0 && across < along * 0.6 && Math.hypot(dx, dy) < 6, `${id} has the door ${d.key} behind them`).toBe(false);
+      }
+    }
   });
 });

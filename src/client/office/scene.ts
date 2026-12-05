@@ -65,7 +65,7 @@ import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type Stu
 import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
 import type { ArenaState } from "./agentboard";
-import { drawFloor1Facade, drawFloor2Facade, drawFloor3Facade, drawFloor3Static, drawFloor4Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H, type FinanceScreenState } from "./upstairs";
+import { drawFloor1Facade, drawFloor2Facade, drawFloor3Facade, drawFloor3Static, drawFloor4Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H, type FinanceScreenState, type PeopleScreenState } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -532,6 +532,11 @@ export class OfficeScene {
   private finance: FinanceScreenState | null = null;
   setFinanceScreen(f: FinanceScreenState | null) {
     this.finance = f;
+  }
+  /** People Desk's pipeline screen on floor 4 (null: a sample role). */
+  private people: PeopleScreenState | null = null;
+  setPeopleScreen(p: PeopleScreenState | null) {
+    this.people = p;
   }
   /** The Agent Studio test arena screen on floor 3 (null: waiting for the next agent). */
   setArena(a: ArenaState | null) {
@@ -1944,6 +1949,7 @@ export class OfficeScene {
       playtest: this.playtest,
       queue: this.queue,
       finance: this.finance,
+      people: this.people,
       doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
@@ -2044,7 +2050,7 @@ export class OfficeScene {
           ctx.restore();
           ctx.save();
           ctx.translate(0, -3 * UP_H * 40);
-          drawFloor4Static(ctx, this.look.theme, this.t, this.liftOpen[3], this.finance);
+          drawFloor4Static(ctx, this.look.theme, this.t, this.liftOpen[3], this.finance, this.people);
           ctx.restore();
         }
       }

@@ -77,12 +77,18 @@ export type EmployeeId =
   | "malik"
   | "greta"
   | "caleb"
+  | "audrey"
+  | "julian"
+  | "mira"
+  | "rowan"
+  | "talia"
+  | "ansel"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -119,6 +125,8 @@ export interface Employee {
   support?: boolean;
   /** Member of Finance Desk, on floor 4 (Evelyn leads it). */
   finance?: boolean;
+  /** Member of People Desk, on floor 4 (Audrey leads it). */
+  people?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1410,6 +1418,108 @@ export const TEAM: Employee[] = [
     hairStyle: "curly",
     skin: "#D9A57E",
   },
+  {
+    id: "audrey",
+    name: "Audrey",
+    role: "People Lead",
+    bio: "Leads People Desk on floor 4. Turns “we need someone” into a clear plan, from the job post to the first day.",
+    room: "people",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    people: true,
+    skills: "Hiring and people for a small business: a hiring plan, who to hire first, timelines, a fair process, and what to do next. Leads People Desk; full hiring kits come from the People kit output. Never gives legal advice: points to an employment lawyer where it matters.",
+    workingStatus: "Planning the hire…",
+    shirt: "#9F1239",
+    hair: "#3B2314",
+    hairStyle: "ponytail",
+    skin: "#EDC4A0",
+  },
+  {
+    id: "julian",
+    name: "Julian",
+    role: "Recruiter",
+    bio: "Writes job posts people finish reading, and reads every CV for what the person did, not who they are.",
+    room: "people",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    people: true,
+    skills: "Job posts, where to post them, screening CVs against a scorecard, and outreach to candidates.",
+    workingStatus: "Reading CVs…",
+    shirt: "#0369A1",
+    hair: "#1C1917",
+    hairStyle: "spiky",
+    skin: "#B97A57",
+  },
+  {
+    id: "mira",
+    name: "Mira",
+    role: "Interview Coach",
+    bio: "Plans interviews where every question has a reason and every interviewer scores the same things.",
+    room: "people",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    people: true,
+    skills: "Interview stages, structured questions with what a good answer sounds like, scorecards and fair, consistent hiring decisions.",
+    workingStatus: "Writing interview questions…",
+    shirt: "#7C3AED",
+    hair: "#111827",
+    hairStyle: "curly",
+    skin: "#7A4A2E",
+  },
+  {
+    id: "rowan",
+    name: "Rowan",
+    role: "Onboarding",
+    bio: "Makes sure a new hire's first week has a desk, a buddy and a first win, not just paperwork.",
+    room: "people",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    people: true,
+    skills: "Onboarding plans: before day one, the first week day by day, 30/60/90-day goals, buddies and check-ins.",
+    workingStatus: "Planning week one…",
+    shirt: "#15803D",
+    hair: "#B45309",
+    hairStyle: "short",
+    skin: "#F3D2B8",
+  },
+  {
+    id: "talia",
+    name: "Talia",
+    role: "Handbook & Policy",
+    bio: "Writes the handbook and the offer letter in words people actually read, and flags what a lawyer should check.",
+    room: "people",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    people: true,
+    skills: "Offer letters, team handbooks and policies (time off, remote work, expenses, conduct) in plain words. Not legal advice: says when a lawyer should review.",
+    workingStatus: "Writing the handbook…",
+    shirt: "#C2410C",
+    hair: "#2B1B12",
+    hairStyle: "long",
+    skin: "#D9A57E",
+  },
+  {
+    id: "ansel",
+    name: "Ansel",
+    role: "Reviews & Growth",
+    bio: "Believes a review should never be a surprise, and that everyone deserves to know what “next level” means.",
+    room: "people",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    people: true,
+    skills: "Performance reviews, self-reviews, one-on-one agendas, growth plans and clear expectations for each level.",
+    workingStatus: "Drafting the review form…",
+    shirt: "#334155",
+    hair: "#9CA3AF",
+    hairStyle: "short",
+    skin: "#E8B992",
+  },
 ];
 
 /** The slots for employees visitors design themselves ("Hire your own"). They are filled in the
@@ -1458,6 +1568,8 @@ export const GAME_IDS: EmployeeId[] = ["milo", "harper", "celeste", "ezra", "len
 export const SUPPORT_IDS: EmployeeId[] = ["iris", "otto", "ruby", "silas", "jade"];
 /** Finance Desk (floor 4), in the order the finance kit moves through it. */
 export const FINANCE_IDS: EmployeeId[] = ["evelyn", "tomas", "leila", "malik", "greta", "caleb"];
+/** People Desk (floor 4), in the order the people kit moves through it. */
+export const PEOPLE_IDS: EmployeeId[] = ["audrey", "julian", "mira", "talia", "rowan", "ansel"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

@@ -8,9 +8,12 @@ import {
   AGENT_SCREEN,
   BOARD_SCREEN,
   F4_FIN_X,
+  F4_PPL_X,
+  F4_PPL_Y,
   F4_REC_X,
   F4_REC_Y,
   FINANCE_SCREEN,
+  PEOPLE_SCREEN,
   AS_X0,
   AS_X1,
   F3_NORTH_WINDOWS,
@@ -356,6 +359,18 @@ function northPanel(ctx: CanvasRenderingContext2D, S: { x0: number; x1: number; 
   ctx.restore();
 }
 
+/** A panel on the west wall (S in the floor's rows), drawn left to right from its front (higher y) end. */
+function westPanel(ctx: CanvasRenderingContext2D, S: { y0: number; y1: number; z0: number; z1: number }, draw: (w: number, h: number) => void) {
+  const o = iso(0.02, S.y1, S.z1);
+  ctx.save();
+  ctx.transform(1, -0.5, 0, 1, o.x, o.y);
+  const w = (S.y1 - S.y0) * 32, h = (S.z1 - S.z0) * 40;
+  ctx.fillStyle = "rgba(15,23,42,0.14)";
+  ctx.fillRect(1.5, 1.5, w, h);
+  draw(w, h);
+  ctx.restore();
+}
+
 /** Floor 3's slab, pastel floors and rugs, back walls, lift, sign, the arena screen, the TV, mirror and polaroids (floor-3 rows). */
 export function drawFloor3Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, arena: ArenaState | null, playtest: ArenaState | null = null, queue: ArenaState | null = null) {
   box(ctx, 0, 0, -0.12, FLOOR3_W, GRID_H, 0.12, { top: "#EDE7F6", left: "#DCD3EA", right: "#CEC3E0" });
@@ -533,6 +548,51 @@ export function drawFinanceScreen(ctx: CanvasRenderingContext2D, w: number, h: n
   ctx.textBaseline = "alphabetic";
 }
 
+/** What People Desk's pipeline screen shows: the role being hired for and how many people are at each stage. */
+export interface PeopleScreenState {
+  role: string;
+  stages: { k: string; n: number }[];
+  /** the stage being worked on now */
+  active: number;
+}
+const PPL_SAMPLE: PeopleScreenState = {
+  role: "SAMPLE ROLE",
+  stages: [{ k: "APPLIED", n: 24 }, { k: "SCREENED", n: 9 }, { k: "INTERVIEW", n: 4 }, { k: "OFFER", n: 1 }],
+  active: 2,
+};
+
+export function drawPeopleScreen(ctx: CanvasRenderingContext2D, w: number, h: number, st: PeopleScreenState | null, t: number) {
+  const S = st ?? PPL_SAMPLE;
+  ctx.fillStyle = "#24132A";
+  ctx.fillRect(0, 0, w, h);
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#F9A8B8";
+  ctx.font = "800 4.6px 'SF Mono', Menlo, monospace";
+  ctx.fillText(`HIRING · ${S.role}`.slice(0, 30), 4, 3.5);
+  const n = Math.max(1, S.stages.length), cw = (w - 8) / n;
+  S.stages.forEach((st, i) => {
+    const x = 4 + i * cw, on = i === S.active;
+    ctx.fillStyle = on ? `rgba(249,168,184,${0.16 + 0.08 * Math.sin(t * 3)})` : "rgba(255,255,255,0.05)";
+    ctx.fillRect(x + 0.5, 10, cw - 1.5, h - 13);
+    if (on) {
+      ctx.fillStyle = "#F9A8B8";
+      ctx.fillRect(x + 0.5, 10, cw - 1.5, 0.8);
+    }
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "700 3px 'SF Mono', Menlo, monospace";
+    ctx.fillText(st.k, x + 2, 12);
+    ctx.fillStyle = on ? "#FFE4E6" : "#E2E8F0";
+    ctx.font = "800 7px 'Space Grotesk', Inter, sans-serif";
+    ctx.fillText(String(st.n), x + 2, 16.5);
+    // a card per person, up to four
+    for (let j = 0; j < Math.min(4, st.n); j++) {
+      ctx.fillStyle = on && j === 0 ? "#FDA4AF" : "rgba(226,232,240,0.55)";
+      ctx.fillRect(x + 2, 26 + j * 3.6, cw - 5.5, 2.4);
+    }
+  });
+  ctx.textBaseline = "alphabetic";
+}
+
 export function drawBoardScreen(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#F8FAFC";
   ctx.fillRect(0, 0, w, h);
@@ -550,7 +610,7 @@ export function drawBoardScreen(ctx: CanvasRenderingContext2D, w: number, h: num
 }
 
 /** Floor 4's slab, floors, rugs, back walls, lift, sign, Finance Desk's screen and the boardroom's (floor-4 rows). */
-export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, finance: FinanceScreenState | null) {
+export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, finance: FinanceScreenState | null, people: PeopleScreenState | null = null) {
   box(ctx, 0, 0, -0.12, FLOOR4_W, GRID_H, 0.12, { top: "#E5EAF2", left: "#D3DBE7", right: "#C5CEDC" });
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < FLOOR4_W; x++) {
@@ -558,9 +618,13 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
       floorTile(ctx, x, y, FLOORS[theme][z][(x + y) % 2 === 0 ? 0 : 1]);
     }
   }
-  // the atrium's long stone rug under its sofas, the waiting corner's, Finance Desk's aisle runner, the boardroom's carpet
-  flatRect(ctx, 7.4, 7.6, 8.4, 7.8, "#C9D6EA");
-  flatRect(ctx, 7.6, 7.8, 8.0, 7.4, "#EEF3FA");
+  // the atrium's stone rugs under its two sofas, the waiting corner's, Finance Desk's aisle runner, the boardroom's
+  // carpet, People Desk's runner between its two rows
+  flatRect(ctx, 7.4, 6.5, 4.2, 3.3, "#C9D6EA");
+  flatRect(ctx, 7.6, 6.7, 3.8, 2.9, "#EEF3FA");
+  flatRect(ctx, 11.4, 11.4, 4.2, 4.2, "#C9D6EA");
+  flatRect(ctx, 11.6, 11.6, 3.8, 3.8, "#EEF3FA");
+  flatRect(ctx, 4.15, 11.3, 1.7, 4.5, "rgba(249,168,184,0.35)");
   flatRect(ctx, 23.2, 11.4, 4.6, 4.0, "#E7D9B8");
   flatRect(ctx, 23.4, 11.6, 4.2, 3.6, "#F6EFDD");
   flatRect(ctx, 17.2, 4.2, 12.6, 1.6, "rgba(147,197,253,0.3)");
@@ -578,7 +642,8 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
   wainscot(ctx, N, F4_REC_X, F4_FIN_X, "#E2CDB0");
   wainscot(ctx, N, F4_FIN_X, FLOOR4_W, "#C9D9F0");
   wainscot(ctx, W, 0, F4_REC_Y, "#E7D9B8");
-  wainscot(ctx, W, F4_REC_Y, GRID_H, "#DCE3EE");
+  wainscot(ctx, W, F4_REC_Y, F4_PPL_Y, "#DCE3EE");
+  wainscot(ctx, W, F4_PPL_Y, GRID_H, "#F5C6CF");
   drawLiftDoor(ctx, liftOpen, 4);
   floorSign(ctx, 4, "#DCE6F5", "#1E3A8A");
 
@@ -595,6 +660,20 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
     ctx.fillText("FINANCE DESK", 0, 0);
     ctx.restore();
   }
+  // People Desk: the hiring pipeline on the west wall, with a sign over it
+  westPanel(ctx, PEOPLE_SCREEN, (w, h) => drawPeopleScreen(ctx, w, h, people, t));
+  {
+    const c = W((PEOPLE_SCREEN.y0 + PEOPLE_SCREEN.y1) / 2, PEOPLE_SCREEN.z1 + 0.13);
+    ctx.save();
+    ctx.transform(1, -0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = "#9F1239";
+    ctx.font = "800 6.5px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PEOPLE DESK", 0, 0);
+    ctx.restore();
+  }
+  void F4_PPL_X;
   // the boardroom's review screen
   northPanel(ctx, BOARD_SCREEN, (w, h) => drawBoardScreen(ctx, w, h));
   // the records room: a framed "RECORDS" plate on the west wall
