@@ -768,6 +768,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🎧 Get a support kit from Support Desk
         </button>
       )}
+      {TEAM_BY_ID[id].finance && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "finance", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Attach a bank or payment export (CSV or Excel) and tell Finance Desk about the business. The file is read in your browser.");
+          }}
+        >
+          📊 Get a finance kit from Finance Desk
+        </button>
+      )}
       {TEAM_BY_ID[id].commerce && (
         <button
           type="button"
@@ -832,7 +846,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -869,6 +883,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("agent")}</b> agent kit from Agent Studio</li>
         <li><b>{left("game")}</b> game from Game Studio</li>
         <li><b>{left("support")}</b> support kit from Support Desk</li>
+        <li><b>{left("finance")}</b> finance kit from Finance Desk</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

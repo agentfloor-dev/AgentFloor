@@ -57,6 +57,8 @@ export interface Env {
   QUOTA_GAME?: string;
   SUPPORT_GLOBAL_PER_DAY?: string;
   QUOTA_SUPPORT?: string;
+  FINANCE_GLOBAL_PER_DAY?: string;
+  QUOTA_FINANCE?: string;
   QUOTA_JOBS?: string;
   JOBS_PER_DAY?: string;
   RH_EXPLORER_URL?: string;

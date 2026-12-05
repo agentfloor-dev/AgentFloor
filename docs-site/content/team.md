@@ -144,6 +144,19 @@ Five people who set up customer support for your business. See [Support Desk](/s
 | **Silas** | Policy Writer | Refund, return and support policies in plain words. |
 | **Jade** | Support Insights | What customers ask most, why, and what to fix. |
 
+## Finance Desk (floor 4)
+
+Six people who do the money side of a small business from your own bank or payment export. See [Finance Desk](/finance-desk). They work behind the blue glass in the middle of floor 4, facing the numbers screen.
+
+| | Role | Good for |
+|---|---|---|
+| **Evelyn** | Finance Lead | Budgets, the monthly close and what the numbers mean. |
+| **Tomas** | Bookkeeper | Sorting transactions, duplicates and subscriptions. |
+| **Leila** | Invoices & Billing | Invoices, payment terms and reminders. |
+| **Malik** | Cash Flow Analyst | Cash flow forecasts, runway and what-ifs. |
+| **Greta** | Tax Prep | Tax prep checklists and deadlines (not tax advice). |
+| **Caleb** | Reports & KPIs | Profit and loss, monthly reports and charts. |
+
 ## Office
 
 | | Role | Good for |

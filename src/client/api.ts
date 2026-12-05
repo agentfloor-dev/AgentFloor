@@ -302,6 +302,10 @@ export const api = {
       { method: "GET" },
     ),
   onchainBurns: (chain: string, token: string) => call<import("../shared/onchain").BurnReport>(`/api/onchain/burns?chain=${encodeURIComponent(chain)}&token=${encodeURIComponent(token)}`, { method: "GET" }),
+  financeStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/finance").FinanceStartRes>("/api/finance/start", b, "finance"),
+  financeStep: (role: import("../shared/finance").FinanceRole, b: { token: string; task: string; context?: string; facts: string; brief: string; merchants?: { name: string; dir: "in" | "out"; n: number }[] }) =>
+    post<{ text: string; mode: TextRes["mode"] }>(`/api/finance/${role}`, b),
+  financeAsk: (b: { visitorId: string; question: string; categories: string[]; merchants: string[]; months: string[] }) => post<{ text: string; quota: QuotaInfo }>("/api/finance/ask", b),
   supportStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/supportdesk").SupportStartRes>("/api/supportdesk/start", b, "support"),
   supportStep: (role: import("../shared/supportdesk").SupportRole, b: { token: string; task: string; context?: string; brief: string; import?: boolean }) =>
     post<{ text: string; mode: TextRes["mode"] }>(`/api/supportdesk/${role}`, b),

@@ -1,12 +1,14 @@
 // Office-document jobs, animated in the office: Jason briefs the right person, they work, they report back.
 import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
+import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
+import type { FinanceScreenState } from "../office/upstairs";
 import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
 import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, FINANCE_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, sequelTitle, withHero, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
@@ -54,6 +56,21 @@ interface Job {
 
 /** The visitor's business profile in front of any other reference material. */
 /** A task's first line as a title: up to about 60 characters, cut at a word. */
+/** What Finance Desk's screen shows for a kit: money in and out for the last full month, and the runway or net. */
+function financeScreen(b: Books, f: Forecast | null): FinanceScreenState {
+  const m = b.months.length > 1 ? b.months[b.months.length - 2] : b.months[0];
+  const series = f ? [b.endBalance ?? 0, ...f.weeks.map((w) => w.balance)] : b.months.map((x) => x.net);
+  return {
+    title: m ? m.month : "YOUR BOOKS",
+    kpis: [
+      { k: "IN", v: moneyShort(m?.income ?? 0, b.currency), good: true },
+      { k: "OUT", v: moneyShort(m?.expenses ?? 0, b.currency) },
+      f?.runway != null ? { k: "RUNWAY", v: `${f.runway} mo`, good: f.runway >= 6 } : { k: "NET", v: moneyShort(m?.net ?? 0, b.currency), good: (m?.net ?? 0) >= 0 },
+    ],
+    series,
+  };
+}
+
 function shortTitle(task: string): string {
   const line = task.split("\n")[0].trim();
   if (line.length <= 60) return line;
@@ -1793,6 +1810,118 @@ ${credit}`,
       window.setTimeout(() => this.scene.setQueue(null), 25_000);
     } catch (err) {
       this.scene.setQueue(null);
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Finance Desk (floor 4): the file is read here, in the browser, and every number worked out by code. Jason
+  // takes the lift up to brief Evelyn; the kit goes desk to desk (books → report → cash → invoices → tax →
+  // Evelyn's one page) while the numbers screen shows the real totals. The team sees totals, categories and
+  // merchant names without numbers, never a raw row.
+  async finance(task: string, context?: string, sheet?: { name: string; rows: Cell[][] }) {
+    let read: ReadResult | null = null;
+    if (sheet) {
+      try {
+        read = readTransactions(sheet.rows);
+      } catch (err) {
+        actions.toast((err as Error).message);
+        return;
+      }
+    }
+    const token = await this.begin(task, "finance", `Finance kit: ${task}`, undefined, (visitorId, t) => api.financeStart({ visitorId, task: t, context: context?.slice(0, 16_000) }));
+    if (!token) return;
+    const ctx = withProfile(context, 15_000);
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const kit: FinanceKit = {
+      business: shortTitle(task),
+      file: read && sheet ? { name: sheet.name, columns: read.columns, skipped: read.skipped } : null,
+      currency: read?.currency ?? "USD",
+      txns: read?.txns ?? [],
+      endBalance: read?.endBalance ?? null,
+      teamCats: {},
+      sections: [],
+      reminders: [],
+      terms: "",
+      tax: { region: "General", items: [], deadlines: [] },
+    };
+    let books: Books = buildBooks(kit.txns, kit.currency, kit.endBalance);
+    let ahead: Forecast | null = null;
+    const refresh = () => {
+      books = buildBooks(kit.txns, kit.currency, kit.endBalance);
+      ahead = kit.txns.length ? forecast(books, { salesPct: 0, costPct: 0, oneOff: 0, oneOffWeek: 0, start: kit.endBalance ?? 0 }) : null;
+      if (kit.txns.length) this.scene.setFinanceScreen(financeScreen(books, ahead));
+      return kit.txns.length ? factsMarkdown(books, ahead, budgetVsActual(books, defaultBudget(books))) : "";
+    };
+    try {
+      actions.log("Jason took the lift to floor 4 to brief Finance Desk.", JASON);
+      this.follow(JASON, 4);
+      await this.brief("evelyn", read ? `sort out the books from ${sheet?.name}` : "do the money side of this business");
+      let facts = refresh();
+      if (read) actions.log(`Finance Desk read ${read.txns.length} transactions from ${sheet?.name}, in your browser${read.skipped ? ` (${read.skipped} rows skipped)` : ""}. Only totals and categories go to the team.`, "tomas");
+      let tips: string[] = [];
+      for (let i = 0; i < FINANCE_SECTIONS.length; i++) {
+        const sec = FINANCE_SECTIONS[i];
+        if (i > 0) await this.handOff(FINANCE_SECTIONS[i - 1].who, sec.who, `${FINANCE_SECTIONS[i - 1].title}: done`);
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        let k = 0;
+        this.work(sec.who, sec.status[0]);
+        window.clearInterval(timer);
+        timer = window.setInterval(() => {
+          k = Math.min(sec.status.length - 1, k + 1);
+          this.work(sec.who, sec.status[k]);
+        }, 6000);
+        const brief = kit.sections.map((x) => x.markdown).join("\n\n").slice(-26_000);
+        const body = { token, task, context: ctx, facts, brief, ...(sec.role === "books" ? { merchants: unsorted(kit.txns) } : {}) };
+        let res;
+        try {
+          res = await api.financeStep(sec.role, body);
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(sec.who)} is giving it another go.`, sec.who);
+          res = await api.financeStep(sec.role, body);
+        } finally {
+          window.clearInterval(timer);
+        }
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        let md = res.text;
+        if (sec.role === "books") {
+          const p = parseBooks(res.text);
+          kit.teamCats = p.categories;
+          kit.txns = withCategories(kit.txns, kit.teamCats, {});
+          facts = refresh();
+          md = kit.txns.length ? `## The books\n\n${booksMarkdown(books, p.notes)}` : `## The books\n\nNo file came with the request, so there were no transactions to sort. Attach a bank or payment export (CSV or Excel) with Finance kit picked, and Tomas sorts every line.\n\n${p.notes}`;
+          const n = Object.keys(kit.teamCats).length;
+          actions.log(kit.txns.length ? `Tomas sorted ${kit.txns.length} transactions${n ? `, ${n} merchants by hand` : ""}.` : "Tomas looked over what you wrote.", "tomas");
+        } else if (sec.role === "invoices") {
+          const p = parseInvoices(res.text);
+          kit.reminders = p.reminders;
+          kit.terms = p.terms;
+          tips = p.tips;
+          md = `## Invoices and reminders\n\n${invoicesMarkdown(p.terms, p.reminders, tips)}`;
+          actions.log(`Leila wrote the payment terms and ${p.reminders.length} reminders.`, "leila");
+        } else if (sec.role === "tax") {
+          kit.tax = parseTax(res.text);
+          md = `## Tax prep\n\n${taxMarkdown(kit.tax)}`;
+          actions.log(`Greta wrote ${kit.tax.items.length} checklist items${kit.tax.deadlines.length ? ` and ${kit.tax.deadlines.length} deadlines` : ""} (${kit.tax.region}).`, "greta");
+        }
+        kit.sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: md });
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+      }
+      this.scene.setStatus("evelyn", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 4) this.follow("evelyn", 1);
+      await this.report("evelyn");
+      const lead = kit.sections.find((x) => x.role === "lead");
+      const rest = kit.sections.filter((x) => x.role !== "lead");
+      const from = kit.file ? `Worked out in your browser from ${kit.file.name} (${kit.txns.length} transactions); the team saw totals, categories and merchant names only.` : "No file came with the request: attach a bank or payment export next time for real figures.";
+      const md = `# Finance kit: ${kit.business}\n\n*Made by Finance Desk on floor 4: Evelyn (lead), Tomas (books), Caleb (report), Malik (cash flow), Leila (invoices) and Greta (tax prep). ${from} General information, not tax or investment advice.*\n\n${[lead, ...rest].filter(Boolean).map((x) => x!.markdown).join("\n\n")}`;
+      this.finish({ title: `Finance kit: ${kit.business}`, markdown: md, task, mode, extra: { kind: "finance", kit, token, tokenExp: Date.now() + FINANCE_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...FINANCE_IDS]);
+    } catch (err) {
       this.fail(err);
     } finally {
       window.clearInterval(timer);

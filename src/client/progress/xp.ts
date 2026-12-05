@@ -2,7 +2,7 @@
 // Pure functions only (no DOM, no storage) so they can be unit-tested.
 import type { EmployeeId } from "../../shared/team";
 
-export type XpEvent = "task" | "minutes" | "doc" | "data" | "image" | "translation" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "challenge" | "employee" | "visit";
+export type XpEvent = "task" | "minutes" | "doc" | "data" | "image" | "translation" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "challenge" | "employee" | "visit";
 
 export const XP: Record<XpEvent, number> = {
   task: 40,
@@ -19,6 +19,7 @@ export const XP: Record<XpEvent, number> = {
   agent: 50,
   game: 50,
   support: 50,
+  finance: 50,
   creative: 50,
   challenge: 30,
   employee: 15,

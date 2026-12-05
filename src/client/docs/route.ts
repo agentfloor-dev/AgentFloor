@@ -44,6 +44,13 @@ export function runComposer(task: string): boolean {
     useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
     return true;
   }
+  if (att?.kind === "sheet" && s.outputKind === "finance") {
+    // Finance Desk reads the bank or payment export in the browser: every number is worked out by code
+    const sheet = att.sheets[s.docSheet] ?? att.sheets[0];
+    void docs.finance(text.length >= 3 ? text : `A finance kit from ${att.name}`, undefined, { name: att.name, rows: sheet.rows });
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
   if (att) {
     const wantsTranslate = s.docAction === "translate" || (s.docAction === "auto" && (TRANSLATE_RE.test(text) || att.kind === "slides"));
     if (wantsTranslate) {
@@ -96,6 +103,7 @@ export function runComposer(task: string): boolean {
   else if (out === "agent") void docs.agent(text);
   else if (out === "game") void docs.game(text);
   else if (out === "support") void docs.support(text);
+  else if (out === "finance") void docs.finance(text);
   else if (out === "sales") void docs.sales(text);
   else if (out === "board") void docs.advisors(text);
   else if (out === "research") void docs.research(text);

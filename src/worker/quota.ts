@@ -8,8 +8,8 @@ import { PINGPONG } from "../shared/pingpong";
 import { REWARDS } from "../shared/rewards";
 import { markStreak, prizeLimits, prizeRank } from "./streak";
 
-export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover" | "agent" | "game" | "support" | "job" | "vote" | "nick" | "pingpong" | "card";
-const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover", "agent", "game", "support", "job", "vote", "nick", "pingpong", "card"];
+export type QuotaKind = "task" | "chat" | "meeting" | "image" | "imgcheck" | "share" | "report" | "site" | "voice" | "verify" | "plan" | "tts" | "app" | "publish" | "launch" | "commerce" | "mail" | "notion" | "recipe" | "creative" | "onchain" | "voiceover" | "agent" | "game" | "support" | "finance" | "job" | "vote" | "nick" | "pingpong" | "card";
+const KINDS: QuotaKind[] = ["task", "chat", "meeting", "image", "imgcheck", "share", "report", "site", "voice", "verify", "plan", "tts", "app", "publish", "launch", "commerce", "mail", "notion", "recipe", "creative", "onchain", "voiceover", "agent", "game", "support", "finance", "job", "vote", "nick", "pingpong", "card"];
 
 export function utcDay(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -59,6 +59,8 @@ export function limitsFrom(env: Env): Record<QuotaKind, number> {
     game: num(env.QUOTA_GAME, 1),
     // support kits from Support Desk (five sections each)
     support: num(env.QUOTA_SUPPORT, 1),
+    // finance kits from Finance Desk (six sections each)
+    finance: num(env.QUOTA_FINANCE, 1),
     // Creative Studio voice-overs and two-voice cold opens (Deepgram voices, one script each)
     voiceover: num(env.QUOTA_VOICEOVER, 3),
     // jobs posted to the jobs board (each one gets a safety check), votes on jobs, and leaderboard nicknames set
@@ -132,7 +134,7 @@ async function usageFor(db: D1Database, key: string, day: string): Promise<Recor
     .prepare("SELECT kind, count FROM usage_daily WHERE key = ? AND day = ?")
     .bind(key, day)
     .all<{ kind: QuotaKind; count: number }>();
-  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0, launch: 0, commerce: 0, mail: 0, notion: 0, recipe: 0, creative: 0, onchain: 0, voiceover: 0, agent: 0, game: 0, support: 0, job: 0, vote: 0, nick: 0, pingpong: 0, card: 0 };
+  const used: Record<QuotaKind, number> = { task: 0, chat: 0, meeting: 0, image: 0, imgcheck: 0, share: 0, report: 0, site: 0, voice: 0, verify: 0, plan: 0, tts: 0, app: 0, publish: 0, launch: 0, commerce: 0, mail: 0, notion: 0, recipe: 0, creative: 0, onchain: 0, voiceover: 0, agent: 0, game: 0, support: 0, finance: 0, job: 0, vote: 0, nick: 0, pingpong: 0, card: 0 };
   for (const r of rows.results ?? []) if (KINDS.includes(r.kind)) used[r.kind] = r.count;
   return used;
 }
@@ -251,8 +253,8 @@ export async function quotaInfo(env: Env, visitorKey: string): Promise<QuotaInfo
   return {
     day,
     resetsAt: nextUtcMidnight(),
-    used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site, app: u.app, launch: u.launch, commerce: u.commerce, creative: u.creative, onchain: u.onchain, agent: u.agent, game: u.game, support: u.support },
-    limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site, app: l.app, launch: l.launch, commerce: l.commerce, creative: l.creative, onchain: l.onchain, agent: l.agent, game: l.game, support: l.support },
+    used: { task: u.task, chat: u.chat, meeting: u.meeting, image: u.image, site: u.site, app: u.app, launch: u.launch, commerce: u.commerce, creative: u.creative, onchain: u.onchain, agent: u.agent, game: u.game, support: u.support, finance: u.finance },
+    limits: { task: l.task, chat: l.chat, meeting: l.meeting, image: l.image, site: l.site, app: l.app, launch: l.launch, commerce: l.commerce, creative: l.creative, onchain: l.onchain, agent: l.agent, game: l.game, support: l.support, finance: l.finance },
     mode,
     // decided the same way as the meeting routes do (worker/meeting.ts)
     meetingMinutes: meetingMaxSeconds(isOwnerRequest() ? 2 : tier) / 60,

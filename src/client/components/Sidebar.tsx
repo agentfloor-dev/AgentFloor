@@ -67,13 +67,16 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   const comLeft = quota ? Math.max(0, (quota.limits.commerce ?? 1) - (quota.used.commerce ?? 0)) : null;
   const creativeMode = outputKind === "creative" && !attachment;
   const crLeft = quota ? Math.max(0, (quota.limits.creative ?? 1) - (quota.used.creative ?? 0)) : null;
+  // Finance Desk reads a bank or payment export (in the browser), or works from what you type
+  const financeMode = outputKind === "finance" && (!attachment || attachment.kind === "sheet");
+  const finLeft = quota ? Math.max(0, (quota.limits.finance ?? 1) - (quota.used.finance ?? 0)) : null;
   const onchainMode = outputKind === "onchain" && !attachment;
   const ocLeft = quota ? Math.max(0, (quota.limits.onchain ?? 1) - (quota.used.onchain ?? 0)) : null;
   const canRun =
     !!runner &&
     !running &&
     !meetingOpen &&
-    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : onchainMode ? ocLeft !== 0 : left !== 0) &&
+    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : onchainMode ? ocLeft !== 0 : financeMode ? finLeft !== 0 : left !== 0) &&
     (task.trim().length >= 3 || !!attachment);
   const run = (text = task) => {
     if (!runner || running || meetingOpen) return;
@@ -82,7 +85,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -92,6 +95,10 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
         placeholder={
           commerceMode && attachment
             ? "Tell Commerce Desk about the shop (optional): where you sell, who buys, what's not working"
+            : financeMode && attachment
+            ? "Tell Finance Desk about the business (optional): what you sell, where you're based, what worries you"
+            : financeMode
+            ? "Attach a bank or payment export (CSV or Excel) for real figures, or describe the business. e.g. “A two-person design studio in Denver, paid by invoice, a few software subscriptions”"
             : attachment
             ? "What should the team do with this file? (optional)"
             : imageMode
@@ -166,6 +173,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="agent">Agent kit (Agent Studio)</option>
                 <option value="game">Game (Game Studio)</option>
                 <option value="support">Support kit (Support Desk)</option>
+                <option value="finance">Finance kit (Finance Desk)</option>
                 <option value="sales">Target companies (sales desk)</option>
                 <option value="board">Board of Advisors (stress-test an idea)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
@@ -230,7 +238,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : financeMode ? "Give to Finance Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
           </button>
         )}
       </div>

@@ -236,7 +236,7 @@ export async function downloadPdf(r: Result) {
 }
 
 /** A minimal PDF: one JPEG per A4 page. */
-function imagesToPdf(canvases: HTMLCanvasElement[]): Blob {
+export function imagesToPdf(canvases: HTMLCanvasElement[]): Blob {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   const offsets: number[] = [];
