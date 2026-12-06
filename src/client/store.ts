@@ -48,6 +48,12 @@ export type ResultExtra =
       prev?: { html: string; files: AppFile[] } | null;
       /** Kofi's findings were sent to Mateo and Felix */
       secFixed?: boolean;
+      /** level 2: Clara's store listing (edited in place) */
+      listing?: import("../shared/appstore").StoreListing;
+      /** level 2: the icon, 512 px (Pablo's painting or drawn from the app's colours) */
+      icon?: { dataUrl: string; by: "pablo" | "code" };
+      /** level 2: the published prototype's install link, once made installable */
+      installable?: string;
     }
   | {
       kind: "launch";

@@ -4,12 +4,14 @@ import { previewHtml } from "../../shared/site";
 import { downloadBlob } from "../meeting/docx";
 import { services } from "../services";
 import { useStore, type Result } from "../store";
-import { projectFiles, projectZip, slug, type AppBuild } from "../studio/studio";
+import { projectFiles, slug, type AppBuild } from "../studio/studio";
 import { SandboxPreview, type Device } from "./SiteExtras";
 import { PublishBox } from "./PublishBox";
 import { GitHubBox } from "./GitHubBox";
 import { LaunchItButton } from "./LaunchItButton";
 import { AppTools } from "./AppTools";
+import { AppLevelUp } from "./AppLevelUp";
+import { projectZipFull } from "../studio/storekit";
 
 /** An App Studio build: the clickable prototype, the project download, its files, and changes. */
 export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
@@ -60,7 +62,7 @@ export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
       {toolbar}
       <SandboxPreview srcDoc={srcDoc} device={device} height={460} title="App prototype" />
       <div className="result-actions">
-        <button type="button" className="btn small primary" onClick={() => void projectZip(app, r.markdown).then((b) => downloadBlob(b, `${base}.zip`))}>
+        <button type="button" className="btn small primary" onClick={() => void projectZipFull(r.id, r.markdown).then((b) => downloadBlob(b, `${base}.zip`))}>
           Download project (.zip)
         </button>
         <button type="button" className="btn small" onClick={() => downloadBlob(new Blob([app.html], { type: "text/html;charset=utf-8" }), `${base}-prototype.html`)}>
@@ -71,6 +73,7 @@ export function AppExtras({ r, app }: { r: Result; app: AppBuild }) {
       <LaunchItButton r={r} what={`${app.spec.title}: ${app.spec.pitch}`} context={`<product>\n${r.markdown.slice(0, 6000)}\n</product>`} />
       <GitHubBox name={base} description={app.spec.pitch || app.spec.title} files={() => projectFiles(app, r.markdown)} />
       <AppTools r={r} app={app} base={base} />
+      <AppLevelUp r={r} app={app} base={base} />
       <form className="follow-up" onSubmit={ask}>
         <label htmlFor="app-part" className="sr-only">Which part to change</label>
         <select id="app-part" value={area} onChange={(e) => setArea(e.target.value as "frontend" | "backend")} disabled={left <= 0} title="Mateo changes a screen, Felix changes the backend. The rest stays as it is.">

@@ -33,6 +33,7 @@ import { adminApi } from "./shares";
 import { randomId, sha256Hex } from "./token";
 import { ARCADE_CSS, arcadePanel, arcadeScript, clearScores, postScore, topScores } from "./gamescores";
 import { helpAttachSchema } from "../shared/helpdesk";
+import { pageInstallSchema, pngInfo, webManifest, type PwaMeta } from "../shared/appstore";
 import { bubbleHtml, BUBBLE_HEADERS, deskTokenOk, getDesk, helpAsk, helpRate } from "./helpdesk";
 
 const DAY = 86400;
@@ -54,6 +55,22 @@ async function ensureHelpColumn(db: D1Database) {
   helpColumn = true;
 }
 
+/** App Studio level 2: a published prototype that installs on a phone (columns added once per worker). */
+let appColumns = false;
+async function ensureAppColumns(db: D1Database) {
+  if (appColumns) return;
+  for (const col of ["app_pwa TEXT", "app_icon192 TEXT", "app_icon512 TEXT"]) await db.prepare(`ALTER TABLE pages ADD COLUMN ${col}`).run().catch(() => {});
+  appColumns = true;
+}
+const pwaOf = (row: { kind: string; app_pwa?: string | null }): PwaMeta | null => {
+  if (row.kind !== "app" || !row.app_pwa) return null;
+  try {
+    return JSON.parse(row.app_pwa) as PwaMeta;
+  } catch {
+    return null;
+  }
+};
+
 export interface PageRow {
   slug: string;
   kind: PageKind;
@@ -71,6 +88,9 @@ export interface PageRow {
   remixes: number;
   holder?: number;
   help_desk?: string | null;
+  app_pwa?: string | null;
+  app_icon192?: string | null;
+  app_icon512?: string | null;
 }
 
 /** Where published pages live: a separate origin (prod: https://pages.agentfloor.works). */
@@ -256,6 +276,32 @@ pagesApi.post("/:slug/help", async (c) => {
   return c.json({ ok: true });
 });
 
+/** The owner makes their published prototype installable: its name, colours and icon (PNG, 192 and 512 px). */
+pagesApi.post("/:slug/install", async (c) => {
+  const body = await parse(c, pageInstallSchema);
+  if (body instanceof Response) return body;
+  const row = await getPage(c.env, c.req.param("slug"));
+  if (!row || !(await tokenMatches(c.env, row, body.token))) return c.json<ApiError>({ error: "That page or link isn't valid any more.", code: "invalid" }, 404);
+  if (row.kind !== "app") return c.json<ApiError>({ error: "Only an app prototype can be installed.", code: "invalid" }, 400);
+  const png = (b64: string, size: number) => {
+    try {
+      const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+      const info = pngInfo(bin);
+      return info && info.w === size && info.h === size ? b64 : null;
+    } catch {
+      return null;
+    }
+  };
+  const i192 = png(body.icon192, 192);
+  const i512 = png(body.icon512, 512);
+  if (!i192 || !i512) return c.json<ApiError>({ error: "The icon has to be a PNG, 192 and 512 pixels square.", code: "invalid" }, 400);
+  await ensureAppColumns(c.env.DB);
+  await c.env.DB.prepare("UPDATE pages SET app_pwa = ?, app_icon192 = ?, app_icon512 = ?, updated_at = ? WHERE slug = ?")
+    .bind(JSON.stringify(body.meta), i192, i512, nowS(), row.slug)
+    .run();
+  return c.json({ ok: true, url: `${pageUrl(c, row.slug)}/` });
+});
+
 pagesApi.post("/:slug/delete", async (c) => {
   const token = pageTokenSchema.safeParse((await c.req.json().catch(() => ({})) as { token?: unknown }).token);
   const row = await getPage(c.env, c.req.param("slug"));
@@ -335,17 +381,48 @@ const HELP_CSS = `iframe.help{position:fixed;right:8px;bottom:44px;width:80px;he
 const helpScript = (slug: string) =>
   `(function(){var f=document.querySelector('iframe.help');if(!f)return;window.addEventListener('message',function(e){if(e.source!==f.contentWindow||e.origin!==location.origin||!e.data||!e.data.agentfloorHelp)return;f.classList.toggle('open',!!e.data.open)});f.src='/p/${slug}/help'})();`;
 
-function framePage(row: { slug: string; title: string; kind: PageKind; help_desk?: string | null }, nonce?: string): string {
+/** What makes the page an installable app: the manifest, the theme colour, the home screen icon and the offline worker. */
+const pwaHead = (slug: string, m: PwaMeta) =>
+  `<link rel="manifest" href="/p/${slug}/manifest.webmanifest"><meta name="theme-color" content="${esc(m.theme)}"><link rel="icon" href="/p/${slug}/icon-192.png"><link rel="apple-touch-icon" href="/p/${slug}/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${esc(m.shortName)}">`;
+const pwaScript = (slug: string) => `if('serviceWorker' in navigator)navigator.serviceWorker.register('/p/${slug}/sw.js',{scope:'/p/${slug}/'}).catch(function(){});`;
+
+function framePage(row: { slug: string; title: string; kind: PageKind; help_desk?: string | null; app_pwa?: string | null }, nonce?: string): string {
   const arcade = row.kind === "game" && nonce;
   const help = !!row.help_desk && !!nonce;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(row.title)}</title>
+  const pwa = nonce ? pwaOf(row) : null;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1${pwa ? ",viewport-fit=cover" : ""}"><title>${esc(pwa?.name ?? row.title)}</title>${pwa ? pwaHead(row.slug, pwa) : ""}
 <style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}
 .bar{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}
 .bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}${help ? HELP_CSS : ""}</style></head>
 <body><iframe src="/p/${row.slug}/view" title="${esc(row.title)}" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
 <div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><span class="r">${arcade ? `<button class="hs" type="button">🏆 High scores</button>` : ""}<a class="report" href="/p/${row.slug}/report">Report</a></span></div>${
     arcade ? `${arcadePanel()}<script nonce="${nonce}">${arcadeScript(row.slug)}</script>` : ""
-  }${help ? `<iframe class="help" title="Help chat"></iframe><script nonce="${nonce}">${helpScript(row.slug)}</script>` : ""}</body></html>`;
+  }${help ? `<iframe class="help" title="Help chat"></iframe><script nonce="${nonce}">${helpScript(row.slug)}</script>` : ""}${pwa ? `<script nonce="${nonce}">${pwaScript(row.slug)}</script>` : ""}</body></html>`;
+}
+
+/** The installed app with no connection: the saved prototype inside the same locked sandbox, written into the frame. */
+function offlinePage(row: PageRow, m: PwaMeta): string {
+  const doc = previewHtml(row.html).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(m.name)}</title>${pwaHead(row.slug, m)}
+<style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}.bar{flex:none;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}</style></head>
+<body><iframe title="${esc(m.name)}" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" srcdoc="${doc}"></iframe>
+<div class="bar">Offline copy · made by a visitor with AgentFloor's AI team. Never enter passwords or payment details here.</div></body></html>`;
+}
+
+/** The offline worker of an installed prototype: the network first, the saved copy when there's no connection. */
+function pwaWorker(slug: string, version: number): string {
+  const base = `/p/${slug}/`;
+  return `const BASE=${JSON.stringify(base)},CACHE=${JSON.stringify(`page-${slug}-${version}`)};
+const FILES=[BASE+"offline",BASE+"view",BASE+"manifest.webmanifest",BASE+"icon-192.png",BASE+"icon-512.png"];
+self.addEventListener("install",function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
+self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("page-${slug}-")===0&&k!==CACHE}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener("fetch",function(e){var u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin||u.pathname.indexOf(BASE)!==0&&u.pathname!==BASE.slice(0,-1))return;
+var nav=e.request.mode==="navigate"&&(u.pathname===BASE||u.pathname===BASE.slice(0,-1));
+e.respondWith(fetch(e.request).then(function(r){
+if(nav&&r.status!==200){caches.delete(CACHE);return r}
+if(!nav&&r.ok&&FILES.indexOf(u.pathname)>=0){var copy=r.clone();caches.open(CACHE).then(function(c){c.put(u.pathname,copy)})}
+return r}).catch(function(){return caches.match(nav?BASE+"offline":u.pathname).then(function(r){return r||Response.error()})}))});
+`;
 }
 
 export const pageSite = new Hono<{ Bindings: Env }>();
@@ -359,20 +436,70 @@ pageSite.use("*", async (c, next) => {
   await next();
 });
 
-pageSite.get("/:slug", async (c) => {
-  const row = await getPage(c.env, c.req.param("slug"));
+async function frameRoute(c: Context<{ Bindings: Env }>) {
+  await ensureAppColumns(c.env.DB);
+  const row = await getPage(c.env, c.req.param("slug") ?? "");
   const html = (s: string, status = 200) => c.html(s, status as 200, SHARE_HEADERS);
   if (!row || row.expires_at < nowS()) return html(messagePage("Page not found", "This page doesn't exist or has expired."), 404);
   if (row.hidden) return html(messagePage("This page is under review", "It was reported by visitors and is hidden until it has been checked."), 451);
-  // a game gets the arcade board, a site with a help desk its bubble: a script of ours (nonce) that may talk to this origin only
-  const nonce = row.kind === "game" || row.help_desk ? randomId(12) : undefined;
+  const pwa = pwaOf(row);
+  // a game gets the arcade board, a site with a help desk its bubble, an installable app its worker: a script of ours (nonce) that may talk to this origin only
+  const nonce = row.kind === "game" || row.help_desk || pwa ? randomId(12) : undefined;
+  const csp = nonce ? `${FRAME_CSP.replace("img-src data:", pwa ? "img-src data: 'self'" : "img-src data:")}; script-src 'nonce-${nonce}'; connect-src 'self'${pwa ? "; manifest-src 'self'; worker-src 'self'" : ""}` : FRAME_CSP;
   return c.html(framePage(row, nonce), 200, {
-    "Content-Security-Policy": nonce ? `${FRAME_CSP}; script-src 'nonce-${nonce}'; connect-src 'self'` : FRAME_CSP,
+    "Content-Security-Policy": csp,
     "X-Frame-Options": "DENY",
     "X-Robots-Tag": "noindex, nofollow, noarchive",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "public, max-age=60",
+  });
+}
+pageSite.get("/:slug", frameRoute);
+pageSite.get("/:slug/", frameRoute);
+
+// ---- an installed prototype: manifest, icons, offline worker and offline copy
+async function installable(c: Context<{ Bindings: Env }>): Promise<{ row: PageRow; m: PwaMeta } | null> {
+  await ensureAppColumns(c.env.DB);
+  const row = await getPage(c.env, c.req.param("slug") ?? "");
+  const m = row && !row.hidden && row.expires_at > nowS() ? pwaOf(row) : null;
+  return row && m ? { row, m } : null;
+}
+const PWA_HEADERS = { "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex", "Cache-Control": "public, max-age=300" };
+pageSite.get("/:slug/manifest.webmanifest", async (c) => {
+  const p = await installable(c);
+  if (!p) return c.text("Not found", 404);
+  const base = `/p/${p.row.slug}/`;
+  const body = webManifest(p.m, base, [
+    { src: `${base}icon-192.png`, size: 192 },
+    { src: `${base}icon-512.png`, size: 512 },
+  ]);
+  return c.body(body, 200, { ...PWA_HEADERS, "Content-Type": "application/manifest+json; charset=utf-8" });
+});
+for (const size of [192, 512] as const) {
+  pageSite.get(`/:slug/icon-${size}.png`, async (c) => {
+    const p = await installable(c);
+    const b64 = p ? (size === 192 ? p.row.app_icon192 : p.row.app_icon512) : null;
+    if (!b64) return c.text("Not found", 404);
+    return c.body(Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)), 200, { ...PWA_HEADERS, "Content-Type": "image/png" });
+  });
+}
+pageSite.get("/:slug/sw.js", async (c) => {
+  const p = await installable(c);
+  if (!p) return c.text("// not installable", 404, { "Content-Type": "text/javascript" });
+  return c.body(pwaWorker(p.row.slug, p.row.updated_at), 200, { ...PWA_HEADERS, "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" });
+});
+pageSite.get("/:slug/offline", async (c) => {
+  const p = await installable(c);
+  if (!p) return c.html(messagePage("Page not found", "This page doesn't exist or has expired."), 404, SHARE_HEADERS);
+  return c.html(offlinePage(p.row, p.m), 200, {
+    // the prototype runs in the sandboxed frame (srcdoc takes this policy): scripts, but nothing of ours and no network
+    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob: 'self'; media-src data:; manifest-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "X-Robots-Tag": "noindex, nofollow, noarchive",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-cache",
   });
 });
 

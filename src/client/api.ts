@@ -384,6 +384,9 @@ export const api = {
   commerceRedo: (b: { token: string; role: CommerceRole; task: string; facts?: string; brief: string; current: string; change: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/redo", b),
   commerceCompare: (b: { token: string; shop: string; figures: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/compare", b),
 
+  appListing: (b: import("../shared/appstore").ListingReq) => postHuman<import("../shared/appstore").ListingRes>("/api/app/listing", b, "chat"),
+  appAsk: (b: import("../shared/appstore").AskReq) => postHuman<import("../shared/appstore").AskRes>("/api/app/ask", b, "chat"),
+  pageInstall: (slug: string, b: import("../shared/appstore").PageInstallReq) => post<{ ok: true; url: string }>(`/api/pages/${encodeURIComponent(slug)}/install`, b),
   publishPage: (b: PagePublishReq) => postHuman<PagePublishRes>("/api/pages", b, "publish"),
   updatePage: (slug: string, b: { token: string; html?: string; title?: string; summary?: string; gallery?: boolean }) =>
     post<{ ok: true; url: string; gallery: boolean }>(`/api/pages/${encodeURIComponent(slug)}/update`, b),

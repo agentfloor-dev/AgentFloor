@@ -50,6 +50,23 @@ Under the prototype, each specialist has a tool. The pictures, the CSV files and
 | **Zoe** | Tests, run for real | She opens the prototype in a locked sandbox, calls every endpoint of its demo store, tries to save an empty form and visits every screen. You see pass or fail for each check. **Send the failures to Mateo** turns them into one change. |
 | **Kofi** | Security fixes | **Fix all** sends his findings to Mateo (prototype) and Felix (backend) in one go. Once per app, and it doesn't use one of your changes. Sign-in stays a next step. |
 
+## Ready for the stores
+
+Under the tools, App Studio takes the prototype to the App Store and Google Play. The screenshots, icon sizes, videos and ZIP are made in your browser.
+
+| Who | What | What you get |
+|---|---|---|
+| **Clara** | The store listing | The App Store listing (name, subtitle, promotional text, keywords, description, what's new), the Google Play listing (name, short and full description), a category and a caption for every screenshot. **Every field is checked by code** against the store's limit and rules: characters left, keywords that repeat the name or have spaces after commas (**Tidy the keywords** fixes them), and Google Play's rules for names (no emoji, no capitals, no "best", "#1" or "free"). Edit any field and it's checked again. Download it as a .txt. |
+| **Pablo** | An icon in every size | Pablo paints the icon (or **Draw one from the app's colours**, which uses no picture). You get 29 files: iOS with Xcode's `Contents.json` (the 1024 App Store icon has no alpha channel, as Apple asks), Android's launcher icon for each screen density plus the 512 Play Store icon, and the web (favicon.ico, apple-touch-icon, a maskable icon). |
+| **Aiko** | Store screenshots | The prototype's **real screens**: opened in a locked sandbox, tapped through the way a new user would (so a recipe screen shows a real recipe), and photographed one by one. Each goes in a phone under a status bar with Clara's caption, at App Store's 1290 × 2796 and Google Play's 1080 × 1920, plus Play's 1024 × 500 feature graphic. All without transparency, as both stores ask. |
+| **Mateo** | A demo video | The same real screens in order: a tap where you'd tap, a slide to the next screen, a caption for each and a music bed. **For posts** (1080 × 1920, a phone on the app's colours, the name at the start and end) and an **App Store app preview** (886 × 1920, the screen only, under 30 seconds). Recorded in your browser, so it takes as long as the video. |
+| **Bruno** | Installs on your phone | Once the prototype is published, **Make it installable** gives it a name, the icon, the app's colours and an offline worker. Open the link on a phone and add it to the home screen (iPhone: Safari › Share › Add to Home Screen; Android: Chrome › Install app); it opens like an app, even with no connection. The project ZIP gets the same files (`manifest.webmanifest`, `sw.js`, `icons/`) once the app has an icon. |
+| **Ada** | Ask the code | Ask anything about your app's code: where something happens, how it works, what to change. Ada answers with the file and line, and every place she names is checked against the real files and shown with the lines around it. Only the files that match your question are sent. |
+
+**The store kit** puts everything in one ZIP with a README that says what goes where in App Store Connect and the Google Play Console. **Make the rest and download the store kit** makes whatever is missing first.
+
+Version 1 still runs on demo data: connect the backend and add sign-in before real users, and both stores ask for a privacy policy link. The listing, icon and captions are AI-generated: check every claim.
+
 ## Bring your own code
 
 Built something elsewhere? With **App (App Studio)** chosen as the output, press **Or bring your own code (.zip)** under the box and pick a zip of your project. Anything you type in the box goes to Ada as a note.

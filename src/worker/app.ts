@@ -24,6 +24,8 @@ import {
   type AppStepReq,
 } from "../shared/app";
 import { BRING_FILES, bringReviewSchema, bringSchema, type BringRes } from "../shared/appkit";
+import { askReqSchema, listingSchema, listingReqSchema, matchCaptions, numbered, STORE_CATEGORIES, STORE_LIMITS, type AskRes, type CodeRef, type ListingRes } from "../shared/appstore";
+import { jsonIn } from "../shared/agentstudio";
 import { cleanSiteHtml, extractHtml } from "../shared/site";
 import type { Env } from "./env";
 import { num } from "./env";
@@ -558,6 +560,138 @@ appRoutes.post("/bring", async (c) => {
       files: [],
       mode: "demo",
     });
+  }
+});
+
+// ---- level 2: the store listing and "Ask the code" ----------------------------------------------
+
+const LISTING_TOOL = {
+  name: "store_listing",
+  description: "The app's listing for the App Store and Google Play.",
+  parameters: {
+    type: "object",
+    properties: {
+      apple: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: `App Store name, at most ${STORE_LIMITS.apple.name} characters` },
+          subtitle: { type: "string", description: `at most ${STORE_LIMITS.apple.subtitle} characters, not repeating the name` },
+          promo: { type: "string", description: `promotional text, at most ${STORE_LIMITS.apple.promo} characters` },
+          keywords: { type: "string", description: `comma-separated, no spaces, at most ${STORE_LIMITS.apple.keywords} characters, no words already in the name or subtitle` },
+          description: { type: "string", description: "plain text, short paragraphs and lines starting with • , 1200 to 2500 characters" },
+          whatsNew: { type: "string", description: "for version 1.0, one or two sentences" },
+        },
+        required: ["name", "subtitle", "promo", "keywords", "description", "whatsNew"],
+      },
+      play: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: `Google Play name, at most ${STORE_LIMITS.play.title} characters` },
+          short: { type: "string", description: `short description, at most ${STORE_LIMITS.play.short} characters` },
+          full: { type: "string", description: "full description, plain text, 1200 to 2500 characters" },
+        },
+        required: ["title", "short", "full"],
+      },
+      category: { type: "string", enum: [...STORE_CATEGORIES] },
+      captions: {
+        type: "array",
+        description: "one screenshot caption per screen, in the order given",
+        items: { type: "object", properties: { screen: { type: "string" }, text: { type: "string", description: `at most ${STORE_LIMITS.caption} characters, a benefit, not a feature name` } }, required: ["screen", "text"] },
+      },
+    },
+    required: ["apple", "play", "category", "captions"],
+  },
+};
+
+const LISTING_PROMPT = `You are Clara, the Product Manager of App Studio. The app is built; now write its listing for the App Store (Apple) and Google Play, from the spec and screens in <brief>.
+- Stay inside every limit, counted in characters. A store cuts or rejects what is longer.
+- Apple: the name and subtitle are searched, so the keywords never repeat their words; keywords are single words or short phrases separated by commas with no spaces.
+- Google Play: no emoji, no capitals for emphasis, and no performance or price words in the name or short description ("best", "#1", "top", "free", "new", "sale").
+- Descriptions: what the app does for the reader first, then the main features as short lines starting with "• ", then who it's for. Plain text, no Markdown, no links, no prices, no claims the spec doesn't support (no "award-winning", no user counts, no ratings).
+- Captions: one per screen in <screens>, in that order, each a short benefit in the user's words (e.g. "Dinner ideas from your fridge"), never the screen's technical name.
+- Write in the app's language (given as lang).`;
+
+appRoutes.post("/listing", async (c) => {
+  const body = await parse(c, listingReqSchema);
+  if (body instanceof Response) return body;
+  if (!(await verifyHuman(c))) return humanError(c);
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  const day = utcDay();
+  if (!(await consume(c.env, "chat", visitorKey, ipKey))) {
+    return c.json<ApiError>({ error: "You've used today's chats. Clara can write the listing tomorrow.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
+  }
+  const user = `<brief>\nApp: ${body.title}\nlang: ${body.lang}\n${body.brief}\n</brief>\n\n<screens>\n${body.screens.map((x, i) => `${i + 1}. ${x.id}: ${x.name}`).join("\n")}\n</screens>`;
+  try {
+    const out = await structured(c.env, "staff", LISTING_TOOL, LISTING_PROMPT, user, listingSchema, 4000);
+    const all = matchCaptions(body.screens, out.data.captions);
+    const category = (STORE_CATEGORIES as readonly string[]).includes(out.data.category) ? out.data.category : "Productivity";
+    return c.json<ListingRes>({ listing: { ...out.data, category, captions: all }, mode: out.mode, quota: await quotaInfo(c.env, visitorKey) });
+  } catch (err) {
+    await refund(c.env, "chat", visitorKey, ipKey, day);
+    if (err instanceof DemoModeError) {
+      await demoDelay();
+      const t = body.title.slice(0, 30);
+      return c.json<ListingRes>({
+        listing: {
+          apple: { name: t, subtitle: "Demo mode listing", promo: "Demo mode: the AI team is offline, so Clara's real listing appears here.", keywords: "demo,placeholder", description: "Demo mode: placeholder text.", whatsNew: "First version." },
+          play: { title: t, short: "Demo mode: the AI team is offline.", full: "Demo mode: placeholder text." },
+          category: "Productivity",
+          captions: body.screens.map((x) => ({ screen: x.id, text: x.name })),
+        },
+        mode: "demo",
+        quota: await quotaInfo(c.env, visitorKey),
+      });
+    }
+    if (err instanceof StepFailed) return c.json<ApiError>({ error: "Clara couldn't finish the listing. Please try again.", code: "upstream" }, 502);
+    throw err;
+  }
+});
+
+const ASK_PROMPT = `You are Ada, the Tech Lead of App Studio. The visitor is asking about the code of an app App Studio built for them. The files you were given are in <file> tags, every line numbered as "N| ". <tree> lists every file in the project, including ones not sent.
+Answer the question plainly, in the visitor's language, in under 160 words: where it happens and how it works, and if they want to change it, what to change. Point at the exact places: every place you mention goes in "refs" with the file path exactly as given and the line number from the numbering (and "end" for a block). Never invent a file or a line; if the answer is in a file you weren't sent, say which file to open from <tree>. If the code doesn't do what they ask about, say so.
+Answer with JSON only: {"answer": "…", "refs": [{"path": "backend/src/app.ts", "line": 42, "end": 58, "why": "the route that saves a recipe"}]}`;
+
+appRoutes.post("/ask", async (c) => {
+  const body = await parse(c, askReqSchema);
+  if (body instanceof Response) return body;
+  if (!(await verifyHuman(c))) return humanError(c);
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  const day = utcDay();
+  if (!(await consume(c.env, "chat", visitorKey, ipKey))) {
+    return c.json<ApiError>({ error: "You've used today's chats. Ask Ada again tomorrow.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
+  }
+  const files = body.files.map((f) => ({ path: (cleanPath(f.path) ?? f.path.replace(/[^\w.\-/@]/g, "_")).slice(0, 160), text: f.text }));
+  const xml = files.map((f) => `<file path="${f.path}">\n${numbered(f.text)}\n</file>`).join("\n\n");
+  const user = `App: ${body.title}\n<tree>\n${body.tree.join("\n")}\n</tree>\n\n${xml}\n\n<question>\n${body.question}\n</question>`;
+  try {
+    const mode = await currentMode(c.env);
+    const r = await callLLM(c.env, {
+      tier: "manager",
+      mode,
+      maxTokens: 1800,
+      timeoutMs: 90_000,
+      reasoning: false,
+      build: () => ({ messages: [{ role: "system", content: `${STUDIO}\n\n${ASK_PROMPT}\n\n${PROJECT_DATA_RULE.replace("<instruction>", "<question>")}` }, { role: "user", content: user }] }),
+    });
+    const j = jsonIn(r.content) as { answer?: unknown; refs?: unknown } | null;
+    const answer = typeof j?.answer === "string" ? j.answer.slice(0, 2400) : j ? "" : r.content.trim().slice(0, 2400);
+    if (!answer.trim()) throw new Error("empty answer");
+    const refs: CodeRef[] = Array.isArray(j?.refs)
+      ? (j!.refs as unknown[])
+          .map((x) => x as { path?: unknown; line?: unknown; end?: unknown; why?: unknown })
+          .filter((x) => typeof x?.path === "string" && Number.isFinite(Number(x.line)))
+          .slice(0, 8)
+          .map((x) => ({ path: String(x.path).slice(0, 160), line: Number(x.line), ...(Number.isFinite(Number(x.end)) ? { end: Number(x.end) } : {}), why: typeof x.why === "string" ? x.why.slice(0, 200) : "" }))
+      : [];
+    return c.json<AskRes>({ answer, refs, mode: r.mode, quota: await quotaInfo(c.env, visitorKey) });
+  } catch (err) {
+    await refund(c.env, "chat", visitorKey, ipKey, day);
+    if (err instanceof DemoModeError) {
+      await demoDelay();
+      return c.json<AskRes>({ answer: "Demo mode: the AI team is offline, so Ada's real answer appears here.", refs: [], mode: "demo", quota: await quotaInfo(c.env, visitorKey) });
+    }
+    console.error("[app] ask failed", (err as Error).message);
+    return c.json<ApiError>({ error: "Ada couldn't answer that one. Please try again.", code: "upstream" }, 502);
   }
 });
 

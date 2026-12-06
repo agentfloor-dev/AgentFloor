@@ -113,7 +113,11 @@ export function previewHtml(html: string, heroDataUrl?: string): string {
   // localStorage/sessionStorage, and let pushState/replaceState fall back to the #hash
   const shim =
     "<script>(function(){function mem(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n].getItem('_')}catch(e){Object.defineProperty(window,n,{value:mem(),configurable:true})}});['pushState','replaceState'].forEach(function(f){var o=history[f].bind(history);history[f]=function(st,t,u){try{return o(st,t,u)}catch(e){var i=typeof u==='string'?u.indexOf('#'):-1;if(i>=0&&location.hash!==u.slice(i))location.hash=u.slice(i)}}})})();</script>";
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">${shim}`;
+  // in a srcdoc frame, "#section" resolves against the page around it and would load that page in the
+  // frame: a link to a part of this page stays in this page (after the page's own click handlers ran)
+  const hashLinks =
+    "<script>addEventListener('click',function(e){if(e.defaultPrevented||e.button)return;var a=e.target&&e.target.closest&&e.target.closest('a[href^=\"#\"]');if(!a||(a.target&&a.target!=='_self'))return;e.preventDefault();var h=a.getAttribute('href');if(h==='#'){scrollTo(0,0);return}if(location.hash!==h)location.hash=h;else{try{dispatchEvent(new HashChangeEvent('hashchange'))}catch(x){}}});</script>";
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">${shim}${hashLinks}`;
   out = /<head(\s[^>]*)?>/i.test(out) ? out.replace(/<head(\s[^>]*)?>/i, (h) => `${h}\n${meta}`) : `${meta}\n${out}`;
   return out;
 }
