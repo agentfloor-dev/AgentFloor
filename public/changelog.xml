@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sun, 06 Dec 2026 17:05:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 06 Dec 2026 23:03:00 GMT</lastBuildDate>
+<item>
+<title>Launch Studio levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-07-fcb6b22</link>
+<guid isPermaLink="false">agentfloor-2026-12-07-fcb6b22</guid>
+<pubDate>Sun, 06 Dec 2026 23:03:00 GMT</pubDate>
+<description>Launch Studio levels up, from a launch kit to the launch itself. A trailer of about 14 seconds in the brand's colours and fonts (the name, the tagline word by word, a beat for each messaging pillar, and a closing card with your button and link, over an original music bed), recorded in your browser at 9:16 and 16:9. Camille writes the Product Hunt and Show HN posts, and code checks Product Hunt's limits and what gets a launch flagged (emoji, hype, the name in the tagline, asking for votes), plus Hacker News's title rules. It also says when a post can't be a Show HN yet, because Show HN is for things people can try. The kit ZIP has both posts, the 1270 x 760 gallery and the thumbnail. A real waitlist on your published landing page: its sign-up form saves real emails, each person says yes in a box of ours and can take their email off again, and you see the count, remove anyone and download waitlist.csv for any email tool. Marcus's launch-day board runs hour by hour, from Product Hunt at 00:01 Pacific to a Show HN on a US morning and the rest timed from your launch, with a countdown, ticks, full screen and calendar reminders. And the one-week report: each number against its day-30 target, paced by code, then Jonas's read, with a chart and a PDF. Also fixed: a site with a large hero picture can be published again. Camille's posts and Jonas's report use one team task each; the trailer, gallery, board and waitlist use nothing.</description>
+</item>
 <item>
 <title>App Studio levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-06-d22c7a1</link>
