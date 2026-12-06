@@ -26,7 +26,7 @@ You don't need an account or an install. Open [agentfloor.works](https://agentfl
 | Contracts and policies | Amara |
 | Marketing and launch plans | Chloe, Launch Studio |
 | Selling online: listings, prices, buyer replies, stock, reviews | Commerce Desk |
-| Videos and podcasts: hooks, scripts, storyboards, thumbnails | Creative Studio |
+| Videos and podcasts: hooks, scripts, storyboards, thumbnails, an animatic and Shorts | Creative Studio |
 | Translating text or files | Elena |
 | Reading Robinhood Chain (transactions, wallets, tokens) | Viktor |
 | Meeting minutes from a recording | Grace |

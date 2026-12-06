@@ -92,6 +92,12 @@ export type ResultExtra =
       thumbnailNote?: string;
       /** Pablo's sheet of six key frames from Soren's brief (3 × 2 grid) */
       frames?: import("../shared/images").GeneratedImage;
+      /** Valentina's concepts 2 and 3, painted by Pablo, so all three thumbnails can be tested */
+      concepts?: import("../shared/images").GeneratedImage[];
+      /** the take the visitor picked to lead the thumbnail test (0 to 2) */
+      thumbPick?: number;
+      /** why Pablo didn't paint the frames during the run */
+      framesNote?: string;
     };
 
 /** A launch kit from Launch Studio: one section per specialist. */

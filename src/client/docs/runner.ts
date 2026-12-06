@@ -125,7 +125,7 @@ function withProfile(context: string | undefined, max: number): string | undefin
 
 /** The whole video kit as one document. */
 function creativeKitMarkdown(idea: string, sections: CreativeSection[], painted: boolean, note = ""): string {
-  return `# Video kit: ${idea}\n\n*Made by Creative Studio on floor 2: Dante (concept), Hazel (script), Soren (storyboard), Valentina (thumbnail${painted ? ", painted by Pablo" : ""}) and Kwame (audio). AI-generated: check names, facts and claims before you publish.*${note ? `\n\n> ${note}` : ""}\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
+  return `# Video kit: ${idea}\n\n*Made by Creative Studio on floor 2: Dante (concept), Hazel (script and Shorts), Soren (storyboard), Valentina (thumbnail${painted ? ", painted by Pablo" : ""}) and Kwame (audio). AI-generated: check names, facts and claims before you publish.*${note ? `\n\n> ${note}` : ""}\n\n${sections.map((x) => x.markdown).join("\n\n")}`;
 }
 
 /** The whole store kit as one document (the appendix of figures from the visitor's sheet stays at the end). */
@@ -1090,6 +1090,8 @@ ${credit}`,
     let timer = 0;
     let thumbnail: GeneratedImage | undefined;
     let thumbnailNote: string | undefined;
+    let frames: GeneratedImage | undefined;
+    let framesNote: string | undefined;
     try {
       const short = task.split("\n")[0].slice(0, 60);
       this.scene.setCreative({ project: short, step: 0, who: null, label: "", bugs: 0, security: 0, verdict: null });
@@ -1099,7 +1101,9 @@ ${credit}`,
       for (let i = 0; i < CREATIVE_SECTIONS.length; i++) {
         const sec = CREATIVE_SECTIONS[i];
         if (i > 0) await this.handOff(CREATIVE_SECTIONS[i - 1].who, sec.who, `${CREATIVE_SECTIONS[i - 1].title}: done`);
-        this.scene.setCreative({ step: CREATIVE_IDS.indexOf(sec.who) + 1, who: sec.who, label: sec.status[0] });
+        // Hazel's Shorts come after Kwame: the screen stays on the last step
+        const stepNo = sec.role === "shorts" ? CREATIVE_IDS.length : CREATIVE_IDS.indexOf(sec.who) + 1;
+        this.scene.setCreative({ step: stepNo, who: sec.who, label: sec.status[0] });
         if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
         let k = 0;
         this.work(sec.who, sec.status[0]);
@@ -1142,16 +1146,28 @@ ${credit}`,
               actions.log("Pablo painted the thumbnail.", sec.who);
             } else thumbnailNote = out.reason === "refused" ? `Pablo didn't paint this one: ${out.message ?? "it didn't pass the image check"}` : `Pablo couldn't paint the thumbnail this time (${out.message ?? "try again later"}).`;
           }
+          // then Soren's six key frames, for the painted storyboard and the animatic
+          const board = sections.find((x) => x.role === "storyboard");
+          const fb = board ? framesBrief(board.markdown) : null;
+          if (fb && imagesLeft() !== 0) {
+            actions.log("Soren handed his frames brief to Pablo.", "soren");
+            this.scene.setStatus("pablo", "Painting Soren's six frames…", "work", 30000);
+            const fr = await paint(`${fb} Wide storyboard sheet, six equal panels, 3 columns by 2 rows, thin white gutters, no text, no numbers, no captions.`, "landscape", "fast");
+            if (fr.ok) {
+              frames = fr.image;
+              actions.log("Pablo painted Soren's six key frames.", "soren");
+            } else framesNote = fr.reason === "refused" ? `Pablo didn't paint the frames: ${fr.message ?? "they didn't pass the image check"}` : `Pablo couldn't paint the frames this time (${fr.message ?? "try again later"}).`;
+          } else if (fb) framesNote = "Today's images are used, so Pablo didn't paint the frames. Paint them here tomorrow.";
         }
       }
-      this.scene.setWorking("kwame", false);
-      await this.handOff("kwame", "dante", "Audio is in");
+      this.scene.setWorking("hazel", false);
+      await this.handOff("hazel", "dante", "Shorts are cut");
       this.scene.setStatus("dante", "Taking the kit down to Jason", "walk");
       if (this.scene.getFloor() === 2) this.follow("dante", 1);
       await this.report("dante");
       this.scene.setCreative({ step: CREATIVE_IDS.length + 1, who: null, label: "" });
       const md = creativeKitMarkdown(short, sections, !!thumbnail);
-      this.finish({ title: `Video kit: ${short}`, markdown: md, task, mode, extra: { kind: "creative", idea: short, sections, thumbnail, thumbnailNote } }, [...CREATIVE_IDS]);
+      this.finish({ title: `Video kit: ${short}`, markdown: md, task, mode, extra: { kind: "creative", idea: short, sections, thumbnail, thumbnailNote, frames, framesNote } }, [...CREATIVE_IDS]);
       window.setTimeout(() => this.scene.setCreative(null), 60_000);
     } catch (err) {
       this.fail(err);
@@ -1181,6 +1197,7 @@ ${credit}`,
         if (role === "concept") chain.push({ role: "script", change: "Rewrite the script so it follows the changed concept in the brief (its length, platform, hook and story)." });
         chain.push({ role: "storyboard", change: "Re-time and adjust the storyboard so it matches Hazel's script in the brief exactly: the same length, the same timing, the same on-screen text. Keep the style." });
       }
+      if ((role === "script" || role === "concept") && sections.some((x) => x.role === "shorts")) chain.push({ role: "shorts", change: "Pick the three Shorts again from Hazel's changed script in the brief, using its new times." });
       const sec0 = CREATIVE_SECTIONS.find((x) => x.role === role)!;
       this.follow(JASON, 2);
       await this.brief(sec0.who, cutLabel ? `make a ${cutLabel} cut` : `change the ${sec0.title.toLowerCase()}`);

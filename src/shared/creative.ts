@@ -4,9 +4,9 @@ import { z } from "zod";
 import { visitorIdSchema } from "./api";
 import type { EmployeeId } from "./team";
 
-export const CREATIVE_LIMITS = { steps: 9, ttlSeconds: 3 * 3600, maxBrief: 45_000, maxSection: 14_000 } as const;
+export const CREATIVE_LIMITS = { steps: 10, ttlSeconds: 3 * 3600, maxBrief: 45_000, maxSection: 14_000 } as const;
 
-export const CREATIVE_ROLES = ["concept", "script", "storyboard", "thumbnail", "audio"] as const;
+export const CREATIVE_ROLES = ["concept", "script", "storyboard", "thumbnail", "audio", "shorts"] as const;
 export type CreativeRole = (typeof CREATIVE_ROLES)[number];
 
 /** Who writes each section, in order, and its heading in the kit. */
@@ -16,6 +16,7 @@ export const CREATIVE_SECTIONS: { role: CreativeRole; who: EmployeeId; title: st
   { role: "storyboard", who: "soren", title: "Storyboard", status: ["Sketching the storyboard…", "Planning the shots…", "Choosing transitions…"] },
   { role: "thumbnail", who: "valentina", title: "Thumbnail and cover", status: ["Sketching thumbnails…", "Picking the title words…", "Writing Pablo's brief…"] },
   { role: "audio", who: "kwame", title: "Podcast and audio", status: ["Setting the levels…", "Picking the music…", "Writing the cold open…"] },
+  { role: "shorts", who: "hazel", title: "Three Shorts", status: ["Picking three Shorts…", "Finding lines that stand alone…", "Writing the hooks…"] },
 ];
 
 export const creativeStartSchema = z.object({ visitorId: visitorIdSchema, task: z.string().trim().min(3).max(4000) });
@@ -111,11 +112,15 @@ export function scriptCues(md: string): Cue[] {
   return [];
 }
 
+/** A caption file (.srt) from timed lines. */
+export function cuesToSrt(cues: { a: number; b: number; text: string }[]): string {
+  return cues.map((c, i) => `${i + 1}\n${stamp(Math.max(0, c.a))} --> ${stamp(Math.max(0, c.b))}\n${c.text}\n`).join("\n");
+}
+
 /** A caption file (.srt) from the script's timed table, or null if it has none. */
 export function scriptToSrt(md: string): string | null {
   const cues = scriptCues(md);
-  if (!cues.length) return null;
-  return cues.map((c, i) => `${i + 1}\n${stamp(c.a)} --> ${stamp(c.b)}\n${c.text}\n`).join("\n");
+  return cues.length ? cuesToSrt(cues) : null;
 }
 
 /** The line Valentina writes for Pablo ("Image brief: …"), or null. */
@@ -178,24 +183,215 @@ export function framesBrief(md: string): string | null {
   return b && b.length > 15 ? b.slice(0, 1200) : null;
 }
 
-/** The shots of Soren's storyboard, timed. */
-export function storyboardShots(md: string): { a: number; b: number; shot: string; onScreen: string }[] {
+export type CameraMove = "in" | "out" | "left" | "right" | "up" | "down" | "still";
+export type Transition = "cut" | "fade" | "whip" | "zoom" | "flash";
+
+export interface Shot {
+  /** the shot's number in Soren's table */
+  n: number;
+  a: number;
+  b: number;
+  shot: string;
+  onScreen: string;
+  camera: CameraMove;
+  /** how this shot hands over to the next */
+  transition: Transition;
+  /** Soren's words for the camera and the transition */
+  cameraText: string;
+  transitionText: string;
+}
+
+/** Soren's "Camera and motion" cell as a move the animatic can make. */
+export function cameraMove(cell: string): CameraMove {
+  const t = cell.toLowerCase();
+  if (/static|locked|tripod|hold\b|still\b|no movement/.test(t)) return "still";
+  if (/pull(?:s|ing)? (?:back|out)|zoom(?:s|ing)? out|dolly out|reveal|widen/.test(t)) return "out";
+  if (/pan(?:s|ning)? left|slide(?:s)? left|track(?:s|ing)? left|move(?:s)? left/.test(t)) return "left";
+  if (/pan(?:s|ning)? right|slide(?:s)? right|track(?:s|ing)? right|move(?:s)? right|truck/.test(t)) return "right";
+  if (/tilt(?:s|ing)? up|crane up|pedestal up|rise|rising/.test(t)) return "up";
+  if (/tilt(?:s|ing)? down|crane down|pedestal down|descend/.test(t)) return "down";
+  if (/push|zoom|dolly|close|creep/.test(t)) return "in";
+  if (/pan|track|follow/.test(t)) return "right";
+  return "in";
+}
+
+/** Soren's "Transition" cell as a transition the animatic can make. */
+export function transitionOf(cell: string): Transition {
+  const t = cell.toLowerCase();
+  if (/whip|swipe|slide|wipe|swish/.test(t)) return "whip";
+  if (/dissolve|fade|cross|blend/.test(t)) return "fade";
+  if (/zoom|punch|push/.test(t)) return "zoom";
+  if (/flash|dip|glitch|strobe/.test(t)) return "flash";
+  return "cut";
+}
+
+/** The shots of Soren's storyboard, timed, with the camera move and the transition out of each. */
+export function storyboardShots(md: string): Shot[] {
   for (const t of tables(md)) {
     const cols = t.columns.map((c) => c.toLowerCase());
     const ti = cols.findIndex((c) => /^(time|timing|timecode)\b/.test(c));
     const si = cols.findIndex((c) => /^shot\b/.test(c));
     const oi = cols.findIndex((c) => /on.?screen/.test(c));
+    const ni = cols.findIndex((c) => /^(#|no\.?|shot #|number)$/.test(c));
+    const ci = cols.findIndex((c) => /camera|motion|movement/.test(c));
+    const xi = cols.findIndex((c) => /transition/.test(c));
     if (ti < 0 || si < 0) continue;
     const raw = t.rows
-      .map((r) => {
+      .map((r, k) => {
         const [aS, bS] = (r[ti] ?? "").split(/\s*[–—-]\s*|\s+to\s+/i);
-        return { a: toSeconds(aS ?? ""), b: bS ? toSeconds(bS) : null, shot: r[si] ?? "", onScreen: oi >= 0 ? (r[oi] ?? "").replace(/^["“”']+|["“”']+$/g, "").trim() : "" };
+        const n = ni >= 0 ? Number.parseInt((r[ni] ?? "").replace(/\D/g, ""), 10) : Number.NaN;
+        return {
+          n: Number.isFinite(n) && n > 0 ? n : k + 1,
+          a: toSeconds(aS ?? ""),
+          b: bS ? toSeconds(bS) : null,
+          shot: r[si] ?? "",
+          onScreen: oi >= 0 ? (r[oi] ?? "").replace(/^["“”']+|["“”']+$/g, "").trim() : "",
+          camera: cameraMove(ci >= 0 ? (r[ci] ?? "") : ""),
+          transition: transitionOf(xi >= 0 ? (r[xi] ?? "") : ""),
+          cameraText: ci >= 0 ? (r[ci] ?? "").trim() : "",
+          transitionText: xi >= 0 ? (r[xi] ?? "").trim() : "",
+        };
       })
-      .filter((x): x is { a: number; b: number | null; shot: string; onScreen: string } => x.a != null);
+      .filter((x): x is Omit<Shot, "b"> & { b: number | null } => x.a != null);
     if (!raw.length) continue;
     return raw.map((x, i) => ({ ...x, b: x.b != null && x.b > x.a ? x.b : raw[i + 1] && raw[i + 1].a > x.a ? raw[i + 1].a : x.a + 3 }));
   }
   return [];
+}
+
+/**
+ * Which of Pablo's six panels each shot shows. Soren's "Panels: 1, 2, 4, 5, 7, 8" line names the shot
+ * each panel paints; a shot without its own panel shows the panel of the shot before it (or after, at
+ * the start). Without the line, the panels are spread evenly over the shots.
+ */
+export function panelForShots(md: string, shots: Pick<Shot, "n">[], panels = 6): number[] {
+  if (!shots.length) return [];
+  const m = /^\s*(?:\*\*)?panels?(?:\*\*)?\s*[:：]\s*(.+)$/im.exec(md);
+  const nums = m ? [...m[1].matchAll(/\d+/g)].map((x) => Number(x[0])).slice(0, panels) : [];
+  const own = new Map<number, number>();
+  nums.forEach((n, p) => {
+    if (!own.has(n) && shots.some((s) => s.n === n)) own.set(n, p);
+  });
+  if (own.size < Math.min(3, shots.length)) return shots.map((_, i) => Math.min(panels - 1, Math.floor((i * panels) / shots.length)));
+  const out: number[] = [];
+  let last = -1;
+  for (const s of shots) {
+    if (own.has(s.n)) last = own.get(s.n)!;
+    out.push(last);
+  }
+  const first = out.find((x) => x >= 0) ?? 0;
+  return out.map((x) => (x < 0 ? first : x));
+}
+
+/** Valentina's picture briefs: the recommended one ("Image brief:"), then "Image brief 2:" and "Image brief 3:". */
+export function imageBriefs(md: string): string[] {
+  const out: string[] = [];
+  const first = imageBrief(md);
+  if (first) out.push(first);
+  for (const n of [2, 3]) {
+    const m = new RegExp(`^\\s*(?:\\*\\*)?image brief ${n}(?:\\*\\*)?\\s*[:：]\\s*(.+)$`, "im").exec(md);
+    const b = m?.[1]?.replace(/\*\*/g, "").trim();
+    if (b && b.length > 15) out.push(b.slice(0, 1200));
+  }
+  return out;
+}
+
+/** Kwame's music direction as a tempo and a mood (minor for dark, tense or serious; major otherwise). */
+export function musicOf(audioMd: string | undefined): { bpm: number; minor: boolean } {
+  const md = audioMd ?? "";
+  const n = Number(/(\d{2,3})\s*(?:[-–]\s*\d{2,3}\s*)?bpm/i.exec(md)?.[1] ?? 96);
+  const music = /music[^\n]*\n?[^\n]*/i.exec(md)?.[0] ?? md.slice(0, 600);
+  return { bpm: Math.max(70, Math.min(150, Number.isFinite(n) ? n : 96)), minor: /\b(dark|tense|moody|sad|melanchol|suspense|serious|dramatic|myster|ominous|eerie|minor)/i.test(music) };
+}
+
+/** One of Hazel's Shorts: a stretch of her script's lines, word for word. */
+export interface Short {
+  /** start and end on the script's clock, in seconds */
+  a: number;
+  b: number;
+  /** the script lines it uses (indexes into scriptCues) */
+  first: number;
+  last: number;
+  hook: string;
+  caption: string;
+}
+
+/**
+ * Hazel's three Shorts from her table (| # | From | To | Hook on screen | Caption |), each snapped to
+ * whole script lines. A Short whose times match no line is dropped, and so is a repeat.
+ */
+export function parseShorts(md: string, cues: Cue[]): Short[] {
+  if (!cues.length) return [];
+  for (const t of tables(md)) {
+    const cols = t.columns.map((c) => c.toLowerCase());
+    const fi = cols.findIndex((c) => /^(from|start|in)\b/.test(c));
+    const ei = cols.findIndex((c) => /^(to|end|out)\b/.test(c));
+    const ti = cols.findIndex((c) => /^(time|range|timing)\b/.test(c));
+    const hi = cols.findIndex((c) => /hook|on.?screen|title/.test(c));
+    const pi = cols.findIndex((c) => /caption|post/.test(c));
+    if (hi < 0 || (ti < 0 && (fi < 0 || ei < 0))) continue;
+    const out: Short[] = [];
+    for (const r of t.rows) {
+      let a: number | null, b: number | null;
+      if (fi >= 0 && ei >= 0) [a, b] = [toSeconds(r[fi] ?? ""), toSeconds(r[ei] ?? "")];
+      else {
+        const [x, y] = (r[ti] ?? "").split(/\s*[–—-]\s*|\s+to\s+/i);
+        [a, b] = [toSeconds(x ?? ""), y ? toSeconds(y) : null];
+      }
+      if (a == null || b == null || b <= a) continue;
+      // the lines inside the range (a little slack), else the lines it overlaps most
+      let idx = cues.map((c, i) => (c.a >= a! - 0.6 && c.b <= b! + 0.6 ? i : -1)).filter((i) => i >= 0);
+      if (!idx.length) idx = cues.map((c, i) => (Math.min(c.b, b!) - Math.max(c.a, a!) > (c.b - c.a) / 2 ? i : -1)).filter((i) => i >= 0);
+      if (!idx.length) continue;
+      const first = idx[0], last = idx[idx.length - 1];
+      if (out.some((s) => s.first === first && s.last === last)) continue;
+      const clean = (x: string) => x.replace(/\*\*/g, "").replace(/^["“”'\s]+|["“”'\s]+$/g, "").trim();
+      out.push({ a: cues[first].a, b: cues[last].b, first, last, hook: clean(r[hi] ?? "").slice(0, 60), caption: pi >= 0 ? clean(r[pi] ?? "").slice(0, 200) : "" });
+      if (out.length === 3) break;
+    }
+    if (out.length) return out;
+  }
+  return [];
+}
+
+/**
+ * Three Shorts picked by code when Hazel's section has none (kits made before she cut Shorts): the
+ * opening, the middle and the ending, each about 15 seconds (or half the script if it's short).
+ */
+export function fallbackShorts(cues: Cue[]): Short[] {
+  if (!cues.length) return [];
+  const total = cues[cues.length - 1].b - cues[0].a;
+  const want = Math.min(15, Math.max(4, total / 2));
+  const grow = (start: number, dir: 1 | -1): [number, number] => {
+    let i = start, j = start;
+    while (cues[j].b - cues[i].a < want) {
+      if (dir === 1 && j + 1 < cues.length) j++;
+      else if (dir === -1 && i > 0) i--;
+      else break;
+    }
+    return [i, j];
+  };
+  const picks = [grow(0, 1), grow(Math.floor(cues.length / 3), 1), grow(cues.length - 1, -1)];
+  const out: Short[] = [];
+  for (const [first, last] of picks) {
+    if (out.some((x) => x.first === first && x.last === last)) continue;
+    const words = cues[first].text.split(/\s+/).slice(0, 4).join(" ").replace(/[,.;:!?]+$/, "");
+    out.push({ a: cues[first].a, b: cues[last].b, first, last, hook: words, caption: "" });
+  }
+  return out;
+}
+
+/** WCAG contrast ratio of two colours (r, g, b from 0 to 255): 1 to 21. */
+export function contrastRatio(x: [number, number, number], y: [number, number, number]): number {
+  const lum = ([r, g, b]: [number, number, number]) => {
+    const f = (v: number) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const [l1, l2] = [lum(x), lum(y)].sort((p, q) => q - p);
+  return (l1 + 0.05) / (l2 + 0.05);
 }
 
 /** Kwame's two-voice cold open: a table with a speaker column and a line column. */

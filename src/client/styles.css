@@ -2657,6 +2657,32 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .draft-preview.a9x16 .draft-canvas, .draft-video.a9x16 { max-height: 420px; width: auto; }
 .draft-preview.a16x9 .draft-canvas, .draft-video.a16x9 { width: 100%; height: auto; }
 .draft-preview.a1x1 .draft-canvas, .draft-video.a1x1 { max-height: 360px; width: auto; }
+/* Creative Studio level 2 */
+.cl2-sheet { width: 100%; border-radius: 10px; display: block; margin-bottom: 6px; border: 1px solid var(--line, #e5e7eb); }
+.cl2-takes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.cl2-takes figure { margin: 0; padding: 6px; border-radius: 10px; border: 2px solid transparent; }
+.cl2-takes figure.lead { border-color: #7C3AED; background: rgba(124, 58, 237, .06); }
+.cl2-takes > figure > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; }
+.cl2-small { display: flex; align-items: center; gap: 6px; margin: 5px 0 2px; }
+.cl2-small img { width: 84px; height: 47px; border-radius: 4px; object-fit: cover; }
+.cl2-takes figcaption ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 1px; }
+.cl2-takes figcaption li::before { content: "●"; margin-right: 5px; font-size: 9px; vertical-align: 1px; }
+.cl2-takes li.ok::before { color: #16A34A; }
+.cl2-takes li.meh::before { color: #D97706; }
+.cl2-takes li.bad::before { color: #DC2626; }
+.cl2-score { display: flex; align-items: baseline; gap: 4px; font: 700 20px "Space Grotesk", Inter, sans-serif; }
+.cl2-score small { font-size: 12px; opacity: .6; }
+.cl2-score em { font: 600 11px Inter, sans-serif; font-style: normal; color: #fff; background: #16A34A; border-radius: 999px; padding: 2px 8px; margin-left: 4px; }
+.studio-card .cl2-takes input[type="radio"] { padding: 0; min-width: 0; vertical-align: -2px; }
+.cl2-shorts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.cl2-shorts figure { margin: 0; }
+.cl2-shorts video, .cl2-short-wait { width: 100%; aspect-ratio: 9 / 16; border-radius: 10px; display: block; background: #0B0B12; object-fit: contain; }
+.cl2-short-wait { display: grid; place-items: center; padding: 14px; text-align: center; color: #FDE047; font: 800 15px/1.2 "Space Grotesk", Inter, sans-serif; background: linear-gradient(160deg, #1E1B4B, #0B0B12); }
+.cl2-shorts figcaption { display: flex; flex-direction: column; gap: 2px; margin-top: 5px; }
+.cl2-zip-list { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.cl2-zip-list li { border-radius: 999px; padding: 3px 10px; border: 1px dashed var(--line, #d1d5db); opacity: .7; }
+.cl2-zip-list li.ok { border-style: solid; border-color: #16A34A; opacity: 1; }
+.cl2-zip-list li.ok::before { content: "✓ "; color: #16A34A; font-weight: 700; }
 .draft-progress { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
 
 /* presentation mode */
