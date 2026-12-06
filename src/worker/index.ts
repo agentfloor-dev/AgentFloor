@@ -54,6 +54,7 @@ import { cleanupPages, galleryApi, pageSite, pagesApi } from "./pages";
 import { agentPageApi, agentPageSite, cleanupAgentPages } from "./agentpages";
 import { cleanupHelpDesks, helpDeskApi, helpDeskSite } from "./helpdesk";
 import { cleanupScores } from "./gamescores";
+import { cleanupWaitlist } from "./waitlist";
 import { debateRoutes } from "./debate";
 import { launchRoutes } from "./launch";
 import { commerceRoutes } from "./commerce";
@@ -122,6 +123,7 @@ app.use("/api/*", async (c, next) => {
         await cleanupAgentPages(env);
         await cleanupHelpDesks(env);
         await cleanupScores(env);
+        await cleanupWaitlist(env);
         await cleanupRewards(env);
         await cleanupOctio(env);
         await cleanupApiTasks(env);

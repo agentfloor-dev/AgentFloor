@@ -292,6 +292,11 @@ export const api = {
   launchStep: (role: LaunchRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>(`/api/launch/${role}`, b),
   launchRedo: (b: { token: string; role: LaunchRole; task: string; brief: string; current: string; change: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/launch/redo", b),
   launchReview: (b: { token: string; product: string; numbers: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/launch/review", b),
+  launchCommunity: (b: { token: string; product: string; brief: string; tryable: boolean; url: string }) => post<{ kit: import("../shared/launchday").CommunityKit; mode: TextRes["mode"] }>("/api/launch/community", b),
+  waitlistSet: (slug: string, b: { token: string; on: boolean; name: string }) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist`, b),
+  waitlistList: (slug: string, token: string) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist/list`, { token }),
+  waitlistRemove: (slug: string, token: string, email: string) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist/remove`, { token, email }),
+  waitlistClear: (slug: string, token: string) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist/clear`, { token }),
   onchainStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/onchain").OnchainStartRes>("/api/onchain/start", b, "onchain"),
   onchainCompare: (b: { visitorId: string; a: string; b: string }) => post<import("../shared/onchain").CompareRes>("/api/onchain/compare", b),
   /** Verified news from our partner Paparazzi (read by the server; no limits used). */

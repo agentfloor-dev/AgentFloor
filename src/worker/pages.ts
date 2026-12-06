@@ -35,6 +35,8 @@ import { ARCADE_CSS, arcadePanel, arcadeScript, clearScores, postScore, topScore
 import { helpAttachSchema } from "../shared/helpdesk";
 import { pageInstallSchema, pngInfo, webManifest, type PwaMeta } from "../shared/appstore";
 import { bubbleHtml, BUBBLE_HEADERS, deskTokenOk, getDesk, helpAsk, helpRate } from "./helpdesk";
+import { waitlistOwnerSchema, waitlistRemoveSchema, waitlistSetSchema } from "../shared/launchday";
+import { clearWaitlist, ensureWaitlist, joinWaitlist, leaveWaitlist, listWaitlist, removeFromWaitlist, setWaitlist, WAITLIST_CSS, WAITLIST_PAGE_SCRIPT, waitlistOf, waitlistPanel, waitlistScript } from "./waitlist";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -91,6 +93,7 @@ export interface PageRow {
   app_pwa?: string | null;
   app_icon192?: string | null;
   app_icon512?: string | null;
+  waitlist?: string | null;
 }
 
 /** Where published pages live: a separate origin (prod: https://pages.agentfloor.works). */
@@ -302,6 +305,49 @@ pagesApi.post("/:slug/install", async (c) => {
   return c.json({ ok: true, url: `${pageUrl(c, row.slug)}/` });
 });
 
+// Launch Studio level 2: the owner turns the waitlist on a published site on or off, reads it, removes people, clears it.
+async function ownedSite(c: Context<{ Bindings: Env }>, token: string): Promise<PageRow | null> {
+  await ensureWaitlist(c.env.DB);
+  const row = await getPage(c.env, c.req.param("slug") ?? "");
+  return row && (await tokenMatches(c.env, row, token)) ? row : null;
+}
+const notYours = (c: Context<{ Bindings: Env }>) => c.json<ApiError>({ error: "That page or link isn't valid any more.", code: "invalid" }, 404);
+pagesApi.post("/:slug/waitlist", async (c) => {
+  const body = await parse(c, waitlistSetSchema);
+  if (body instanceof Response) return body;
+  const row = await ownedSite(c, body.token);
+  if (!row) return notYours(c);
+  if (row.kind !== "site") return c.json<ApiError>({ error: "A waitlist goes on a published website.", code: "invalid" }, 400);
+  await setWaitlist(c.env, row.slug, body.on, body.name);
+  return c.json(await listWaitlist(c.env, row.slug, body.on, body.name));
+});
+pagesApi.post("/:slug/waitlist/list", async (c) => {
+  const body = await parse(c, waitlistOwnerSchema);
+  if (body instanceof Response) return body;
+  const row = await ownedSite(c, body.token);
+  if (!row) return notYours(c);
+  const w = waitlistOf(row);
+  return c.json(await listWaitlist(c.env, row.slug, !!w, w?.name ?? ""));
+});
+pagesApi.post("/:slug/waitlist/remove", async (c) => {
+  const body = await parse(c, waitlistRemoveSchema);
+  if (body instanceof Response) return body;
+  const row = await ownedSite(c, body.token);
+  if (!row) return notYours(c);
+  await removeFromWaitlist(c.env, row.slug, body.email);
+  const w = waitlistOf(row);
+  return c.json(await listWaitlist(c.env, row.slug, !!w, w?.name ?? ""));
+});
+pagesApi.post("/:slug/waitlist/clear", async (c) => {
+  const body = await parse(c, waitlistOwnerSchema);
+  if (body instanceof Response) return body;
+  const row = await ownedSite(c, body.token);
+  if (!row) return notYours(c);
+  await clearWaitlist(c.env, row.slug);
+  const w = waitlistOf(row);
+  return c.json(await listWaitlist(c.env, row.slug, !!w, w?.name ?? ""));
+});
+
 pagesApi.post("/:slug/delete", async (c) => {
   const token = pageTokenSchema.safeParse((await c.req.json().catch(() => ({})) as { token?: unknown }).token);
   const row = await getPage(c.env, c.req.param("slug"));
@@ -313,6 +359,7 @@ pagesApi.post("/:slug/delete", async (c) => {
 export async function removePage(env: Env, slug: string): Promise<void> {
   await env.DB.batch([env.DB.prepare("DELETE FROM pages WHERE slug = ?").bind(slug), env.DB.prepare("DELETE FROM page_reports WHERE slug = ?").bind(slug)]);
   await clearScores(env, slug);
+  await clearWaitlist(env, slug);
 }
 
 /** Expired pages go (called by the background maintenance). */
@@ -386,18 +433,19 @@ const pwaHead = (slug: string, m: PwaMeta) =>
   `<link rel="manifest" href="/p/${slug}/manifest.webmanifest"><meta name="theme-color" content="${esc(m.theme)}"><link rel="icon" href="/p/${slug}/icon-192.png"><link rel="apple-touch-icon" href="/p/${slug}/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${esc(m.shortName)}">`;
 const pwaScript = (slug: string) => `if('serviceWorker' in navigator)navigator.serviceWorker.register('/p/${slug}/sw.js',{scope:'/p/${slug}/'}).catch(function(){});`;
 
-function framePage(row: { slug: string; title: string; kind: PageKind; help_desk?: string | null; app_pwa?: string | null }, nonce?: string): string {
+function framePage(row: { slug: string; title: string; kind: PageKind; help_desk?: string | null; app_pwa?: string | null; waitlist?: string | null }, nonce?: string): string {
   const arcade = row.kind === "game" && nonce;
+  const wl = nonce ? waitlistOf(row) : null;
   const help = !!row.help_desk && !!nonce;
   const pwa = nonce ? pwaOf(row) : null;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1${pwa ? ",viewport-fit=cover" : ""}"><title>${esc(pwa?.name ?? row.title)}</title>${pwa ? pwaHead(row.slug, pwa) : ""}
 <style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}
 .bar{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}
-.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}${help ? HELP_CSS : ""}</style></head>
+.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}${help ? HELP_CSS : ""}${wl ? WAITLIST_CSS : ""}</style></head>
 <body><iframe src="/p/${row.slug}/view" title="${esc(row.title)}" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
 <div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><span class="r">${arcade ? `<button class="hs" type="button">🏆 High scores</button>` : ""}<a class="report" href="/p/${row.slug}/report">Report</a></span></div>${
     arcade ? `${arcadePanel()}<script nonce="${nonce}">${arcadeScript(row.slug)}</script>` : ""
-  }${help ? `<iframe class="help" title="Help chat"></iframe><script nonce="${nonce}">${helpScript(row.slug)}</script>` : ""}${pwa ? `<script nonce="${nonce}">${pwaScript(row.slug)}</script>` : ""}</body></html>`;
+  }${help ? `<iframe class="help" title="Help chat"></iframe><script nonce="${nonce}">${helpScript(row.slug)}</script>` : ""}${pwa ? `<script nonce="${nonce}">${pwaScript(row.slug)}</script>` : ""}${wl ? `${waitlistPanel(wl.name)}<script nonce="${nonce}">${waitlistScript(row.slug)}</script>` : ""}</body></html>`;
 }
 
 /** The installed app with no connection: the saved prototype inside the same locked sandbox, written into the frame. */
@@ -438,13 +486,14 @@ pageSite.use("*", async (c, next) => {
 
 async function frameRoute(c: Context<{ Bindings: Env }>) {
   await ensureAppColumns(c.env.DB);
+  await ensureWaitlist(c.env.DB);
   const row = await getPage(c.env, c.req.param("slug") ?? "");
   const html = (s: string, status = 200) => c.html(s, status as 200, SHARE_HEADERS);
   if (!row || row.expires_at < nowS()) return html(messagePage("Page not found", "This page doesn't exist or has expired."), 404);
   if (row.hidden) return html(messagePage("This page is under review", "It was reported by visitors and is hidden until it has been checked."), 451);
   const pwa = pwaOf(row);
   // a game gets the arcade board, a site with a help desk its bubble, an installable app its worker: a script of ours (nonce) that may talk to this origin only
-  const nonce = row.kind === "game" || row.help_desk || pwa ? randomId(12) : undefined;
+  const nonce = row.kind === "game" || row.help_desk || pwa || waitlistOf(row) ? randomId(12) : undefined;
   const csp = nonce ? `${FRAME_CSP.replace("img-src data:", pwa ? "img-src data: 'self'" : "img-src data:")}; script-src 'nonce-${nonce}'; connect-src 'self'${pwa ? "; manifest-src 'self'; worker-src 'self'" : ""}` : FRAME_CSP;
   return c.html(framePage(row, nonce), 200, {
     "Content-Security-Policy": csp,
@@ -507,9 +556,13 @@ pageSite.get("/:slug/view", async (c) => {
   const slug = c.req.param("slug");
   // only ever inside the frame: opened on its own, it goes back to the framed page
   if (c.req.header("Sec-Fetch-Dest") === "document") return c.redirect(`/p/${slug}`, 302);
+  await ensureWaitlist(c.env.DB);
   const row = await getPage(c.env, slug);
   if (!row || row.expires_at < nowS() || row.hidden) return c.html(messagePage("Page not found", "This page doesn't exist or has expired."), 404, SHARE_HEADERS);
-  return c.html(withOutsideLinks(previewHtml(row.html)), 200, {
+  const doc = withOutsideLinks(previewHtml(row.html));
+  // a waitlist: the page's sign-up form hands the email to the frame around it
+  const page = waitlistOf(row) ? (/<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, `${WAITLIST_PAGE_SCRIPT}</body>`) : `${doc}${WAITLIST_PAGE_SCRIPT}`) : doc;
+  return c.html(page, 200, {
     "Content-Security-Policy": PAGE_CSP,
     "X-Robots-Tag": "noindex, nofollow, noarchive",
     "Referrer-Policy": "no-referrer",
@@ -535,6 +588,19 @@ pageSite.post("/:slug/help/ask", async (c) => {
 pageSite.post("/:slug/help/rate", async (c) => {
   const row = await getPage(c.env, c.req.param("slug"));
   return helpRate(c, row ? await getDesk(c.env, row.help_desk) : null);
+});
+
+// the waitlist of a published site
+pageSite.post("/:slug/join", async (c) => {
+  await ensureWaitlist(c.env.DB);
+  const row = await getPage(c.env, c.req.param("slug"));
+  if (!row || !waitlistOf(row) || row.hidden || row.expires_at < nowS()) return c.json<ApiError>({ error: "This waitlist isn't open.", code: "invalid" }, 404);
+  return joinWaitlist(c, row.slug, pagesOrigin(c));
+});
+pageSite.post("/:slug/leave", async (c) => {
+  const row = await getPage(c.env, c.req.param("slug"));
+  if (!row) return c.json({ ok: true });
+  return leaveWaitlist(c, row.slug, pagesOrigin(c));
 });
 
 // the arcade board of a published game

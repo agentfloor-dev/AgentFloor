@@ -30,7 +30,7 @@ const BODY = "Inter, system-ui, sans-serif";
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** The brand's first two colours (main, second), with fallbacks for missing or odd values. */
-function palette(b: BrandKit): [string, string] {
+export function palette(b: BrandKit): [string, string] {
   const ok = b.colours.map((c) => c.hex.trim()).filter((h) => HEX.test(h));
   return [ok[0] ?? "#16A34A", ok[1] ?? "#0F172A"];
 }
@@ -44,9 +44,9 @@ function lum(hex: string): number {
   return 0.2126 * ch(n >> 16) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
 }
 /** White or near-black, whichever reads better on this colour. */
-const inkOn = (hex: string) => (lum(hex) > 0.36 ? "#0F172A" : "#FFFFFF");
+export const inkOn = (hex: string) => (lum(hex) > 0.36 ? "#0F172A" : "#FFFFFF");
 
-function shade(hex: string, k: number): string {
+export function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
   const ch = (v: number) => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)));
   return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
@@ -54,7 +54,7 @@ function shade(hex: string, k: number): string {
 
 const loaded = new Set<string>();
 /** Load a Google Font once (a <link> in the head), then wait for it; the stack falls back if it never comes. */
-async function useFont(family: string, weights = "600;700"): Promise<string> {
+export async function useFont(family: string, weights = "600;700"): Promise<string> {
   const f = family.replace(/[^A-Za-z0-9 ]/g, "").trim();
   if (!f) return FALLBACK;
   if (!loaded.has(f)) {
@@ -92,7 +92,7 @@ function wrap(g: CanvasRenderingContext2D, text: string, max: number, lines: num
 }
 
 /** The biggest size (down to `min`) at which the text fits `max` wide in at most `lines` lines. */
-function fitText(g: CanvasRenderingContext2D, text: string, font: (px: number) => string, max: number, lines: number, start: number, min: number) {
+export function fitText(g: CanvasRenderingContext2D, text: string, font: (px: number) => string, max: number, lines: number, start: number, min: number) {
   for (let px = start; px >= min; px -= 4) {
     g.font = font(px);
     const words = text.split(/\s+/).filter(Boolean);
@@ -118,7 +118,7 @@ function round(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   g.roundRect(x, y, w, h, r);
 }
 
-function cover(g: CanvasRenderingContext2D, img: HTMLImageElement | ImageBitmap, w: number, h: number) {
+export function cover(g: CanvasRenderingContext2D, img: HTMLImageElement | ImageBitmap, w: number, h: number) {
   const iw = "naturalWidth" in img ? img.naturalWidth : img.width;
   const ih = "naturalHeight" in img ? img.naturalHeight : img.height;
   const k = Math.max(w / iw, h / ih);

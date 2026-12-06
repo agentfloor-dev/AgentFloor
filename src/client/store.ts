@@ -63,6 +63,21 @@ export type ResultExtra =
       postImages?: Record<string, import("../shared/images").GeneratedImage>;
       /** Pablo's moodboard from Sienna's brand */
       moodboard?: import("../shared/images").GeneratedImage;
+      /** level 2: Camille's Product Hunt and Show HN kit */
+      community?: { kit: import("../shared/launchday").CommunityKit; tryable: boolean; url: string };
+      /** level 2: the launch-day board (date, time, time zone, what's on it, what's ticked) */
+      day?: { date: string; time: string; tz: string; ph: boolean; hn: boolean; done: string[] };
+      /** level 2: the published landing page whose waitlist the kit uses */
+      waitlistSlug?: string;
+    }
+  | {
+      kind: "launchweek";
+      product: string;
+      days: number;
+      /** the numbers against the targets, worked out by code */
+      rows: import("../shared/launchday").WeekRow[];
+      /** the waitlist's real count when the report was made */
+      waitlist?: number;
     }
   | {
       kind: "commerce";

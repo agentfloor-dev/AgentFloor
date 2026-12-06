@@ -14,6 +14,7 @@ import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
 import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
+import { communityReqSchema, communitySchema, HN_LIMITS, PH_LIMITS, type CommunityKit } from "../shared/launchday";
 
 export const launchRoutes = new Hono<{ Bindings: Env }>();
 
@@ -117,6 +118,95 @@ You are Jonas, the Analytics Lead. <numbers> holds this week's launch numbers as
     if (!(err instanceof DemoModeError)) throw err;
     await demoDelay();
     return c.json({ markdown: "## This week's numbers\n\nDemo mode: Jonas's read of your numbers appears here.", mode: "demo" });
+  }
+});
+
+// Level 2: Camille writes the Product Hunt and Show HN kit from the launch kit; the office checks every limit and rule.
+const COMMUNITY_PROMPT = `${COMMON}
+
+You are Camille, the PR Writer. Write this product's launch posts for Product Hunt and for Hacker News (Show HN), from the kit in <brief>. Reply with ONLY a JSON object:
+{"ph":{"name":"...","tagline":"...","description":"...","topics":["...","..."],"firstComment":"..."},"hn":{"title":"...","text":"..."}}
+Product Hunt:
+- name: the product's name, at most ${PH_LIMITS.name} characters.
+- tagline: what it does for the reader in plain words, at most ${PH_LIMITS.tagline} characters, never repeating the name, no emoji, no hype ("best", "revolutionary", "#1").
+- description: at most ${PH_LIMITS.description} characters: who it's for, what it does, one detail that makes it different.
+- topics: two or three Product Hunt topics that fit this product and its audience (e.g. "Productivity", "Food & Drink", "Developer Tools", "Health & Fitness"); pick only ones a buyer would browse for it.
+- firstComment: the maker's first comment, 120 to 220 words, in the maker's own voice: why they made it, what it does today, what's next, and a question that asks for feedback. Never ask for upvotes or votes. [Maker name] as a placeholder.
+Show HN:
+- title: starts exactly with "Show HN: ", then the name and a plain description, at most ${HN_LIMITS.title} characters. No exclamation marks, no capitals for emphasis, no hype, no numbers for effect.
+- text: 80 to 180 words, written like a maker talking to other makers: what it is, how it works (the technical part people there care about), what's rough or unfinished, and what feedback you want. No marketing words, never ask for upvotes.
+Use only facts from <brief>. Never invent technical details, known bugs, numbers, dates or features the brief doesn't give: write a short [placeholder in brackets] for the maker to fill in instead. Write in the same language as the brief.`;
+
+/** Fields over their limit, as "field: N characters, at most M". */
+function overLimit(kit: CommunityKit): string[] {
+  const out: string[] = [];
+  const len = (t: string) => [...t].length;
+  const add = (k: string, t: string, max: number) => len(t) > max && out.push(`${k}: ${len(t)} characters, at most ${max}`);
+  add("ph.name", kit.ph.name, PH_LIMITS.name);
+  add("ph.tagline", kit.ph.tagline, PH_LIMITS.tagline);
+  add("ph.description", kit.ph.description, PH_LIMITS.description);
+  add("ph.firstComment", kit.ph.firstComment, PH_LIMITS.firstComment);
+  add("hn.title", kit.hn.title, HN_LIMITS.title);
+  add("hn.text", kit.hn.text, HN_LIMITS.text);
+  return out;
+}
+
+launchRoutes.post("/community", async (c) => {
+  const body = await parse(c, communityReqSchema);
+  if (body instanceof Response) return body;
+  if (!(await useTaskStep(c, body.token))) return tokenError(c, "Launch Studio");
+  const mode = await currentMode(c.env);
+  const user = `<product>${body.product}</product>\n<can_try_today>${body.tryable ? `yes, at ${body.url || "[link]"}` : "no: a waitlist or sign-up page for now"}</can_try_today>\n\n<brief>\n${body.brief}\n</brief>\n\nWrite the JSON now.`;
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await callLLM(c.env, { tier: "staff", mode, maxTokens: 3000, timeoutMs: 120_000, build: () => ({ messages: [{ role: "system", content: COMMUNITY_PROMPT }, { role: "user", content: user }] }) });
+      const m = r.content.replace(/```(?:json)?/g, "").match(/\{[\s\S]*\}/);
+      let raw: unknown = null;
+      try {
+        raw = m ? JSON.parse(m[0]) : null;
+      } catch {
+        raw = null;
+      }
+      const parsed = communitySchema.safeParse(raw);
+      if (parsed.success && parsed.data.ph.tagline && parsed.data.hn.title) {
+        const kit = parsed.data;
+        // one pass to bring any field over its limit back under it (code counts, the model rewrites)
+        const over = overLimit(kit);
+        if (over.length) {
+          try {
+            const fix = await callLLM(c.env, {
+              tier: "staff",
+              mode,
+              maxTokens: 1500,
+              timeoutMs: 60_000,
+              build: () => ({
+                messages: [
+                  { role: "system", content: "You shorten launch copy to fit hard character limits. Keep the meaning and the voice, cut words, don't add anything. Reply with ONLY a JSON object with the same keys as given." },
+                  { role: "user", content: `These fields are over their limit:\n${over.join("\n")}\nAim about 5% under each limit.\n\n${JSON.stringify(Object.fromEntries(over.map((o) => { const k = o.split(":")[0]; const [a, b] = k.split(".") as ["ph" | "hn", string]; return [k, (kit[a] as Record<string, unknown>)[b]]; })))}` },
+                ],
+              }),
+            });
+            const fm = fix.content.replace(/```(?:json)?/g, "").match(/\{[\s\S]*\}/);
+            const got = fm ? (JSON.parse(fm[0]) as Record<string, unknown>) : {};
+            for (const [k, v] of Object.entries(got)) {
+              const [a, b] = k.split(".");
+              if ((a === "ph" || a === "hn") && typeof v === "string" && v.trim() && b in kit[a] && b !== "topics") (kit[a] as Record<string, unknown>)[b] = v.trim();
+            }
+          } catch (err) {
+            if (err instanceof DemoModeError) throw err;
+            console.error("[launch] community: shortening failed", err);
+          }
+        }
+        return c.json<{ kit: CommunityKit; mode: typeof r.mode }>({ kit, mode: r.mode });
+      }
+      console.error(`[launch] community: unreadable answer (attempt ${attempt + 1})`);
+    }
+    return c.json<ApiError>({ error: "Camille's draft didn't come through. Please try again.", code: "upstream" }, 502);
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) throw err;
+    await demoDelay();
+    const n = (body.product || "Your product").slice(0, 40);
+    return c.json({ kit: { ph: { name: n, tagline: "Demo mode: Camille's tagline appears here", description: "Demo mode: the AI team is offline, so this is a placeholder.", topics: ["Productivity"], firstComment: "Demo mode: the maker's first comment appears here." }, hn: { title: `Show HN: ${n}`, text: "Demo mode: placeholder text." } }, mode: "demo" });
   }
 });
 

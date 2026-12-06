@@ -19,6 +19,7 @@ import { AGENT_LIMITS, AGENT_SECTIONS, agentMarkdown, parseDesign, parsePrompt, 
 import { COMMERCE_REVIEW_BATCH, COMMERCE_REVIEW_MAX, COMMERCE_SECTIONS, listingProducts, productFacts, weekCompare, type CommerceLanguage, type CommerceRole, type ProductRow, type ReviewItem } from "../../shared/commerce";
 import { CREATIVE_SECTIONS, framesBrief, imageBrief, tables as creativeTables, type CreativeRole } from "../../shared/creative";
 import { brandOf, firstTable, LAUNCH_SECTIONS, postsOf, type LaunchRole } from "../../shared/launch";
+import type { WeekRow } from "../../shared/launchday";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
@@ -2656,8 +2657,38 @@ ${credit}`,
     }
   }
 
+  /** Level 2: Camille writes the Product Hunt and Show HN kit from the launch kit (a team task); it's kept on the kit. */
+  async launchCommunity(resultId: string, tryable: boolean, url: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "launch") return;
+    const kit = r.extra;
+    const token = await this.begin(`write the Product Hunt and Show HN posts for “${kit.product}”`, "doc", `Product Hunt + Show HN: ${kit.product}`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("camille", "write the Product Hunt and Show HN posts");
+      this.work("camille", "Writing the Product Hunt kit…");
+      this.scene.setLaunch({ project: kit.product.slice(0, 60), step: LAUNCH_IDS.indexOf("camille") + 1, who: "camille", label: "Product Hunt + Show HN" });
+      const brief = kit.sections.filter((x) => ["plan", "brand", "pr"].includes(x.role)).map((x) => x.markdown).join("\n\n").slice(0, 19_000);
+      const res = await api.launchCommunity({ token, product: kit.product.slice(0, 200), brief: brief.padEnd(20, "."), tryable, url: url.slice(0, 300) });
+      actions.noteMode(res.mode);
+      this.scene.setStatus("camille", "Checking every limit…", "work", 3000);
+      const cur = useStore.getState().results.find((x) => x.id === resultId);
+      if (cur?.extra?.kind === "launch") actions.updateExtra(resultId, { ...cur.extra, community: { kit: res.kit, tryable, url } });
+      await this.report("camille");
+      this.complete(resultId, [JASON, "camille"]);
+      this.scene.setStatus(JASON, "Done! The Product Hunt kit is under the launch kit", "work", 4000);
+      actions.log(`Camille wrote the Product Hunt and Show HN posts for ${kit.product}.`, "camille");
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.setTimeout(() => this.scene.setLaunch(null), 12_000);
+      this.end();
+    }
+  }
+
   /** Jonas reads the week's numbers against the kit's targets (a team task); a new result. */
-  async launchReview(resultId: string, numbers: string, source: string) {
+  async launchReview(resultId: string, numbers: string, source: string, week?: { rows: WeekRow[]; days: number; table: string; waitlist?: number }) {
     const r = useStore.getState().results.find((x) => x.id === resultId);
     if (r?.extra?.kind !== "launch") return;
     const kit = r.extra;
@@ -2668,11 +2699,20 @@ ${credit}`,
       await this.brief("jonas", "read this week's launch numbers");
       this.work("jonas", "Reading the numbers…");
       const brief = kit.sections.filter((x) => x.role === "plan" || x.role === "metrics").map((x) => x.markdown).join("\n\n").slice(0, 20_000);
-      const res = await api.launchReview({ token, product: kit.product.slice(0, 200), numbers: numbers.slice(0, 12_000), brief });
+      const given = week ? `${week.table}\n\n(The report shows this table above your read: don't repeat it or make another table of the same numbers. Write what they mean and what to do.)\n\nAs given:\n${numbers}` : numbers;
+      const res = await api.launchReview({ token, product: kit.product.slice(0, 200), numbers: given.slice(0, 12_000), brief });
       actions.noteMode(res.mode);
       await this.report("jonas");
+      const name = (brandOf(kit.sections.find((x) => x.role === "brand")?.markdown ?? "", kit.product).name || kit.product).slice(0, 80);
+      const head = week ? `# One week in: ${name}` : `# This week's numbers: ${name}`;
       this.finish(
-        { title: `This week's numbers: ${kit.product}`, markdown: `# This week's numbers: ${kit.product}\n\n*Jonas (Launch Studio) read ${source} against the targets in the launch kit. AI-generated: check before you act on it.*\n\n${res.markdown}`, task: `Numbers from ${source}`, mode: res.mode },
+        {
+          title: week ? `One week in: ${name}` : `This week's numbers: ${name}`,
+          markdown: `${head}\n\n*Jonas (Launch Studio) read ${source} against the targets in the launch kit${week ? "; the table's pace and status are worked out by code" : ""}. AI-generated: check before you act on it.*\n\n${week ? `${week.table}\n\n` : ""}${res.markdown}`,
+          task: `Numbers from ${source}`,
+          mode: res.mode,
+          ...(week ? { extra: { kind: "launchweek" as const, product: name, days: week.days, rows: week.rows, waitlist: week.waitlist } } : {}),
+        },
         ["jonas"],
       );
     } catch (err) {

@@ -53,6 +53,36 @@ export function pageHtml(r: Result): string | null {
   return null;
 }
 
+/**
+ * The page as it is sent: a site's hero goes in as a data URL wherever the page uses it, so a large picture
+ * (or one used twice) can take the page over its size limit. Then the hero is sent as a smaller JPEG.
+ */
+const SEND_BUDGET = 860_000;
+async function sendableHtml(r: Result): Promise<string | null> {
+  const html = pageHtml(r);
+  const ex = r.extra;
+  if (!html || ex?.kind !== "site" || !ex.hero || html.length <= SEND_BUDGET) return html;
+  const parts = ex.html.split(HERO_SRC);
+  const rest = ex.html.length - (parts.length - 1) * HERO_SRC.length;
+  try {
+    const img = new Image();
+    img.src = ex.hero.dataUrl;
+    await img.decode();
+    const c = document.createElement("canvas");
+    for (const [w, q] of [[1600, 0.82], [1400, 0.76], [1200, 0.7], [1000, 0.66], [800, 0.6], [640, 0.55]] as const) {
+      const k = Math.min(1, w / img.naturalWidth);
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", q);
+      if (rest + (parts.length - 1) * url.length <= SEND_BUDGET) return parts.join(url);
+    }
+  } catch {
+    /* send it as it is: the server says if it's too large */
+  }
+  return html;
+}
+
 function remember(p: MyPage) {
   const mine = [p, ...usePages.getState().mine.filter((x) => x.slug !== p.slug)];
   usePages.setState({ mine });
@@ -112,13 +142,14 @@ export const pagesUi = {
     if (!html || (ex?.kind !== "site" && ex?.kind !== "app" && ex?.kind !== "game")) return false;
     usePages.setState({ busy: true });
     try {
+      const sent = (await sendableHtml(r)) ?? html;
       const res = await api.publishPage({
         visitorId: useStore.getState().visitorId,
         kind: ex.kind,
         title: o.title,
         summary: o.summary,
         task: r.task.slice(0, 1000),
-        html,
+        html: sent,
         gallery: o.gallery,
         remixOf: ex.remixOf,
       });
@@ -143,7 +174,8 @@ export const pagesUi = {
     const html = o.html ? pageHtml(r) ?? undefined : undefined;
     usePages.setState({ busy: true });
     try {
-      const res = await api.updatePage(ex.published.slug, { token: ex.published.token, html, gallery: o.gallery });
+      const sent = html ? (await sendableHtml(r)) ?? html : undefined;
+      const res = await api.updatePage(ex.published.slug, { token: ex.published.token, html: sent, gallery: o.gallery });
       const published = { ...ex.published, gallery: res.gallery, htmlLength: html ? html.length : ex.published.htmlLength };
       actions.updateExtra(r.id, { ...ex, published });
       remember({ ...published, title: r.title, kind: ex.kind });

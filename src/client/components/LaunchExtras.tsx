@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { icsCalendar, toCsv } from "../../shared/commerce";
 import {
   AD_LIMITS,
@@ -22,7 +22,6 @@ import {
 } from "../../shared/launch";
 import { TEAM_BY_ID } from "../../shared/team";
 import { ApiFailure } from "../api";
-import { readAttachment } from "../docs/attach";
 import { tablesToXlsx } from "../docs/workbook";
 import { labeledPng } from "../images/pablo";
 import { brandSheet, canvasBlob, CARD_SIZES, emailHtml, emailText, taglineCard, type CardSize } from "../launch/media";
@@ -30,6 +29,7 @@ import { slugify } from "../markdown";
 import { downloadBlob, markdownToDocx } from "../meeting/docx";
 import { services } from "../services";
 import { useStore, type Result, type ResultExtra } from "../store";
+import { LaunchLevelUp } from "./LaunchLevelUp";
 
 type Launch = Extract<ResultExtra, { kind: "launch" }>;
 
@@ -72,6 +72,7 @@ export function LaunchExtras({ r, kit }: { r: Result; kit: Launch }) {
         <Tracking r={r} kit={kit} base={base} name={brand.name} />
         <BrandKit r={r} kit={kit} base={base} brand={brand} />
       </div>
+      <LaunchLevelUp r={r} kit={kit} brand={brand} base={base} />
       <Changes r={r} kit={kit} />
       <p className="muted small">Use PDF or Word above to download the whole kit. AI-generated: check names, dates and any claims before you publish.</p>
     </div>
@@ -91,7 +92,7 @@ function LandingPage({ kit, brand }: { kit: Launch; brand: ReturnType<typeof bra
       brand.tagline && `Hero headline: "${brand.tagline}".`,
       meta.title && `Page title: "${meta.title}".`,
       meta.description && `Meta description: "${meta.description}".`,
-      "A sign-up form (join the waitlist or get early access), three benefit sections from the messaging pillars, a short FAQ and a footer.",
+      "A sign-up form with an email field (input type=email) and one button (join the waitlist or get early access), three benefit sections from the messaging pillars, a short FAQ and a footer.",
       brand.colours.length ? `Brand colours: ${brand.colours.map((c) => `${c.hex} ${c.name}`).join(", ")}.` : "",
       brand.fonts.heading ? `Fonts: ${brand.fonts.heading} for headings, ${brand.fonts.body || brand.fonts.heading} for text.` : "",
     ]
@@ -503,33 +504,17 @@ function PressKit({ kit, base, brand }: { kit: Launch; base: string; brand: Retu
   );
 }
 
-// ---- Jonas: tracking links, the weekly sheet, and this week's numbers --------------------------------------------------
-function Tracking({ r, kit, base, name }: { r: Result; kit: Launch; base: string; name: string }) {
-  const busy = useStore((s) => s.running || !!s.meeting) || !services.docs;
+// ---- Jonas: tracking links and the weekly sheet (the numbers go to the one-week report, level 2) ------------------------
+function Tracking({ kit, base, name }: { r: Result; kit: Launch; base: string; name: string }) {
   const metrics = metricsOf(sectionOf(kit, "metrics")?.markdown ?? "");
   const [url, setUrl] = useState("https://yourdomain.com");
   const [campaign, setCampaign] = useState(`${slugify(name).slice(0, 30) || "product"}_launch`);
-  const [numbers, setNumbers] = useState("");
   const [copied, setCopied] = useState(-1);
-  const [err, setErr] = useState("");
-  const file = useRef<HTMLInputElement>(null);
+  const [err] = useState("");
   const links = utmLinks(url, campaign);
   const weekly = async () => {
     const rows = (metrics.length ? metrics : [{ metric: "[Metric]", target: "", where: "" }]).map((m) => [m.metric, m.target, "", "", "", "", m.where]);
     downloadBlob(await tablesToXlsx([{ title: "Weekly numbers", columns: ["Metric", "Target (day 30)", "Week 1", "Week 2", "Week 3", "Week 4", "Where to see it"], rows }]), `${base}-weekly-numbers.xlsx`);
-  };
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    setErr("");
-    try {
-      const att = await readAttachment(f);
-      if (att.kind !== "sheet") throw new Error("Use a spreadsheet (.xlsx or .csv).");
-      const rows = att.sheets[0].rows.filter((row) => row.some((c) => String(c ?? "").trim())).slice(0, 60);
-      const md = rows.map((row, i) => `| ${row.map((c) => String(c ?? "").replace(/\|/g, "/")).join(" | ")} |${i === 0 ? `\n|${row.map(() => " --- |").join("")}` : ""}`).join("\n");
-      setNumbers(`From ${att.name}:\n\n${md}`.slice(0, 12_000));
-    } catch (e) {
-      setErr(errText(e));
-    }
   };
   return (
     <section className="studio-card">
@@ -576,28 +561,7 @@ function Tracking({ r, kit, base, name }: { r: Result; kit: Launch; base: string
           Weekly numbers sheet (.xlsx)
         </button>
       </div>
-      <div className="week-vs">
-        <b className="small">This week's numbers</b>
-        <span className="muted small">Paste them or add the filled-in sheet; Jonas reads them against the kit's targets and says what to do next (a team task).</span>
-        <textarea className="commerce-text" rows={3} value={numbers} maxLength={12_000} onChange={(e) => setNumbers(e.target.value)} placeholder={"e.g. Waitlist sign-ups: 340\nInstagram followers: 1,200\nEmail open rate: 41%"} aria-label="This week's numbers" />
-        <div className="result-actions">
-          <input ref={file} type="file" accept=".csv,.xlsx" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
-          <button type="button" className="btn small ghost" onClick={() => file.current?.click()}>
-            From a sheet (.xlsx, .csv)
-          </button>
-          <button
-            type="button"
-            className="btn primary small"
-            disabled={busy || numbers.trim().length < 5}
-            onClick={() => {
-              void services.docs?.launchReview(r.id, numbers.trim(), /^From (.+?):/.exec(numbers)?.[1] ?? "the numbers you pasted");
-              setNumbers("");
-            }}
-          >
-            Jonas reads them
-          </button>
-        </div>
-      </div>
+      <p className="muted small">When the numbers come in, the one-week report below puts them against these targets.</p>
       {err && <p className="studio-err small">{err}</p>}
     </section>
   );

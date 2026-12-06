@@ -14,6 +14,7 @@ import { setWallArt, useProgress } from "../progress/progress";
 import { levelFor } from "../progress/xp";
 import { AppExtras } from "./AppExtras";
 import { LaunchExtras } from "./LaunchExtras";
+import { LaunchWeekExtras } from "./LaunchLevelUp";
 import { CommerceExtras } from "./CommerceExtras";
 import { OnchainExtras } from "./OnchainExtras";
 import { AgentExtras } from "./AgentExtras";
@@ -85,6 +86,8 @@ export function DocExtras({ r }: { r: Result }) {
       return <AppExtras r={r} app={ex} />;
     case "launch":
       return <LaunchExtras r={r} kit={ex} />;
+    case "launchweek":
+      return <LaunchWeekExtras r={r} ex={ex} />;
     case "commerce":
       return <CommerceExtras r={r} kit={ex} />;
     case "onchain":
