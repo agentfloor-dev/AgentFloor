@@ -604,6 +604,36 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#E2E8F0", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.2, chat: 0.25, stretch: 0.1, desk: 0.35, quirks: ["Writing a growth goal", "Turning feedback into an example", "Filling in a level guide"], idle: [26, 62], visit: "Talking growth with" },
   },
+  simone: {
+    look: { jacket: "#14532D", pants: "#14532D", shoes: "#111827", build: "slim", glasses: "square" },
+    desk: { top: "#DCFCE7", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Reading the last page first", "Circling a date", "Saying it in one sentence"], idle: [26, 64], visit: "Going over a deal with" },
+  },
+  declan: {
+    look: { jacket: "#1E3A8A", tie: "#B91C1C", pants: "#1E293B", shoes: "#3B2416", build: "regular" },
+    desk: { top: "#E0F2FE", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontLeft: "penCup", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Numbering a clause", "Leaving a [placeholder] instead of a guess", "Defining a word once"], idle: [26, 64], visit: "Checking a clause with" },
+  },
+  naomi: {
+    look: { glasses: "round", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#FEF3C7", monitors: 2, keyboard: "compact", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "bigMug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Highlighting an auto-renewal", "Reading the small print twice", "Asking what happens if it goes wrong"], idle: [26, 64], visit: "Flagging a clause for" },
+  },
+  lorenzo: {
+    look: { jacket: "#4B5563", tie: "#0F766E", beard: "#2B1B12", beardStyle: "trim", pants: "#374151", shoes: "#1F2937", build: "broad" },
+    desk: { top: "#E2E8F0", monitors: 1, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Cutting legal words from a policy", "Listing what the site collects", "Writing who to contact"], idle: [26, 64], visit: "Asking about cookies with" },
+  },
+  adele: {
+    look: { earrings: "#FDE68A", pants: "#111827", shoes: "#111827", build: "regular" },
+    desk: { top: "#FCE7F3", monitors: 2, keyboard: "normal", props: { backLeft: "flowers", frontLeft: "penCup", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Searching a name", "Checking who owns a logo", "Reading a licence"], idle: [26, 64], visit: "Checking a name with" },
+  },
+  wesley: {
+    look: { jacket: "#3F2A1D", tie: "#E9C46A", pants: "#292524", shoes: "#1C1917", build: "regular" },
+    desk: { top: "#E7E5E4", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Dating a letter", "Making a reminder firm but polite", "Counting the days to a deadline"], idle: [26, 64], visit: "Reading a letter to" },
+  },
   iris: {
     look: { headwear: "headset", headwearColor: "#1E3A8A", earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
     desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },

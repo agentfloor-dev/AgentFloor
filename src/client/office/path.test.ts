@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, PEOPLE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, LEGAL_IDS, PEOPLE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, floorOf, inBuilding, LIFT, LIFT_3, LIFT_4, LIFT_UP } from "../../shared/grid";
 import {
   DOORS,
@@ -152,7 +152,7 @@ describe("office layout & pathfinding", () => {
     expect(isWalkable(FLOOR3_W, FLOOR3_Y + 5)).toBe(false);
   });
 
-  it("floor 4: one ride up from any floor, Finance Desk desk to desk inside its glass, the boardroom and the sofa corner reachable", () => {
+  it("floor 4: one ride up from any floor, Finance Desk desk to desk inside its glass, Legal Desk and the sofa corner reachable", () => {
     expect(isWalkable(LIFT_4.x, LIFT_4.y)).toBe(true);
     for (const from of [HOME_SEATS.jason, HOME_SEATS.marcus, HOME_SEATS.nora]) {
       const p = findPath(from, visitSpotFor("evelyn"))!;
@@ -171,8 +171,8 @@ describe("office layout & pathfinding", () => {
       expect(floorOf(s.y)).toBe(4);
       expect(zoneAt(s.x, s.y)).toBe("finance");
     }
-    // the boardroom and the sofa corner open from the atrium
-    expect(findPath(HOME_SEATS.evelyn, { x: 8, y: FLOOR4_Y + 3 })).not.toBeNull(); // the boardroom
+    // Legal Desk and the sofa corner open from the atrium
+    expect(findPath(HOME_SEATS.evelyn, { x: 14, y: FLOOR4_Y + 3 })).not.toBeNull(); // Legal Desk
     expect(findPath(HOME_SEATS.evelyn, { x: 3, y: FLOOR4_Y + 3 })).not.toBeNull(); // the sofa corner
     // nobody at Finance Desk sits with their back to a door: they all face the front glass
     for (const id of FINANCE_IDS) expect(HOME_SEATS[id]!.facing, id).toBe("+y");
@@ -195,6 +195,26 @@ describe("office layout & pathfinding", () => {
     expect(findPath(HOME_SEATS.evelyn, visitSpotFor("audrey"))).not.toBeNull();
     expect(findPath(HOME_SEATS.audrey, visitSpotFor("evelyn"))).not.toBeNull();
     const p = findPath(HOME_SEATS.jason, visitSpotFor("audrey"))!;
+    expect(p).not.toBeNull();
+    expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
+  });
+
+  it("floor 4: Legal Desk desk to desk inside its glass, reachable from Finance Desk, People Desk and from Jason", () => {
+    for (const id of LEGAL_IDS) {
+      const s = HOME_SEATS[id]!;
+      expect(floorOf(s.y), id).toBe(4);
+      expect(zoneAt(s.x, s.y), id).toBe("legal");
+      expect(s.facing, id).toBe("-y"); // everyone faces the contract screen on the back wall
+    }
+    for (let i = 1; i < LEGAL_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[LEGAL_IDS[i - 1]], visitSpotFor(LEGAL_IDS[i]))!;
+      expect(p, `${LEGAL_IDS[i - 1]} → ${LEGAL_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR4_Y)).toBe(true);
+    }
+    for (const [a, b] of [["evelyn", "simone"], ["simone", "evelyn"], ["audrey", "simone"], ["simone", "audrey"]] as const) {
+      expect(findPath(HOME_SEATS[a], visitSpotFor(b)), `${a} → ${b}`).not.toBeNull();
+    }
+    const p = findPath(HOME_SEATS.jason, visitSpotFor("simone"))!;
     expect(p).not.toBeNull();
     expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
   });

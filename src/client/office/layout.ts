@@ -23,14 +23,14 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain" | "creator" | "agentstudio" | "gaming" | "loft" | "finance" | "boardroom" | "atrium" | "people";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain" | "creator" | "agentstudio" | "gaming" | "loft" | "finance" | "legal" | "atrium" | "people";
 
 export function zoneAt(x: number, y: number): ZoneId {
   if (y >= FLOOR4_Y) {
     const ly = y - FLOOR4_Y;
     if (x < F4_PPL_X && ly >= F4_PPL_Y) return "people";
     if (x >= F4_FIN_X && ly < F4_FIN_Y) return "finance";
-    if (x >= F4_BOARD_X && x < F4_FIN_X && ly < F4_BOARD_Y) return "boardroom";
+    if (x >= F4_LEGAL_X && x < F4_FIN_X && ly < F4_LEGAL_Y) return "legal";
     return "atrium";
   }
   if (y >= FLOOR3_Y) {
@@ -82,14 +82,14 @@ export const AS_FRONT_Y = 9;
 export const F3_ROOMS_Y = 6;
 /**
  * Floor 4 (FLOOR4_W wide, on top of floor 3), laid out unlike floor 3: Finance Desk is the big room on the east
- * side (x from F4_FIN_X, back to front row F4_FIN_Y), the boardroom sits in the middle at the back (to row
- * F4_BOARD_Y, from x F4_BOARD_X), the sofa corner is open in the back-left corner beside it; People Desk is the small room in the front-left corner, under the lift (x below F4_PPL_X, from
+ * side (x from F4_FIN_X, back to front row F4_FIN_Y), Legal Desk sits in the middle at the back (to row
+ * F4_LEGAL_Y, from x F4_LEGAL_X), facing its contract screen on the back wall, the sofa corner is open in the back-left corner beside it; People Desk is the small room in the front-left corner, under the lift (x below F4_PPL_X, from
  * row F4_PPL_Y), facing its pipeline screen on the west wall; the atrium (lift, coffee bar, sofas) is the rest.
  */
 export const F4_FIN_X = 16;
 export const F4_FIN_Y = 10;
-export const F4_BOARD_X = 6;
-export const F4_BOARD_Y = 5;
+export const F4_LEGAL_X = 6;
+export const F4_LEGAL_Y = 5;
 export const F4_PPL_X = 10;
 export const F4_PPL_Y = 11;
 export const F3_NORTH_WINDOWS: [number, number][] = [
@@ -98,6 +98,8 @@ export const F3_NORTH_WINDOWS: [number, number][] = [
   [23.5, 24.6],
   [28.9, 29.9],
 ];
+/** Floor 4's back wall has floor 3's windows, less the one behind Legal Desk's contract screen. */
+export const F4_NORTH_WINDOWS: [number, number][] = F3_NORTH_WINDOWS.filter(([a]) => a !== 9);
 export const F3_WEST_WINDOWS: [number, number][] = [
   [2.4, 3.9],
   [6.6, 8.1],
@@ -112,8 +114,8 @@ export const AGENT_SCREEN = { x0: 12.6, x1: 18.4, z0: 0.95, z1: 2.15 };
 export const FINANCE_SCREEN = { x0: 20.2, x1: 26.0, z0: 1.0, z1: 2.2 };
 /** People Desk's hiring pipeline screen on floor 4's west wall (y in floor-4 rows, z height). */
 export const PEOPLE_SCREEN = { y0: 11.8, y1: 15.4, z0: 1.0, z1: 2.1 };
-/** The boardroom's screen on floor 4's back wall. */
-export const BOARD_SCREEN = { x0: 6.6, x1: 9.2, z0: 0.95, z1: 1.85 };
+/** Legal Desk's contract screen on floor 4's back wall, in front of its desks. */
+export const LEGAL_SCREEN = { x0: 7.4, x1: 13.6, z0: 0.95, z1: 2.1 };
 /** The Gaming nook's TV on the back wall. */
 export const GAME_TV = { x0: 25, x1: 28.4, z0: 0.75, z1: 1.75 };
 /** Windows in floor 2's outside wall onto the terrace (floor-2 rows), and their height. */
@@ -218,14 +220,13 @@ export const PARTITIONS: Partition[] = [
   { axis: "y", at: FLOOR3_Y + F3_ROOMS_Y, from: AS_X1, to: FLOOR3_W, doors: [26], tint: "#A7F3D0", material: "glass" },
   // Floor 4: its outside wall on the east, like floor 3's
   { axis: "x", at: FLOOR4_W, from: FLOOR4_Y, to: FLOOR4_Y + 16, doors: [], tint: "#A5D8FF", material: "facade", windows: [[0.8, 2.6], [3.4, 5.4], [7.2, 9.8], [11.2, 14.4]] },
-  // Floor 4: the boardroom opens onto the atrium through glass with a door (a solid wall on the sofa corner's
-  // side); Finance Desk
-  // has glass on two sides (west, onto the atrium, and the front), with a door in each, and a solid wall
-  // where it meets the boardroom
-  { axis: "x", at: F4_BOARD_X, from: FLOOR4_Y, to: FLOOR4_Y + F4_BOARD_Y, doors: [], tint: "#D6BFA0", material: "wall" },
-  { axis: "y", at: FLOOR4_Y + F4_BOARD_Y, from: F4_BOARD_X, to: F4_FIN_X, doors: [11], tint: "#D6BFA0", material: "glass" },
-  { axis: "x", at: F4_FIN_X, from: FLOOR4_Y, to: FLOOR4_Y + F4_BOARD_Y, doors: [], tint: "#93C5FD", material: "wall" },
-  { axis: "x", at: F4_FIN_X, from: FLOOR4_Y + F4_BOARD_Y, to: FLOOR4_Y + F4_FIN_Y, doors: [FLOOR4_Y + 7], tint: "#93C5FD", material: "glass" },
+  // Floor 4: Legal Desk opens onto the atrium through green glass with its door at the east end, beside everyone
+  // rather than behind them (a solid wall on the sofa corner's side); Finance Desk has glass on two sides (west,
+  // onto the atrium, and the front), with a door in each, and a solid wall where it meets Legal Desk
+  { axis: "x", at: F4_LEGAL_X, from: FLOOR4_Y, to: FLOOR4_Y + F4_LEGAL_Y, doors: [], tint: "#9DB8A4", material: "wall" },
+  { axis: "y", at: FLOOR4_Y + F4_LEGAL_Y, from: F4_LEGAL_X, to: F4_FIN_X, doors: [15], tint: "#6E9C7E", material: "glass" },
+  { axis: "x", at: F4_FIN_X, from: FLOOR4_Y, to: FLOOR4_Y + F4_LEGAL_Y, doors: [], tint: "#93C5FD", material: "wall" },
+  { axis: "x", at: F4_FIN_X, from: FLOOR4_Y + F4_LEGAL_Y, to: FLOOR4_Y + F4_FIN_Y, doors: [FLOOR4_Y + 7], tint: "#93C5FD", material: "glass" },
   { axis: "y", at: FLOOR4_Y + F4_FIN_Y, from: F4_FIN_X, to: FLOOR4_W, doors: [22], tint: "#93C5FD", material: "glass" },
   // Floor 4: People Desk, rose glass onto the atrium on two sides, its one door by the lift (nobody sits with
   // their back to it: everyone faces the screen on the west wall)
@@ -455,10 +456,17 @@ const F4_LOCAL: Furniture[] = [
   { kind: "coffeeTable", x: 1, y: 2, w: 3, d: 1 },
   { kind: "sofa", x: 1, y: 4, w: 3, d: 1, faces: "-y" },
   { kind: "plant", x: 5, y: 0, w: 1, d: 1 },
-  // the boardroom: a long table for six, the review screen on the back wall, a plant
-  { kind: "meetingTable", x: 10, y: 1, w: 4, d: 2 },
+  // Legal Desk (the old boardroom): two rows of three desks, everyone facing the contract screen on the back wall,
+  // the door at the east end of the front glass (beside them, never behind), a printer on the west wall
+  { kind: "desk", x: 8, y: 1, w: 1, d: 1, seatSide: "+y", owner: "declan" },
+  { kind: "desk", x: 10, y: 1, w: 1, d: 1, seatSide: "+y", owner: "lorenzo" },
+  { kind: "desk", x: 12, y: 1, w: 1, d: 1, seatSide: "+y", owner: "adele" },
+  { kind: "desk", x: 8, y: 3, w: 1, d: 1, seatSide: "+y", owner: "naomi" },
+  { kind: "desk", x: 10, y: 3, w: 1, d: 1, seatSide: "+y", owner: "simone" },
+  { kind: "desk", x: 12, y: 3, w: 1, d: 1, seatSide: "+y", owner: "wesley" },
+  { kind: "bigPlant", x: 6, y: 0, w: 1, d: 1 },
   { kind: "plant", x: 15, y: 0, w: 1, d: 1 },
-  { kind: "plant", x: 6, y: 4, w: 1, d: 1 },
+  { kind: "printer", x: 6, y: 3, w: 1, d: 1 },
   // Finance Desk: two rows of three desks, everyone facing the front glass and its door (no one with their back to
   // a door), the numbers screen on the back wall behind them
   { kind: "desk", x: 18, y: 3, w: 1, d: 1, seatSide: "-y", owner: "tomas" },
@@ -482,12 +490,12 @@ const F4_LOCAL: Furniture[] = [
   { kind: "desk", x: 6, y: 14, w: 1, d: 1, seatSide: "+x", owner: "ansel" },
   { kind: "cabinet", x: 9, y: 11, w: 1, d: 1 },
   { kind: "plant", x: 9, y: 15, w: 1, d: 1 },
-  // the atrium: the coffee bar against the boardroom glass, a waiting sofa in front of Finance Desk's glass, plants
+  // the atrium: the coffee bar against Legal Desk's glass, a waiting sofa in front of Finance Desk's glass, plants
   { kind: "coffeeBar", x: 13, y: 5, w: 2, d: 1 },
   { kind: "sofa", x: 24, y: 12, w: 3, d: 1 },
   { kind: "coffeeTable", x: 24, y: 14, w: 3, d: 1 },
   { kind: "bigPlant", x: 0, y: 7, w: 1, d: 1 },
-  { kind: "bigPlant", x: 15, y: 6, w: 1, d: 1 },
+  { kind: "bigPlant", x: 12, y: 5, w: 1, d: 1 },
   { kind: "bigPlant", x: 19, y: 15, w: 1, d: 1 },
   { kind: "plant", x: 30, y: 15, w: 1, d: 1 },
 ];
@@ -690,6 +698,13 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   talia: up4({ x: 7, y: 12, facing: "-x" }),
   audrey: up4({ x: 7, y: 13, facing: "-x" }),
   ansel: up4({ x: 7, y: 14, facing: "-x" }),
+  // Legal Desk (floor 4): everyone faces the contract screen on the back wall, the door off to the east end
+  declan: up4({ x: 8, y: 2, facing: "-y" }),
+  lorenzo: up4({ x: 10, y: 2, facing: "-y" }),
+  adele: up4({ x: 12, y: 2, facing: "-y" }),
+  naomi: up4({ x: 8, y: 4, facing: "-y" }),
+  simone: up4({ x: 10, y: 4, facing: "-y" }),
+  wesley: up4({ x: 12, y: 4, facing: "-y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
   // the visitor's own hires sit at the free ends of the business wing's shared desk
   hire1: { x: 24, y: 1, facing: "+y" },
@@ -697,15 +712,8 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   hire3: { x: 24, y: 4, facing: "-y" },
 };
 
-/** Chairs nobody owns: around the boardroom table on floor 4 (six seats). */
-export const SPARE_CHAIRS: Spot[] = [
-  up4({ x: 10, y: 0, facing: "+y" }),
-  up4({ x: 12, y: 0, facing: "+y" }),
-  up4({ x: 11, y: 3, facing: "-y" }),
-  up4({ x: 13, y: 3, facing: "-y" }),
-  up4({ x: 9, y: 2, facing: "+x" }),
-  up4({ x: 14, y: 1, facing: "-x" }),
-];
+/** Chairs nobody owns (none at the moment: the boardroom's became Legal Desk's). */
+export const SPARE_CHAIRS: Spot[] = [];
 
 /** Employees who stand at their workplace instead of sitting (none at the moment). */
 export const STANDS_AT_HOME: Partial<Record<EmployeeId, true>> = {};
@@ -814,6 +822,13 @@ export const MEETING_STANDS: Spot[] = [
   { x: 22, y: 6, facing: "-x" },
   { x: 23, y: 6, facing: "-x" },
   { x: 23, y: 4, facing: "-x" },
+  // with Legal Desk (87 people) a few more at the ends of those rows
+  { x: 24, y: 4, facing: "-x" },
+  { x: 24, y: 5, facing: "-x" },
+  { x: 24, y: 6, facing: "-x" },
+  { x: 12, y: 6, facing: "-x" },
+  { x: 11, y: 6, facing: "-x" },
+  { x: 10, y: 6, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [

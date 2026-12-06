@@ -83,12 +83,18 @@ export type EmployeeId =
   | "rowan"
   | "talia"
   | "ansel"
+  | "simone"
+  | "declan"
+  | "naomi"
+  | "lorenzo"
+  | "adele"
+  | "wesley"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -127,6 +133,8 @@ export interface Employee {
   finance?: boolean;
   /** Member of People Desk, on floor 4 (Audrey leads it). */
   people?: boolean;
+  /** Member of Legal Desk, on floor 4 (Simone leads it). */
+  legal?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1520,6 +1528,108 @@ export const TEAM: Employee[] = [
     hairStyle: "short",
     skin: "#E8B992",
   },
+  {
+    id: "simone",
+    name: "Simone",
+    role: "Legal Lead",
+    bio: "Leads Legal Desk on floor 4. Reads the whole deal first, then tells you the three things that matter in it.",
+    room: "legal",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    legal: true,
+    skills: "Contracts and legal paperwork for a small business: what a deal means in plain words, what to watch, what to do this week. Leads Legal Desk; full legal kits come from the Legal kit output. Never gives legal advice: says when a local lawyer should check.",
+    workingStatus: "Reading the deal…",
+    shirt: "#F8FAFC",
+    hair: "#1C1917",
+    hairStyle: "bun",
+    skin: "#8D5A3B",
+  },
+  {
+    id: "declan",
+    name: "Declan",
+    role: "Contracts",
+    bio: "Drafts contracts that say who does what, by when, for how much, and what happens if it goes wrong.",
+    room: "legal",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    legal: true,
+    skills: "Drafting contracts in plain words: NDAs, freelancer and contractor agreements, service agreements, with every unknown left as a [placeholder].",
+    workingStatus: "Drafting the contract…",
+    shirt: "#E0F2FE",
+    hair: "#7C2D12",
+    hairStyle: "short",
+    skin: "#F1C6A6",
+  },
+  {
+    id: "naomi",
+    name: "Naomi",
+    role: "Contract Review",
+    bio: "Reads the contracts you're sent line by line, and marks the ones to push back on before you sign.",
+    room: "legal",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    legal: true,
+    skills: "Reviewing contracts: risky clauses (auto-renewal, liability, IP, payment terms, termination, non-competes), what each means, and what to ask for instead.",
+    workingStatus: "Reviewing clauses…",
+    shirt: "#FDE68A",
+    hair: "#111827",
+    hairStyle: "long",
+    skin: "#E3B48F",
+  },
+  {
+    id: "lorenzo",
+    name: "Lorenzo",
+    role: "Terms & Privacy",
+    bio: "Writes the terms and privacy policy for your site in words your customers can actually follow.",
+    room: "legal",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    legal: true,
+    skills: "Website terms of service, privacy policies and cookie notices for a small business, in plain words, with what to fill in and what a lawyer should check.",
+    workingStatus: "Writing the privacy policy…",
+    shirt: "#FFFFFF",
+    hair: "#2B1B12",
+    hairStyle: "curly",
+    skin: "#C98B62",
+  },
+  {
+    id: "adele",
+    name: "Adele",
+    role: "Brand & IP",
+    bio: "Makes sure the name, the logo and the work you paid for are really yours.",
+    room: "legal",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    legal: true,
+    skills: "Brand names and trademarks (what to check before you pick a name, where to search), who owns the work (IP assignment), and licences.",
+    workingStatus: "Checking the name…",
+    shirt: "#BE185D",
+    hair: "#D6B37A",
+    hairStyle: "bob",
+    skin: "#F6D5BE",
+  },
+  {
+    id: "wesley",
+    name: "Wesley",
+    role: "Letters & Notices",
+    bio: "Writes the firm, polite letter: late payment, ending a contract, or asking someone to stop.",
+    room: "legal",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    legal: true,
+    skills: "Formal letters and notices: payment reminders and demands, termination notices, cease and desist drafts, with the dates and steps to follow.",
+    workingStatus: "Writing the letter…",
+    shirt: "#DBEAFE",
+    hair: "#4B5563",
+    hairStyle: "short",
+    skin: "#6B4226",
+  },
 ];
 
 /** The slots for employees visitors design themselves ("Hire your own"). They are filled in the
@@ -1570,6 +1680,8 @@ export const SUPPORT_IDS: EmployeeId[] = ["iris", "otto", "ruby", "silas", "jade
 export const FINANCE_IDS: EmployeeId[] = ["evelyn", "tomas", "leila", "malik", "greta", "caleb"];
 /** People Desk (floor 4), in the order the people kit moves through it. */
 export const PEOPLE_IDS: EmployeeId[] = ["audrey", "julian", "mira", "talia", "rowan", "ansel"];
+/** Legal Desk (floor 4), in the order the legal kit moves through it. */
+export const LEGAL_IDS: EmployeeId[] = ["simone", "declan", "naomi", "lorenzo", "adele", "wesley"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

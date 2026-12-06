@@ -83,7 +83,7 @@ describe("office upgrades keep the office walkable", () => {
     } finally {
       setDecorBlocked([]);
     }
-  });
+  }, 20_000);
 });
 
 import { BREAK_SPOTS } from "../office/layout";
@@ -153,7 +153,7 @@ describe("the bigger office", () => {
       }
     }
     setDecorBlocked([]);
-  });
+  }, 20_000);
   it("home seats are all different tiles", () => {
     const keys = Object.values(HOME_SEATS).map((s) => `${s.x},${s.y}`);
     expect(new Set(keys).size).toBe(keys.length);

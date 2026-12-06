@@ -6,16 +6,17 @@ import { drawArenaScreen, drawGameTv, type ArenaState } from "./agentboard";
 import { backWallX, backWallY, box, flatRect, floorTile, iso, PARTITION_H, poly } from "./draw";
 import {
   AGENT_SCREEN,
-  BOARD_SCREEN,
+  LEGAL_SCREEN,
   F4_FIN_X,
   F4_PPL_X,
   F4_PPL_Y,
-  F4_BOARD_X,
+  F4_LEGAL_X,
   FINANCE_SCREEN,
   PEOPLE_SCREEN,
   AS_X0,
   AS_X1,
   F3_NORTH_WINDOWS,
+  F4_NORTH_WINDOWS,
   F3_ROOMS_Y,
   F3_WEST_WINDOWS,
   GAME_TV,
@@ -592,24 +593,82 @@ export function drawPeopleScreen(ctx: CanvasRenderingContext2D, w: number, h: nu
   ctx.textBaseline = "alphabetic";
 }
 
-export function drawBoardScreen(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.fillStyle = "#F8FAFC";
+export interface LegalScreenState {
+  /** what the contract is, e.g. "SERVICE AGREEMENT" */
+  title: string;
+  /** clauses as Naomi marked them */
+  clauses: { k: string; level: "red" | "amber" | "green" }[];
+  /** the clause being worked on now (-1 for none) */
+  active: number;
+  /** the next date that matters, e.g. "NOTICE BY 1 MAR" */
+  date?: string;
+}
+const LEGAL_SAMPLE: LegalScreenState = {
+  title: "SAMPLE CONTRACT",
+  clauses: [
+    { k: "TERM", level: "green" },
+    { k: "AUTO-RENEWAL", level: "red" },
+    { k: "PAYMENT", level: "green" },
+    { k: "LIABILITY", level: "amber" },
+    { k: "WHO OWNS THE WORK", level: "amber" },
+  ],
+  active: 1,
+  date: "NOTICE BY [DATE]",
+};
+const LEVEL_COLOR = { red: "#F87171", amber: "#FBBF24", green: "#4ADE80" } as const;
+
+export function drawLegalScreen(ctx: CanvasRenderingContext2D, w: number, h: number, st: LegalScreenState | null, t: number) {
+  const S = st ?? LEGAL_SAMPLE;
+  ctx.fillStyle = "#10241C";
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#1E3A8A";
-  ctx.font = "800 5px 'Space Grotesk', Inter, sans-serif";
   ctx.textBaseline = "top";
-  ctx.fillText("MONTHLY REVIEW", 5, 4);
-  const bars = [0.5, 0.7, 0.62, 0.85, 0.78];
-  bars.forEach((b, i) => {
-    ctx.fillStyle = i === bars.length - 1 ? "#2563EB" : "#93C5FD";
-    const bw = (w - 14) / bars.length - 3, x = 6 + i * (bw + 3), bh = (h - 16) * b;
-    ctx.fillRect(x, h - 4 - bh, bw, bh);
+  ctx.fillStyle = "#E9C46A";
+  ctx.font = "800 4.6px 'SF Mono', Menlo, monospace";
+  ctx.fillText(S.title.slice(0, 40), 4, 3.5);
+  // the clauses, a coloured light for each, the one in hand glowing
+  const rows = S.clauses.slice(0, 6), listW = w * 0.64, rh = Math.min(6.4, (h - 13) / Math.max(1, rows.length));
+  rows.forEach((c, i) => {
+    const y = 11 + i * rh, on = i === S.active;
+    ctx.fillStyle = on ? `rgba(233,196,106,${0.14 + 0.08 * Math.sin(t * 3)})` : "rgba(255,255,255,0.05)";
+    ctx.fillRect(4, y, listW - 4, rh - 1.2);
+    ctx.fillStyle = LEVEL_COLOR[c.level];
+    ctx.beginPath();
+    ctx.arc(7.5, y + (rh - 1.2) / 2, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = on ? "#FEF3C7" : "#D1DDD5";
+    ctx.font = "700 3.4px 'SF Mono', Menlo, monospace";
+    ctx.fillText(c.k.slice(0, 24), 11, y + (rh - 1.2) / 2 - 1.7);
   });
+  // the tally and the next date
+  const x0 = listW + 4, bw = w - x0 - 4;
+  const n = (l: "red" | "amber" | "green") => rows.filter((c) => c.level === l).length;
+  (["red", "amber", "green"] as const).forEach((l, i) => {
+    const y = 11 + i * 7.2;
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fillRect(x0, y, bw, 6);
+    ctx.fillStyle = LEVEL_COLOR[l];
+    ctx.fillRect(x0, y, 1.2, 6);
+    ctx.font = "800 4.6px 'Space Grotesk', Inter, sans-serif";
+    ctx.fillText(String(n(l)), x0 + 3.5, y + 0.8);
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "700 2.8px 'SF Mono', Menlo, monospace";
+    ctx.fillText(l === "red" ? "PUSH BACK" : l === "amber" ? "ASK" : "FINE", x0 + 9, y + 1.8);
+  });
+  if (S.date) {
+    const y = 11 + 3 * 7.2 + 1;
+    ctx.fillStyle = "#E9C46A";
+    ctx.fillRect(x0, y, bw, Math.max(6, h - y - 3));
+    ctx.fillStyle = "#10241C";
+    ctx.font = "800 2.8px 'SF Mono', Menlo, monospace";
+    ctx.fillText("KEY DATE", x0 + 2, y + 1.4);
+    ctx.font = "800 3.3px 'SF Mono', Menlo, monospace";
+    ctx.fillText(S.date.slice(0, 18), x0 + 2, y + 5);
+  }
   ctx.textBaseline = "alphabetic";
 }
 
-/** Floor 4's slab, floors, rugs, back walls, lift, sign, Finance Desk's and People Desk's screens and the boardroom's (floor-4 rows). */
-export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, finance: FinanceScreenState | null, people: PeopleScreenState | null = null) {
+/** Floor 4's slab, floors, rugs, back walls, lift, sign, and the Finance, People and Legal Desk screens (floor-4 rows). */
+export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, finance: FinanceScreenState | null, people: PeopleScreenState | null = null, legal: LegalScreenState | null = null) {
   box(ctx, 0, 0, -0.12, FLOOR4_W, GRID_H, 0.12, { top: "#E5EAF2", left: "#D3DBE7", right: "#C5CEDC" });
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < FLOOR4_W; x++) {
@@ -618,25 +677,25 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
     }
   }
   // the stone rug under the two sofas in the back-left corner, the waiting corner's, Finance Desk's aisle runner,
-  // the boardroom's carpet, People Desk's runner between its two rows
+  // Legal Desk's carpet under its desks, People Desk's runner between its two rows
   flatRect(ctx, 0.5, 0.2, 4.0, 4.6, "#C9D6EA");
   flatRect(ctx, 0.7, 0.4, 3.6, 4.2, "#EEF3FA");
   flatRect(ctx, 4.15, 11.3, 1.7, 4.5, "rgba(249,168,184,0.35)");
   flatRect(ctx, 23.2, 11.4, 4.6, 4.0, "#E7D9B8");
   flatRect(ctx, 23.4, 11.6, 4.2, 3.6, "#F6EFDD");
   flatRect(ctx, 17.2, 4.2, 12.6, 1.6, "rgba(147,197,253,0.3)");
-  flatRect(ctx, 8.6, 0.3, 6.8, 4.2, "#D6BFA0");
-  flatRect(ctx, 8.8, 0.5, 6.4, 3.8, "#EADBC4");
+  flatRect(ctx, 7.4, 0.6, 6.2, 4.2, "#B9CDBD");
+  flatRect(ctx, 7.6, 0.8, 5.8, 3.8, "#DCE7DB");
   // lift lobby mat
   flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(147,197,253,0.35)");
 
   // back walls: cool white, with a muted paint band along the bottom of each room
-  backWallY(ctx, 0, FLOOR4_W, F3_NORTH_WINDOWS, "#F5F7FB");
+  backWallY(ctx, 0, FLOOR4_W, F4_NORTH_WINDOWS, "#F5F7FB");
   backWallX(ctx, 0, GRID_H, F3_WEST_WINDOWS, "#EEF2F8");
   const N: Plane = (u, z) => iso(u, 0.01, z);
   const W: Plane = (u, z) => iso(0.01, u, z);
-  wainscot(ctx, N, 0, F4_BOARD_X, "#DCE3EE");
-  wainscot(ctx, N, F4_BOARD_X, F4_FIN_X, "#E2CDB0");
+  wainscot(ctx, N, 0, F4_LEGAL_X, "#DCE3EE");
+  wainscot(ctx, N, F4_LEGAL_X, F4_FIN_X, "#B9CDBD");
   wainscot(ctx, N, F4_FIN_X, FLOOR4_W, "#C9D9F0");
   wainscot(ctx, W, 0, F4_PPL_Y, "#DCE3EE");
   wainscot(ctx, W, F4_PPL_Y, GRID_H, "#F5C6CF");
@@ -670,6 +729,17 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
     ctx.restore();
   }
   void F4_PPL_X;
-  // the boardroom's review screen
-  northPanel(ctx, BOARD_SCREEN, (w, h) => drawBoardScreen(ctx, w, h));
+  // Legal Desk: the contract screen on the back wall, with a sign over it
+  northPanel(ctx, LEGAL_SCREEN, (w, h) => drawLegalScreen(ctx, w, h, legal, t));
+  {
+    const c = N((LEGAL_SCREEN.x0 + LEGAL_SCREEN.x1) / 2, LEGAL_SCREEN.z1 + 0.3);
+    ctx.save();
+    ctx.transform(1, 0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = "#14532D";
+    ctx.font = "800 6.5px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LEGAL DESK", 0, 0);
+    ctx.restore();
+  }
 }

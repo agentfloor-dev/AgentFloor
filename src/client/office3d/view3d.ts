@@ -82,6 +82,8 @@ export class View3D {
   private financeSeen: unknown = undefined;
   private peopleSeen: unknown = undefined;
   private peopleBlink = -1;
+  private legalSeen: unknown = undefined;
+  private legalBlink = -1;
   private financeBlink = -1;
   private queueBlink = -1;
   private launchBlink = -1;
@@ -550,6 +552,11 @@ export class View3D {
       this.peopleSeen = st.people;
       this.peopleBlink = Math.floor(st.t * 4);
       if (this.office.up4.visible) this.office.drawPeople(st.people, st.t);
+    }
+    if (st.legal !== this.legalSeen || (this.floor === 4 && Math.floor(st.t * 4) !== this.legalBlink)) {
+      this.legalSeen = st.legal;
+      this.legalBlink = Math.floor(st.t * 4);
+      if (this.office.up4.visible) this.office.drawLegal(st.legal, st.t);
     }
     if (st.arena !== this.arenaSeen || (st.arena && Math.floor(st.t * 3) !== this.arenaBlink)) {
       this.arenaSeen = st.arena;
