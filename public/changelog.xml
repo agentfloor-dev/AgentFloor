@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sat, 05 Dec 2026 22:32:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 06 Dec 2026 10:14:00 GMT</lastBuildDate>
+<item>
+<title>Legal Desk on floor 4</title>
+<link>https://agentfloor.works/changelog#2026-12-06-dbeed2d</link>
+<guid isPermaLink="false">agentfloor-2026-12-06-dbeed2d</guid>
+<pubDate>Sun, 06 Dec 2026 10:14:00 GMT</pubDate>
+<description>Floor 4 gets a third team, the Legal Desk: Simone, Declan, Naomi, Lorenzo, Adele and Wesley, in a green glass room along the back wall where the boardroom was, all facing the contract screen, in 2D and 3D. Pick Legal kit and say what you need: you get the contract (an NDA, a freelance, service or consulting agreement) with a form for its blanks, your site's terms, privacy policy and cookies as one page to link from your footer, a name check with links to the official trademark searches, and the letter you need to send, plus the deal in one page. Attach a contract you were sent, or add it in the Review tab: it's read in your browser and party names, signature lines, emails, phone numbers, links and bank and account numbers are taken out before any text leaves it. Naomi marks each clause red (push back), amber (ask) or green (fine), says what to ask for instead, and every quote she gives is checked against the contract. The key dates go in a calendar file, with the last day to cancel before it renews worked out in code; two versions of a contract are compared word by word in your browser with no AI; and Ask the contract answers from the contract only, with the clause it comes from. Wherever a detail isn't known, the team leaves a [placeholder] instead of making it up. One legal kit a day on the free plan. General information, not legal advice.</description>
+</item>
 <item>
 <title>People Desk on floor 4</title>
 <link>https://agentfloor.works/changelog#2026-12-05-a13a74e</link>
