@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sun, 06 Dec 2026 14:01:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 06 Dec 2026 17:05:00 GMT</lastBuildDate>
+<item>
+<title>App Studio levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-06-d22c7a1</link>
+<guid isPermaLink="false">agentfloor-2026-12-06-d22c7a1</guid>
+<pubDate>Sun, 06 Dec 2026 17:05:00 GMT</pubDate>
+<description>App Studio levels up, from a prototype to an app you can put in the stores. Clara writes the App Store and Google Play listing (name, subtitle, keywords, descriptions, a category and a caption for every screenshot), and code checks every field against the store's limit and rules: characters left, keywords that repeat the name or waste characters (Tidy the keywords fixes them), and Google Play's rules for names. Pablo paints the icon, and 29 files are made in your browser: iOS with Xcode's Contents.json and a 1024 App Store icon with no alpha channel, Android's launcher sizes and the Play Store icon, favicons and a maskable web icon. The store screenshots are the prototype's real screens: opened in a locked sandbox, tapped through the way a new user would, and photographed under a status bar with Clara's captions, at App Store's 1290 x 2796 and Google Play's 1080 x 1920, plus Play's feature graphic. The same screens become a demo video for posts and an 886 x 1920 App Store preview, recorded in your browser. Once published, the prototype installs on a phone: a name, the icon, the app's colours and an offline worker, so it opens like an app even with no connection, and the project ZIP gets the same files. Ask the code answers questions about your app's code with the file and line, and every place is checked against the real files before you see it. Everything goes in one store kit ZIP with a README. Also fixed: links to part of a page inside a prototype preview now stay in the prototype. The listing and each question use one chat message, Pablo's icon one image; the rest uses nothing.</description>
+</item>
 <item>
 <title>Creative Studio levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-06-fac4c81</link>
