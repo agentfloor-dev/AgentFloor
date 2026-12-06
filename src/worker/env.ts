@@ -61,6 +61,8 @@ export interface Env {
   QUOTA_FINANCE?: string;
   PEOPLE_GLOBAL_PER_DAY?: string;
   QUOTA_PEOPLE?: string;
+  LEGAL_GLOBAL_PER_DAY?: string;
+  QUOTA_LEGAL?: string;
   QUOTA_JOBS?: string;
   JOBS_PER_DAY?: string;
   RH_EXPLORER_URL?: string;

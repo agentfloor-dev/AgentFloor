@@ -170,6 +170,19 @@ Six people who do the hiring and people side of a small business. See [People De
 | **Rowan** | Onboarding | Before day one, week one and 30/60/90-day goals. |
 | **Ansel** | Reviews & Growth | Review forms, one-on-ones and growth plans. |
 
+## Legal Desk (floor 4)
+
+Six people who do the contracts side of a small business. See [Legal Desk](/legal-desk). They work behind the green glass along the back wall of floor 4, where the boardroom was, facing the contract screen.
+
+| | Role | Good for |
+|---|---|---|
+| **Simone** | Legal Lead | The deal in one page: what matters, what to do this week, when to call a lawyer. |
+| **Declan** | Contracts | NDAs, freelance, service and consulting agreements, with a blank for every detail nobody gave. |
+| **Naomi** | Contract Review | Reading contracts you were sent, clause by clause: push back, ask, or fine. |
+| **Lorenzo** | Terms & Privacy | Terms of service, privacy policies and cookie notices for your site. |
+| **Adele** | Brand & IP | Checking a name before you use it, and making sure you own the work you pay for. |
+| **Wesley** | Letters & Notices | Payment reminders, notices ending a contract, cease-and-desist letters. |
+
 ## Office
 
 | | Role | Good for |

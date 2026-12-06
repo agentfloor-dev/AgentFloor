@@ -10,5 +10,9 @@ describe("which output a task wants", () => {
     expect(detectOutput("buat website toko kue")).toBe("site");
     expect(detectOutput("Write a launch plan for my app")).toBe("text");
     expect(detectOutput("Make a pitch deck for investors")).toBe("slides");
+    expect(detectOutput("Draft an NDA for a design partner")).toBe("legal");
+    expect(detectOutput("I need a freelance contract for a logo job")).toBe("legal");
+    expect(detectOutput("Terms of service and privacy policy for my website")).toBe("legal");
+    expect(detectOutput("Write an offer letter for our first designer")).toBe("people");
   });
 });

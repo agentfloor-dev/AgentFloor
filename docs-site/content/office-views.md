@@ -103,7 +103,7 @@ The office has four floors:
 - **Floor 1:** the team, App Studio and the Holder Lounge.
 - **Floor 2:** Launch Studio, Commerce Desk, Creative Studio, Onchain Desk, a lounge corner and a roof terrace.
 - **Floor 3:** the pastel floor. It sits on top of floor 2's rooms (the roof terrace stays open) and has Agent Studio with its test arena screen, Game Studio in the Gaming nook with its playtest TV and an arcade cabinet, Support Desk in the corner room by the lift with its call booth and queue screen, the boba bar by the lift, the Loft (a checkerboard rug, bean bags, swing chairs, a wavy mirror and a polaroid wall) and the vinyl corner.
-- **Floor 4:** the top floor, on top of floor 3. Finance Desk behind blue glass with its numbers screen, People Desk in the rose glass room by the lift with its hiring pipeline on the west wall, the boardroom with its review screen, two sofas in the back-left corner, and the atrium with the coffee bar against the boardroom glass and a waiting sofa.
+- **Floor 4:** the top floor, on top of floor 3. Finance Desk behind blue glass with its numbers screen, People Desk in the rose glass room by the lift with its hiring pipeline on the west wall, Legal Desk behind green glass along the back wall (where the boardroom was) with its contract screen, two sofas facing each other in the back-left corner, and the atrium with the coffee bar against the Legal Desk glass and a waiting sofa.
 
 How to get around:
 

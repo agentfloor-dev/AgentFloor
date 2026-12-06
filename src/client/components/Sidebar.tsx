@@ -73,13 +73,16 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   // People Desk can read a job description, handbook or notes (a PDF or Word file) as context
   const peopleMode = outputKind === "people" && (!attachment || attachment.kind === "doc");
   const pplLeft = quota ? Math.max(0, (quota.limits.people ?? 1) - (quota.used.people ?? 0)) : null;
+  // Legal Desk can read a contract you were sent (a PDF or Word file): names and numbers are taken out in the browser first
+  const legalMode = outputKind === "legal" && (!attachment || attachment.kind === "doc");
+  const lglLeft = quota ? Math.max(0, (quota.limits.legal ?? 1) - (quota.used.legal ?? 0)) : null;
   const onchainMode = outputKind === "onchain" && !attachment;
   const ocLeft = quota ? Math.max(0, (quota.limits.onchain ?? 1) - (quota.used.onchain ?? 0)) : null;
   const canRun =
     !!runner &&
     !running &&
     !meetingOpen &&
-    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : onchainMode ? ocLeft !== 0 : financeMode ? finLeft !== 0 : peopleMode ? pplLeft !== 0 : left !== 0) &&
+    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : onchainMode ? ocLeft !== 0 : financeMode ? finLeft !== 0 : peopleMode ? pplLeft !== 0 : legalMode ? lglLeft !== 0 : left !== 0) &&
     (task.trim().length >= 3 || !!attachment);
   const run = (text = task) => {
     if (!runner || running || meetingOpen) return;
@@ -88,7 +91,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{peopleMode ? "Ask People Desk for a people kit" : imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{legalMode ? "Ask Legal Desk for a legal kit" : peopleMode ? "Ask People Desk for a people kit" : imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -100,6 +103,10 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
             ? "Tell Commerce Desk about the shop (optional): where you sell, who buys, what's not working"
             : financeMode && attachment
             ? "Tell Finance Desk about the business (optional): what you sell, where you're based, what worries you"
+            : legalMode && attachment
+            ? "Tell Legal Desk about the deal (optional): which side you are on, what worries you. Names and numbers are taken out of the contract in your browser first."
+            : legalMode
+            ? "Tell Legal Desk what you need. e.g. “A freelance contract for a logo job for a bakery, $1,200, half up front”, or attach a contract you were sent to have it reviewed."
             : peopleMode && attachment
             ? "Tell People Desk about the role (optional): the job, the team, where, the pay range"
             : peopleMode
@@ -182,6 +189,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="support">Support kit (Support Desk)</option>
                 <option value="finance">Finance kit (Finance Desk)</option>
                 <option value="people">People kit (People Desk)</option>
+                <option value="legal">Legal kit (Legal Desk)</option>
                 <option value="sales">Target companies (sales desk)</option>
                 <option value="board">Board of Advisors (stress-test an idea)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
@@ -246,7 +254,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : financeMode ? "Give to Finance Desk" : peopleMode ? "Give to People Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : financeMode ? "Give to Finance Desk" : peopleMode ? "Give to People Desk" : legalMode ? "Give to Legal Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
           </button>
         )}
       </div>

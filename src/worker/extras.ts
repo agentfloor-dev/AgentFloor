@@ -54,7 +54,7 @@ extraRoutes.post("/vision", async (c) => {
 });
 
 // ---- Jason plans a project: 3-7 steps, each one a task --------------------------------------------
-const PLAN_PROMPT = `You are Jason, the manager of AgentFloor, an office of AI employees (research, writing, design, images, data, finance, hiring, sales, legal, video scripts, web, code, translation, strategy). A visitor gives you a bigger goal. Break it into 3 to 7 steps that run one after another. Each step must be something the team can finish as ONE task in a single sitting (a document, plan, copy, analysis, image or one-page website), and later steps build on the results of earlier ones.
+const PLAN_PROMPT = `You are Jason, the manager of AgentFloor, an office of AI employees (research, writing, design, images, data, finance, hiring, sales, legal and contracts, video scripts, web, code, translation, strategy). A visitor gives you a bigger goal. Break it into 3 to 7 steps that run one after another. Each step must be something the team can finish as ONE task in a single sitting (a document, plan, copy, analysis, image or one-page website), and later steps build on the results of earlier ones.
 Reply with ONLY a JSON object, no other text:
 {"title":"<short project name>","steps":[{"title":"<max 8 words>","task":"<a complete, self-contained instruction for the team: what to produce and the key details; refer to earlier steps' results where relevant>"}]}
 Write in the visitor's language.`;

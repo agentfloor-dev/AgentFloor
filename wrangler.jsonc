@@ -58,6 +58,7 @@
     "QUOTA_SUPPORT": "1",
     "QUOTA_FINANCE": "1",
     "QUOTA_PEOPLE": "1",
+    "QUOTA_LEGAL": "1",
     "PAGES_ORIGIN": "https://pages.agentfloor.works",
     "APP_GLOBAL_PER_DAY": "15",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGT1JD1OqesNVbqO",

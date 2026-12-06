@@ -2,14 +2,15 @@
 import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
-import type { FinanceScreenState, PeopleScreenState } from "../office/upstairs";
+import type { FinanceScreenState, LegalScreenState, PeopleScreenState } from "../office/upstairs";
+import { LEGAL_LIMITS, LEGAL_SECTIONS, brandMarkdown, checkQuotes, contractMarkdown, keyDates, letterMarkdown, levelCounts, parseBrand, parseContract, parseLetter, parseReview, parseTerms, redactContract, reviewMarkdown, sortClauses, termsMarkdown, type ContractDoc, type LegalKit } from "../../shared/legal";
 import { PEOPLE_LIMITS, PEOPLE_SECTIONS, fallbackScorecard, interviewMarkdown, jobMarkdown, offerMarkdown, onboardingMarkdown, parseInterview, parseJob, parseOffer, parseOnboarding, parseReviews, parseScreen, rankCandidates, reviewsMarkdown, weightedScore, type Candidate, type PeopleKit } from "../../shared/people";
 import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
 import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, LEGAL_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, sequelTitle, withHero, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
@@ -84,6 +85,29 @@ function peopleScreen(kit: PeopleKit, active: number): PeopleScreenState {
       { k: "SHORTLIST", n: strong },
       { k: "OFFER", n: kit.offer ? 1 : 0 },
     ],
+    active,
+  };
+}
+
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+/** What Legal Desk's screen shows: Naomi's clauses for the latest contract she read (red first, the next date that
+ *  matters), or, while a kit is being made, its five parts. */
+function legalScreen(kit: LegalKit, active: number): LegalScreenState {
+  const d = [...kit.docs].reverse().find((x) => x.review);
+  if (d?.review) {
+    const today = new Date().toISOString().slice(0, 10);
+    const next = keyDates([d]).find((x) => x.date && x.date >= today);
+    const day = next ? `${Number(next.date.slice(8, 10))} ${MON[Number(next.date.slice(5, 7)) - 1]}` : "";
+    return {
+      title: (d.review.title || "CONTRACT").toUpperCase(),
+      clauses: sortClauses(d.review.clauses).map((c) => ({ k: (c.topic || c.ref || "CLAUSE").toUpperCase(), level: c.level })),
+      active,
+      date: next ? `${next.computed ? (d.review.term?.renews ? "CANCEL BY" : "NOTICE BY") : "ON"} ${day}` : undefined,
+    };
+  }
+  return {
+    title: (kit.contract?.title || kit.need || "YOUR DEAL").toUpperCase(),
+    clauses: LEGAL_SECTIONS.map((s) => ({ k: s.title.toUpperCase(), level: kit.sections.some((x) => x.role === s.role) ? "green" : "amber" })),
     active,
   };
 }
@@ -2081,6 +2105,163 @@ ${credit}`,
       this.scene.setWorking("julian", false);
       this.scene.setBusy("julian", false);
       this.involved.delete("julian");
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Legal Desk (floor 4, the old boardroom): Jason takes the lift up to brief Simone; the kit goes desk to desk
+  // (Declan's contract → Lorenzo's terms and privacy → Adele's name check → Wesley's letter → Simone's one page)
+  // while the contract screen fills in. A contract the visitor was sent is cut down in the browser first (party
+  // names, signatures, contacts, account numbers out); Naomi reviews it before Simone writes her page, and her
+  // quotes are checked against the contract here. More contracts can be reviewed from the kit (legalReview).
+  async legal(task: string, doc?: { file: string; raw: string }) {
+    let sent: ContractDoc | null = null;
+    if (doc) {
+      const { text, removed } = redactContract(doc.raw);
+      if (text.length >= 200) sent = { file: doc.file, text: text.slice(0, LEGAL_LIMITS.docChars), removed };
+      else actions.toast(`${doc.file} has almost no text (a scanned contract can't be read yet), so Legal Desk will work from what you wrote.`);
+    }
+    const context = sent ? `A contract the visitor was sent, with party names, contacts and numbers taken out:\n${sent.text}`.slice(0, 16_000) : undefined;
+    const token = await this.begin(task, "legal", `Legal kit: ${task}`, undefined, (visitorId, t) => api.legalStart({ visitorId, task: t, context }));
+    if (!token) return;
+    const ctx = withProfile(context, 15_000);
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const kit: LegalKit = { business: shortTitle(task), need: shortTitle(task), contract: null, terms: null, brand: null, letter: null, sections: [], docs: [] };
+    let reviewMd = "";
+    const step = async (who: EmployeeId, status: string[], call: () => Promise<{ text: string; mode: Result["mode"] }>) => {
+      let k = 0;
+      this.work(who, status[0]);
+      window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        k = Math.min(status.length - 1, k + 1);
+        this.work(who, status[k]);
+      }, 6000);
+      try {
+        try {
+          return await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(who)} is giving it another go.`, who);
+          return await call();
+        }
+      } finally {
+        window.clearInterval(timer);
+      }
+    };
+    try {
+      actions.log("Jason took the lift to floor 4 to brief Legal Desk.", JASON);
+      this.follow(JASON, 4);
+      await this.brief("simone", sent ? "draft what this deal needs and have Naomi read the contract they were sent" : "draft what this deal needs");
+      this.scene.setLegalScreen(legalScreen(kit, 0));
+      let prev: EmployeeId = "simone";
+      for (let i = 0; i < LEGAL_SECTIONS.length; i++) {
+        const sec = LEGAL_SECTIONS[i];
+        if (sec.role === "lead" && sent) {
+          // Naomi reads the contract they were sent before Simone writes her page
+          await this.handOff(prev, "naomi", `Here's the contract they were sent (${sent.removed} names and numbers taken out)`);
+          if (this.job) board.update(this.job.card, { who: "naomi", col: "doing" });
+          const res = await step("naomi", ["Reading it clause by clause…", "Marking what to push back on…", "Copying the exact words…"], () => api.legalReview({ token, side: task.slice(0, 1200), text: sent!.text }));
+          actions.noteMode(res.mode);
+          if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+          const review = parseReview(res.text);
+          if (review) {
+            const checked = checkQuotes(review, sent.text);
+            kit.docs.push({ ...sent, review: checked });
+            const n = levelCounts(checked);
+            reviewMd = `## Contract review: ${sent.file}\n\n${reviewMarkdown({ ...checked, clauses: sortClauses(checked.clauses) })}`;
+            actions.log(`Naomi read ${sent.file}: ${n.red} to push back on, ${n.amber} to ask about, ${n.green} fine.`, "naomi");
+          } else {
+            kit.docs.push(sent);
+            actions.log(`Naomi couldn't finish reading ${sent.file}. You can review it again from the kit.`, "naomi");
+          }
+          this.scene.setLegalScreen(legalScreen(kit, 0));
+          prev = "naomi";
+        }
+        if (prev !== sec.who) await this.handOff(prev, sec.who, i > 0 ? `${LEGAL_SECTIONS[i - 1].title}: done` : "your part");
+        prev = sec.who;
+        if (this.job) board.update(this.job.card, { who: sec.who, col: "doing" });
+        if (!kit.docs.length) this.scene.setLegalScreen(legalScreen(kit, i));
+        const brief = [...kit.sections.map((x) => x.markdown), reviewMd].filter(Boolean).join("\n\n").slice(-LEGAL_LIMITS.maxBrief + 2000);
+        const res = await step(sec.who, sec.status, () => api.legalStep(sec.role, { token, task, context: ctx, brief }));
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+        let md = res.text;
+        if (sec.role === "contract") {
+          kit.contract = parseContract(res.text);
+          md = `## The contract\n\n${kit.contract ? contractMarkdown(kit.contract) : res.text}`;
+          if (kit.contract) actions.log(`Declan drafted the ${kit.contract.kind || "contract"}, with a blank for every detail nobody gave.`, "declan");
+        } else if (sec.role === "terms") {
+          kit.terms = parseTerms(res.text);
+          md = `## Terms and privacy\n\n${kit.terms ? termsMarkdown(kit.terms) : res.text}`;
+        } else if (sec.role === "brand") {
+          kit.brand = parseBrand(res.text);
+          md = `## Name and ownership\n\n${kit.brand ? brandMarkdown(kit.brand) : res.text}`;
+        } else if (sec.role === "letter") {
+          kit.letter = parseLetter(res.text);
+          md = `## The letter\n\n${kit.letter ? letterMarkdown(kit.letter) : res.text}`;
+        } else {
+          md = /^##\s/.test(res.text.trim()) ? res.text.trim() : `## The deal in one page\n\n${res.text.trim()}`;
+        }
+        kit.sections.push({ role: sec.role, who: sec.who, title: sec.title, markdown: md });
+        if (kit.contract && !kit.docs.length) kit.need = kit.contract.title || kit.need;
+        actions.log(`${name(sec.who)} finished: ${sec.title}.`, sec.who);
+      }
+      if (!kit.docs.length) this.scene.setLegalScreen(legalScreen(kit, -1));
+      this.scene.setStatus("simone", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 4) this.follow("simone", 1);
+      await this.report("simone");
+      const lead = kit.sections.find((x) => x.role === "lead");
+      const rest = kit.sections.filter((x) => x.role !== "lead");
+      const title = `Legal kit: ${kit.business}`;
+      const md = `# ${title}\n\n*Made by Legal Desk on floor 4: Simone (lead), Declan (contract), ${sent ? "Naomi (review), " : ""}Lorenzo (terms and privacy), Adele (name and ownership) and Wesley (letter). Fill in every [placeholder]. ${sent ? `Names, contacts and numbers were taken out of ${sent.file} in your browser before Naomi read it, and her quotes were checked against it. ` : ""}Review more contracts in the Review tab. General information, not legal advice: have a lawyer where you are check before anything is signed or sent.*\n\n${[lead?.markdown, reviewMd, ...rest.map((x) => x.markdown)].filter(Boolean).join("\n\n")}`;
+      this.finish({ title, markdown: md, task, mode, extra: { kind: "legal", kit, token, tokenExp: Date.now() + LEGAL_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...LEGAL_IDS].filter((id) => id !== "naomi" || !!sent));
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  /** Naomi reviews a contract from the kit (already cut down in the browser), clause by clause; her quotes are
+   *  checked against the contract here, and the key dates (the notice deadline worked out in code) go on the screen. */
+  async legalReview(resultId: string, doc: ContractDoc) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    const ex = r?.extra;
+    if (!r || ex?.kind !== "legal") return;
+    if (!ex.token || (ex.tokenExp ?? 0) < Date.now()) return actions.toast("This Legal Desk session has ended. Ask the desk for a new kit to review more contracts.");
+    if (ex.kit.docs.filter((d) => d.review).length >= LEGAL_LIMITS.docs) return actions.toast(`Up to ${LEGAL_LIMITS.docs} contracts per kit.`);
+    const st = useStore.getState();
+    if (st.running || st.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    this.claim("naomi");
+    try {
+      this.follow("naomi", 4);
+      this.work("naomi", `Reading ${doc.file}…`);
+      actions.log(`Naomi got ${doc.file} to review, with ${doc.removed} names, contacts and numbers taken out in your browser.`, "naomi");
+      const res = await api.legalReview({ token: ex.token, side: (r.task ?? ex.kit.need).slice(0, 1200), text: doc.text });
+      actions.noteMode(res.mode);
+      const review = parseReview(res.text);
+      if (!review) return actions.toast("Naomi couldn't read that one. Try again, or with a shorter contract.");
+      const checked = checkQuotes(review, doc.text);
+      const cur = useStore.getState().results.find((x) => x.id === resultId)?.extra;
+      if (cur?.kind !== "legal") return;
+      const kit = { ...cur.kit, docs: [...cur.kit.docs.filter((d) => d.file !== doc.file), { ...doc, review: checked }] };
+      actions.updateExtra(resultId, { ...cur, kit });
+      this.scene.setLegalScreen(legalScreen(kit, 0));
+      const n = levelCounts(checked);
+      const lost = checked.clauses.filter((c) => c.quote && !c.found).length;
+      actions.log(`Naomi read ${doc.file}: ${n.red} to push back on, ${n.amber} to ask about, ${n.green} fine.${lost ? ` ${lost} quote${lost === 1 ? "" : "s"} couldn't be found in the contract word for word.` : ""}`, "naomi");
+      actions.toast(`Naomi reviewed ${doc.file}: ${n.red} red, ${n.amber} amber, ${n.green} green.`);
+    } catch (err) {
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This Legal Desk session has run out of steps. Ask the desk for a new kit to review more contracts.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("naomi", false);
+      this.scene.setBusy("naomi", false);
+      this.involved.delete("naomi");
     }
   }
 

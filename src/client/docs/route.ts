@@ -58,6 +58,13 @@ export function runComposer(task: string): boolean {
     useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
     return true;
   }
+  if (att?.kind === "doc" && s.outputKind === "legal") {
+    // Legal Desk: a contract you were sent is cut down in the browser (names, contacts, numbers out), used as the
+    // kit's context, and reviewed by Naomi at the end
+    void docs.legal(text.length >= 3 ? text : `Review ${att.name} and draft what I need`, { file: att.name, raw: documentText(att) });
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
   if (att) {
     const wantsTranslate = s.docAction === "translate" || (s.docAction === "auto" && (TRANSLATE_RE.test(text) || att.kind === "slides"));
     if (wantsTranslate) {
@@ -112,6 +119,7 @@ export function runComposer(task: string): boolean {
   else if (out === "support") void docs.support(text);
   else if (out === "finance") void docs.finance(text);
   else if (out === "people") void docs.people(text);
+  else if (out === "legal") void docs.legal(text);
   else if (out === "sales") void docs.sales(text);
   else if (out === "board") void docs.advisors(text);
   else if (out === "research") void docs.research(text);

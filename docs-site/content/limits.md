@@ -19,6 +19,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Support kits from Support Desk | 1 |
 | Finance kits from Finance Desk | 1 |
 | People kits from People Desk | 1 |
+| Legal kits from Legal Desk | 1 |
 | Voice-overs and cold opens from Creative Studio | 3 |
 | Share links | 20 |
 | Voice messages (speak a task) | 20 |
@@ -34,6 +35,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Commerce Desk's tools:** Elif's buyer replies use one chat message each. Beatriz's review dashboard, listings in other languages, changes to a kit and this week vs last week are team tasks. Pablo's lifestyle shot uses one image. The marketplace files, listing images, price calculator, restock plan, purchase order and calendar reminders are made in your browser and use nothing.
 - **Launch Studio's tools:** the landing page uses one website; Pablo's post pictures and moodboard use one image each; Jonas reading your numbers and changing a kit are team tasks. The calendar files, post cards, ad previews, HTML emails, press kit, tracking links and brand kit are made in your browser and use nothing.
 - **Onchain Desk's tools:** comparing two tokens uses one chat message; the beginner rewrite is a team task; a daily watchlist is one of your five schedules. The holder map, burn report, transaction diagram, approvals list, tokenomics and fact card use nothing. Level 2: Check before you sign, Read the contract, Linked holders and the holder snapshot use one chat message each (given back if the tool can't finish); the 30-day chart uses nothing.
+- **Legal Desk's tools:** reviewing a contract uses the legal kit's own session (up to 6 contracts, for 3 hours after the kit is made); Ask the contract uses one chat message per question; comparing two versions and the key dates use nothing.
 - **Agent Studio's tools:** each answer in the try-it-live chat uses one chat message. New versions (up to four per agent) and Agent vs Agent rounds (three) are part of the kit. Giving the agent its own page uses one publish. On that page, each visitor's network can send 30 messages a day and each page answers up to 300 a day; they don't use your allowance. Web searches by agents are limited per day. The card, the code ZIP, agent JSON, MCP config and ERC-8004 file are made in your browser and use nothing.
 - **Support Desk's help desk:** putting the help center online uses one publish. The bubble answers up to 20 questions a day from each visitor's network and up to 300 a day per help desk; they don't use your allowance. Otto's new articles and Jade's report can be asked for six times a day per help desk in total. An inbox import is part of the kit (while its session lasts).
 - **Game Studio's tools:** Lena's playtest runs in your browser and uses nothing. Fixes and remixes are part of the game. Publishing a game uses one of your pages. The sprite sheet, cover, sound board and HTML download use nothing.
