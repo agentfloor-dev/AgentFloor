@@ -7,7 +7,7 @@ const STEPS = [
   {
     target: "office",
     title: "Welcome to AgentFloor!",
-    text: "I'm Rosa, the receptionist. This is your team of AI employees, each with their own desk and skills. The east wing is App Studio, where ten engineers build apps, and the lift takes you up to Launch Studio, Commerce Desk and Creative Studio on floor 2.",
+    text: "I'm Rosa, the receptionist. This is your team of AI employees, each with their own desk and skills. Floor 1 is the core team and App Studio. The lift goes up to Launch, Commerce, Creative and Onchain on floor 2, Agent Studio, Support Desk and Game Studio on floor 3, and Finance, People and Legal on floor 4.",
   },
   {
     target: "composer",

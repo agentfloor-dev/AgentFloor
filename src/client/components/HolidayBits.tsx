@@ -52,12 +52,12 @@ export function HolidayHeader({ seasonal }: { seasonal: boolean }) {
   return (
     <>
       {season && (
-        <button type="button" className="btn ghost small hide-sm holiday-btn" onClick={holidayUi.openAdvent} title="A door a day: each one is a little scene in the office">
+        <button type="button" className="btn ghost small hide-sm hide-h2 holiday-btn" onClick={holidayUi.openAdvent} title="A door a day: each one is a little scene in the office">
           🎄 Advent
         </button>
       )}
       {on && (
-        <span className="party-pill on hide-sm" title="The year-end party, in the lounge. Everyone watching sees it at the same time.">
+        <span className="party-pill on hide-sm hide-h2" title="The year-end party, in the lounge. Everyone watching sees it at the same time.">
           🎉 The party is on!
         </span>
       )}
@@ -72,7 +72,7 @@ function RadioButton({ holiday }: { holiday: boolean }) {
   const line = useRadio((s) => s.line);
   useEffect(() => radio.setHoliday(holiday), [holiday]);
   return (
-    <span className={`radio-box hide-sm ${on ? "on" : ""}`}>
+    <span className={`radio-box hide-sm hide-h2 ${on ? "on" : ""}`}>
       <button type="button" className="btn ghost small" aria-pressed={on} onClick={() => radio.toggle(holiday)} title={on ? "Turn Floor FM off" : "Floor FM: lo-fi for working, made live in your browser, with DJ Kwame"}>
         📻 Radio
       </button>

@@ -2314,7 +2314,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   .side > .tabs { position: sticky; top: 0; z-index: 2; background: var(--card); }
   .side > .tab-body { flex: none; overflow: visible; min-height: 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 }
-@media (max-width: 380px) {
+/* the name next to the logo goes first on a phone, so the menu button always fits (390-430px phones too) */
+@media (max-width: 440px) {
   .wordmark { display: none; }
 }
 @media (max-width: 860px) {
@@ -3497,3 +3498,39 @@ tr.octio-other td { color: #64748b; }
 .cl2-settings input[type=number] { width: 64px; }
 .ll2-week tr.cl2-base td { font-weight: 700; }
 .cl2-read { border-top: 1px solid var(--line, #e5e7eb); margin-top: 8px; padding-top: 6px; }
+
+/* ---------- laptops and tablets: the top bar and the office toolbar never squeeze onto two lines or
+   spill off the screen; what doesn't fit moves under Menu (top bar) or More (toolbar), least used first ---------- */
+@media (min-width: 861px) {
+  .topbar .btn, .topbar .quota-pill, .topbar .level-pill, .office-toolbar > .btn { white-space: nowrap; flex: none; }
+  .mobile-menu { top: 64px; right: 14px; }
+}
+@media (min-width: 861px) and (max-width: 1699px) {
+  .hide-h3 { display: none !important; }
+  .q-long { display: none; }
+  .q-short { display: inline; }
+  .menu-btn {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 4px; flex: none;
+    width: 38px; height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer;
+  }
+  .menu-btn span { display: block; height: 2px; border-radius: 2px; background: var(--text); }
+}
+@media (min-width: 861px) and (max-width: 1279px) {
+  .hide-h2 { display: none !important; }
+}
+@media (min-width: 861px) and (max-width: 1759px) {
+  .office-toolbar .tb-more { display: inline-flex; }
+  .office-toolbar .tb-t3 { display: none; }
+  .tb-more-menu { display: flex; flex-direction: column; position: absolute; top: 44px; right: 0; z-index: 30; min-width: 200px; padding: 6px; gap: 2px; }
+  .tb-more-menu button { display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 14px; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; white-space: nowrap; }
+  .tb-more-menu button:hover { background: var(--bg-soft, #f1f5f9); }
+  .tb-more-menu .tb-mi-t1, .tb-more-menu .tb-mi-t2 { display: none; }
+}
+@media (min-width: 861px) and (max-width: 1459px) {
+  .office-toolbar .tb-t2 { display: none; }
+  .tb-more-menu .tb-mi-t2 { display: flex; }
+}
+@media (min-width: 861px) and (max-width: 1149px) {
+  .office-toolbar .tb-t1 { display: none; }
+  .tb-more-menu .tb-mi-t1 { display: flex; }
+}

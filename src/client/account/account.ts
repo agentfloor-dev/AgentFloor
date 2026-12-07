@@ -41,7 +41,16 @@ const setSince = (t: number) => localStorage.setItem(SINCE_KEY, String(t));
  * here and is never sent: otherwise a link from a stranger would copy your work into their account.
  */
 const LOCAL_ONLY_KEY = "agentfloor.account.localOnly";
-let localOnly = new Set<string>(JSON.parse(localStorage.getItem(LOCAL_ONLY_KEY) || "[]") as string[]);
+let localOnly = new Set<string>(
+  (() => {
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem(LOCAL_ONLY_KEY) || "[]");
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return []; // a damaged value never stops the account from loading
+    }
+  })(),
+);
 function keepLocal(keys: string[] | null) {
   localOnly = new Set(keys ?? []);
   if (keys) localStorage.setItem(LOCAL_ONLY_KEY, JSON.stringify(keys));

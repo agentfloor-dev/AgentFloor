@@ -56,28 +56,29 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
       actions.toast(`Invite link: ${link}`);
     }
   };
-  // on a phone the first three stay in the row; the rest live under "More"
-  const items: { key: string; label: React.ReactNode; onClick: () => void; cls?: string; title?: string; phone: "row" | "more"; expanded?: boolean }[] = [
-    { key: "rec", label: <><span className="rec-icon" aria-hidden="true" /> Record meeting</>, onClick: () => services.meeting?.open(), cls: "rec", phone: "more" },
-    { key: "meet", label: "Call a meeting", onClick: () => setOpen((v) => !v), phone: "more", expanded: open },
-    { key: "talk", label: "🎙 Talk to the team", onClick: () => voiceMeetUi.open(), title: "A voice meeting: say what you need and the team answers out loud", phone: "more" },
-    { key: "board", label: "Task board", onClick: () => useBoard.setState({ open: true }), phone: "more" },
-    { key: "files", label: "Files", onClick: () => filesUi.open(), phone: "more" },
-    { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), phone: "row" },
-    { key: "hire", label: "＋ Hire", onClick: () => hiresUi.open(null), title: "Hire your own: design an AI employee who gets a desk and joins the team", phone: "more" },
-    { key: "projects", label: "Projects", onClick: () => projectsUi.open(), phone: "more" },
-    { key: "gallery", label: "Gallery", onClick: () => pagesUi.open(), title: "Websites and apps visitors built and shared. Remix one.", phone: "more" },
-    { key: "invite", label: "Invite", onClick: () => void invite(), title: "Get a link that brings a colleague into this office with you", phone: "row" },
-    { key: "pong", label: "🏓 Ping pong", onClick: () => pingPongUi.open(), title: "Play one of the team at ping pong in the break room. Wins count on the leaderboard.", phone: "more" },
-    { key: "cam", label: "📹 City Cam", onClick: () => cityCam.start(), title: "Security-camera view: it drifts from room to room and shows who's working on what", phone: "more" },
-    { key: "office", label: "🎨 Office", onClick: () => officeUi.open(), title: "Name your office, add your logo, pick the floor", phone: "more" },
-    { key: "holders", label: "Holders", onClick: () => holderUi.open(), cls: "holder-btn", phone: "row" },
+  // tier 0 always stays in the row; when the office is too narrow for the whole row, tier 3 moves under
+  // "More" first, then tier 2, then tier 1 (on a phone, everything but tier 0 lives under "More")
+  const items: { key: string; label: React.ReactNode; onClick: () => void; cls?: string; title?: string; tier: 0 | 1 | 2 | 3; expanded?: boolean }[] = [
+    { key: "rec", label: <><span className="rec-icon" aria-hidden="true" /> Record meeting</>, onClick: () => services.meeting?.open(), cls: "rec", tier: 1 },
+    { key: "meet", label: "Call a meeting", onClick: () => setOpen((v) => !v), tier: 1, expanded: open },
+    { key: "talk", label: "🎙 Talk to the team", onClick: () => voiceMeetUi.open(), title: "A voice meeting: say what you need and the team answers out loud", tier: 1 },
+    { key: "board", label: "Task board", onClick: () => useBoard.setState({ open: true }), tier: 2 },
+    { key: "files", label: "Files", onClick: () => filesUi.open(), tier: 2 },
+    { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), tier: 0 },
+    { key: "hire", label: "＋ Hire", onClick: () => hiresUi.open(null), title: "Hire your own: design an AI employee who gets a desk and joins the team", tier: 2 },
+    { key: "projects", label: "Projects", onClick: () => projectsUi.open(), tier: 2 },
+    { key: "gallery", label: "Gallery", onClick: () => pagesUi.open(), title: "Websites and apps visitors built and shared. Remix one.", tier: 3 },
+    { key: "invite", label: "Invite", onClick: () => void invite(), title: "Get a link that brings a colleague into this office with you", tier: 0 },
+    { key: "pong", label: "🏓 Ping pong", onClick: () => pingPongUi.open(), title: "Play one of the team at ping pong in the break room. Wins count on the leaderboard.", tier: 3 },
+    { key: "cam", label: "📹 City Cam", onClick: () => cityCam.start(), title: "Security-camera view: it drifts from room to room and shows who's working on what", tier: 3 },
+    { key: "office", label: "🎨 Office", onClick: () => officeUi.open(), title: "Name your office, add your logo, pick the floor", tier: 3 },
+    { key: "holders", label: "Holders", onClick: () => holderUi.open(), cls: "holder-btn", tier: 0 },
   ];
 
   return (
     <div className="office-toolbar">
       {items.map((it) => (
-        <button key={it.key} type="button" className={`btn small tool ${it.cls ?? ""} ${it.phone === "more" ? "tb-extra" : ""}`} title={it.title} aria-expanded={it.expanded} onClick={it.onClick}>
+        <button key={it.key} type="button" className={`btn small tool ${it.cls ?? ""} ${it.tier ? `tb-extra tb-t${it.tier}` : ""}`} title={it.title} aria-expanded={it.expanded} onClick={it.onClick}>
           {it.label}
         </button>
       ))}
@@ -87,9 +88,9 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
       {more && (
         <div className="card tb-more-menu" role="menu" onClick={() => setMore(false)}>
           {items
-            .filter((it) => it.phone === "more")
+            .filter((it) => it.tier > 0)
             .map((it) => (
-              <button key={it.key} type="button" role="menuitem" className={it.cls} onClick={it.onClick}>
+              <button key={it.key} type="button" role="menuitem" className={`${it.cls ?? ""} tb-mi-t${it.tier}`} onClick={it.onClick}>
                 {it.label}
               </button>
             ))}

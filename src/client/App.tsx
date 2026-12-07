@@ -43,6 +43,7 @@ import { levelFor, UNLOCKS } from "./progress/xp";
 import { useShares } from "./share/share";
 import { FilesPanel } from "./components/FilesPanel";
 import { AdventCalendar, HolidayHeader, holidayUi } from "./components/HolidayBits";
+import { radio, useRadio } from "./holiday/radio";
 import { useOfficeLook } from "./office/theme";
 import { isHolidaySeason } from "../shared/holiday";
 import { filesUi } from "./files/ui";
@@ -94,6 +95,7 @@ export function App() {
   const [runner, setRunner] = useState<TaskRunner | null>(null);
   const [meetingRunner, setMeetingRunner] = useState<MeetingRunner | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const radioOn = useRadio((s) => s.on);
   const tab = useStore((s) => s.tab);
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
@@ -193,7 +195,7 @@ export function App() {
             )}
           </button>
           {!install.installed && install.canInstall && (
-            <button type="button" className="btn ghost small hide-sm" onClick={() => void installApp()} title="Put AgentFloor on your desktop or home screen, like an app">
+            <button type="button" className="btn ghost small hide-sm hide-h2" onClick={() => void installApp()} title="Put AgentFloor on your desktop or home screen, like an app">
               Install app
             </button>
           )}
@@ -204,26 +206,26 @@ export function App() {
           <button type="button" className="btn ghost small hide-sm" onClick={() => filesUi.open()}>
             📁 Files
           </button>
-          <button type="button" className="btn ghost small hide-sm" onClick={() => useShares.setState({ dialog: { resultId: null } })}>
+          <button type="button" className="btn ghost small hide-sm hide-h2" onClick={() => useShares.setState({ dialog: { resultId: null } })}>
             My links
           </button>
-          <a className="btn ghost small hide-sm" href="/jobs" target="_blank" rel="noopener" title="Post a job, vote, and see what the team did for everyone">
+          <a className="btn ghost small hide-sm hide-h2" href="/jobs" target="_blank" rel="noopener" title="Post a job, vote, and see what the team did for everyone">
             Jobs board
           </a>
-          <a className="btn ghost small hide-sm" href={LINKS.docs} target="_blank" rel="noopener">
+          <a className="btn ghost small hide-sm hide-h3" href={LINKS.docs} target="_blank" rel="noopener">
             Docs
           </a>
-          <button type="button" className="btn ghost small hide-sm" onClick={() => useStore.setState({ tourStep: 0 })}>
+          <button type="button" className="btn ghost small hide-sm hide-h3" onClick={() => useStore.setState({ tourStep: 0 })}>
             Tour
           </button>
           <HolidayHeader seasonal={seasonal} />
-          <a className="icon-link hide-sm" href={LINKS.github} target="_blank" rel="noopener" aria-label="AgentFloor on GitHub" title="Source code on GitHub">
+          <a className="icon-link hide-sm hide-h3" href={LINKS.github} target="_blank" rel="noopener" aria-label="AgentFloor on GitHub" title="Source code on GitHub">
             <GitHubIcon />
           </a>
-          <a className="icon-link hide-sm" href={LINKS.x} target="_blank" rel="noopener" aria-label="AgentFloor on X" title={`Follow ${LINKS.xHandle} on X`}>
+          <a className="icon-link hide-sm hide-h3" href={LINKS.x} target="_blank" rel="noopener" aria-label="AgentFloor on X" title={`Follow ${LINKS.xHandle} on X`}>
             <XIcon />
           </a>
-          <a className="icon-link hide-sm" href={LINKS.telegram} target="_blank" rel="noopener" aria-label="AgentFloor on Telegram" title="Join the AgentFloor Telegram">
+          <a className="icon-link hide-sm hide-h3" href={LINKS.telegram} target="_blank" rel="noopener" aria-label="AgentFloor on Telegram" title="Join the AgentFloor Telegram">
             <TelegramIcon />
           </a>
           <button type="button" className="menu-btn show-sm" aria-label="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
@@ -251,6 +253,7 @@ export function App() {
                 <a href="/santa">Secret Santa</a>
               </>
             )}
+            <button type="button" onClick={() => radio.toggle(seasonal && isHolidaySeason())}>{radioOn ? "Turn Floor FM off" : "📻 Floor FM radio"}</button>
             <button type="button" onClick={() => accountUi.open()}>Account and schedules</button>
             {!install.installed && (install.canInstall || install.ios) && (
               <button

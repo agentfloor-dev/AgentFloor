@@ -551,11 +551,19 @@ function MiniFloor({ scene }: { scene: OfficeScene }) {
       <canvas ref={ref} aria-hidden="true" />
       <span className="mf-label">
         <span className="live-dot" aria-hidden="true" /> Floor {other}
-        <span className="mf-rooms">{other === 3 ? " · Agent Studio, the Loft" : other === 2 ? " · Launch, Commerce, Creative, Onchain" : " · the team"}</span>
+        <span className="mf-rooms">{MINI_ROOMS[other]}</span>
       </span>
     </button>
   );
 }
+
+/** The rooms named on the live view of another floor. */
+const MINI_ROOMS: Record<FloorId, string> = {
+  1: " · the team, App Studio",
+  2: " · Launch, Commerce, Creative, Onchain",
+  3: " · Agent Studio, Support, Games",
+  4: " · Finance, People, Legal",
+};
 
 const FLOOR_TITLES: Record<FloorId, string> = {
   1: "Floor 1: the team, App Studio and the Holder Lounge",

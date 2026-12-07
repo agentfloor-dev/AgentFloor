@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- the pages origin is for published pages only: the office itself always opens on the main site -->
+    <script>if (/^pages\./.test(location.hostname)) location.replace(location.href.replace("//pages.", "//"));</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>AgentFloor: your AI team, working on one floor</title>
     <meta name="description" content="Give tasks to a team of AI employees and watch them work in a cute isometric office." />

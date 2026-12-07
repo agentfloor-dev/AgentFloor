@@ -10,7 +10,15 @@ const TOTALS_KEY = "agentfloor.costTotals";
 
 function loadTotals(): Partial<Record<EmployeeId, { usd: number; tasks: number }>> {
   try {
-    return JSON.parse(localStorage.getItem(TOTALS_KEY) || "{}");
+    const v: unknown = JSON.parse(localStorage.getItem(TOTALS_KEY) || "{}");
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    // only well-formed entries: a damaged or older value never breaks the cost panel
+    const out: Partial<Record<EmployeeId, { usd: number; tasks: number }>> = {};
+    for (const [id, t] of Object.entries(v as Record<string, unknown>)) {
+      const r = t as { usd?: unknown; tasks?: unknown } | null;
+      if (r && typeof r.usd === "number" && Number.isFinite(r.usd) && typeof r.tasks === "number" && Number.isFinite(r.tasks)) out[id as EmployeeId] = { usd: r.usd, tasks: r.tasks };
+    }
+    return out;
   } catch {
     return {};
   }
