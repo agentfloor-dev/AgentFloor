@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 07 Dec 2026 08:51:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 07 Dec 2026 12:52:00 GMT</lastBuildDate>
+<item>
+<title>Finance Desk levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-07-ef77a03</link>
+<guid isPermaLink="false">agentfloor-2026-12-07-ef77a03</guid>
+<pubDate>Mon, 07 Dec 2026 12:52:00 GMT</pubDate>
+<description>Finance Desk levels up, from a finance kit to books an accountant can close. Invoices your client can pay: publish the invoice as a page, and its Pay now button goes to your own checkout (Stripe, Gumroad, Shopify, PayPal, Lemon Squeezy, Ko-fi, Square, Paddle, Etsy or Payhip, and only those). We never take payments. Each invoice shows sent, viewed, paid or late, worked out by code, and Leila says which reminder to send and when (friendly, firm and final, 3, 14 and 30 days after the due date), as an email, a copy or calendar reminders. Receipts: Tomas reads your receipt photos, and code finds the bank line each one belongs to and lists the expenses of 75 or more that still need one. Several accounts: add checking, savings, the card, Stripe or PayPal, and transfers between them are left out of income and expenses so nothing counts twice. Month close: this month against last, by code (categories, new merchants, price changes, duplicates, receipts, late invoices), then Evelyn's read and a PDF. And the accountant pack: one ZIP with the ledger, profit and loss, receipts with their photos, transfers, invoices, the tax checklist and import files for QuickBooks Online and Xero, checked by code before you download them. Finance kits are also no longer copied to your account, so your transactions stay in your browser. Publishing an invoice uses one publish; receipts and the month close are part of the kit; the rest uses nothing.</description>
+</item>
 <item>
 <title>The office fits every screen</title>
 <link>https://agentfloor.works/changelog#2026-12-07-5792613</link>
