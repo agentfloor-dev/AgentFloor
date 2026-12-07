@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 07 Dec 2026 15:10:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 07 Dec 2026 15:20:00 GMT</lastBuildDate>
+<item>
+<title>Legal Desk fixes</title>
+<link>https://agentfloor.works/changelog#2026-12-07-d7fbb4f</link>
+<guid isPermaLink="false">agentfloor-2026-12-07-d7fbb4f</guid>
+<pubDate>Mon, 07 Dec 2026 15:20:00 GMT</pubDate>
+<description>Legal Desk fixes. The signature pad keeps what's drawn when a phone's address bar shows or hides. Contract review no longer takes out a date that ends a sentence right before the next clause number. When a contract gives a start date and a length but no end date, the end is worked out by code, so renewals and the last day to cancel show up in the library.</description>
+</item>
 <item>
 <title>Legal Desk levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-07-cf3b3ae</link>
