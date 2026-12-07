@@ -309,13 +309,14 @@ footer{font-size:12.5px;color:#64748B;text-align:center;padding:16px 18px 26px;l
 @media(max-width:600px){.in{padding:24px 18px}h1{font-size:26px}}
 @media print{body{background:#fff}.wrap{padding:0}.paper{box-shadow:none}.tools,footer,.sign{display:none}}`;
 
+// the pad keeps what's drawn when the window changes size (a phone's address bar showing or hiding resizes it)
 const pageScript = (id: string, key: string, hash: string) => `(function(){
 var id=${JSON.stringify(id)},key=${JSON.stringify(key)},hash=${JSON.stringify(hash)};
 try{fetch('/api/esign/'+id+'/seen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key}),keepalive:true})}catch(e){}
 var p=document.getElementById('print');if(p)p.addEventListener('click',function(){window.print()});
 var cv=document.getElementById('pad');if(!cv)return;
 var g=cv.getContext('2d'),ink=0,down=false,last=null;
-function fit(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);g.setTransform(d,0,0,d,0,0);g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#13201A';ink=0;check()}
+var lastW=0;function fit(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(Math.round(r.width)===lastW)return;lastW=Math.round(r.width);var old=null;if(cv.width&&ink>0){old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;old.getContext('2d').drawImage(cv,0,0)}cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);g.setTransform(1,0,0,1,0,0);if(old)g.drawImage(old,0,0,cv.width,cv.height);g.setTransform(d,0,0,d,0,0);g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#13201A';check()}
 function pt(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 cv.addEventListener('pointerdown',function(e){down=true;last=pt(e);cv.setPointerCapture(e.pointerId);e.preventDefault()});
 cv.addEventListener('pointermove',function(e){if(!down)return;var q=pt(e);g.beginPath();g.moveTo(last.x,last.y);g.lineTo(q.x,q.y);g.stroke();ink+=Math.abs(q.x-last.x)+Math.abs(q.y-last.y);last=q;check()});

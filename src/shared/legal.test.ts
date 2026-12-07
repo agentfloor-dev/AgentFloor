@@ -136,3 +136,13 @@ describe("parsers and pages", () => {
     expect(simpleHtml("1. One\n2. Two")).toBe("<ol>\n<li>One</li>\n<li>Two</li>\n</ol>");
   });
 });
+
+describe("dates survive the redaction", () => {
+  it("keeps a date that ends a sentence before the next clause number", () => {
+    const { text } = redactContract("4. Reporting. A report on the 5th of each month, starting on 2026-02-05.\n\n5. Ownership. Call +1 503 555 0199 or 12/01/2026.");
+    expect(text).toContain("starting on 2026-02-05.");
+    expect(text).toContain("5. Ownership");
+    expect(text).toContain("12/01/2026");
+    expect(text).toContain("[number]");
+  });
+});

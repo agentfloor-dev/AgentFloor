@@ -8,7 +8,11 @@ import { api } from "../api";
 import { imagesToPdf, PDF_PAGE, pdfPages } from "../export/branded";
 import { markdownToDocx } from "../meeting/docx";
 
-export const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "contract";
+/** a file name from a title, cut at a word (never in the middle of one) */
+export const slugOf = (s: string) => {
+  const f = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return (f.length > 40 ? f.slice(0, 41).replace(/-[^-]*$/, "") || f.slice(0, 40) : f) || "contract";
+};
 const utc = (s: number | null) => (s ? `${new Date(s * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC` : "–");
 const FONT = "Inter, system-ui, sans-serif";
 const MONO = "ui-monospace, Menlo, monospace";

@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { visitorIdSchema } from "./api";
 import { jsonOf } from "./people";
-import { parseObligations, type Obligation, type Redline, type ScanResult, type SignRec } from "./legalplus";
+import { addDays, addMonths, parseObligations, type Obligation, type Redline, type ScanResult, type SignRec } from "./legalplus";
 import type { EmployeeId } from "./team";
 
 export { fillPlaceholders, placeholdersOf } from "./people";
@@ -177,6 +177,16 @@ export function parseLetter(text: string): Letter | null {
   };
 }
 
+/** The term as Naomi read it. When the contract gives a start and a length but no end date ("for twelve months"),
+ *  the end is worked out here: the day before the start date comes round again. */
+function termOf(t: Record<string, unknown>, nd: number): Term {
+  const start = isoDate(t.start);
+  let end = isoDate(t.end);
+  const months = Math.round(Number(t.months));
+  if (!end && start && Number.isFinite(months) && months > 0 && months <= 120) end = addDays(addMonths(start, months), -1);
+  return { start, end, renews: t.renews === true, noticeDays: Number.isFinite(nd) && nd > 0 && nd < 1000 ? nd : null };
+}
+
 export function parseReview(text: string): ReviewResult | null {
   const j = jsonOf(text);
   if (!j) return null;
@@ -194,7 +204,7 @@ export function parseReview(text: string): ReviewResult | null {
     summary: line(j.summary, 600),
     clauses,
     dates: objs(j.dates, 10).map((d) => ({ what: line(d.what, 120), date: isoDate(d.date), note: line(d.note, 240) })).filter((d) => d.what),
-    term: t ? { start: isoDate(t.start), end: isoDate(t.end), renews: t.renews === true, noticeDays: Number.isFinite(nd) && nd > 0 && nd < 1000 ? nd : null } : null,
+    term: t ? termOf(t, nd) : null,
     missing: list(j.missing, 8),
     obligations: parseObligations(j.obligations),
   };
@@ -331,6 +341,10 @@ export function redactContract(raw: string): { text: string; removed: number } {
     .replace(EMAIL, hit("[email]"))
     .replace(URL_RE, hit("[link]"))
     .replace(IBAN, hit("[account]"));
+  // dates are kept whole first, so a date that ends a sentence before the next clause number ("starting on
+  // 2026-02-05.\n\n5. Ownership") isn't read as one long phone number
+  const dates: string[] = [];
+  t = t.replace(/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4})\b/g, (m) => `\u0000${dates.push(m) - 1}\u0000`);
   // phone, account and ID numbers: digit runs of 8+ that aren't a date, a year range or an amount
   t = t.replace(PHONE, (m) => {
     const digits = m.replace(/\D/g, "");
@@ -339,6 +353,7 @@ export function redactContract(raw: string): { text: string; removed: number } {
     removed++;
     return "[number]";
   });
+  t = t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => dates[Number(i)] ?? "");
   t = t.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   return { text: t.slice(0, LEGAL_LIMITS.docChars), removed };
 }

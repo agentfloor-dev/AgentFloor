@@ -72,6 +72,9 @@ describe("dates", () => {
     expect(parseObligations([{ what: "Pay", who: "THEM", date: "2026-02-30", every: "Month" }, { what: "" }, "x"])).toEqual([{ what: "Pay", who: "them", date: "", every: "month" }]);
     const r = parseReview(JSON.stringify({ title: "T", clauses: [{ topic: "Pay", level: "green", means: "ok" }], obligations: [{ what: "Invoice", who: "you", date: "2026-12-01", every: "month" }] }));
     expect(r?.obligations?.[0].every).toBe("month");
+    const t = parseReview(JSON.stringify({ title: "T", clauses: [{ topic: "Term", level: "amber", means: "ok" }], term: { start: "2026-01-15", end: "", months: 12, renews: true, noticeDays: 60 } }));
+    expect(t?.term).toEqual({ start: "2026-01-15", end: "2027-01-14", renews: true, noticeDays: 60 });
+    expect(parseReview(JSON.stringify({ title: "T", clauses: [{ topic: "Term", level: "amber", means: "ok" }], term: { start: "2026-01-15", end: "2026-06-30", months: 12 } }))?.term?.end).toBe("2026-06-30");
   });
 });
 
