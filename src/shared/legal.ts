@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { visitorIdSchema } from "./api";
 import { jsonOf } from "./people";
+import { parseObligations, type Obligation, type Redline, type ScanResult, type SignRec } from "./legalplus";
 import type { EmployeeId } from "./team";
 
 export { fillPlaceholders, placeholdersOf } from "./people";
@@ -109,6 +110,8 @@ export interface ReviewResult {
   dates: { what: string; date: string; note: string }[];
   term: Term | null;
   missing: string[];
+  /** what each side has to do and when (level 2; older reviews don't have it) */
+  obligations?: Obligation[];
 }
 export interface ContractDoc {
   /** the file it came from (kept in the browser) */
@@ -118,6 +121,8 @@ export interface ContractDoc {
   /** how many names, contacts and numbers were taken out */
   removed: number;
   review?: ReviewResult;
+  /** Declan's changes for the red and amber clauses, and Wesley's email (level 2) */
+  redline?: Redline;
 }
 export interface LegalKit {
   business: string;
@@ -128,6 +133,9 @@ export interface LegalKit {
   letter: Letter | null;
   sections: { role: LegalRole; who: EmployeeId; title: string; markdown: string }[];
   docs: ContractDoc[];
+  /** level 2: contracts sent out for signing, and the last privacy scan of the site */
+  signs?: SignRec[];
+  scan?: ScanResult;
 }
 
 const str = (v: unknown, max = 400) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" ? String(v) : "");
@@ -188,6 +196,7 @@ export function parseReview(text: string): ReviewResult | null {
     dates: objs(j.dates, 10).map((d) => ({ what: line(d.what, 120), date: isoDate(d.date), note: line(d.note, 240) })).filter((d) => d.what),
     term: t ? { start: isoDate(t.start), end: isoDate(t.end), renews: t.renews === true, noticeDays: Number.isFinite(nd) && nd > 0 && nd < 1000 ? nd : null } : null,
     missing: list(j.missing, 8),
+    obligations: parseObligations(j.obligations),
   };
 }
 

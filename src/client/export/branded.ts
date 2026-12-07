@@ -103,6 +103,14 @@ interface Page {
 }
 
 export async function downloadPdf(r: Result) {
+  downloadBlob(imagesToPdf(await pdfPages(r)), `${slug(r.title)}.pdf`);
+}
+
+/** The page size the PDFs are drawn at (A4 at 144 dpi), for pages added after pdfPages. */
+export const PDF_PAGE = { width: PW, height: PH, margin: M } as const;
+
+/** A result laid out as A4 pages (canvases), with the visitor's logo and name on every page. */
+export async function pdfPages(r: Pick<Result, "title" | "markdown">): Promise<HTMLCanvasElement[]> {
   await document.fonts.ready;
   const b = await brand();
   const pages: Page[] = [];
@@ -232,7 +240,7 @@ export async function downloadPdf(r: Result) {
     ctx.fillText(pn, PW - M - ctx.measureText(pn).width, PH - 60);
   });
 
-  downloadBlob(imagesToPdf(pages.map((p) => p.cv)), `${slug(r.title)}.pdf`);
+  return pages.map((p) => p.cv);
 }
 
 /** A minimal PDF: one JPEG per A4 page. */

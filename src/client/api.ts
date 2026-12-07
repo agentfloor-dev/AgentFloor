@@ -318,6 +318,15 @@ export const api = {
   legalStep: (role: import("../shared/legal").LegalRole, b: { token: string; task: string; context?: string; brief: string }) => post<{ text: string; mode: TextRes["mode"] }>(`/api/legal/${role}`, b),
   legalReview: (b: { token: string; side: string; text: string }) => post<{ text: string; mode: TextRes["mode"] }>("/api/legal/review", b),
   legalAsk: (b: { visitorId: string; question: string; contract: string }) => post<{ text: string; quota: QuotaInfo }>("/api/legal/ask", b),
+  // Legal Desk level 2: Declan's redline, the live privacy scan, and contracts signed online
+  legalRedline: (b: { token: string; side: string; text: string; clauses: { ref: string; topic: string; level: "red" | "amber"; quote: string; means: string; ask: string }[] }) => post<{ text: string; mode: TextRes["mode"] }>("/api/legal/redline", b),
+  legalScan: (b: { token: string; url: string }) => post<{ scan: import("../shared/legalplus").ScanResult }>("/api/legal/scan", b),
+  esignPublish: (b: { visitorId: string; doc: import("../shared/legalplus").SignDoc }) =>
+    postHuman<{ id: string; token: string; hash: string; links: { role: string; url: string }[]; track: import("../shared/legalplus").SignTrack; quota: QuotaInfo }>("/api/esign", b, "publish"),
+  esignStatus: (id: string, token: string) => post<{ track: import("../shared/legalplus").SignTrack | null }>(`/api/esign/${encodeURIComponent(id)}/status`, { token }),
+  esignCopy: (id: string, token: string) => post<{ copy: import("../shared/legalplus").SignedCopy }>(`/api/esign/${encodeURIComponent(id)}/copy`, { token }),
+  esignVoid: (id: string, token: string) => post<{ track: import("../shared/legalplus").SignTrack }>(`/api/esign/${encodeURIComponent(id)}/void`, { token }),
+  esignDelete: (id: string, token: string) => post<{ ok: true }>(`/api/esign/${encodeURIComponent(id)}/delete`, { token }),
   financeAsk: (b: { visitorId: string; question: string; categories: string[]; merchants: string[]; months: string[] }) => post<{ text: string; quota: QuotaInfo }>("/api/finance/ask", b),
   // Finance Desk level 2: receipts read, Evelyn's month close, and invoices clients can pay
   financeReceipts: (b: { token: string; currency: string; images: string[] }) => post<{ receipts: Omit<import("../shared/financeplus").Receipt, "id" | "name">[] }>("/api/finance/receipts", b),

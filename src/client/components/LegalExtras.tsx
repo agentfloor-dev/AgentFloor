@@ -32,13 +32,16 @@ import { markdownToPlainText, renderMarkdown } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
 import { services } from "../services";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { DealRoomTab, LibraryTab, RedlineTab, ScanTab, SignTab } from "./LegalLevelUp";
 
 function Markdown({ text }: { text: string }) {
   return <article className="markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }} />;
 }
 
 type Legal = Extract<ResultExtra, { kind: "legal" }>;
-const TABS = ["Contract", "Review", "Compare", "Key dates", "Terms & privacy", "Letter", "Name check", "Ask"] as const;
+const TABS = ["Contract", "Sign", "Review", "Redline", "Compare", "Key dates", "Library", "Terms & privacy", "Site scan", "Letter", "Name check", "Ask", "Deal room"] as const;
+/** level 2 */
+const NEW_TABS: Tab[] = ["Sign", "Redline", "Library", "Site scan", "Deal room"];
 type Tab = (typeof TABS)[number];
 const LEVEL_LABEL: Record<Level, string> = { red: "Push back", amber: "Ask", green: "Fine" };
 
@@ -73,6 +76,7 @@ export function LegalExtras({ r, ex }: { r: Result; ex: Legal }) {
             {t}
             {t === "Review" && reviewed > 0 && <i className="lgl-count">{reviewed}</i>}
             {t === "Key dates" && dates > 0 && <i className="lgl-count">{dates}</i>}
+            {NEW_TABS.includes(t) && <span className="fin2-new">L2</span>}
           </button>
         ))}
       </div>
@@ -84,6 +88,11 @@ export function LegalExtras({ r, ex }: { r: Result; ex: Legal }) {
       {tab === "Letter" && <LetterTab r={r} ex={ex} />}
       {tab === "Name check" && <NameTab ex={ex} />}
       {tab === "Ask" && <AskTab ex={ex} />}
+      {tab === "Sign" && <SignTab r={r} ex={ex} />}
+      {tab === "Redline" && <RedlineTab r={r} ex={ex} />}
+      {tab === "Library" && <LibraryTab />}
+      {tab === "Site scan" && <ScanTab r={r} ex={ex} />}
+      {tab === "Deal room" && <DealRoomTab ex={ex} />}
     </div>
   );
 }

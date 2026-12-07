@@ -15,6 +15,8 @@ import { consume, currentMode, quotaInfo, refund, utcDay } from "./quota";
 import { signToken } from "./token";
 import { isOwnerRequest, OWNER_STEPS } from "./owner";
 import { humanError, verifyHuman } from "./human";
+import { redlineSchema, scanSchema } from "../shared/legalplus";
+import { scanSite, ScanError } from "./legalscan";
 
 export const legalRoutes = new Hono<{ Bindings: Env }>();
 
@@ -87,7 +89,7 @@ legalRoutes.post("/review", async (c) => {
   if (!(await useTaskStep(c, body.token, "legal"))) return tokenError(c, "Legal Desk");
   const sys = `${COMMON}
 
-You are Naomi, Contract Review. Review the contract in <contract> for the visitor; who they are in this deal is in <side> (if it's empty, work it out from the contract and say which side you read it from in the summary). Party names, signatures, contacts and account numbers were taken out on purpose ([Client], [party], [name], [number]): never guess who anyone is. Go through the clauses that matter (payment and late fees, term and automatic renewal, ending it and notice, price changes, liability and indemnity, who owns the work, confidentiality, non-compete, non-solicit or exclusivity, data, disputes and governing law), 6–14 of them. For each: "ref" (its number or heading), "topic", "level" ("red" = push back before signing, "amber" = ask about it or get it clarified, "green" = fine as it is), "quote" (the exact words from the contract, copied word for word, at most 40 words: it will be checked against the contract), "means" (what it means for the visitor, one or two plain sentences), "ask" (what to ask for instead; empty for green). "dates": dates written in the contract, with "date" as YYYY-MM-DD only when the contract gives a full date (else "" and the rule in "note"). "term": {"start": "YYYY-MM-DD or empty", "end": "YYYY-MM-DD or empty", "renews": true or false, "noticeDays": number of days' notice to end or stop renewal, or null}. "missing": up to 5 things such a contract usually has that this one doesn't. "summary": two sentences, the most important first. Reply with one JSON object only: {"title": "what the contract is", "summary": "…", "clauses": [{"ref": "…", "topic": "…", "level": "red", "quote": "…", "means": "…", "ask": "…"}], "dates": [{"what": "…", "date": "…", "note": "…"}], "term": {…}, "missing": ["…"]}`;
+You are Naomi, Contract Review. Review the contract in <contract> for the visitor; who they are in this deal is in <side> (if it's empty, work it out from the contract and say which side you read it from in the summary). Party names, signatures, contacts and account numbers were taken out on purpose ([Client], [party], [name], [number]): never guess who anyone is. Go through the clauses that matter (payment and late fees, term and automatic renewal, ending it and notice, price changes, liability and indemnity, who owns the work, confidentiality, non-compete, non-solicit or exclusivity, data, disputes and governing law), 6–14 of them. For each: "ref" (its number or heading), "topic", "level" ("red" = push back before signing, "amber" = ask about it or get it clarified, "green" = fine as it is), "quote" (the exact words from the contract, copied word for word, at most 40 words: it will be checked against the contract), "means" (what it means for the visitor, one or two plain sentences), "ask" (what to ask for instead; empty for green). "dates": dates written in the contract, with "date" as YYYY-MM-DD only when the contract gives a full date (else "" and the rule in "note"). "term": {"start": "YYYY-MM-DD or empty", "end": "YYYY-MM-DD or empty", "renews": true or false, "noticeDays": number of days' notice to end or stop renewal, or null}. "missing": up to 5 things such a contract usually has that this one doesn't. "obligations": up to 8 things a side must do on a date or on a schedule (pay an invoice, send a report, renew insurance, return materials), each {"what": "…", "who": "you" (the visitor), "them" or "both", "date": "YYYY-MM-DD" of the first or only time when the contract gives a full date, else "", "every": "week", "month", "quarter", "year" or ""}. "summary": two sentences, the most important first. Reply with one JSON object only: {"title": "what the contract is", "summary": "…", "clauses": [{"ref": "…", "topic": "…", "level": "red", "quote": "…", "means": "…", "ask": "…"}], "dates": [{"what": "…", "date": "…", "note": "…"}], "term": {…}, "missing": ["…"], "obligations": [{"what": "…", "who": "you", "date": "…", "every": "month"}]}`;
   const user = `<side>${body.side || ""}</side>\n\n<today>${utcDay()}</today>\n\n<contract>\n${body.text}\n</contract>`;
   try {
     const r = await callLLM(c.env, { tier: "staff", mode: await currentMode(c.env), maxTokens: 5000, timeoutMs: 150_000, build: () => ({ messages: [{ role: "system", content: sys }, { role: "user", content: `${user}\n\nReply with the JSON now.` }] }) });
@@ -99,6 +101,41 @@ You are Naomi, Contract Review. Review the contract in <contract> for the visito
       text: JSON.stringify({ title: "Contract", summary: "Demo mode: the AI team is offline, so this review is a placeholder.", clauses: [{ ref: "", topic: "Whole contract", level: "amber", quote: "", means: "Demo mode: Naomi couldn't read it.", ask: "Try again when the team is back." }], dates: [], term: null, missing: [] }),
       mode: "demo",
     });
+  }
+});
+
+/** Level 2: Declan rewrites Naomi's red and amber clauses (the words to take out, copied from the contract, and
+ *  the words to put in), and Wesley writes the email that sends the changes to the other side. One step. */
+legalRoutes.post("/redline", async (c) => {
+  const body = await parse(c, redlineSchema);
+  if (body instanceof Response) return body;
+  if (!(await useTaskStep(c, body.token, "legal"))) return tokenError(c, "Legal Desk");
+  const sys = `${COMMON}
+
+You are Declan (Contracts) with Wesley (Letters & Notices). Naomi reviewed the contract in <contract> for the visitor (their side is in <side>) and flagged the clauses in <flags>. For each flag write one change: "quote" = the exact words to take out, copied word for word from <contract> (the whole sentence or the part that has to go, at most 60 words; it will be found in the contract by code, so never paraphrase it), "replacement" = the words to put in their place, a fair, specific clause the other side could accept (keep [placeholders] as they are, never invent names, amounts or dates beyond what the contract or the flag gives), "why" = one plain sentence for the comment in the margin. Use the flag's "ref" for "ref". Skip a flag if nothing in the contract can be changed for it. Then "email": Wesley's short, friendly email to the other side that sends the redlined contract: a subject, then the body (under 220 words: thank them, list the changes in a few words each, ask them to accept the tracked changes or reply with theirs, [your name] at the end). Reply with one JSON object only: {"changes": [{"ref": "…", "quote": "…", "replacement": "…", "why": "…"}], "email": {"subject": "…", "body": "…"}}`;
+  const flags = body.clauses.map((x) => JSON.stringify({ ref: x.ref, topic: x.topic, level: x.level, quote: x.quote, means: x.means, ask: x.ask })).join("\n");
+  try {
+    const r = await callLLM(c.env, { tier: "staff", mode: await currentMode(c.env), maxTokens: 5000, timeoutMs: 150_000, build: () => ({ messages: [{ role: "system", content: sys }, { role: "user", content: `<side>${body.side}</side>\n\n<flags>\n${flags}\n</flags>\n\n<contract>\n${body.text}\n</contract>\n\nReply with the JSON now.` }] }) });
+    return c.json({ text: r.content.trim().slice(0, 30_000), mode: r.mode });
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) throw err;
+    await demoDelay();
+    const f = body.clauses[0];
+    return c.json({ text: JSON.stringify({ changes: [{ ref: f.ref, quote: f.quote, replacement: "[Demo mode: Declan's new wording would go here]", why: "Demo mode: the AI team is offline." }], email: { subject: "Our changes to the contract", body: "Demo mode: the AI team is offline, so Wesley's email is a placeholder." } }), mode: "demo" });
+  }
+});
+
+/** Level 2: the live privacy scan of the visitor's site (no AI; one step so it can't be used to fetch at will). */
+legalRoutes.post("/scan", async (c) => {
+  const body = await parse(c, scanSchema);
+  if (body instanceof Response) return body;
+  if (!(await useTaskStep(c, body.token, "legal"))) return tokenError(c, "Legal Desk");
+  try {
+    return c.json({ scan: await scanSite(body.url) });
+  } catch (err) {
+    if (err instanceof ScanError) return c.json<ApiError>({ error: err.message, code: "invalid" }, 422);
+    console.error("[legal] scan failed:", (err as Error).message);
+    return c.json<ApiError>({ error: "The scan couldn't finish. Try again in a moment.", code: "upstream" }, 502);
   }
 });
 
