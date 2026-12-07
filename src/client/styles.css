@@ -3312,6 +3312,45 @@ tr.octio-other td { color: #64748b; }
 @media (max-width: 860px) { .fin-budget li { grid-template-columns: 1fr 70px 76px; } .fin-budget .fb-bar { grid-column: 1 / -1; order: 2; } .fin-form { grid-template-columns: 1fr; } }
 .fin-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .fin-answer { background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+/* Finance Desk level 2 */
+.fin2-new { display: inline-block; margin-left: 5px; font-weight: 800; font-size: 9.5px; letter-spacing: .3px; color: #92400E; background: #FEF3C7; border-radius: 999px; padding: 1px 5px; vertical-align: 1px; }
+.fin-tabs button.on .fin2-new { background: rgba(255,255,255,.25); color: #fff; }
+.fin2-publish { margin: 12px 0 8px; padding: 10px 12px; border: 1px dashed #93C5FD; background: #F8FBFF; border-radius: 12px; }
+.fin2-publish h4 { margin: 0 0 4px; }
+.fin2-publish .fin-form { margin: 8px 0; }
+.fin2-invoices { margin: 10px 0; }
+.fin2-invoices .fin-bar h4 { margin: 0; }
+.fin2-list { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 8px; }
+.fin2-inv { border: 1px solid var(--line); border-left: 4px solid #94A3B8; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.fin2-inv.sent { border-left-color: #60A5FA; } .fin2-inv.viewed { border-left-color: #A78BFA; } .fin2-inv.paid { border-left-color: #22C55E; } .fin2-inv.late { border-left-color: #EF4444; }
+.fin2-inv p { margin: 4px 0; }
+.fin2-inv-top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.fin2-inv-top .fin2-chip, .fin2-receipts .fin2-chip { text-transform: capitalize; }
+.fin2-inv-top .num { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fin2-chip { display: inline-block; font-weight: 800; font-size: 10.5px; border-radius: 999px; padding: 2px 8px; background: #E2E8F0; color: #334155; white-space: nowrap; }
+.fin2-chip.sent { background: #DBEAFE; color: #1E40AF; } .fin2-chip.viewed { background: #EDE9FE; color: #5B21B6; }
+.fin2-chip.paid { background: #DCFCE7; color: #166534; } .fin2-chip.late { background: #FEE2E2; color: #991B1B; }
+.fin2-remind { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; background: #FFFBEB; border-radius: 8px; padding: 6px 8px; margin: 4px 0 6px; }
+.fin2-remind details { flex-basis: 100%; }
+.fin2-remind pre { white-space: pre-wrap; font-family: inherit; background: #fff; border-radius: 8px; padding: 8px; margin: 4px 0 0; }
+.fin2-accounts { margin: 0; } .fin2-period, .fin2-nowrap { white-space: nowrap; } .fin2-period { font-size: 12px; color: var(--muted); }
+.finance-extras .fin-table-wrap + .btn, .finance-extras .fin-table-wrap + label.btn { margin-top: 8px; }
+.fin2-receipts { list-style: none; padding: 0; margin: 8px 0 10px; display: grid; gap: 6px; }
+.fin2-receipts li { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.fin2-receipts li.warn { background: #FFFBEB; } .fin2-receipts li.bad { background: #FEF2F2; }
+.fin2-rc { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.fin2-rc-fields { display: flex; flex-wrap: wrap; gap: 5px; }
+.fin2-rc-fields input { font: inherit; font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 7px; min-width: 0; }
+.fin2-rc-fields input[type="date"] { width: 132px; } .fin2-rc-fields input:not([type]) { flex: 1; min-width: 120px; } .fin2-rc-fields input[type="number"] { width: 90px; text-align: right; }
+.fin2-thumb { width: 44px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); display: block; flex: none; }
+.fin2-thumb.none { display: grid; place-items: center; font-size: 10px; color: var(--muted); background: #F1F5F9; }
+.fin2-check { border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px 6px; margin: 6px 0; }
+.fin2-checks { list-style: none; padding: 0; margin: 0 0 4px; display: grid; gap: 3px; font-size: 12.5px; }
+.fin2-checks li.ok b { color: #15803D; } .fin2-checks li.no b { color: #B91C1C; }
+.fin2-contents { margin: 8px 0 10px; padding-left: 18px; display: grid; gap: 2px; }
+.fin2-monthly { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+@media (max-width: 860px) { .fin2-inv-top .fin2-chip, .fin2-receipts .fin2-chip { text-transform: capitalize; }
+.fin2-inv-top .num { margin-left: 0; } }
 
 /* People Desk (floor 4): the people kit's eight tools */
 .people-extras .fin-tabs button.on { background: #9F1239; border-color: #9F1239; }

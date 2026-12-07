@@ -23,9 +23,14 @@ import { tablesToXlsx } from "../docs/workbook";
 import { imagesToPdf } from "../export/branded";
 import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { Accounts, InvoiceTracker, MonthCloseTab, Pack, publishInvoice, Receipts } from "./FinanceLevelUp";
+import { reportPdf } from "../finance/level2";
+import { PAY_SERVICES, payLinkOk } from "../../shared/storefront";
 
 type Finance = Extract<ResultExtra, { kind: "finance" }>;
-const TABS = ["Ledger", "Report", "Cash flow", "Invoices", "Subscriptions", "Budget", "Tax", "Ask"] as const;
+const TABS = ["Ledger", "Report", "Cash flow", "Invoices", "Subscriptions", "Budget", "Tax", "Ask", "Accounts", "Receipts", "Close", "Pack"] as const;
+/** level 2 */
+const NEW_TABS: Tab[] = ["Accounts", "Receipts", "Close", "Pack"];
 type Tab = (typeof TABS)[number];
 
 async function copy(text: string, done: string) {
@@ -60,17 +65,22 @@ export function FinanceExtras({ r, ex }: { r: Result; ex: Finance }) {
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
             {t}
+            {NEW_TABS.includes(t) && <span className="fin2-new">L2</span>}
           </button>
         ))}
       </div>
       {tab === "Ledger" && (has ? <Ledger r={r} ex={ex} books={books} /> : needFile)}
       {tab === "Report" && (has ? <Report kit={ex.kit} books={books} /> : needFile)}
       {tab === "Cash flow" && (has ? <CashFlow books={books} /> : needFile)}
-      {tab === "Invoices" && <Invoices ex={ex} />}
+      {tab === "Invoices" && <Invoices r={r} ex={ex} />}
       {tab === "Subscriptions" && (has ? <Subscriptions books={books} /> : needFile)}
       {tab === "Budget" && (has ? <Budget books={books} /> : needFile)}
       {tab === "Tax" && <Tax ex={ex} />}
       {tab === "Ask" && (has ? <Ask kit={ex.kit} /> : needFile)}
+      {tab === "Accounts" && (has ? <Accounts r={r} ex={ex} /> : needFile)}
+      {tab === "Receipts" && (has ? <Receipts r={r} ex={ex} /> : needFile)}
+      {tab === "Close" && (has ? <MonthCloseTab r={r} ex={ex} books={books} /> : needFile)}
+      {tab === "Pack" && (has ? <Pack ex={ex} /> : needFile)}
     </div>
   );
 }
@@ -161,53 +171,7 @@ function Bars({ books }: { books: Books }) {
 
 function Report({ kit, books }: { kit: Finance["kit"]; books: Books }) {
   const $ = (n: number) => money(n, books.currency);
-  const pdf = () => {
-    const cv = document.createElement("canvas");
-    cv.width = 1240; cv.height = 1754;
-    const c = cv.getContext("2d")!;
-    c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, cv.width, cv.height);
-    c.fillStyle = "#1E3A8A"; c.font = "700 46px Inter, sans-serif"; c.fillText("Monthly report", 90, 140);
-    c.fillStyle = "#475569"; c.font = "500 24px Inter, sans-serif"; c.fillText(`${kit.business} · ${books.first} to ${books.last}`, 90, 186);
-    const kpis: [string, string][] = [["Income", $(books.income)], ["Expenses", $(books.expenses)], ["Net", $(books.net)], ["Avg month out", $(books.avgMonthlyExpenses)]];
-    kpis.forEach(([k, v], i) => {
-      const x = 90 + i * 270;
-      c.fillStyle = "#F1F5F9"; c.fillRect(x, 230, 250, 120);
-      c.fillStyle = "#64748B"; c.font = "600 20px Inter, sans-serif"; c.fillText(k, x + 20, 270);
-      c.fillStyle = "#0F172A"; c.font = "800 30px Inter, sans-serif"; c.fillText(v, x + 20, 320);
-    });
-    // the bars
-    const ms = books.months.slice(-12), top = Math.max(1, ...ms.flatMap((m) => [m.income, m.expenses]));
-    const bx = 90, by = 400, bh = 300, step = (1060 / Math.max(1, ms.length));
-    ms.forEach((m, i) => {
-      const x = bx + i * step, w = Math.min(34, step / 2.6);
-      c.fillStyle = "#16A34A"; c.fillRect(x, by + bh - (m.income / top) * bh, w, (m.income / top) * bh);
-      c.fillStyle = "#F97316"; c.fillRect(x + w + 4, by + bh - (m.expenses / top) * bh, w, (m.expenses / top) * bh);
-      c.fillStyle = "#64748B"; c.font = "500 16px Inter, sans-serif"; c.fillText(m.month.slice(2), x, by + bh + 26);
-    });
-    // the P&L table
-    let y = 790;
-    c.fillStyle = "#0F172A"; c.font = "700 26px Inter, sans-serif"; c.fillText("Profit and loss", 90, y); y += 40;
-    c.font = "700 20px Inter, sans-serif"; c.fillStyle = "#475569";
-    ["Month", "Income", "Expenses", "Net"].forEach((h, i) => c.fillText(h, 90 + i * 270, y));
-    y += 12;
-    c.font = "500 20px Inter, sans-serif";
-    for (const m of books.months.slice(-12)) {
-      y += 34;
-      c.fillStyle = "#0F172A";
-      [m.month, $(m.income), $(m.expenses), $(m.net)].forEach((v, i) => { c.fillStyle = i === 3 && m.net < 0 ? "#B91C1C" : "#0F172A"; c.fillText(v, 90 + i * 270, y); });
-    }
-    y += 60;
-    c.fillStyle = "#0F172A"; c.font = "700 26px Inter, sans-serif"; c.fillText("Where the money went", 90, y); y += 20;
-    for (const s of books.spend.slice(0, 8)) {
-      y += 38;
-      c.fillStyle = "#334155"; c.font = "500 20px Inter, sans-serif"; c.fillText(s.category, 90, y);
-      c.fillStyle = "#93C5FD"; c.fillRect(470, y - 18, s.share * 520, 20);
-      c.fillStyle = "#0F172A"; c.fillText(`${$(s.total)} (${Math.round(s.share * 100)}%)`, 1000, y);
-    }
-    c.fillStyle = "#94A3B8"; c.font = "500 16px Inter, sans-serif";
-    c.fillText("Made by Finance Desk at AgentFloor from your own file. General information, not tax or investment advice.", 90, 1690);
-    downloadBlob(imagesToPdf([cv]), `${slugOf(kit.business)}-monthly-report.pdf`);
-  };
+  const pdf = () => downloadBlob(reportPdf(kit, books), `${slugOf(kit.business)}-monthly-report.pdf`);
   return (
     <section>
       <div className="fin-kpis">
@@ -267,7 +231,7 @@ function CashFlow({ books }: { books: Books }) {
 // ---- 4 invoices -------------------------------------------------------------------------------------------------------
 
 interface Line { desc: string; qty: number; price: number }
-function Invoices({ ex }: { ex: Finance }) {
+function Invoices({ r, ex }: { r: Result; ex: Finance }) {
   const kit = ex.kit;
   const today = new Date().toISOString().slice(0, 10);
   const [from, setFrom] = useState(kit.business);
@@ -277,8 +241,20 @@ function Invoices({ ex }: { ex: Finance }) {
   const [currency, setCurrency] = useState(kit.currency);
   const [lines, setLines] = useState<Line[]>([{ desc: "", qty: 1, price: 0 }]);
   const [terms, setTerms] = useState(kit.terms);
+  const [issued, setIssued] = useState(today);
+  const [pay, setPay] = useState("");
+  const [note, setNote] = useState("");
+  const [email, setEmail] = useState("");
+  const [publishing, setPublishing] = useState(false);
   const total = lines.reduce((s, l) => s + l.qty * l.price, 0);
-  const dueDate = new Date(Date.now() + due * 86_400_000).toISOString().slice(0, 10);
+  const dueDate = new Date(Date.parse(`${issued || today}T00:00:00Z`) + due * 86_400_000).toISOString().slice(0, 10);
+  const publish = async () => {
+    if (pay.trim() && !payLinkOk(pay.trim())) return actions.toast(`The payment link has to be an https link to ${PAY_SERVICES}.`);
+    setPublishing(true);
+    const ok = await publishInvoice(r.id, { number: num, from, to, issued: issued || today, due: dueDate, currency, lines: lines.filter((l) => l.desc.trim()).map((l) => ({ desc: l.desc.trim().slice(0, 120), qty: l.qty, price: l.price })), terms: terms.trim().slice(0, 1500), note: note.trim().slice(0, 300), pay: pay.trim() }, email);
+    setPublishing(false);
+    if (ok) setNum((n) => n.replace(/(\d+)$/, (d) => String(+d + 1).padStart(d.length, "0")));
+  };
   const set = (i: number, p: Partial<Line>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...p } : l)));
   const pdf = () => {
     if (!to.trim() || !lines.some((l) => l.desc.trim() && l.price > 0)) return actions.toast("Add who the invoice is for and at least one line with a price.");
@@ -289,7 +265,7 @@ function Invoices({ ex }: { ex: Finance }) {
     c.fillStyle = "#1E3A8A"; c.fillRect(0, 0, cv.width, 18);
     c.fillStyle = "#0F172A"; c.font = "800 56px Inter, sans-serif"; c.fillText("INVOICE", 90, 170);
     c.font = "600 24px Inter, sans-serif"; c.fillStyle = "#475569";
-    c.fillText(`No. ${num}`, 90, 220); c.fillText(`Date ${today}`, 90, 256); c.fillText(`Due ${dueDate}`, 90, 292);
+    c.fillText(`No. ${num}`, 90, 220); c.fillText(`Date ${issued || today}`, 90, 256); c.fillText(`Due ${dueDate}`, 90, 292);
     c.textAlign = "right"; c.fillStyle = "#0F172A"; c.font = "700 30px Inter, sans-serif"; c.fillText(from || "Your business", 1150, 170); c.textAlign = "left";
     c.fillStyle = "#64748B"; c.font = "700 20px Inter, sans-serif"; c.fillText("BILL TO", 90, 380);
     c.fillStyle = "#0F172A"; c.font = "600 28px Inter, sans-serif"; c.fillText(to, 90, 420);
@@ -322,6 +298,7 @@ function Invoices({ ex }: { ex: Finance }) {
         <label>From <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Your business" /></label>
         <label>Bill to <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Client name" /></label>
         <label>Invoice no. <input value={num} onChange={(e) => setNum(e.target.value.slice(0, 30))} /></label>
+        <label>Date <input type="date" value={issued} onChange={(e) => setIssued(e.target.value)} /></label>
         <label>Due in <input type="number" min={0} max={120} value={due} onChange={(e) => setDue(Math.max(0, +e.target.value || 0))} /> days</label>
         <label>Currency <select value={currency} onChange={(e) => setCurrency(e.target.value)}>{["USD", "EUR", "GBP", "CAD", "AUD"].map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
@@ -345,6 +322,18 @@ function Invoices({ ex }: { ex: Finance }) {
       </div>
       <label className="fin-terms">Payment terms <textarea rows={3} value={terms} onChange={(e) => setTerms(e.target.value)} /></label>
       <button type="button" className="btn small primary" onClick={pdf}>Download the invoice (PDF)</button>
+      <div className="fin2-publish">
+        <h4>Send it as a page your client can pay <span className="fin2-new">L2</span></h4>
+        <p className="muted small">Your client opens the invoice and presses <b>Pay now</b> on your own checkout: {PAY_SERVICES}. AgentFloor never takes payments. You see when it was opened, and Leila tells you which reminder to send and when.</p>
+        <div className="fin-form">
+          <label>Pay link <input value={pay} onChange={(e) => setPay(e.target.value.slice(0, 500))} placeholder="https://buy.stripe.com/… (optional)" /></label>
+          <label>Client's email <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="For the reminders (stays here)" /></label>
+          <label>Note <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Thanks for your business! (optional)" /></label>
+        </div>
+        <button type="button" className="btn small primary" disabled={publishing} onClick={() => void publish()}>{publishing ? "Checking and publishing…" : "Publish the invoice"}</button>
+        <span className="muted small"> Uses one of today's publishes. Due {dueDate}.</span>
+      </div>
+      <InvoiceTracker r={r} ex={ex} />
       {kit.reminders.length > 0 && (
         <>
           <h4>Leila's reminders</h4>

@@ -73,10 +73,13 @@ const hash = (s: string) => {
   return (h ^ s.length) >>> 0;
 };
 
-/** A result as JSON for the account: files and spreadsheets (blobs) stay on this device. */
+/** Kinds whose extra never goes to the account: blobs, and the Finance Desk's transactions (its docs promise they stay in this browser). */
+const LOCAL_ONLY = new Set(["workbook", "files", "analysis", "finance"]);
+
+/** A result as JSON for the account: files, spreadsheets and bank transactions stay on this device. */
 export function packResult(r: Result): string {
   const ex = r.extra;
-  const keep = ex && ex.kind !== "workbook" && ex.kind !== "files" && ex.kind !== "analysis" ? ex : undefined;
+  const keep = ex && !LOCAL_ONLY.has(ex.kind) ? ex : undefined;
   let s = JSON.stringify({ ...r, extra: keep });
   if (s.length > ACCOUNT_LIMITS.maxItem) s = JSON.stringify({ ...r, extra: undefined });
   if (s.length > ACCOUNT_LIMITS.maxItem) s = JSON.stringify({ ...r, extra: undefined, markdown: r.markdown.slice(0, ACCOUNT_LIMITS.maxItem - 4000) });

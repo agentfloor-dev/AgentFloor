@@ -319,6 +319,15 @@ export const api = {
   legalReview: (b: { token: string; side: string; text: string }) => post<{ text: string; mode: TextRes["mode"] }>("/api/legal/review", b),
   legalAsk: (b: { visitorId: string; question: string; contract: string }) => post<{ text: string; quota: QuotaInfo }>("/api/legal/ask", b),
   financeAsk: (b: { visitorId: string; question: string; categories: string[]; merchants: string[]; months: string[] }) => post<{ text: string; quota: QuotaInfo }>("/api/finance/ask", b),
+  // Finance Desk level 2: receipts read, Evelyn's month close, and invoices clients can pay
+  financeReceipts: (b: { token: string; currency: string; images: string[] }) => post<{ receipts: Omit<import("../shared/financeplus").Receipt, "id" | "name">[] }>("/api/finance/receipts", b),
+  financeClose: (b: { token: string; business: string; figures: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/finance/close-read", b),
+  invoicePublish: (b: { visitorId: string; invoice: import("../shared/financeplus").InvoiceData }) =>
+    postHuman<{ id: string; url: string; token: string; track: import("../shared/financeplus").InvoiceTrack; quota: QuotaInfo }>("/api/invoice", b, "publish"),
+  invoiceUpdate: (id: string, b: { token: string; invoice: import("../shared/financeplus").InvoiceData }) => post<{ id: string; url: string; track: import("../shared/financeplus").InvoiceTrack }>(`/api/invoice/${encodeURIComponent(id)}/update`, b),
+  invoiceStatus: (id: string, token: string) => post<{ track: import("../shared/financeplus").InvoiceTrack | null }>(`/api/invoice/${encodeURIComponent(id)}/status`, { token }),
+  invoicePaid: (id: string, token: string, paid: boolean) => post<{ track: import("../shared/financeplus").InvoiceTrack }>(`/api/invoice/${encodeURIComponent(id)}/paid`, { token, paid }),
+  invoiceDelete: (id: string, token: string) => post<{ ok: true }>(`/api/invoice/${encodeURIComponent(id)}/delete`, { token }),
   supportStart: (b: { visitorId: string; task: string; context?: string }) => postHuman<import("../shared/supportdesk").SupportStartRes>("/api/supportdesk/start", b, "support"),
   supportStep: (role: import("../shared/supportdesk").SupportRole, b: { token: string; task: string; context?: string; brief: string; import?: boolean }) =>
     post<{ text: string; mode: TextRes["mode"] }>(`/api/supportdesk/${role}`, b),

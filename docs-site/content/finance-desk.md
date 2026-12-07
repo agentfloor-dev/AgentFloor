@@ -17,7 +17,9 @@ They work behind the blue glass in the middle of floor 4, facing the **numbers s
 
 - Your file is **read in your browser**, never uploaded. Every number (totals, months, categories, subscriptions, the forecast) is **worked out by code**, not guessed by the AI.
 - The team only gets **totals, categories and merchant names with the numbers taken out** (no account numbers, card numbers or raw rows).
-- The transactions stay in the result in this browser. Delete the result and they're gone.
+- The transactions stay in the result in this browser, and aren't copied to your account when you sign in. Delete the result and they're gone.
+- Receipt photos (level 2) are sent to be read and aren't kept. They stay in the tab you added them in, for the accountant pack.
+- An invoice you publish (level 2) is online for your client: only that invoice, never your transactions. Your client's email stays in this browser.
 
 ## Get a finance kit
 
@@ -39,6 +41,20 @@ Under the kit:
 6. **Budget.** Each category against a budget that starts at your average month. Change any amount and pick the month.
 7. **Tax.** Greta's checklist, and the deadlines as a calendar file (.ics). Preparation, not tax advice: confirm with an accountant.
 8. **Ask the books.** Ask a question like *"How much did I spend on software in March?"*. It's turned into a search that runs on your own numbers, and the answer shows the transactions it used. The team never sees an amount. Each question uses one chat message.
+
+## Level 2: books an accountant can close
+
+Under the eight tools, five more take the kit from a report to books you can hand over at the month's end. They're marked **L2**.
+
+| Tool | Who | What you get | Uses |
+|---|---|---|---|
+| **Invoices clients can pay** | Leila | Publish the invoice as a page your client opens. Its **Pay now** button goes to your own checkout: Stripe Payment Links, Gumroad, Shopify, PayPal, Lemon Squeezy, Ko-fi, Square, Paddle, Etsy or Payhip, and only those (checked by code). **We never take payments.** Each invoice shows **sent**, **viewed**, **paid** or **late** (with the days), worked out by code from the due date, when the page was opened and when you mark it paid. Leila says which reminder to send and when: friendly 3 days after the due date, firm after 14, final after 30, filled in with the client, amount and link. Email it, copy it, or put every reminder in your calendar (.ics). Mark it paid and the reminders stop. A page stays online for 120 days and you can take it offline any time. | One publish |
+| **Receipts** | Tomas | Add photos of receipts (JPG, PNG or WebP, 6 at a time, up to 60 a kit). Tomas reads the date, the shop, the total and the tax; you can fix the date, shop and total. Code finds the bank line each receipt belongs to: the same amount within 5 days, or a tip, a rounding or a late posting from the same shop. **Costs without a receipt** lists every expense of 75 or more that still needs one (transfers, refunds, taxes, payroll and bank fees are left out). | Part of the kit |
+| **Several accounts** | Tomas | Add the export of each account (checking, savings, the card, Stripe or PayPal), up to 6, in the kit's currency. Each file is read in your browser. Money that leaves one account and arrives in another (the same amount within 4 days) is a **transfer**: it's left out of income and expenses, so nothing counts twice. Say **not a transfer** and the pair is undone. | Nothing |
+| **Month close** | Evelyn | Pick a month. Code compares it with the month before: income, expenses and net, the categories that moved, merchants paid for the first time, recurring charges that changed price or didn't come, duplicates, transfers, receipts matched and missing, and invoices paid or late. Then Evelyn reads it: how the month went, what to check before you close, and the number to watch. **Month close (PDF)**, and a monthly reminder for your calendar on the day you pick. | Part of the kit |
+| **Accountant pack** | Evelyn | One ZIP with what an accountant asks for: the ledger (CSV and .xlsx), profit and loss (CSV and PDF), receipts.csv with the photos, missing-receipts.csv, transfers.csv, invoices.csv, the tax checklist, your month closes and a README. Plus bank import files for **QuickBooks Online** and **Xero**, with dates in your region's order. Code checks each one before you download it: the columns, every date, every amount, a description on every line, and no cell that starts like a spreadsheet formula. | Nothing |
+
+"Part of the kit" means it uses the kit's own session: it lasts 3 hours after the kit is made and covers your receipt reads and month closes. After that, ask the desk for a new kit with your file attached.
 
 ## Limits
 

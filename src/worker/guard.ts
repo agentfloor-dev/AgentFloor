@@ -21,6 +21,10 @@ const BODY_CAPS: [string, number][] = [
   ["/api/contest", 0.01 * MB],
   ["/api/launch", 0.2 * MB],
   ["/api/commerce", 0.2 * MB],
+  // Finance Desk level 2: up to 6 receipt photos at once, each shrunk in the browser first
+  ["/api/finance/receipts", 6 * MB],
+  ["/api/finance", 0.25 * MB],
+  ["/api/invoice", 0.03 * MB],
   ["/api/creative", 0.2 * MB],
   ["/api/onchain", 0.2 * MB],
   ["/api/agentstudio", 0.2 * MB],

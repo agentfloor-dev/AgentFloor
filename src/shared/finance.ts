@@ -10,7 +10,7 @@ import { z } from "zod";
 import { visitorIdSchema } from "./api";
 import type { EmployeeId } from "./team";
 
-export const FINANCE_LIMITS = { steps: 10, ttlSeconds: 3 * 3600, maxRows: 5000, maxFacts: 14_000, maxBrief: 30_000, maxSection: 14_000, merchants: 60, weeks: 13 } as const;
+export const FINANCE_LIMITS = { steps: 16, ttlSeconds: 3 * 3600, maxRows: 5000, maxFacts: 14_000, maxBrief: 30_000, maxSection: 14_000, merchants: 60, weeks: 13 } as const;
 
 export const FINANCE_ROLES = ["books", "report", "cash", "invoices", "tax", "lead"] as const;
 export type FinanceRole = (typeof FINANCE_ROLES)[number];
@@ -61,6 +61,10 @@ export interface Txn {
   category: string;
   /** where the category came from */
   by: "rule" | "team" | "you";
+  /** the account it came from, when the kit has several (level 2) */
+  account?: string;
+  /** the row of the other side when it's a transfer between your own accounts */
+  pair?: number;
 }
 
 export const EXPENSE_CATEGORIES = [
@@ -637,6 +641,17 @@ export interface FinanceKit {
   reminders: Reminder[];
   terms: string;
   tax: { region: string; items: TaxItem[]; deadlines: TaxDeadline[] };
+  // ---- level 2 (all kept in the visitor's browser) ----
+  /** the accounts in the ledger, when more than one file was added */
+  accounts?: import("./financeplus").AccountInfo[];
+  /** pairs you said aren't transfers ("out>in") */
+  notPairs?: string[];
+  /** what was read off each receipt photo (the photos themselves stay in the tab) */
+  receipts?: import("./financeplus").Receipt[];
+  /** invoices published for clients to pay */
+  invoices?: import("./financeplus").InvoiceRec[];
+  /** month closes, newest first */
+  closes?: { month: string; markdown: string; read: string; at: number }[];
 }
 
 // ---- Markdown for the result -------------------------------------------------------------------------------------
