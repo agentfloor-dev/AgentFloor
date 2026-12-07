@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sun, 06 Dec 2026 23:03:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 07 Dec 2026 03:50:00 GMT</lastBuildDate>
+<item>
+<title>Commerce Desk levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-07-89b6819</link>
+<guid isPermaLink="false">agentfloor-2026-12-07-89b6819</guid>
+<pubDate>Mon, 07 Dec 2026 03:50:00 GMT</pubDate>
+<description>Commerce Desk levels up, from a store kit to a store that sells. Real pre-orders on your published page: Ravi builds the page, its email form opens a box of ours where the buyer picks the product, an option and how many and says yes, and a Pay now button can send them on to your own checkout (Stripe, Gumroad, Shopify, PayPal, Lemon Squeezy, Ko-fi, Square, Paddle, Etsy or Payhip, and only those). We never take payments. You see the orders, units and value per product and option, counted by code, and download preorders.csv. A 15-second product ad: the hook over your product photo, three benefits from Margot's bullets, Arjun's price and free-shipping line, and a closing card with your button, over an original music bed, recorded in your browser at 9:16 and 1:1. Margot's listings as a Google Merchant Center feed and a Meta catalog file, with each platform's rules checked by code: required fields, lengths, https links, a real GTIN check digit, promo words in titles and a ship date for pre-orders. Elif's email flow (welcome, left in the cart, thank you with an honest review ask, come back), checked by code for lengths, spam words, fake urgency, rewards for reviews and any discount you didn't give, as HTML, text and the timing in one ZIP. And the 90-day forecast, worked out by code day by day at three paces: each restock order with its cash and date, revenue, gross profit, margin and the lowest point against today's cash, with a chart, Owen's read and a PDF. Elif's emails and Owen's read use one team task each; the pre-orders, the ad, the feed and the forecast use nothing.</description>
+</item>
 <item>
 <title>Launch Studio levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-07-fcb6b22</link>
