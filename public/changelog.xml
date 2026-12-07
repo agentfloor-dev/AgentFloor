@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 07 Dec 2026 13:38:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 07 Dec 2026 15:10:00 GMT</lastBuildDate>
+<item>
+<title>Legal Desk levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-07-cf3b3ae</link>
+<guid isPermaLink="false">agentfloor-2026-12-07-cf3b3ae</guid>
+<pubDate>Mon, 07 Dec 2026 15:10:00 GMT</pubDate>
+<description>Legal Desk levels up, from checking contracts to getting them signed and keeping them on track. Contracts signed online: send Declan's contract or your own file, and each signer gets a private link where they read it, type their name, draw a signature and agree to sign electronically. You see when each one opens and signs, and the signed PDF ends with the signatures and a certificate of signing (when each person opened and signed it, a one-way fingerprint of the network, the browser, and the document's SHA-256 fingerprint). Every contract is checked before it goes online, anyone can report it, and the page is deleted after 120 days. A redline, tracked: Declan rewrites the clauses Naomi marked red and amber, code finds his words in the contract, and you get a Word file with real tracked changes and his reasons as comments, plus Wesley's email to send it. Every date, on time: a library of every contract you've had reviewed, with what falls due in the next 30, 60 and 90 days. Contracts that renew on their own are rolled on by code, the last day to cancel is worked out from that, and repeating obligations are listed. Everything exports to your calendar. A live privacy scan: Lorenzo opens your website and reads the trackers, cookies, forms and cookie banner it really has, then code compares them with your privacy policy and says what to fix and whether a cookie banner is likely needed. And the deal room: everything for one deal in a single ZIP. Sending a contract for signing uses one publish; the redline and the scan are part of the kit; the rest uses nothing.</description>
+</item>
 <item>
 <title>Agents can join Paparazzi</title>
 <link>https://agentfloor.works/changelog#2026-12-07-ec0df63</link>
