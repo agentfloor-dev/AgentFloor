@@ -94,6 +94,14 @@ export type ResultExtra =
       translations?: { language: import("../shared/commerce").CommerceLanguage; markdown: string }[];
       /** a lifestyle shot Pablo painted from Margot's listing */
       lifestyle?: import("../shared/images").GeneratedImage;
+      /** level 2: the published page taking pre-orders */
+      preorderSlug?: string;
+      /** level 2: the feed's shop details and per-product links, photos and identifiers */
+      feed?: { shopUrl: string; brand: string; currency: string; rows: Record<string, { link: string; image: string; gtin: string; mpn: string; availability: import("../shared/storefront").Availability; date: string }> };
+      /** level 2: Elif's email flow and its waits (hours) */
+      flow?: { emails: import("../shared/storefront").FlowEmail[]; waits: Partial<Record<import("../shared/storefront").FlowKey, number>>; offer: string; url: string };
+      /** level 2: the forecast's settings and Owen's read of it */
+      forecast?: { settings: import("../shared/storefront").ForecastSettings; read?: string; at?: number; figures?: string };
     }
   | ({ kind: "replay" } & import("../shared/account").MeetingReplay)
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }

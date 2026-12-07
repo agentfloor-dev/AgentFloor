@@ -36,7 +36,7 @@ import { helpAttachSchema } from "../shared/helpdesk";
 import { pageInstallSchema, pngInfo, webManifest, type PwaMeta } from "../shared/appstore";
 import { bubbleHtml, BUBBLE_HEADERS, deskTokenOk, getDesk, helpAsk, helpRate } from "./helpdesk";
 import { waitlistOwnerSchema, waitlistRemoveSchema, waitlistSetSchema } from "../shared/launchday";
-import { clearWaitlist, ensureWaitlist, joinWaitlist, leaveWaitlist, listWaitlist, removeFromWaitlist, setWaitlist, WAITLIST_CSS, WAITLIST_PAGE_SCRIPT, waitlistOf, waitlistPanel, waitlistScript } from "./waitlist";
+import { clearWaitlist, ensureWaitlist, joinWaitlist, leaveWaitlist, listWaitlist, PREORDER_CSS, preorderPanel, preorderScript, removeFromWaitlist, setWaitlist, WAITLIST_CSS, WAITLIST_PAGE_SCRIPT, waitlistOf, waitlistPanel, waitlistScript } from "./waitlist";
 
 const DAY = 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -317,17 +317,16 @@ pagesApi.post("/:slug/waitlist", async (c) => {
   if (body instanceof Response) return body;
   const row = await ownedSite(c, body.token);
   if (!row) return notYours(c);
-  if (row.kind !== "site") return c.json<ApiError>({ error: "A waitlist goes on a published website.", code: "invalid" }, 400);
-  await setWaitlist(c.env, row.slug, body.on, body.name);
-  return c.json(await listWaitlist(c.env, row.slug, body.on, body.name));
+  if (row.kind !== "site") return c.json<ApiError>({ error: body.preorder ? "Pre-orders go on a published website." : "A waitlist goes on a published website.", code: "invalid" }, 400);
+  await setWaitlist(c.env, row.slug, body.on, body.name, body.preorder);
+  return c.json(await listWaitlist(c.env, row.slug, body.on ? { name: body.name, mode: body.preorder ? "preorder" : "waitlist", preorder: body.preorder ?? null } : null, body.name));
 });
 pagesApi.post("/:slug/waitlist/list", async (c) => {
   const body = await parse(c, waitlistOwnerSchema);
   if (body instanceof Response) return body;
   const row = await ownedSite(c, body.token);
   if (!row) return notYours(c);
-  const w = waitlistOf(row);
-  return c.json(await listWaitlist(c.env, row.slug, !!w, w?.name ?? ""));
+  return c.json(await listWaitlist(c.env, row.slug, waitlistOf(row)));
 });
 pagesApi.post("/:slug/waitlist/remove", async (c) => {
   const body = await parse(c, waitlistRemoveSchema);
@@ -335,8 +334,7 @@ pagesApi.post("/:slug/waitlist/remove", async (c) => {
   const row = await ownedSite(c, body.token);
   if (!row) return notYours(c);
   await removeFromWaitlist(c.env, row.slug, body.email);
-  const w = waitlistOf(row);
-  return c.json(await listWaitlist(c.env, row.slug, !!w, w?.name ?? ""));
+  return c.json(await listWaitlist(c.env, row.slug, waitlistOf(row)));
 });
 pagesApi.post("/:slug/waitlist/clear", async (c) => {
   const body = await parse(c, waitlistOwnerSchema);
@@ -344,8 +342,7 @@ pagesApi.post("/:slug/waitlist/clear", async (c) => {
   const row = await ownedSite(c, body.token);
   if (!row) return notYours(c);
   await clearWaitlist(c.env, row.slug);
-  const w = waitlistOf(row);
-  return c.json(await listWaitlist(c.env, row.slug, !!w, w?.name ?? ""));
+  return c.json(await listWaitlist(c.env, row.slug, waitlistOf(row)));
 });
 
 pagesApi.post("/:slug/delete", async (c) => {
@@ -441,11 +438,11 @@ function framePage(row: { slug: string; title: string; kind: PageKind; help_desk
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1${pwa ? ",viewport-fit=cover" : ""}"><title>${esc(pwa?.name ?? row.title)}</title>${pwa ? pwaHead(row.slug, pwa) : ""}
 <style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column}iframe{flex:1;width:100%;border:0;display:block}
 .bar{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 12px;background:#0F172A;color:#E2E8F0;font:500 12px/1.3 system-ui,sans-serif}
-.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}${help ? HELP_CSS : ""}${wl ? WAITLIST_CSS : ""}</style></head>
+.bar a{color:#fff;font-weight:600;text-decoration:none}.bar a.report{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}.bar span.r{flex:none;display:flex;gap:8px;align-items:center}.bar span.r>*{white-space:nowrap}${arcade ? ARCADE_CSS : ""}${help ? HELP_CSS : ""}${wl ? WAITLIST_CSS : ""}${wl?.preorder ? PREORDER_CSS : ""}</style></head>
 <body><iframe src="/p/${row.slug}/view" title="${esc(row.title)}" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
 <div class="bar"><span>Made by a visitor with <a href="https://agentfloor.works" target="_blank" rel="noopener">AgentFloor</a>'s AI team. Never enter passwords or payment details here.</span><span class="r">${arcade ? `<button class="hs" type="button">🏆 High scores</button>` : ""}<a class="report" href="/p/${row.slug}/report">Report</a></span></div>${
     arcade ? `${arcadePanel()}<script nonce="${nonce}">${arcadeScript(row.slug)}</script>` : ""
-  }${help ? `<iframe class="help" title="Help chat"></iframe><script nonce="${nonce}">${helpScript(row.slug)}</script>` : ""}${pwa ? `<script nonce="${nonce}">${pwaScript(row.slug)}</script>` : ""}${wl ? `${waitlistPanel(wl.name)}<script nonce="${nonce}">${waitlistScript(row.slug)}</script>` : ""}</body></html>`;
+  }${help ? `<iframe class="help" title="Help chat"></iframe><script nonce="${nonce}">${helpScript(row.slug)}</script>` : ""}${pwa ? `<script nonce="${nonce}">${pwaScript(row.slug)}</script>` : ""}${wl ? (wl.preorder ? `${preorderPanel(wl.name)}<script nonce="${nonce}">${preorderScript(row.slug, wl.preorder)}</script>` : `${waitlistPanel(wl.name)}<script nonce="${nonce}">${waitlistScript(row.slug)}</script>`) : ""}</body></html>`;
 }
 
 /** The installed app with no connection: the saved prototype inside the same locked sandbox, written into the frame. */
@@ -594,8 +591,9 @@ pageSite.post("/:slug/help/rate", async (c) => {
 pageSite.post("/:slug/join", async (c) => {
   await ensureWaitlist(c.env.DB);
   const row = await getPage(c.env, c.req.param("slug"));
-  if (!row || !waitlistOf(row) || row.hidden || row.expires_at < nowS()) return c.json<ApiError>({ error: "This waitlist isn't open.", code: "invalid" }, 404);
-  return joinWaitlist(c, row.slug, pagesOrigin(c));
+  const w = row ? waitlistOf(row) : null;
+  if (!row || !w || row.hidden || row.expires_at < nowS()) return c.json<ApiError>({ error: "This list isn't open.", code: "invalid" }, 404);
+  return joinWaitlist(c, row.slug, pagesOrigin(c), w);
 });
 pageSite.post("/:slug/leave", async (c) => {
   const row = await getPage(c.env, c.req.param("slug"));

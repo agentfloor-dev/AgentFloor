@@ -20,6 +20,7 @@ import { COMMERCE_REVIEW_BATCH, COMMERCE_REVIEW_MAX, COMMERCE_SECTIONS, listingP
 import { CREATIVE_SECTIONS, framesBrief, imageBrief, tables as creativeTables, type CreativeRole } from "../../shared/creative";
 import { brandOf, firstTable, LAUNCH_SECTIONS, postsOf, type LaunchRole } from "../../shared/launch";
 import type { WeekRow } from "../../shared/launchday";
+import { FLOW, type FlowKey } from "../../shared/storefront";
 import { api, ApiFailure } from "../api";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
@@ -2577,6 +2578,68 @@ ${credit}`,
         },
         ["owen"],
       );
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Level 2: Elif writes the email flow (a team task); it's kept on the kit with the waits. */
+  async commerceEmails(resultId: string, o: { offer: string; shipping: string; url: string; only?: FlowKey[] }) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "commerce") return;
+    const shop = r.extra.shop;
+    const which = o.only?.length ? o.only.map((k) => FLOW.find((f) => f.key === k)!.label.toLowerCase()).join(", ") : "the four flow emails";
+    const token = await this.begin(`write ${which} for “${shop}”`, "doc", `Email flow: ${shop}`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("elif", o.only?.length ? `write ${which} again` : "write the shop's email flow");
+      this.work("elif", "Writing the welcome email…");
+      const brief = r.extra.sections.filter((x) => x.role === "plan" || x.role === "listing" || x.role === "pricing" || x.role === "support").map((x) => x.markdown).join("\n\n").slice(0, 20_000);
+      const res = await api.commerceEmails({ token, shop: shop.slice(0, 200), brief, offer: o.offer.slice(0, 160), shipping: o.shipping.slice(0, 120), only: o.only });
+      actions.noteMode(res.mode);
+      this.scene.setStatus("elif", "Checking every subject line…", "work", 3000);
+      const cur = useStore.getState().results.find((x) => x.id === resultId);
+      if (cur?.extra?.kind === "commerce") {
+        const keep = (cur.extra.flow?.emails ?? []).filter((e) => !res.emails.some((n) => n.key === e.key));
+        const emails = FLOW.map((f) => res.emails.find((e) => e.key === f.key) ?? keep.find((e) => e.key === f.key)).filter((e): e is NonNullable<typeof e> => !!e);
+        actions.updateExtra(resultId, { ...cur.extra, flow: { emails, waits: cur.extra.flow?.waits ?? {}, offer: o.offer, url: o.url } });
+      }
+      await this.report("elif");
+      this.complete(resultId, [JASON, "elif"]);
+      this.scene.setStatus(JASON, "Done! Elif's email flow is under the store kit", "work", 4000);
+      actions.log(`Elif wrote ${which} for ${shop}.`, "elif");
+      this.show(resultId);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      this.end();
+    }
+  }
+
+  /** Level 2: Owen reads the 90-day forecast worked out by code (a team task); kept on the kit for the PDF. */
+  async commerceForecast(resultId: string, figures: string, settings: import("../../shared/storefront").ForecastSettings) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    if (r?.extra?.kind !== "commerce") return;
+    const shop = r.extra.shop;
+    const token = await this.begin(`read the 90-day forecast for “${shop}”`, "data", `90-day forecast: ${shop}`);
+    if (!token) return;
+    try {
+      this.follow(JASON, 2);
+      await this.brief("owen", "read the 90-day forecast");
+      this.work("owen", "Reading the three paces…");
+      const brief = r.extra.sections.filter((x) => x.role === "plan" || x.role === "pricing" || x.role === "stock").map((x) => x.markdown).join("\n\n").slice(0, 20_000);
+      const res = await api.commerceForecast({ token, shop: shop.slice(0, 200), figures: figures.slice(0, 12_000), brief });
+      actions.noteMode(res.mode);
+      const cur = useStore.getState().results.find((x) => x.id === resultId);
+      if (cur?.extra?.kind === "commerce") actions.updateExtra(resultId, { ...cur.extra, forecast: { settings, read: res.markdown, at: Date.now(), figures } });
+      await this.report("owen");
+      this.complete(resultId, [JASON, "owen"]);
+      this.scene.setStatus(JASON, "Done! Owen's read of the forecast is under the store kit", "work", 4000);
+      actions.log(`Owen read the 90-day forecast for ${shop}.`, "owen");
+      this.show(resultId);
     } catch (err) {
       this.fail(err);
     } finally {

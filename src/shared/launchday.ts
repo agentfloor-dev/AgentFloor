@@ -3,6 +3,7 @@
 // and gallery, the launch-day board (an hour-by-hour plan built by code, in real time zones), the
 // one-week report's numbers against Jonas's targets, and the waitlist's request shapes.
 import { z } from "zod";
+import { preorderConfigSchema, type PreorderConfig } from "./storefront";
 import { tablesIn, type LaunchMetric } from "./launch";
 
 // ---- Product Hunt and Show HN -------------------------------------------------------------------------
@@ -369,11 +370,17 @@ export const WAITLIST = { perHour: 8, perPage: 5000, keepDays: 180 } as const;
 const emailField = z.string().trim().max(254).email();
 export const waitlistJoinSchema = z.object({ email: emailField, consent: z.literal(true) });
 export const waitlistLeaveSchema = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/) });
-export const waitlistSetSchema = z.object({ token: z.string().min(10).max(200), on: z.boolean(), name: z.string().trim().max(60).default("") });
+export const waitlistSetSchema = z.object({
+  token: z.string().min(10).max(200),
+  on: z.boolean(),
+  name: z.string().trim().max(60).default(""),
+  /** Commerce Desk level 2: the form takes pre-orders (product, variant, quantity) instead of sign-ups */
+  preorder: preorderConfigSchema.optional(),
+});
 export const waitlistOwnerSchema = z.object({ token: z.string().min(10).max(200) });
 export const waitlistRemoveSchema = z.object({ token: z.string().min(10).max(200), email: emailField });
-export interface WaitlistRow { email: string; at: number }
-export interface WaitlistRes { on: boolean; name: string; count: number; rows: WaitlistRow[] }
+export interface WaitlistRow { email: string; at: number; name?: string | null; item?: string | null; variant?: string | null; qty?: number | null }
+export interface WaitlistRes { on: boolean; name: string; count: number; rows: WaitlistRow[]; mode?: "waitlist" | "preorder"; preorder?: PreorderConfig | null }
 
 /** The list as a CSV your email tool imports (Mailchimp, Brevo and others read Email and a date). */
 export function waitlistCsv(rows: WaitlistRow[]): string {

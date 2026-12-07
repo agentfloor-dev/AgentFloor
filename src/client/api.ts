@@ -293,7 +293,7 @@ export const api = {
   launchRedo: (b: { token: string; role: LaunchRole; task: string; brief: string; current: string; change: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/launch/redo", b),
   launchReview: (b: { token: string; product: string; numbers: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/launch/review", b),
   launchCommunity: (b: { token: string; product: string; brief: string; tryable: boolean; url: string }) => post<{ kit: import("../shared/launchday").CommunityKit; mode: TextRes["mode"] }>("/api/launch/community", b),
-  waitlistSet: (slug: string, b: { token: string; on: boolean; name: string }) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist`, b),
+  waitlistSet: (slug: string, b: { token: string; on: boolean; name: string; preorder?: import("../shared/storefront").PreorderConfig }) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist`, b),
   waitlistList: (slug: string, token: string) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist/list`, { token }),
   waitlistRemove: (slug: string, token: string, email: string) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist/remove`, { token, email }),
   waitlistClear: (slug: string, token: string) => post<import("../shared/launchday").WaitlistRes>(`/api/pages/${encodeURIComponent(slug)}/waitlist/clear`, { token }),
@@ -388,6 +388,8 @@ export const api = {
   commerceTranslate: (b: { token: string; language: CommerceLanguage; shop: string; listing: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/translate", b),
   commerceRedo: (b: { token: string; role: CommerceRole; task: string; facts?: string; brief: string; current: string; change: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/redo", b),
   commerceCompare: (b: { token: string; shop: string; figures: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/compare", b),
+  commerceEmails: (b: { token: string; shop: string; brief: string; offer: string; shipping: string; only?: import("../shared/storefront").FlowKey[] }) => post<import("../shared/storefront").CommerceEmailsRes>("/api/commerce/emails", b),
+  commerceForecast: (b: { token: string; shop: string; figures: string; brief: string }) => post<{ markdown: string; mode: TextRes["mode"] }>("/api/commerce/forecast-read", b),
 
   appListing: (b: import("../shared/appstore").ListingReq) => postHuman<import("../shared/appstore").ListingRes>("/api/app/listing", b, "chat"),
   appAsk: (b: import("../shared/appstore").AskReq) => postHuman<import("../shared/appstore").AskRes>("/api/app/ask", b, "chat"),

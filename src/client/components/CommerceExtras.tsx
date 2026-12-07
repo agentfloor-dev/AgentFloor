@@ -25,7 +25,7 @@ import {
 import { firstTable } from "../../shared/launch";
 import { TEAM_BY_ID } from "../../shared/team";
 import { api, ApiFailure } from "../api";
-import { canvasBlob, drawListingImage, LISTING_IMAGES, LISTING_THEMES, readPhoto, reviewChart, type ListingImageKind, type ListingTheme } from "../commerce/media";
+import { canvasBlob, drawListingImage, LISTING_IMAGES, LISTING_THEMES, photos, readPhoto, reviewChart, type ListingImageKind, type ListingTheme } from "../commerce/media";
 import { readAttachment } from "../docs/attach";
 import { tablesToXlsx } from "../docs/workbook";
 import { labeledPng } from "../images/pablo";
@@ -33,6 +33,7 @@ import { renderMarkdown, slugify } from "../markdown";
 import { downloadBlob, markdownToDocx } from "../meeting/docx";
 import { services } from "../services";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { CommerceLevelUp } from "./CommerceLevelUp";
 import { LaunchItButton } from "./LaunchItButton";
 
 type Commerce = Extract<ResultExtra, { kind: "commerce" }>;
@@ -43,8 +44,6 @@ const money = (n: number | null | undefined) => (n == null || !Number.isFinite(n
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const csvBlob = (text: string) => new Blob([text], { type: "text/csv;charset=utf-8" });
 
-/** Product photos picked in this visit, per kit (kept out of storage: they're big). */
-const photos = new Map<string, ImageBitmap>();
 
 /** Each level-3 block of a section (a listing, a reply) as a row: heading and text. */
 function blocks(md: string): string[][] {
@@ -142,6 +141,7 @@ export function CommerceExtras({ r, kit }: { r: Result; kit: Commerce }) {
           🌐 Build the shop's website (Ravi)
         </button>
       </div>
+      <CommerceLevelUp r={r} kit={kit} base={base} />
       <ChangesAndWeek r={r} kit={kit} />
       <LaunchItButton r={r} what={kit.shop} context={brief} />
       <p className="muted small">Use PDF or Word above to download the whole kit. AI-generated: check prices, policies and any claims before you publish. Rules for returns and product claims differ by country and marketplace.</p>

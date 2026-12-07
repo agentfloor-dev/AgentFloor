@@ -4,6 +4,9 @@ import type { ListingProduct } from "../../shared/commerce";
 
 export const LISTING_SIZE = 2000;
 
+/** Product photos picked in this visit, per kit (kept out of storage: they're big). */
+export const photos = new Map<string, ImageBitmap>();
+
 export const LISTING_THEMES = {
   mint: { label: "Mint", bg: "#134E4A", soft: "#ECFDF5", accent: "#5EEAD4", ink: "#0F172A" },
   coral: { label: "Coral", bg: "#9F1239", soft: "#FFF1F2", accent: "#FDA4AF", ink: "#1F2937" },
