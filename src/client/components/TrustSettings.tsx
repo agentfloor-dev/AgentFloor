@@ -3,7 +3,7 @@ import { fmtUsd } from "../../shared/trust";
 import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { costMeter, useCost } from "../trust/cost";
 import { approval, useApproval } from "../trust/approval";
-import { memory, MEMORY_TEXT, useMemory } from "../trust/memory";
+import { memory, MEMORY_TEXT, useMemory, type MemoryNote } from "../trust/memory";
 
 /** Office → Approvals and Cost cap. */
 export function TrustSettings() {
@@ -52,9 +52,12 @@ export function TrustSettings() {
   );
 }
 
+// one shared empty list: a selector that returns a new [] on every call makes React re-render forever
+const NO_NOTES: MemoryNote[] = [];
+
 /** On an employee's profile: what they remember about you, and what their work has cost. */
 export function EmployeeMemory({ id }: { id: EmployeeId }) {
-  const notes = useMemory((s) => s.notes[id] ?? []);
+  const notes = useMemory((s) => s.notes[id] ?? NO_NOTES);
   const total = useCost((s) => s.totals[id]);
   const [text, setText] = useState("");
   const name = TEAM_BY_ID[id]?.name ?? id;
