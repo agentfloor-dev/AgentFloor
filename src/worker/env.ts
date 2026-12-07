@@ -103,6 +103,7 @@ export interface Env {
   COMMERCE_GLOBAL_PER_DAY?: string;
   CREATIVE_GLOBAL_PER_DAY?: string;
   PUBLISH_GLOBAL_PER_DAY?: string;
+  HIRE_APPS_PER_DAY?: string;
   /** Where published pages are served (a different origin from the app). Dev: http://pages.localhost:<port>. */
   PAGES_ORIGIN?: string;
   /** App Studio builds for the whole office per day (each one costs a little). */

@@ -104,6 +104,8 @@ export interface Candidate {
   text: string;
   /** how many bits of personal detail were taken out */
   removed: number;
+  /** the application on the job page it came from (only the owner sees which) */
+  app?: number;
   scores?: Record<string, number>;
   total?: number;
   summary?: string;
@@ -122,6 +124,13 @@ export interface PeopleKit {
   reviews: Reviews | null;
   sections: { role: PeopleRole; who: EmployeeId; title: string; markdown: string }[];
   candidates: Candidate[];
+  // level 2 (shared/peopleplus.ts)
+  jobPage?: import("./peopleplus").JobRec;
+  panels?: import("./peopleplus").PanelRec[];
+  /** what the owner filled into the offer letter's blanks */
+  offerVals?: Record<string, string>;
+  offerSigns?: import("./legalplus").SignRec[];
+  welcome?: import("./peopleplus").WelcomeRec[];
 }
 
 /** The first JSON object in a reply (in a code fence or not). */
@@ -310,7 +319,8 @@ ${j.apply ? `<div class="apply"><h2 style="margin-top:0">How to apply</h2><p>${e
 // ---- CVs: personal details out, in the browser -------------------------------------------------------------
 
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
-const URL_RE = /\b(?:https?:\/\/|www\.)\S+|\b(?:linkedin|github|behance|dribbble|twitter|x|instagram|facebook)\.com\/\S*/gi;
+// links, and bare domains like "okafor.studio" (a personal site says who someone is)
+const URL_RE = /\b(?:https?:\/\/|www\.)\S+|\b(?:linkedin|github|behance|dribbble|twitter|x|instagram|facebook)\.com\/\S*|\b[a-z0-9][a-z0-9-]*\.(?:com|net|org|io|co|me|dev|design|studio|art|app|site|online|xyz|page|work|works|portfolio)(?:\/[^\s,;)]*)?(?![\w.-])/gi;
 const PHONE = /(?:\+?\d[\d\s().-]{7,}\d)/g;
 const DOB = /\b(?:date of birth|d\.?o\.?b\.?|born( on)?|birthday)\b[^\n]*/gi;
 const PERSONAL_LINE = /^\s*(?:address|home address|nationality|citizenship|marital status|gender|sex|age|religion|photo|passport|national id|ssn|social security)\b.*$/gim;

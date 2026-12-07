@@ -327,6 +327,21 @@ export const api = {
   esignCopy: (id: string, token: string) => post<{ copy: import("../shared/legalplus").SignedCopy }>(`/api/esign/${encodeURIComponent(id)}/copy`, { token }),
   esignVoid: (id: string, token: string) => post<{ track: import("../shared/legalplus").SignTrack }>(`/api/esign/${encodeURIComponent(id)}/void`, { token }),
   esignDelete: (id: string, token: string) => post<{ ok: true }>(`/api/esign/${encodeURIComponent(id)}/delete`, { token }),
+  // People Desk level 2: the job page and its applications, panel scorecards, the welcome page
+  hireJobPublish: (b: { visitorId: string; business: string; job: import("../shared/peopleplus").JobPage | Omit<import("../shared/peopleplus").JobPage, "business" | "questions">; questions: string[] }) =>
+    postHuman<{ id: string; token: string; url: string; track: import("../shared/peopleplus").JobTrack; quota: QuotaInfo }>("/api/hire/jobs", b, "publish"),
+  hireJobStatus: (id: string, token: string) => post<{ track: import("../shared/peopleplus").JobTrack | null }>(`/api/hire/jobs/${encodeURIComponent(id)}/status`, { token }),
+  hireJobFile: (id: string, token: string, n: number) => post<{ name: string; kind: import("../shared/peopleplus").CvKind; data: string }>(`/api/hire/jobs/${encodeURIComponent(id)}/apps/${n}/file`, { token }),
+  hireJobAppDelete: (id: string, token: string, n: number) => post<{ track: import("../shared/peopleplus").JobTrack }>(`/api/hire/jobs/${encodeURIComponent(id)}/apps/${n}/delete`, { token }),
+  hireJobClose: (id: string, token: string, closed: boolean) => post<{ track: import("../shared/peopleplus").JobTrack }>(`/api/hire/jobs/${encodeURIComponent(id)}/close`, { token, closed }),
+  hireJobDelete: (id: string, token: string) => post<{ ok: true }>(`/api/hire/jobs/${encodeURIComponent(id)}/delete`, { token }),
+  hirePanelCreate: (b: { visitorId: string; doc: import("../shared/peopleplus").PanelDoc }) => postHuman<{ id: string; token: string; links: { name: string; url: string }[] }>("/api/hire/panels", b, "publish"),
+  hirePanelStatus: (id: string, token: string) => post<{ doc: import("../shared/peopleplus").PanelDoc | null; subs: import("../shared/peopleplus").PanelSubmission[] | null }>(`/api/hire/panels/${encodeURIComponent(id)}/status`, { token }),
+  hirePanelDelete: (id: string, token: string) => post<{ ok: true }>(`/api/hire/panels/${encodeURIComponent(id)}/delete`, { token }),
+  hireWelcomeCreate: (b: { visitorId: string; doc: import("../shared/peopleplus").WelcomeDoc }) =>
+    postHuman<{ id: string; token: string; url: string; track: import("../shared/peopleplus").WelcomeTrack; quota: QuotaInfo }>("/api/hire/welcome", b, "publish"),
+  hireWelcomeStatus: (id: string, token: string) => post<{ track: import("../shared/peopleplus").WelcomeTrack | null }>(`/api/hire/welcome/${encodeURIComponent(id)}/status`, { token }),
+  hireWelcomeDelete: (id: string, token: string) => post<{ ok: true }>(`/api/hire/welcome/${encodeURIComponent(id)}/delete`, { token }),
   financeAsk: (b: { visitorId: string; question: string; categories: string[]; merchants: string[]; months: string[] }) => post<{ text: string; quota: QuotaInfo }>("/api/finance/ask", b),
   // Finance Desk level 2: receipts read, Evelyn's month close, and invoices clients can pay
   financeReceipts: (b: { token: string; currency: string; images: string[] }) => post<{ receipts: Omit<import("../shared/financeplus").Receipt, "id" | "name">[] }>("/api/finance/receipts", b),

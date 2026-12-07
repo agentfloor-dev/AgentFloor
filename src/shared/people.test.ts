@@ -57,6 +57,13 @@ describe("CVs: personal details come out in the browser", () => {
     expect(t).not.toMatch(/Sam|Lee|sam@/);
     expect(t).toContain("Curriculum Vitae");
   });
+  it("takes out a personal site written without https, but not tools or skills", () => {
+    const t = redactCv("Jo Park\njo@park.me · park.studio · portfolio at jopark.design/work\nSkills\nFigma, Next.js, Node.js, Webflow, 3.5 years").text;
+    expect(t).not.toMatch(/park\.studio|jopark\.design/);
+    expect(t).toContain("Next.js");
+    expect(t).toContain("Node.js");
+    expect(t).toContain("3.5 years");
+  });
   it("labels candidates A, B, … AA", () => {
     expect([0, 1, 25, 26, 27].map(candidateId)).toEqual(["A", "B", "Z", "AA", "AB"]);
   });

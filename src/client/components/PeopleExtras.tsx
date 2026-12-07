@@ -2,6 +2,8 @@
 // scorecard (Excel), CV screening (CVs read in the browser with names and contacts taken out, scored by Julian
 // against the scorecard, totals worked out here), the offer letter with a form for its blanks (PDF and Word),
 // the onboarding plan with week one in a calendar (.ics), the handbook, the review forms, and "Ask HR".
+// Level 2 (PeopleLevelUp.tsx): the job page people apply on, panel scorecards, the offer signed online, the
+// welcome page and the hiring pack.
 import { Fragment, useMemo, useState } from "react";
 import { icsCalendar } from "../../shared/commerce";
 import {
@@ -29,11 +31,13 @@ function Markdown({ text }: { text: string }) {
   return <article className="markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }} />;
 }
 import { downloadBlob } from "../meeting/docx";
+import { HiringPackTab, JobPageTab, OfferSign, PanelTab, savePeople, WelcomeTab } from "./PeopleLevelUp";
 import { services } from "../services";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 
 type People = Extract<ResultExtra, { kind: "people" }>;
-const TABS = ["Job post", "Interview", "CVs", "Offer", "Onboarding", "Handbook", "Reviews", "Ask HR"] as const;
+const TABS = ["Job post", "Job page", "Interview", "CVs", "Panel", "Offer", "Onboarding", "Welcome", "Handbook", "Reviews", "Ask HR", "Hiring pack"] as const;
+const NEW_TABS: Tab[] = ["Job page", "Panel", "Offer", "Welcome", "Hiring pack"];
 type Tab = (typeof TABS)[number];
 
 async function copy(text: string, done: string) {
@@ -56,17 +60,23 @@ export function PeopleExtras({ r, ex }: { r: Result; ex: People }) {
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
             {t}
             {t === "CVs" && ex.kit.candidates.length > 0 && <i className="ppl-count">{ex.kit.candidates.length}</i>}
+            {t === "Job page" && !!ex.kit.jobPage?.track?.count && <i className="ppl-count">{ex.kit.jobPage.track.count}</i>}
+            {NEW_TABS.includes(t) && <span className="fin2-new">L2</span>}
           </button>
         ))}
       </div>
       {tab === "Job post" && <JobPost r={r} ex={ex} />}
+      {tab === "Job page" && <JobPageTab r={r} ex={ex} />}
       {tab === "Interview" && <Interview ex={ex} />}
       {tab === "CVs" && <Cvs r={r} ex={ex} />}
+      {tab === "Panel" && <PanelTab r={r} ex={ex} />}
       {tab === "Offer" && <Offer r={r} ex={ex} />}
       {tab === "Onboarding" && <OnboardingTab ex={ex} />}
+      {tab === "Welcome" && <WelcomeTab r={r} ex={ex} />}
       {tab === "Handbook" && <Handbook r={r} ex={ex} />}
       {tab === "Reviews" && <ReviewsTab r={r} ex={ex} />}
       {tab === "Ask HR" && <AskHr ex={ex} />}
+      {tab === "Hiring pack" && <HiringPackTab ex={ex} />}
     </div>
   );
 }
@@ -224,7 +234,8 @@ function Cvs({ r, ex }: { r: Result; ex: People }) {
 function Offer({ r, ex }: { r: Result; ex: People }) {
   const o = ex.kit.offer;
   const keys = useMemo(() => (o ? placeholdersOf(`${o.subject}\n${o.body}`) : []), [o]);
-  const [vals, setVals] = useState<Record<string, string>>({});
+  const vals = ex.kit.offerVals ?? {};
+  const setVals = (f: (v: Record<string, string>) => Record<string, string>) => savePeople(r.id, (k) => ({ offerVals: f(k.offerVals ?? {}) }));
   if (!o) return missing("The offer letter");
   const body = fillPlaceholders(o.body, vals);
   const subject = fillPlaceholders(o.subject, vals);
@@ -232,7 +243,7 @@ function Offer({ r, ex }: { r: Result; ex: People }) {
   const doc = { ...r, title: subject || "Offer letter", markdown: `# ${subject || "Offer letter"}\n\n${body}` };
   return (
     <section>
-      <p className="muted small">Fill in the blanks and the letter updates. Nothing here is sent anywhere.</p>
+      <p className="muted small">Fill in the blanks and the letter updates. Nothing here is sent anywhere unless you send it for signing below.</p>
       <div className="fin-form ppl-form">
         {keys.map((k) => (
           <label key={k}>{k} <input value={vals[k] ?? ""} maxLength={120} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))} placeholder={`[${k}]`} /></label>
@@ -251,6 +262,7 @@ function Offer({ r, ex }: { r: Result; ex: People }) {
           <ul>{o.lawyerNotes.map((n) => <li key={n}>{n}</li>)}</ul>
         </div>
       )}
+      <OfferSign r={r} ex={ex} subject={subject} body={body} />
     </section>
   );
 }

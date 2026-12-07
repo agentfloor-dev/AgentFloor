@@ -152,15 +152,18 @@ export function SignTab({ r, ex }: { r: Result; ex: Legal }) {
         {body.length >= 200 && left.length > 0 && <span className="muted small">{left.length} blank{left.length === 1 ? "" : "s"} left</span>}
         {body.length > 0 && body.length < 200 && <span className="muted small">Add a contract first.</span>}
       </div>
-      {recs.map((rec) => <SignCard key={rec.id} id={r.id} rec={rec} />)}
+      {recs.map((rec) => (
+        <SignCard key={rec.id} rec={rec} onChange={(n) => saveKit(r.id, (k) => ({ signs: n ? (k.signs ?? []).map((x) => (x.id === rec.id ? n : x)) : (k.signs ?? []).filter((x) => x.id !== rec.id) }))} />
+      ))}
     </section>
   );
 }
 
-function SignCard({ id, rec }: { id: string; rec: SignRec }) {
+/** One signing page: who opened and signed, their links, the signed PDF. Also used for People Desk offers. */
+export function SignCard({ rec, onChange }: { rec: SignRec; onChange: (next: SignRec | null) => void }) {
   const [busy, setBusy] = useState("");
   const st = signStage(rec.track);
-  const setTrack = (track: SignRec["track"] | null) => saveKit(id, (k) => ({ signs: (k.signs ?? []).map((x) => (x.id === rec.id ? { ...x, track: track ?? { ...x.track, online: false } } : x)) }));
+  const setTrack = (track: SignRec["track"] | null) => onChange({ ...rec, track: track ?? { ...rec.track, online: false } });
   const refresh = async (quiet = false) => {
     try {
       const { track } = await api.esignStatus(rec.id, rec.token);
@@ -200,7 +203,7 @@ function SignCard({ id, rec }: { id: string; rec: SignRec }) {
     } catch {
       /* gone already */
     }
-    saveKit(id, (k) => ({ signs: (k.signs ?? []).filter((x) => x.id !== rec.id) }));
+    onChange(null);
   };
   return (
     <div className="lgl-card lgl2-sign">

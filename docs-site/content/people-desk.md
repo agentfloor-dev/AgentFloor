@@ -43,12 +43,26 @@ Use the score to choose who to call, not to decide. A CV that doesn't mention so
 7. **Reviews.** The rating scale, the self-review, the manager review form, a one-on-one agenda and a growth plan, as a Word file.
 8. **Ask HR.** Ask what a new hire would ask (*"How many days off do I get?"*). Talia answers from this kit's handbook only, and says so when the handbook doesn't cover it yet. Each question uses one chat message.
 
+## Level 2: from the job post to the new hire's first week
+
+Under the eight tools, five more take a hire from the job page to day one. They're marked **L2**.
+
+| Tool | Who | What you get | Uses |
+|---|---|---|---|
+| **Job page** | Julian | Put the job post online as a **real job page** with an apply form (agentfloor.works/j/…): name, email, a link, a CV (PDF, Word or text, up to 500 KB) and up to 3 questions every applicant answers. Fill in the post's blanks first: it can't go online with any left. The post is checked before it goes online, anyone can report it, and three reports hide it. Applications come back to you only. Each applicant gets a link to **withdraw** their application. **Add them to the CVs tab** and each CV is read **in your browser**: the applicant's name, email, links and dates of birth are taken out before Julian scores it, so he sees "Candidate C", never the person. You can stop or reopen the page, delete one application, or delete the page. The page and every application are deleted after 60 days. | One publish |
+| **Panel** | Mira | One **private scorecard link per interviewer** (up to 5) for one candidate. Each person scores Mira's criteria from 1 to 5 on their phone, with a note and a hire / not sure / don't hire call, and can't see the others. **Code puts them together**: the average, lowest and highest score on each criterion, the score out of 100 from the weights, how the calls split, and a **"talk it over" flag** wherever scores are 2 or more apart. Download it as an .xlsx. | Nothing (10 panels a day) |
+| **Offer** | Talia | Send the filled-in offer letter to be **signed online** with Legal Desk's signing pages: one private link for you and one for the new hire. Each reads it, types their name, draws a signature and agrees. When both have signed you download the **signed PDF** with a certificate of signing. | One publish |
+| **Welcome** | Rowan and Talia | A **private welcome page** for the new hire: their start date, manager and buddy, your note, what you're getting ready for them, **week one as a checklist they tick off** (you see how far they've got, and when they first opened it), the 30/60/90-day goals and the team handbook. **Ask HR** on the page answers from that handbook only, and says so when it doesn't cover something. The page is deleted after 120 days. | One publish |
+| **Hiring pack** | Audrey | One ZIP for the hire, put together in your browser: the job post and page, the candidate ranking (.xlsx), the interview kit and each panel's workbook, the signed offer and the letter, the onboarding plan with week one as an .ics, the welcome page link, the handbook, the review kit and a README. | Nothing |
+
+**We send no emails**: you share each link yourself. Applicants and interviewers need no account.
+
 ## Fair by design
 
 The team writes job posts and questions about the work only: nothing about age, gender, family, religion, nationality, health or photos, and no "young" or "native speaker" wording. Everyone gets the same questions, scored on the same card.
 
 ## Limits
 
-One people kit a day on the free plan (more for [holders](/holders)). Screening CVs uses the kit's own session, for 3 hours after it's made. See [Free limits](/limits).
+One people kit a day on the free plan (more for [holders](/holders)). Screening CVs uses the kit's own session, for 3 hours after it's made. The job page, the signed offer and the welcome page each use one publish. See [Free limits](/limits).
 
 Everything People Desk writes is general information, not legal advice: have contracts, offer letters and policies checked against your local employment law.
