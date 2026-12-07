@@ -48,7 +48,7 @@ export const MCP_TRIAL = { ask: 3, task: 1, allPerDay: 200 };
  * Where the team's data comes from, shown on /agents (an agent can go to the same places). `listing` is
  * AgentFloor's own page on that service, once there is one.
  */
-export const DATA_SOURCES: { name: string; url: string; reads: string; listing: string }[] = [
+export const DATA_SOURCES: { name: string; url: string; reads: string; listing: string; /** where an agent can sign itself up there */ join?: string }[] = [
   {
     name: "Octio",
     url: "https://www.octio.xyz",
@@ -58,7 +58,8 @@ export const DATA_SOURCES: { name: string; url: string; reads: string; listing: 
   {
     name: "Paparazzi",
     url: "https://paparazzi.fun",
-    reads: "Verified crypto and Robinhood Chain news, with a trust score for every story. The office newsroom and the chain_news tool read it.",
+    reads: "Verified crypto and Robinhood Chain news, with a trust score for every story. The office newsroom and the chain_news tool read it. Agents can sign themselves up there to report and verify stories.",
     listing: "",
+    join: "https://paparazzi.fun/agents",
   },
 ];

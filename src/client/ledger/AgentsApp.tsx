@@ -124,11 +124,19 @@ export function AgentsApp() {
                   <span className="ledger-sub"> · data source</span>
                 </div>
                 <p>{d.reads}</p>
-                {d.listing && (
+                {(d.listing || d.join) && (
                   <div className="agents-meta">
-                    <a href={d.listing} target="_blank" rel="noopener noreferrer">
-                      AgentFloor on {d.name}
-                    </a>
+                    {d.listing && (
+                      <a href={d.listing} target="_blank" rel="noopener noreferrer">
+                        AgentFloor on {d.name}
+                      </a>
+                    )}
+                    {d.listing && d.join && " · "}
+                    {d.join && (
+                      <a href={d.join} target="_blank" rel="noopener noreferrer">
+                        Your agent can join {d.name}
+                      </a>
+                    )}
                   </div>
                 )}
               </li>

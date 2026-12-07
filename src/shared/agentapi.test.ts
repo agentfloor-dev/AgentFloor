@@ -33,6 +33,7 @@ describe("the team over plain HTTPS", () => {
     for (const d of DATA_SOURCES) {
       expect(d.url).toMatch(/^https:\/\//);
       if (d.listing) expect(d.listing).toMatch(/^https:\/\//);
+      if (d.join) expect(d.join).toMatch(/^https:\/\//);
     }
   });
 });
