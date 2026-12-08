@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 08 Dec 2026 00:20:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 08 Dec 2026 08:30:00 GMT</lastBuildDate>
+<item>
+<title>Desks pass work to each other</title>
+<link>https://agentfloor.works/changelog#2026-12-08-e4568f6</link>
+<guid isPermaLink="false">agentfloor-2026-12-08-e4568f6</guid>
+<pubDate>Tue, 08 Dec 2026 08:30:00 GMT</pubDate>
+<description>Desks pass work to each other. What one desk makes, the next one picks up, once you say OK. People Desk sends the new hire's pay to Finance Desk, filled in from the offer letter's blanks (each one editable, with employer costs on top if you like), and it lands in the 13-week cash flow from the start date. Commerce Desk sends pre-orders: as income in the ledger once they've been paid on your checkout, or as money you expect on a day. Legal Desk sends what your contracts say you pay, on their dates, with the amount Naomi found or one you type in, stopping at the end date when the contract doesn't renew. Support Desk sends App Studio a fix list of what customers keep asking about, counted by topic, and Ask Ada fills in the Ask the code question for each one. The one who made it walks it over to the next desk, by the lift across floors, and a Handoffs board in the toolbar shows everything sent and how many are waiting.</description>
+</item>
 <item>
 <title>People Desk levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-08-d9f1f77</link>
