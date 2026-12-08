@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 07 Dec 2026 15:20:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 08 Dec 2026 00:20:00 GMT</lastBuildDate>
+<item>
+<title>People Desk levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-08-d9f1f77</link>
+<guid isPermaLink="false">agentfloor-2026-12-08-d9f1f77</guid>
+<pubDate>Tue, 08 Dec 2026 00:20:00 GMT</pubDate>
+<description>People Desk levels up, from writing the job post to the new hire's first week. A real job page: Julian's post goes online with an apply form (name, email, a link, a CV and up to three questions), applicants can withdraw, and applications come back to you only. Add them to the CVs tab and each CV is read in your browser, with the name, email and links taken out before Julian screens it. The post is checked before it goes online, and the page and every application are deleted after 60 days. Panel scorecards: one private link per interviewer, each scores on their own, and code puts them together, with the average on each criterion, the score out of 100, how the hire calls split and a flag wherever scores are two or more apart. The offer signed online through Legal Desk's signing pages, with a signed PDF and a certificate. A welcome page for the new hire: start date, manager and buddy, what you're getting ready for them, week one as a checklist they tick off (you see how far they've got), the 30/60/90-day goals and the handbook, with Ask HR answering from that handbook. And the hiring pack: everything for the hire in one ZIP.</description>
+</item>
 <item>
 <title>Legal Desk fixes</title>
 <link>https://agentfloor.works/changelog#2026-12-07-d7fbb4f</link>
