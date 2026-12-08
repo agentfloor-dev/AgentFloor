@@ -155,3 +155,17 @@ export function dailyOrder<T extends { id: string }>(entries: T[], day: string):
   };
   return [...entries].sort((a, b) => h(day + a.id) - h(day + b.id));
 }
+
+/** Whole days left to enter (the last day counts as 1; 0 once entries have closed). */
+export function contestDaysLeft(now = Date.now(), c: Contest = CONTEST): number {
+  if (now >= c.closesAt) return 0;
+  return Math.max(1, Math.ceil((c.closesAt - now) / 86_400_000));
+}
+export const daysLeftLabel = (n: number) => (n <= 1 ? "last day" : `${n} days left`);
+
+/** One idea a day (the same for everyone that day), for the contest card under the task box. */
+export function ideaOfDay(day: string): (typeof CONTEST_IDEAS)[number] {
+  let x = 0;
+  for (let i = 0; i < day.length; i++) x = (x * 31 + day.charCodeAt(i)) >>> 0;
+  return CONTEST_IDEAS[x % CONTEST_IDEAS.length];
+}

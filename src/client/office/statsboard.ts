@@ -1,6 +1,7 @@
 // The lobby screen behind reception: what visitors did on the floor today, and (when there is any)
 // verified Robinhood Chain news from our partner Paparazzi, taking turns. One drawing routine, used on
 // the 2D wall (tiny local pixels) and as the 3D wall texture (scaled up).
+import { contestDaysLeft, daysLeftLabel } from "../../shared/contest";
 import { ago, type LobbyNews } from "../../shared/news";
 
 export interface DayStats {
@@ -272,7 +273,7 @@ function drawContestPage(ctx: CanvasRenderingContext2D, w: number, h: number, u:
   ctx.font = `600 ${2.2 * u}px Inter, sans-serif`;
   ctx.fillStyle = "#FECACA";
   const fresh = c.phase === "open" && c.latest && Math.floor(t / 3) % 2 === 1 ? `NEW: ${c.latest.title} BY ${c.latest.nick}`.toUpperCase() : null;
-  const sub = fresh ?? (c.phase === "revealed" ? `BY ${(c.winner?.nick ?? "").toUpperCase()}` : c.phase === "open" ? "VOTE AND ENTER BY DEC 18 · /CONTEST" : c.phase === "judging" ? "DEC 19 · 18:00 UTC · IN THE LOUNGE" : "BUILD ANYTHING · /CONTEST");
+  const sub = fresh ?? (c.phase === "revealed" ? `BY ${(c.winner?.nick ?? "").toUpperCase()}` : c.phase === "open" ? `${daysLeftLabel(contestDaysLeft()).toUpperCase()} · ENTER FROM ANY RESULT · /CONTEST` : c.phase === "judging" ? "DEC 19 · 18:00 UTC · IN THE LOUNGE" : "BUILD ANYTHING · /CONTEST");
   ctx.fillText(wrapText(ctx, sub, w - 16 * u, 1)[0] ?? "", 3 * u, h - 3.6 * u);
   // a little trophy on the right
   const cx = w - 8 * u, cy = 13 * u, k = u * 0.8;

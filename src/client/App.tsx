@@ -3,6 +3,7 @@ import { HandoffsPanel } from "./components/Handoffs";
 import { WrappedPlayer } from "./wrapped/WrappedPlayer";
 import { wrappedUi } from "./wrapped/wrapped";
 import { wrappedOpen } from "../shared/wrapped";
+import { contestNudge, rosaReminder } from "./contestNudge";
 import { RewardsDialog, ShareCardDialog, StreakPill } from "./components/Rewards";
 import { PingPongDialog } from "./breakroom/PingPong";
 import { useEffect, useState } from "react";
@@ -163,6 +164,8 @@ export function App() {
     bindScene(s);
     if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions, __pages: { usePages, pagesUi }, __services: services }); // for local visual tests and films
     window.setTimeout(() => award("visit"), 1500);
+    // the contest: your entries, then Rosa's reminder once a day
+    void contestNudge.refresh().then(() => window.setTimeout(() => rosaReminder((text) => s.setStatus("rosa", text, "work", 9000)), 22000));
     // Rosa mentions Wrapped once, to someone who has a year to play back
     window.setTimeout(() => {
       if (wrappedOpen() && !wrappedUi.seen() && useProgress.getState().p.xp > 0) s.setStatus("rosa", "Your 2026 Wrapped is ready! It's up in the toolbar.", "work", 9000);

@@ -30,3 +30,21 @@ describe("the Holiday Build Contest", () => {
     expect(dailyOrder(list, "2026-12-09")).not.toEqual(a);
   });
 });
+
+describe("the contest card", () => {
+  it("counts the days left, the last day as 1", async () => {
+    const { contestDaysLeft, daysLeftLabel, CONTEST } = await import("./contest");
+    expect(contestDaysLeft(Date.UTC(2026, 11, 8, 12))).toBe(11);
+    expect(contestDaysLeft(Date.UTC(2026, 11, 18, 23))).toBe(1);
+    expect(contestDaysLeft(CONTEST.closesAt)).toBe(0);
+    expect(daysLeftLabel(1)).toBe("last day");
+    expect(daysLeftLabel(4)).toBe("4 days left");
+  });
+  it("picks one idea a day, the same for everyone", async () => {
+    const { ideaOfDay, CONTEST_IDEAS } = await import("./contest");
+    expect(ideaOfDay("2026-12-09")).toBe(ideaOfDay("2026-12-09"));
+    const seen = new Set(["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"].map((d) => ideaOfDay(d).title));
+    expect(seen.size).toBeGreaterThan(2);
+    expect(CONTEST_IDEAS).toContain(ideaOfDay("2026-12-14"));
+  });
+});

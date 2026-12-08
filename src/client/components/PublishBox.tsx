@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { approval } from "../trust/approval";
 import { pageHtml, pagesUi, usePages } from "../pages/pages";
-import { actions, type Result } from "../store";
+import { actions, useStore, type Result } from "../store";
+import { contestNudge } from "../contestNudge";
 import { contestUi } from "./ContestEnter";
 import { rewardsUi } from "./Rewards";
 
@@ -13,6 +14,8 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
   const [title, setTitle] = useState(r.title.slice(0, 80));
   const [summary, setSummary] = useState(defaultSummary.slice(0, 300));
   const [gallery, setGallery] = useState(true);
+  // "Publish and enter": publish, then open the contest entry for the new page
+  const [enter, setEnter] = useState(false);
   if (!ex) return null;
   const pub = ex.published;
   const changed = pub ? (pageHtml(r)?.length ?? 0) !== pub.htmlLength : false;
@@ -52,8 +55,8 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
           <button type="button" className="btn small primary" onClick={() => rewardsUi.cardPage(pub.slug, pub.token, r.title, r.extra?.kind === "app" ? "app" : r.extra?.kind === "game" ? "game" : "site")} title="A page of its own to post on X or Telegram; you earn points when people open it">
             📣 Share card
           </button>
-          {contestUi.open() && (
-            <button type="button" className="btn small primary" onClick={() => contestUi.enterPage(pub.slug, pub.token, r.title.slice(0, 80))} title="Enter it in the Holiday Build Contest">
+          {contestNudge.canEnter() && (
+            <button type="button" className="btn small primary" onClick={() => contestUi.enterPage(pub.slug, pub.token, r.title.slice(0, 80))} title={`Enter it in the Holiday Build Contest (${contestNudge.label()})`}>
               🏆 Enter the contest
             </button>
           )}
@@ -68,9 +71,14 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
   if (!form)
     return (
       <div className="result-actions">
-        <button type="button" className="btn small" onClick={() => approval.gate(r, "publish it", () => setForm(true))} title="Put it online at its own address, and share it in the gallery if you like">
+        <button type="button" className="btn small" onClick={() => approval.gate(r, "publish it", () => { setEnter(false); setForm(true); })} title="Put it online at its own address, and share it in the gallery if you like">
           🌍 Publish
         </button>
+        {contestNudge.canEnter() && (
+          <button type="button" className="btn small primary" onClick={() => approval.gate(r, "publish it", () => { setEnter(true); setForm(true); })} title={`Publish it and enter it in the Holiday Build Contest (${contestNudge.label()})`}>
+            🏆 Publish and enter the contest
+          </button>
+        )}
       </div>
     );
 
@@ -80,7 +88,14 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
       onSubmit={(e) => {
         e.preventDefault();
         if (!title.trim()) return;
-        void pagesUi.publish(r, { title: title.trim(), summary: summary.trim(), gallery }).then((ok) => ok && setForm(false));
+        void pagesUi.publish(r, { title: title.trim(), summary: summary.trim(), gallery }).then((ok) => {
+          if (!ok) return;
+          setForm(false);
+          if (!enter) return;
+          const cur = useStore.getState().results.find((x) => x.id === r.id)?.extra;
+          const p = cur && "published" in cur ? cur.published : undefined;
+          if (p) contestUi.enterPage(p.slug, p.token, title.trim().slice(0, 80));
+        });
       }}
     >
       <label className="small">
@@ -99,7 +114,7 @@ export function PublishBox({ r, defaultSummary }: { r: Result; defaultSummary: s
       </p>
       <div className="result-actions">
         <button type="submit" className="btn small primary" disabled={busy || !title.trim()}>
-          {busy ? "Checking…" : "Publish"}
+          {busy ? "Checking…" : enter ? "Publish, then enter" : "Publish"}
         </button>
         <button type="button" className="btn small" onClick={() => setForm(false)}>
           Cancel

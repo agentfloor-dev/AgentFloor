@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { CONTEST, CONTEST_LIMITS, entryPath, entryShareText } from "../../shared/contest";
 import { api, ApiFailure } from "../api";
 import { contestPhaseNow } from "../contestClock";
+import { contestNudge } from "../contestNudge";
 import { actions, useStore } from "../store";
 
 type Target = { kind: "page"; slug: string; token: string; title: string } | { kind: "poster"; image: string; sig: string; title: string };
@@ -58,6 +59,7 @@ export function ContestEnterDialog() {
       }
       const r = target.kind === "page" ? await api.contestEnterPage({ visitorId, slug: target.slug, token: target.token }) : await api.contestEnterPoster({ visitorId, title: title.trim(), image: target.image, sig: target.sig });
       setDone(r.id);
+      contestNudge.entered();
       actions.toast("You're in the contest!");
     } catch (err) {
       setError(err instanceof ApiFailure ? err.message : "Couldn't enter it just now. Please try again.");

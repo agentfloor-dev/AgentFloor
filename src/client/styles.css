@@ -3780,3 +3780,12 @@ tr.octio-other td { color: #64748b; }
 .wr-count { font: 800 12px "JetBrains Mono", monospace; letter-spacing: 1.5px; opacity: .8; }
 @media (max-height: 700px) { .wr-card h2 { font-size: 38px; } .wr-num { font-size: 52px !important; } .wr-big-face { width: 130px; height: 130px; } .wr-big-face img { width: 120px; height: 120px; } .wr-faces { margin: 16px 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .wr-card, .wr-card > *, .wr-grid li, .wr-crowd span, .wr-cal i, .wr-badges li, .wr-jason { animation: none; } }
+
+/* ---- the Holiday Build Contest under the task box ---- */
+.contest-card { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, #FEF2F2, #FFF7ED); border: 1px solid #FECACA; }
+.contest-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.contest-card-k { font: 800 11.5px Inter, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #991B1B; }
+.contest-card p { margin: 4px 0 8px; color: #57534E; }
+.contest-card-idea { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border-radius: 10px; padding: 8px 10px; border: 1px solid #FDE2E2; }
+.contest-card-idea > div { display: flex; flex-direction: column; min-width: 0; }
+.contest-card-idea b { font-size: 14px; color: #1C1917; }
