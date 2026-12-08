@@ -298,10 +298,11 @@ export const OFFICE_MOMENTS: OfficeMoment[] = [
   { day: "2026-12-07", version: "v1.41.0", title: "Every desk on floor 4 at level 2", kind: "level" },
   { day: "2026-12-08", version: "v1.43.0", title: "Desks pass work to each other", kind: "community" },
   { day: "2026-12-08", version: "v1.44.0", title: "Office Wrapped: your year, played back by the team", kind: "community" },
+  { day: "2026-12-08", version: "v1.46.0", title: "Start a business: one sentence, the whole office", kind: "community" },
 ];
 
 /** Every release this year (kept in step with the changelog). */
-export const RELEASES_2026 = 51;
+export const RELEASES_2026 = 52;
 
 export interface OfficeYearRes {
   year: number;
