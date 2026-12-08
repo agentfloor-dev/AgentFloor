@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 08 Dec 2026 13:40:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 08 Dec 2026 16:50:00 GMT</lastBuildDate>
+<item>
+<title>Start a business</title>
+<link>https://agentfloor.works/changelog#2026-12-08-45c8ee2</link>
+<guid isPermaLink="false">agentfloor-2026-12-08-45c8ee2</guid>
+<pubDate>Tue, 08 Dec 2026 16:50:00 GMT</pubDate>
+<description>One sentence, and the whole office builds its part. Describe a business and pick Start a business (the whole office): Jason writes the brief, with the name, what it sells and at what price, who it's for, how it sounds, two brand colors and the first 30 days, keeping your own words. Then every desk builds its part from that brief, one after the other, so the name, prices and voice match everywhere: the logo, the website, the store, the launch, the help center, the money and terms and privacy, with a chat agent and the first hire to add. Each part is that desk's own kit on its own daily allowance. You can watch them work floor by floor, and it all comes back as one business kit with one ZIP.</description>
+</item>
 <item>
 <title>Getting into the Holiday Build Contest</title>
 <link>https://agentfloor.works/changelog#2026-12-08-e03ebb4</link>
