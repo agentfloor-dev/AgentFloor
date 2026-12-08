@@ -57,6 +57,10 @@ Under the eight tools, five more take a hire from the job page to day one. They'
 
 **We send no emails**: you share each link yourself. Applicants and interviewers need no account.
 
+## Send the pay to Finance Desk
+
+Under the offer, **Send to Finance Desk** takes the new hire's pay, how often it's paid and the start date from the letter's blanks (change any of them, and add employer costs on top if you like). Audrey walks it to Malik, and once you add it, it's in the 13-week cash flow from the start date. See [Handoffs](/handoffs).
+
 ## Fair by design
 
 The team writes job posts and questions about the work only: nothing about age, gender, family, religion, nationality, health or photos, and no "young" or "native speaker" wording. Everyone gets the same questions, scored on the same card.

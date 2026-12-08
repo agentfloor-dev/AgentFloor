@@ -25,6 +25,7 @@ import {
   ensureIconFiles,
 } from "../studio/storekit";
 import { projectFiles, type AppBuild } from "../studio/studio";
+import { AppFixes } from "./Handoffs";
 
 const copy = async (t: string, what = "Copied.") => {
   try {
@@ -44,6 +45,7 @@ export function AppLevelUp({ r, app, base }: { r: Result; app: AppBuild; base: s
       <ShotsBox r={r} app={app} base={base} />
       <DemoBox r={r} app={app} base={base} />
       <InstallBox r={r} app={app} />
+      <AppFixes r={r} app={app} />
       <AskBox r={r} app={app} />
       <StoreKitBox r={r} app={app} />
     </div>
@@ -432,6 +434,19 @@ function AskBox({ r, app }: { r: Result; app: AppBuild }) {
   const [list, setList] = useState<Answer[]>([]);
   const { busy, err, run } = useBusy();
   const files = useMemo(() => projectFiles(app, r.markdown), [app, r.markdown]);
+  const box = useRef<HTMLElement>(null);
+  // "Ask Ada" on a fix from Support Desk fills the question in
+  useEffect(() => {
+    const on = (e: Event) => {
+      const text = (e as CustomEvent<string>).detail;
+      if (typeof text !== "string") return;
+      setQ(text.slice(0, 500));
+      box.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => box.current?.querySelector("input")?.focus(), 300);
+    };
+    window.addEventListener("af-ask-code", on);
+    return () => window.removeEventListener("af-ask-code", on);
+  }, []);
   const ask = (e: React.FormEvent) => {
     e.preventDefault();
     const question = q.trim();
@@ -446,7 +461,7 @@ function AskBox({ r, app }: { r: Result; app: AppBuild }) {
     });
   };
   return (
-    <section className="studio-card">
+    <section className="studio-card" ref={box}>
       <header>
         <b>Ask the code</b>
         <span className="muted small">Ask Ada anything about your app's code: where something happens, how it works, what to change. She points at the file and line, and every place she names is checked against the real files before you see it.</span>

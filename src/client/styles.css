@@ -3653,3 +3653,66 @@ tr.octio-other td { color: #64748b; }
   .office-toolbar .tb-t1 { display: none; }
   .tb-more-menu .tb-mi-t1 { display: flex; }
 }
+
+/* ---- desk handoffs: one desk passes work to the next, added on your OK ---- */
+.hof-send { border: 1px dashed #C7D2FE; background: #F8FAFF; border-radius: 12px; padding: 10px 12px; margin: 12px 0 6px; }
+.hof-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.hof-head b { font-size: 13.5px; }
+.hof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.hof-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.hof-grid input, .hof-grid select { font-weight: 400; }
+.hof-sent { margin: 6px 0 0; font-weight: 600; color: #4338CA; }
+.hof-sent.added { color: #15803D; }
+.hof-sent.dismissed { color: var(--muted); }
+.hof-radio { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; font-size: 13px; }
+.hof-radio label { display: block; line-height: 1.6; font-weight: 400; color: inherit; }
+.hof-radio input[type="radio"] { vertical-align: -2px; margin-right: 6px !important; }
+.hof-radio input[type="radio"], .hof-fixes input[type="checkbox"], .hof-fixlist input[type="checkbox"], .hof-table input[type="checkbox"] { width: auto; margin: 0; flex: none; }
+.hof-radio .hof-day { display: inline-block; width: 110px; margin-left: 4px; padding: 3px 6px; font-size: 12.5px; }
+.hof-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 8px; }
+.hof-table th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.hof-table td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.hof-table tr.off td:not(:first-child) { opacity: .45; }
+.hof-amt { width: 96px; padding: 3px 6px; }
+.hof-fixes, .hof-fixlist { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.hof-fixes li, .hof-fixlist li { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 13px; }
+.hof-fixes li.off { opacity: .5; }
+.hof-fixes label, .hof-fixlist label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hof-fixlist li { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.hof-fixlist li.done b { text-decoration: line-through; color: var(--muted); }
+.hof-ex { flex-basis: 100%; font-style: italic; }
+.hof-tray { border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+.hof-tray h4 { margin: 0 0 8px; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+.hof-count, .hof-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #F59E0B; color: #fff; font-size: 11px; font-weight: 800; }
+.hof-badge { margin-left: 5px; }
+.hof-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.hof-card h5 { margin: 6px 0 2px; font-size: 13.5px; }
+.hof-card p { margin: 0 0 4px; }
+.hof-route { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+.hof-route i { font-style: normal; color: var(--muted); }
+.hof-desk { font-size: 10.5px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: #E2E8F0; color: #334155; }
+.hof-desk.d-people, .hof-dot.d-people { background: #FCE7F3; color: #9D174D; }
+.hof-desk.d-commerce, .hof-dot.d-commerce { background: #FFEDD5; color: #9A3412; }
+.hof-desk.d-legal, .hof-dot.d-legal { background: #E0E7FF; color: #3730A3; }
+.hof-desk.d-support, .hof-dot.d-support { background: #CCFBF1; color: #115E59; }
+.hof-desk.d-finance { background: #DCFCE7; color: #166534; }
+.hof-desk.d-app { background: #EDE9FE; color: #5B21B6; }
+.hof-lines { margin: 4px 0; padding-left: 18px; }
+.hof-planned { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.hof-planned ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hof-planned li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hof-planned .pos { color: #15803D; }
+.hof-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.hof-dot.d-people { background: #EC4899; }
+.hof-dot.d-commerce { background: #F97316; }
+.hof-dot.d-legal { background: #6366F1; }
+.hof-dot.d-support { background: #14B8A6; }
+.hof-modal { width: min(720px, 94vw); }
+.hof-row { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: #fff; }
+.hof-row.dismissed { opacity: .65; }
+.hof-row-main { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; align-items: flex-start; }
+.hof-row-side { display: flex; align-items: center; gap: 6px; flex: none; }
+.hof-status { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FEF3C7; color: #92400E; white-space: nowrap; }
+.hof-status.added { background: #DCFCE7; color: #166534; }
+.hof-status.dismissed { background: #F1F5F9; color: #475569; }
+@media (max-width: 600px) { .hof-row-main { flex-direction: column; } }

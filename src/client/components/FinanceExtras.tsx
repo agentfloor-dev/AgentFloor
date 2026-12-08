@@ -18,6 +18,7 @@ import {
   type Books,
   type Txn,
 } from "../../shared/finance";
+import type { PlannedFlow } from "../../shared/handoff";
 import { api, ApiFailure } from "../api";
 import { tablesToXlsx } from "../docs/workbook";
 import { imagesToPdf } from "../export/branded";
@@ -26,6 +27,8 @@ import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { Accounts, InvoiceTracker, MonthCloseTab, Pack, publishInvoice, Receipts } from "./FinanceLevelUp";
 import { reportPdf } from "../finance/level2";
 import { PAY_SERVICES, payLinkOk } from "../../shared/storefront";
+import { plannedWeeks } from "../../shared/handoff";
+import { FinanceTray, PlannedList } from "./Handoffs";
 
 type Finance = Extract<ResultExtra, { kind: "finance" }>;
 const TABS = ["Ledger", "Report", "Cash flow", "Invoices", "Subscriptions", "Budget", "Tax", "Ask", "Accounts", "Receipts", "Close", "Pack"] as const;
@@ -61,6 +64,7 @@ export function FinanceExtras({ r, ex }: { r: Result; ex: Finance }) {
           {kit.file.columns.balance ? ` · ${kit.file.columns.balance}` : ""}){kit.file.skipped ? `, ${kit.file.skipped} rows skipped` : ""}. The team saw totals, categories and merchant names only.
         </p>
       )}
+      <FinanceTray r={r} />
       <div className="fin-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
@@ -71,7 +75,7 @@ export function FinanceExtras({ r, ex }: { r: Result; ex: Finance }) {
       </div>
       {tab === "Ledger" && (has ? <Ledger r={r} ex={ex} books={books} /> : needFile)}
       {tab === "Report" && (has ? <Report kit={ex.kit} books={books} /> : needFile)}
-      {tab === "Cash flow" && (has ? <CashFlow books={books} /> : needFile)}
+      {tab === "Cash flow" && (has || kit.planned?.length ? <CashFlow r={r} books={books} planned={kit.planned ?? []} /> : needFile)}
       {tab === "Invoices" && <Invoices r={r} ex={ex} />}
       {tab === "Subscriptions" && (has ? <Subscriptions books={books} /> : needFile)}
       {tab === "Budget" && (has ? <Budget books={books} /> : needFile)}
@@ -193,13 +197,14 @@ function Report({ kit, books }: { kit: Finance["kit"]; books: Books }) {
 
 // ---- 3 cash flow ----------------------------------------------------------------------------------------------------
 
-function CashFlow({ books }: { books: Books }) {
+function CashFlow({ r, books, planned }: { r: Result; books: Books; planned: PlannedFlow[] }) {
   const [sales, setSales] = useState(0);
   const [costs, setCosts] = useState(0);
   const [oneOff, setOneOff] = useState(0);
   const [week, setWeek] = useState(4);
   const [start, setStart] = useState(books.endBalance ?? 0);
-  const f = forecast(books, { salesPct: sales, costPct: costs, oneOff, oneOffWeek: week, start });
+  const weeks = useMemo(() => plannedWeeks(planned, new Date().toISOString().slice(0, 10)), [planned]);
+  const f = forecast(books, { salesPct: sales, costPct: costs, oneOff, oneOffWeek: week, start }, weeks);
   const pts = [start, ...f.weeks.map((w) => w.balance)];
   const lo = Math.min(0, ...pts), hi = Math.max(1, ...pts), W = 560, H = 170;
   const xy = (v: number, i: number) => `${20 + (i * (W - 40)) / (pts.length - 1)},${10 + (1 - (v - lo) / (hi - lo)) * H}`;
@@ -223,7 +228,12 @@ function CashFlow({ books }: { books: Books }) {
         <label>A one-off payment <input type="number" min={0} step={100} value={oneOff} onChange={(e) => setOneOff(Math.max(0, +e.target.value || 0))} /> in week <input type="number" min={1} max={13} value={week} onChange={(e) => setWeek(Math.min(13, Math.max(1, +e.target.value || 1)))} /></label>
         <label>Cash today <input type="number" step={100} value={start} onChange={(e) => setStart(+e.target.value || 0)} />{books.endBalance !== null && <span className="muted small"> (your file ends at {money(books.endBalance, books.currency)})</span>}</label>
       </div>
-      <p className="muted small">Based on the average full month in your file: {money(books.avgMonthlyIncome, books.currency)} in and {money(books.avgMonthlyExpenses, books.currency)} out.</p>
+      {books.txns.length > 0 ? (
+        <p className="muted small">Based on the average full month in your file: {money(books.avgMonthlyIncome, books.currency)} in and {money(books.avgMonthlyExpenses, books.currency)} out{planned.length ? ", plus what other desks sent, on their dates" : ""}.</p>
+      ) : (
+        <p className="muted small">Only what other desks sent so far. Attach a bank export to the Finance kit and your usual month goes in too.</p>
+      )}
+      <PlannedList r={r} flows={planned} />
     </section>
   );
 }

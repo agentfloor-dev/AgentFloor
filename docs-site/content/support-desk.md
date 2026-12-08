@@ -43,6 +43,10 @@ Once the kit is done, five more things live in the result.
 
 One support kit a day is free. Verified $AGFL holders get 2× or 3× as many.
 
+## Send a fix list to App Studio
+
+Under the inbox, **Send a fix list to App Studio** groups the tickets by topic and counts how many asked, how many were upset and how many were urgent. Iris takes it to Ada; on your app it sits above **Ask the code**, where **Ask Ada** fills in the question for you. See [Handoffs](/handoffs).
+
 ## Good to know
 
 - The desk writes only from what you told it. Prices, hours, delivery times and rules you didn't give become **[placeholders]** for you to fill in.

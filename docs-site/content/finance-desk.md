@@ -56,6 +56,10 @@ Under the eight tools, five more take the kit from a report to books you can han
 
 "Part of the kit" means it uses the kit's own session: it lasts 3 hours after the kit is made and covers your receipt reads and month closes. After that, ask the desk for a new kit with your file attached.
 
+## Work from other desks
+
+Other desks can send Finance Desk what they made: a new hire's pay from People Desk, pre-orders from Commerce Desk, and what your contracts say you pay from Legal Desk. It waits under **From other desks** at the top of the kit until you add it; planned money is drawn into the **Cash flow** on its own dates. See [Handoffs](/handoffs).
+
 ## Limits
 
 One finance kit a day on the free plan (more for [holders](/holders)). See [Free limits](/limits).

@@ -57,6 +57,10 @@ Under the eight tools, five more take a contract from review to signed, and keep
 
 "Part of the kit" means it uses the kit's own session, for 3 hours after the kit is made.
 
+## Send contract payments to Finance Desk
+
+In the **Library** tab, **Send payments to Finance Desk** lists what your reviewed contracts say you pay and when, with the amount when the contract gives one (type it in when it doesn't). Naomi takes them to Evelyn, and they land in the cash flow on their dates, stopping at the end date when the contract doesn't renew. See [Handoffs](/handoffs).
+
 ## Limits
 
 One legal kit a day on the free plan (more for [holders](/holders)). Reviewing contracts uses the kit's own session, for 3 hours after it's made. See [Free limits](/limits).

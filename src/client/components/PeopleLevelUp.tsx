@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { blanksLeft, signDocSchema, type SignRec } from "../../shared/legalplus";
 import { fallbackScorecard, fillPlaceholders, placeholdersOf, type JobPost, type PeopleKit } from "../../shared/people";
+import { SendHire } from "./Handoffs";
+import { signStage } from "../../shared/legalplus";
 import { HIRE, panelSummary, welcomeFromKit, welcomeItems, welcomeProgress, type AppMeta, type JobRec, type PanelRec, type WelcomeRec } from "../../shared/peopleplus";
 import { api, ApiFailure } from "../api";
 import { downloadBlob } from "../meeting/docx";
@@ -429,6 +431,7 @@ export function OfferSign({ r, ex, subject, body }: { r: Result; ex: People; sub
       {recs.map((rec) => (
         <SignCard key={rec.id} rec={rec} onChange={(n) => savePeople(r.id, (k) => ({ offerSigns: n ? (k.offerSigns ?? []).map((x) => (x.id === rec.id ? n : x)) : (k.offerSigns ?? []).filter((x) => x.id !== rec.id) }))} />
       ))}
+      {Object.keys(vals).length > 0 && <SendHire vals={vals} business={ex.kit.business} signed={recs.some((x) => signStage(x.track).stage === "done")} />}
     </div>
   );
 }

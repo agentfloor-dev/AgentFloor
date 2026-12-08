@@ -1,4 +1,5 @@
 import { ContestEnterDialog } from "./components/ContestEnter";
+import { HandoffsPanel } from "./components/Handoffs";
 import { RewardsDialog, ShareCardDialog, StreakPill } from "./components/Rewards";
 import { PingPongDialog } from "./breakroom/PingPong";
 import { useEffect, useState } from "react";
@@ -352,6 +353,7 @@ export function App() {
       <Notices />
       <BoardPanel />
       <FilesPanel />
+      <HandoffsPanel />
       <TrophyModal />
       <AdventCalendar />
       <ContestEnterDialog />

@@ -3,6 +3,7 @@
 // certificate), Declan's redline of Naomi's red and amber clauses as a Word file with real tracked changes
 // (and Wesley's email), every reviewed contract in one library with what falls due in 30, 60 and 90 days, a
 // live scan of the visitor's website compared with its privacy policy, and the deal room ZIP.
+import { SendContracts } from "./Handoffs";
 import { useEffect, useMemo, useState } from "react";
 import { icsCalendar } from "../../shared/commerce";
 import { fillPlaceholders, placeholdersOf, type ContractDoc, type LegalKit } from "../../shared/legal";
@@ -351,6 +352,7 @@ export function LibraryTab() {
     }
     return out;
   }, [results]);
+  const business = results.reduce((b, x) => b || (x.extra?.kind === "legal" ? x.extra.kit.business ?? "" : ""), "");
   const t = today();
   const rows = useMemo(() => libraryRows(docs, t), [docs, t]);
   const due = useMemo(() => dueList(docs, t), [docs, t]);
@@ -383,6 +385,7 @@ export function LibraryTab() {
           );
         })}
       </div>
+      <SendContracts docs={docs} business={business} />
       <ul className="lgl2-lib">
         {rows.map((x) => (
           <li key={`${x.file}-${x.title}`}>

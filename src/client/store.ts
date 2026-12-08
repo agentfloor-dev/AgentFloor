@@ -54,6 +54,8 @@ export type ResultExtra =
       icon?: { dataUrl: string; by: "pablo" | "code" };
       /** level 2: the published prototype's install link, once made installable */
       installable?: string;
+      /** from Support Desk: what customers keep asking, as a fix list */
+      fixes?: import("../shared/handoff").FixItem[];
     }
   | {
       kind: "launch";

@@ -1,3 +1,4 @@
+import { SendFixes } from "./Handoffs";
 import { helpCenterHtml, ticketsCsv, type Urgency } from "../../shared/supportdesk";
 import { downloadBlob } from "../meeting/docx";
 import { approval } from "../trust/approval";
@@ -65,6 +66,7 @@ export function SupportExtras({ r, ex }: { r: Result; ex: Support }) {
           </div>
         </section>
       )}
+      {kit.tickets.length > 0 && <SendFixes tickets={kit.tickets} business={kit.business} />}
       {kit.macros.length > 0 && (
         <section>
           <h4>Reply templates</h4>

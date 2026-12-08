@@ -445,19 +445,24 @@ export interface Forecast {
   monthlyNet: number;
 }
 
-export function forecast(b: Books, s: Scenario): Forecast {
+/** planned: money in and out on known dates (a new hire's pay, a contract's fees), per week, on top of the averages */
+export function forecast(b: Books, s: Scenario, planned: { inflow: number; outflow: number }[] = []): Forecast {
   const wkIn = (b.avgMonthlyIncome * 12) / 52 * (1 + s.salesPct / 100);
   const wkOut = (b.avgMonthlyExpenses * 12) / 52 * (1 + s.costPct / 100);
   let bal = s.start;
   let shortWeek: number | null = null;
   const weeks = [];
   for (let w = 1; w <= FINANCE_LIMITS.weeks; w++) {
-    const out = wkOut + (w === s.oneOffWeek ? Math.max(0, s.oneOff) : 0);
-    bal += wkIn - out;
+    const pl = planned[w - 1] ?? { inflow: 0, outflow: 0 };
+    const inn = wkIn + pl.inflow;
+    const out = wkOut + pl.outflow + (w === s.oneOffWeek ? Math.max(0, s.oneOff) : 0);
+    bal += inn - out;
     if (bal < 0 && shortWeek === null) shortWeek = w;
-    weeks.push({ week: w, inflow: r2(wkIn), outflow: r2(out), balance: r2(bal) });
+    weeks.push({ week: w, inflow: r2(inn), outflow: r2(out), balance: r2(bal) });
   }
-  const monthlyNet = r2(((wkIn - wkOut) * 52) / 12);
+  // the planned money, averaged over the 13 weeks, counts in the month too (a new hire's pay is a real cost)
+  const plWeek = planned.slice(0, FINANCE_LIMITS.weeks).reduce((t, p) => t + p.inflow - p.outflow, 0) / FINANCE_LIMITS.weeks;
+  const monthlyNet = r2(((wkIn - wkOut + plWeek) * 52) / 12);
   return { weeks, runway: monthlyNet < 0 ? Math.max(0, Math.round((s.start / -monthlyNet) * 10) / 10) : null, shortWeek, monthlyNet };
 }
 
@@ -652,6 +657,11 @@ export interface FinanceKit {
   invoices?: import("./financeplus").InvoiceRec[];
   /** month closes, newest first */
   closes?: { month: string; markdown: string; read: string; at: number }[];
+  // ---- from other desks (handoffs) ----
+  /** money on known dates the cash flow counts: a new hire's pay, a contract's fees, pre-orders expected */
+  planned?: import("./handoff").PlannedFlow[];
+  /** the handoffs already added to this kit */
+  handoffs?: string[];
 }
 
 // ---- Markdown for the result -------------------------------------------------------------------------------------

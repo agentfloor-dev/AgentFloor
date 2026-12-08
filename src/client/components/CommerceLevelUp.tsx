@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { handleOf, listingProducts, matchName, pricesFrom, stockFrom, type ProductRow } from "../../shared/commerce";
 import type { WaitlistRes } from "../../shared/launchday";
+import { SendPreorders } from "./Handoffs";
 import {
   checkFeedItem,
   checkFlowEmail,
@@ -354,6 +355,7 @@ function PreorderBox({ r, kit, base, sites, products }: { r: Result; kit: Commer
               🌐 Build a pre-order page (Ravi)
             </button>
           </div>
+          {on && cfg && list && list.rows.length > 0 && <SendPreorders rows={list.rows} items={cfg.items} currency={cfg.currency} business={shortShop(kit.shop)} />}
           <p className="muted small">The page's email form opens our panel; a form with data-product="name" picks that product. One pre-order per email (sending again changes it). Only you see the list: it's tied to the page's private link, and it goes with the page, after 180 days at the latest. Changes to the page can take a minute to show.</p>
         </>
       )}

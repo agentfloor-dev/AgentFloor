@@ -313,6 +313,8 @@ export interface Obligation {
   /** the first (or only) time, YYYY-MM-DD, or "" when the contract gives a rule instead of a date */
   date: string;
   every: "" | "week" | "month" | "quarter" | "year";
+  /** the money paid each time, when the contract states it (for a payment) */
+  amount?: number | null;
 }
 export function parseObligations(v: unknown): Obligation[] {
   if (!Array.isArray(v)) return [];
@@ -322,11 +324,13 @@ export function parseObligations(v: unknown): Obligation[] {
       const who = line(o.who, 10).toLowerCase();
       const every = line(o.every, 10).toLowerCase();
       const date = line(o.date, 10);
+      const amount = typeof o.amount === "number" && Number.isFinite(o.amount) && o.amount > 0 && o.amount < 1e9 ? Math.round(o.amount * 100) / 100 : null;
       return {
         what: line(o.what, 200),
         who: (who === "them" || who === "both" ? who : "you") as Obligation["who"],
         date: safeDay(date) ? date : "",
         every: (["week", "month", "quarter", "year"].includes(every) ? every : "") as Obligation["every"],
+        ...(amount ? { amount } : {}),
       };
     })
     .filter((o) => o.what)

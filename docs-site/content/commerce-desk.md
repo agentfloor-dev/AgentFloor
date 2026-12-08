@@ -61,6 +61,10 @@ Under the desk's tools, five more take the kit from a store kit to a store that 
 | **Email flow** | Elif | The four emails that sell while you sleep: **welcome**, **left in the cart**, **thank you** with an honest review ask, and **come back**. Each has a subject, preview text, body and button, and a wait you can change. Code checks them: subject (50) and preview (90) lengths, words spam filters dislike, fake urgency, no reward for a review, and no discount you didn't give (type your offer in for the come-back email). **Email flow (.zip)**: each email as HTML and text, flow.json with the triggers and waits, and how to set it up in Shopify Email, Klaviyo or Mailchimp. | One team task |
 | **90-day forecast** | Owen, Sven | Ninety days, day by day, at three paces (slow, today's and fast; you set them): when each product needs restocking, how many, the cash each order takes and when, revenue, gross profit, margin, the lowest cash point and sales missed if stock runs out. Worked out by code from your sheet, or from Sven's and Arjun's tables; edit the lead time, safety stock and days each order covers. A chart of cash from sales minus restocking. Then Owen reads it: what it says, what to do and what to watch. **Forecast report (.pdf)**. Fees, shipping and ads aren't in it. | One team task |
 
+## Send pre-orders to Finance Desk
+
+Under the pre-order list, **Send to Finance Desk** passes the orders with a price to Tomas: as income in the ledger if they've paid on your checkout, or as money you expect on a day in the cash flow if not. See [Handoffs](/handoffs).
+
 ## Changes
 
 - **Change one part.** Pick a section, say what should change, and its owner rewrites it. The parts that depend on it follow: a new price, and Owen's plan and Elif's replies agree with it; a new plan, and the listings, prices, replies and stock follow. You get a new version of the kit. One team task.

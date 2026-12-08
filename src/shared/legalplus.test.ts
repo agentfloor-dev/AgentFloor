@@ -70,6 +70,7 @@ describe("dates", () => {
   });
   it("reads obligations from Naomi's review, dropping bad dates", () => {
     expect(parseObligations([{ what: "Pay", who: "THEM", date: "2026-02-30", every: "Month" }, { what: "" }, "x"])).toEqual([{ what: "Pay", who: "them", date: "", every: "month" }]);
+    expect(parseObligations([{ what: "Fee", amount: 1200.456 }, { what: "Bad", amount: -5 }]).map((o) => o.amount)).toEqual([1200.46, undefined]);
     const r = parseReview(JSON.stringify({ title: "T", clauses: [{ topic: "Pay", level: "green", means: "ok" }], obligations: [{ what: "Invoice", who: "you", date: "2026-12-01", every: "month" }] }));
     expect(r?.obligations?.[0].every).toBe("month");
     const t = parseReview(JSON.stringify({ title: "T", clauses: [{ topic: "Term", level: "amber", means: "ok" }], term: { start: "2026-01-15", end: "", months: 12, renews: true, noticeDays: 60 } }));

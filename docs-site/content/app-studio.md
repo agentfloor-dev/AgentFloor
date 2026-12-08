@@ -67,6 +67,10 @@ Under the tools, App Studio takes the prototype to the App Store and Google Play
 
 Version 1 still runs on demo data: connect the backend and add sign-in before real users, and both stores ask for a privacy policy link. The listing, icon and captions are AI-generated: check every claim.
 
+## The fix list from Support Desk
+
+When Support Desk sends what customers keep asking about, it shows up above **Ask the code** on your app. Tick off what's fixed, or press **Ask Ada** on one and the question is filled in, with a customer's words as the example. See [Handoffs](/handoffs).
+
 ## Bring your own code
 
 Built something elsewhere? With **App (App Studio)** chosen as the output, press **Or bring your own code (.zip)** under the box and pick a zip of your project. Anything you type in the box goes to Ada as a note.
