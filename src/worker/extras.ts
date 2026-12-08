@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import type { ApiError } from "../shared/api";
 import { planSchema, speakSchema, visionSchema, type PlanRes, type VisionRes } from "../shared/extras";
+import { businessBriefSchema, parseBrief, type BusinessBrief } from "../shared/business";
 import type { Env } from "./env";
 import { keys, parse, tokenError, useTaskStep } from "./http";
 import { humanError, verifyHuman } from "./human";
@@ -97,6 +98,39 @@ extraRoutes.post("/plan", async (c) => {
     console.error("[plan] failed:", (err as Error).message);
     await refund(c.env, "plan", visitorKey, ipKey, utcDay());
     return c.json<ApiError>({ error: "Jason couldn't plan that one. Try describing the goal a little differently.", code: "upstream" }, 502);
+  }
+});
+
+// ---- Start a business: Jason's brief that every desk works from ------------------------------------
+const BRIEF_PROMPT = `You are Jason, the manager of AgentFloor, an office of AI employees. A visitor describes a business in a sentence. Write the short brief every desk of the office will build from (the website, the store, the launch, the help center, the money, the terms, the first hire).
+Keep what the visitor said exactly. Where they didn't say something, choose something sensible and plain for a small new business, and never invent facts about real people, awards or press.
+Reply with ONLY a JSON object, no other text:
+{"name":"<the business name: theirs if they gave one, else a short fitting one>","line":"<one line: what it is and for whom>","what":"<2-3 sentences>","who":"<the customers>","where":"<city or 'online', as they said>","offer":[{"item":"<a product or service>","price":"<a price with currency, e.g. $24, or ''>"}],"voice":"<how it sounds, one sentence>","colors":["#RRGGBB","#RRGGBB"],"logo":"<the picture for the logo, a few words>","firstHire":"<the first role it would hire, or ''>","first30":["<step>", "... 4-6 steps for the first 30 days"],"risks":["<risk>", "... 2-3"]}
+Use 2-5 offer items. Write in the visitor's language.`;
+
+extraRoutes.post("/business/brief", async (c) => {
+  const body = await parse(c, businessBriefSchema);
+  if (body instanceof Response) return body;
+  if (!(await verifyHuman(c))) return humanError(c);
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  if (!(await consume(c.env, "plan", visitorKey, ipKey))) {
+    return c.json<ApiError>({ error: "You've used today's project plans from Jason. Try again tomorrow.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
+  }
+  const mode = await currentMode(c.env);
+  try {
+    const r = await callLLM(c.env, { tier: "manager", mode, maxTokens: 1600, build: () => ({ messages: [{ role: "system", content: BRIEF_PROMPT }, { role: "user", content: `<business>\n${body.idea}\n</business>` }] }) });
+    const brief = parseBrief(r.content, body.idea);
+    if (!brief) throw new Error("brief unreadable");
+    return c.json<{ brief: BusinessBrief }>({ brief });
+  } catch (err) {
+    if (err instanceof DemoModeError) {
+      await demoDelay();
+      const demo = parseBrief(JSON.stringify({ name: "Ember & Wick", line: "Hand-poured soy candles, sold online first", what: body.idea, who: "People who buy small gifts and treats for their home", where: "Online", offer: [{ item: "Classic candle, 8 oz", price: "$24" }, { item: "Gift set of three", price: "$60" }], voice: "Warm and plain.", colors: ["#3B2F2A", "#E8960C"], logo: "A small flame over a jar", firstHire: "A part-time packer", first30: ["Name and logo", "Website and store", "First 20 orders from friends", "Launch week posts"], risks: ["Shipping costs eat the margin"] }), body.idea);
+      return c.json<{ brief: BusinessBrief }>({ brief: demo! });
+    }
+    console.error("[business] brief failed:", (err as Error).message);
+    await refund(c.env, "plan", visitorKey, ipKey, utcDay());
+    return c.json<ApiError>({ error: "Jason couldn't write the brief for that one. Try describing the business a little differently.", code: "upstream" }, 502);
   }
 });
 

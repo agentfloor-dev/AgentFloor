@@ -1,4 +1,5 @@
 import { contestUi } from "./ContestEnter";
+import { BusinessExtras } from "../business/BusinessPanel";
 import { useEffect, useRef, useState } from "react";
 import type { ChartConfiguration } from "chart.js";
 import { LANGUAGES, type ChartSpec, type DeckSpec, type QueryResult, type Slide } from "../../shared/docs";
@@ -98,6 +99,8 @@ export function DocExtras({ r }: { r: Result }) {
       return <GameExtras r={r} kit={ex} />;
     case "support":
       return <SupportExtras r={r} ex={ex} />;
+    case "business":
+      return <BusinessExtras r={r} ex={ex} />;
     case "finance":
       return <FinanceExtras r={r} ex={ex} />;
     case "people":

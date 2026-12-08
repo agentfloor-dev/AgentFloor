@@ -109,6 +109,7 @@ export type ResultExtra =
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
   | { kind: "agent"; task: string; kit: import("../shared/agentstudio").AgentKit; token?: string; tokenExp?: number }
   | { kind: "support"; kit: import("../shared/supportdesk").SupportKit; token?: string; tokenExp?: number }
+  | { kind: "business"; runId: string; idea: string; brief: import("../shared/business").BusinessBrief; parts: { id: import("../shared/business").BusinessPartId; resultId?: string; note?: string }[] }
   | { kind: "finance"; kit: import("../shared/finance").FinanceKit; token?: string; tokenExp?: number }
   | { kind: "people"; kit: import("../shared/people").PeopleKit; token?: string; tokenExp?: number }
   | { kind: "legal"; kit: import("../shared/legal").LegalKit; token?: string; tokenExp?: number }
@@ -174,7 +175,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "sales" | "board" | "debate" | "project";
+export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "sales" | "board" | "debate" | "project" | "business";
 
 export interface MeetingResult {
   minutes: Minutes;

@@ -1,4 +1,6 @@
 // Decides which job a task becomes: a normal team task, or an office-document job.
+import { BUSINESS } from "../../shared/business";
+import { businessUi } from "../business/business";
 import { projectsUi } from "../projects/projects";
 import { languagesIn } from "../../shared/docs";
 import { services } from "../services";
@@ -95,6 +97,14 @@ export function runComposer(task: string): boolean {
   }
 
   if (text.length < 3) return false;
+  if (s.outputKind === "business") {
+    if (text.length < BUSINESS.ideaMin) {
+      actions.toast("Describe the business in a sentence: what it sells, and where.");
+      return false;
+    }
+    businessUi.setup(text.slice(0, BUSINESS.ideaMax));
+    return true;
+  }
   if (s.outputKind === "project") {
     if (text.length < 10) {
       actions.toast("Describe the goal in a sentence or two, and Jason will plan the steps.");

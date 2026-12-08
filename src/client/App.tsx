@@ -1,6 +1,7 @@
 import { ContestEnterDialog } from "./components/ContestEnter";
 import { HandoffsPanel } from "./components/Handoffs";
 import { WrappedPlayer } from "./wrapped/WrappedPlayer";
+import { BusinessPanel } from "./business/BusinessPanel";
 import { wrappedUi } from "./wrapped/wrapped";
 import { wrappedOpen } from "../shared/wrapped";
 import { contestNudge, rosaReminder } from "./contestNudge";
@@ -376,6 +377,7 @@ export function App() {
       <FilesPanel />
       <HandoffsPanel />
       <WrappedPlayer />
+      <BusinessPanel />
       <TrophyModal />
       <AdventCalendar />
       <ContestEnterDialog />

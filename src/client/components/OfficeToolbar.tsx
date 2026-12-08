@@ -20,6 +20,7 @@ import { hiresUi } from "../hires/hires";
 import { pingPongUi } from "../breakroom/PingPong";
 import { handoffs, useHandoffs } from "../handoffs";
 import { wrappedUi } from "../wrapped/wrapped";
+import { businessUi, useBusiness } from "../business/business";
 import { wrappedOpen } from "../../shared/wrapped";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
@@ -62,6 +63,8 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
   // tier 0 always stays in the row; when the office is too narrow for the whole row, tier 3 moves under
   // "More" first, then tier 2, then tier 1 (on a phone, everything but tier 0 lives under "More")
   const waiting = useHandoffs((s) => s.list.filter((h) => h.status === "waiting").length);
+  const bizRun = useBusiness((s) => (s.active ? s.runs.find((r) => r.id === s.active) : null));
+  const bizActive = !!bizRun, bizTotal = bizRun?.parts.length ?? 0, bizDone = bizRun?.parts.filter((p) => p.state === "done" || p.state === "skipped").length ?? 0;
   const items: { key: string; label: React.ReactNode; onClick: () => void; cls?: string; title?: string; tier: 0 | 1 | 2 | 3; expanded?: boolean }[] = [
     ...(wrappedOpen() ? [{ key: "wrapped", label: <>🎁 2026 Wrapped</>, onClick: () => void wrappedUi.open(), title: "Your year in the office, played back by the team", cls: "wrapped-btn", tier: 1 as const }] : []),
     { key: "rec", label: <><span className="rec-icon" aria-hidden="true" /> Record meeting</>, onClick: () => services.meeting?.open(), cls: "rec", tier: 1 },
@@ -69,6 +72,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     { key: "talk", label: "🎙 Talk to the team", onClick: () => voiceMeetUi.open(), title: "A voice meeting: say what you need and the team answers out loud", tier: 1 },
     { key: "board", label: "Task board", onClick: () => useBoard.setState({ open: true }), tier: 2 },
     { key: "files", label: "Files", onClick: () => filesUi.open(), tier: 2 },
+    { key: "business", label: bizActive ? `🏢 Business ${bizDone}/${bizTotal}` : "🏢 Start a business", onClick: () => (useBusiness.getState().active || useBusiness.getState().runs.length ? businessUi.open() : (useStore.setState({ outputKind: "business" }), document.getElementById("task")?.focus())), title: "One sentence, and every desk builds its part of a new business", tier: (bizActive ? 1 : 2) as 1 | 2 },
     { key: "handoffs", label: <>Handoffs{waiting > 0 && <span className="hof-badge">{waiting}</span>}</>, onClick: () => handoffs.open(), title: "Work one desk passed to another, waiting for your OK", tier: 2 },
     { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), tier: 0 },
     { key: "hire", label: "＋ Hire", onClick: () => hiresUi.open(null), title: "Hire your own: design an AI employee who gets a desk and joins the team", tier: 2 },

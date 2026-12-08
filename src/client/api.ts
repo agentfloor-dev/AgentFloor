@@ -182,6 +182,7 @@ export const api = {
 
   vision: (b: { token: string; task: string; image: string }, signal?: AbortSignal) => post<VisionRes>("/api/vision", b, signal),
   plan: (b: { visitorId: string; goal: string }) => postHuman<PlanRes>("/api/plan", b, "plan"),
+  businessBrief: (b: { visitorId: string; idea: string }) => postHuman<{ brief: import("../shared/business").BusinessBrief }>("/api/business/brief", b, "plan"),
   /** a short clip of an employee reading out loud (MP3) */
   speak: async (b: { visitorId: string; text: string; voice: string }): Promise<Blob> => {
     let res: Response;

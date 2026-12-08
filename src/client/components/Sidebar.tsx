@@ -92,7 +92,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{legalMode ? "Ask Legal Desk for a legal kit" : peopleMode ? "Ask People Desk for a people kit" : imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{legalMode ? "Ask Legal Desk for a legal kit" : peopleMode ? "Ask People Desk for a people kit" : imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : outputKind === "business" && !attachment ? "Start a business with the whole office" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -122,6 +122,8 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 ? "Describe the website… e.g. “A one-page site for my coffee shop in Lisbon with menu, hours and contact”"
                 : appMode
                   ? "Describe the app… e.g. “A habit tracker where I add habits, check them off daily and see my streaks”"
+                  : outputKind === "business"
+                    ? "Your business in a sentence. e.g. “A candle shop in Austin, selling online first, $24 candles”. Jason writes the brief, then every desk builds its part."
                   : outputKind === "launch"
                     ? "What are you launching? e.g. “A weekend croissant box from our bakery in Portland, pre-order online, pick up Saturday”"
                   : outputKind === "support"
@@ -195,6 +197,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="board">Board of Advisors (stress-test an idea)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
                 <option value="project">Project (step by step)</option>
+                <option value="business">Start a business (the whole office)</option>
               </select>
             </label>
           )}
@@ -255,7 +258,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : financeMode ? "Give to Finance Desk" : peopleMode ? "Give to People Desk" : legalMode ? "Give to Legal Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : financeMode ? "Give to Finance Desk" : peopleMode ? "Give to People Desk" : legalMode ? "Give to Legal Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : outputKind === "business" && !attachment ? "Give to the whole office" : "Give to Jason"}
           </button>
         )}
       </div>

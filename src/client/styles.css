@@ -3789,3 +3789,28 @@ tr.octio-other td { color: #64748b; }
 .contest-card-idea { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border-radius: 10px; padding: 8px 10px; border: 1px solid #FDE2E2; }
 .contest-card-idea > div { display: flex; flex-direction: column; min-width: 0; }
 .contest-card-idea b { font-size: 14px; color: #1C1917; }
+
+/* ---- Start a business ---- */
+.biz-modal { width: min(640px, 94vw); }
+.biz-idea { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: #F8FAFC; border: 1px solid var(--line); font-size: 15px; }
+.biz-parts, .biz-steps { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.biz-parts li label { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; background: #fff; font-weight: 400; color: inherit; }
+.biz-parts li.on label { border-color: #C7D2FE; background: #F8FAFF; }
+.biz-parts input[type="checkbox"] { width: auto; margin: 0; flex: none; }
+.biz-parts img, .biz-steps img { border-radius: 50%; background: #EEF2FF; flex: none; }
+.biz-parts li label > span, .biz-steps li > span { display: flex; flex-direction: column; flex: 1; min-width: 0; margin: 0; font-size: inherit; font-weight: inherit; color: inherit; }
+.biz-parts b, .biz-steps b { font-size: 14px; }
+.biz-parts em, .biz-steps em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.biz-parts small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.biz-parts small.neg { color: #B91C1C; }
+.biz-steps li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.biz-steps small { font-size: 12px; color: #92400E; margin-top: 2px; }
+.biz-state { font-style: normal; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 3px 9px; background: #F1F5F9; color: #475569; white-space: nowrap; }
+.biz-steps li.running { border-color: #FCD34D; background: #FFFBEB; }
+.biz-steps li.running .biz-state { background: #FEF3C7; color: #92400E; }
+.biz-steps li.done .biz-state { background: #DCFCE7; color: #166534; }
+.biz-steps li.skipped { opacity: .75; }
+.biz-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; color: #fff; margin-bottom: 10px; }
+.biz-head img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #fff; }
+.biz-head b { display: block; font: 700 22px "Space Grotesk", sans-serif; }
+.biz-head span { font-size: 14px; opacity: .9; }

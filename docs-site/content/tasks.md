@@ -40,6 +40,17 @@ The image is sent to the AI provider for this task only and isn't stored.
 
 Pick **Project (step by step)** as the output and describe a bigger goal, like *"launch an online shop for handmade candles in two weeks"*. Jason splits it into 3 to 7 steps, which also appear on the task board. Open **Projects** and press **Run** on each step: every step is one task, and it builds on the results of the steps before it. Projects are saved in your browser.
 
+## Start a business: one sentence, the whole office
+
+Pick **Start a business (the whole office)** as the output, describe the business in a sentence (*"A candle shop in Austin, hand-poured soy candles, online first, $24 candles"*) and press **Give to the whole office**.
+
+1. **Pick the parts.** The plan always comes first. Then, on by default: the logo (Pablo), the website (Ravi), the store (Commerce Desk), the launch (Launch Studio), the help center (Support Desk), the money (Finance Desk) and terms and privacy (Legal Desk). A chat agent (Agent Studio) and the first hire (People Desk) are there to add. Each shows how many of that desk's allowance you have left today.
+2. **Jason writes the brief**: the name, one line, what it sells and at what price, who it's for, how it sounds, two brand colors, the first 30 days and what to watch out for. Your own words are kept as you wrote them. This uses one of Jason's project plans.
+3. **Every desk builds its part from the brief**, one after the other, so the name, the prices and the voice match everywhere. Each part is that desk's own kit, with all its tools, and uses that desk's own daily allowance. A part whose allowance is used today is skipped, and you can run it from the task box tomorrow. You can watch them work in the office, floor by floor.
+4. **The business kit** comes back at the end: every part to open, and **Download everything (.zip)** with each part's document, the website's HTML and the logo.
+
+It takes a few minutes a part, so keep the tab open. If you close it, open **🏢 Start a business** in the toolbar and press **Continue** to make the parts that aren't done yet. Results only last for the visit, like every result, so the parts finished before you closed the tab won't be in the kit: download the ZIP before you leave.
+
 ## Writing a good task
 
 - **Say what you want delivered.** *"A one-page launch plan"* works better than *"help with my launch"*.
