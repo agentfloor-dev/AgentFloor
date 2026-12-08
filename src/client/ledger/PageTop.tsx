@@ -32,6 +32,7 @@ export function PageTop() {
         {link("/battle", "Team Battle")}
         {link("/contest", "Contest")}
         {isHolidaySeason() && link("/santa", "Secret Santa")}
+        {isHolidaySeason() && link("/wrapped", "2026 Wrapped")}
         <a className="btn primary small" href="/">
           Open the office
         </a>

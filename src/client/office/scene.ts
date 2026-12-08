@@ -794,7 +794,7 @@ export class OfficeScene {
     ppl.forEach((c, i) => this.moveFor(c, i % 2 ? "stand" : "break", 0.6 + i * 0.25));
     if (lead) {
       this.moveFor(lead, "stand", 0.3);
-      [15, 70, 140, 230].forEach((at, i) => at - into > 2 && this.after(at - into, () => this.speak(lead, PARTY_TALK[i], 4.6)));
+      [15, 70, 140, 230, 300].forEach((at, i) => at - into > 2 && this.after(at - into, () => this.speak(lead, PARTY_TALK[i], 4.6)));
       // the contest winner, named live (the office fetches the result as the party starts)
       if (100 - into > 2) {
         this.after(100 - into, () => {

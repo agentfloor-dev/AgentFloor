@@ -19,6 +19,8 @@ import { voiceMeetUi } from "../voicemeet";
 import { hiresUi } from "../hires/hires";
 import { pingPongUi } from "../breakroom/PingPong";
 import { handoffs, useHandoffs } from "../handoffs";
+import { wrappedUi } from "../wrapped/wrapped";
+import { wrappedOpen } from "../../shared/wrapped";
 
 const MOVABLE = TEAM.filter((e) => e.id !== "rosa");
 
@@ -61,6 +63,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
   // "More" first, then tier 2, then tier 1 (on a phone, everything but tier 0 lives under "More")
   const waiting = useHandoffs((s) => s.list.filter((h) => h.status === "waiting").length);
   const items: { key: string; label: React.ReactNode; onClick: () => void; cls?: string; title?: string; tier: 0 | 1 | 2 | 3; expanded?: boolean }[] = [
+    ...(wrappedOpen() ? [{ key: "wrapped", label: <>🎁 2026 Wrapped</>, onClick: () => void wrappedUi.open(), title: "Your year in the office, played back by the team", cls: "wrapped-btn", tier: 1 as const }] : []),
     { key: "rec", label: <><span className="rec-icon" aria-hidden="true" /> Record meeting</>, onClick: () => services.meeting?.open(), cls: "rec", tier: 1 },
     { key: "meet", label: "Call a meeting", onClick: () => setOpen((v) => !v), tier: 1, expanded: open },
     { key: "talk", label: "🎙 Talk to the team", onClick: () => voiceMeetUi.open(), title: "A voice meeting: say what you need and the team answers out loud", tier: 1 },

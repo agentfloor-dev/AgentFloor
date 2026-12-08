@@ -95,6 +95,7 @@ export const PARTY_TALK = [
   "What a year. Thank you all, and thanks to everyone watching.",
   "To the jobs board, the late nights and Biscuit.",
   "Enjoy the music. Cheers, team!",
+  "And don't miss your 2026 Wrapped, up in the toolbar.",
 ];
 export const PARTY_CHATTER = ["Great party!", "Is there more cake?", "Best year yet.", "Love this song!", "Who's dancing?", "Cheers!", "Happy holidays!", "One more photo!"];
 

@@ -1,5 +1,8 @@
 import { ContestEnterDialog } from "./components/ContestEnter";
 import { HandoffsPanel } from "./components/Handoffs";
+import { WrappedPlayer } from "./wrapped/WrappedPlayer";
+import { wrappedUi } from "./wrapped/wrapped";
+import { wrappedOpen } from "../shared/wrapped";
 import { RewardsDialog, ShareCardDialog, StreakPill } from "./components/Rewards";
 import { PingPongDialog } from "./breakroom/PingPong";
 import { useEffect, useState } from "react";
@@ -130,6 +133,15 @@ export function App() {
       actions.toast(`${from === "jobs" ? "From the jobs board" : "From your chat"}: the task is filled in. Press Give to Jason when you're ready.`);
     }
   }, []);
+  // /?wrapped=1 (from a Wrapped card or /wrapped): play your year
+  useEffect(() => {
+    const u = new URL(location.href);
+    if (!u.searchParams.has("wrapped")) return;
+    u.searchParams.delete("wrapped");
+    history.replaceState(null, "", u.toString());
+    // no cleanup: in development the effect runs twice and the second run no longer sees the parameter
+    window.setTimeout(() => void wrappedUi.open(), 700);
+  }, []);
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("gallery");
     if (slug !== null) pagesUi.open(slug || undefined);
@@ -151,6 +163,10 @@ export function App() {
     bindScene(s);
     if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions, __pages: { usePages, pagesUi }, __services: services }); // for local visual tests and films
     window.setTimeout(() => award("visit"), 1500);
+    // Rosa mentions Wrapped once, to someone who has a year to play back
+    window.setTimeout(() => {
+      if (wrappedOpen() && !wrappedUi.seen() && useProgress.getState().p.xp > 0) s.setStatus("rosa", "Your 2026 Wrapped is ready! It's up in the toolbar.", "work", 9000);
+    }, 7000);
     setScene(s);
     setRunner(tasks);
     setMeetingRunner(meeting);
@@ -248,6 +264,7 @@ export function App() {
             <a href="/standup">The daily standup</a>
             <a href="/battle">Team Battle</a>
             <a href="/contest">The contest</a>
+            {wrappedOpen() && <a href="/wrapped">2026 Wrapped</a>}
             {seasonal && isHolidaySeason() && (
               <>
                 <button type="button" onClick={holidayUi.openAdvent}>Advent calendar</button>
@@ -337,6 +354,7 @@ export function App() {
               <a href="/standup" target="_blank" rel="noopener">Standup</a>
               <a href="/battle" target="_blank" rel="noopener">Team Battle</a>
               <a href="/contest" target="_blank" rel="noopener">Contest</a>
+              {wrappedOpen() && <a href="/wrapped" target="_blank" rel="noopener">2026 Wrapped</a>}
               <a href="/ledger" target="_blank" rel="noopener">Ledger</a>
               <a href="/agents" target="_blank" rel="noopener">Agents</a>
               <a href="/token" target="_blank" rel="noopener">Token</a>
@@ -354,6 +372,7 @@ export function App() {
       <BoardPanel />
       <FilesPanel />
       <HandoffsPanel />
+      <WrappedPlayer />
       <TrophyModal />
       <AdventCalendar />
       <ContestEnterDialog />

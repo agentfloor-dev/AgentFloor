@@ -50,9 +50,9 @@ export const REWARDS = {
   refWelcomeTasks: 1,
 } as const;
 
-export const CARD_KINDS = ["site", "app", "game", "poster", "kit"] as const;
+export const CARD_KINDS = ["site", "app", "game", "poster", "kit", "wrapped"] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
-export const CARD_LABEL: Record<CardKind, string> = { site: "website", app: "app", game: "game", poster: "poster", kit: "kit" };
+export const CARD_LABEL: Record<CardKind, string> = { site: "website", app: "app", game: "game", poster: "poster", kit: "kit", wrapped: "year in the office" };
 
 const ogSchema = z.string().max(REWARDS.ogMaxChars).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/);
 export const cardPageSchema = z.object({ visitorId: visitorIdSchema, slug: pageSlugSchema, token: pageTokenSchema, og: ogSchema });

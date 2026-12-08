@@ -15,6 +15,7 @@ Press **📣 Share card** on a result, a published website, app or game (under P
 
 - **What it shows:** the title, "by" your leaderboard nickname (or "a visitor"), the poster or a drawing of what it is, a button to open it (the published page, or a read-only copy of a kit, online for 30 days) and **Build your own, free**.
 - **Points:** when someone else opens your card, you get 5 points on the [leaderboard](/community#the-leaderboard), up to 10 people a day. Opens from your own network and link preview bots don't count. You need a leaderboard nickname for the points.
+- **Your 2026 Wrapped** gets a share card too, from its last card: see [2026 Wrapped](/holidays#2026-wrapped).
 - **Up to 5 new cards a day.** Making a card for the same thing again gives the same link. A card lives 90 days, or until the page or share link it points to ends, whichever comes first.
 - **Take one down** any time from the 🔥 pill in the top bar (Your rewards → Your share cards). Three reports from different networks hide a card until it's checked.
 

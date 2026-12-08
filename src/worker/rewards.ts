@@ -47,6 +47,8 @@ import { esc } from "./shareRender";
 import { ownedShare } from "./shares";
 import { randomId } from "./token";
 import { claimInvite, ensureRewardsSchema, inviteOf, prizeRank, streakOf, weekOf } from "./streak";
+import { cardWrappedSchema, PERSONALITIES, WRAPPED, type WrappedCardData } from "../shared/wrapped";
+import { TEAM_BY_ID } from "../shared/team";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;
@@ -192,6 +194,48 @@ rewardRoutes.post("/card/kit", async (c) => {
   return makeCard(c, body.visitorId, { kind: "kit", title: share.title, what, shareId: share.id, og: body.og, expiresAt: cardEnd(share.expiresAt) });
 });
 
+/** Your year in the office: the numbers you chose to share, with the streaks and nickname from here. One card a
+ *  person: making it again updates it (and its picture) under the same link, without using a card. */
+rewardRoutes.post("/card/wrapped", async (c) => {
+  const body = await parse(c, cardWrappedSchema);
+  if (body instanceof Response) return body;
+  if (!(await verifyHuman(c))) return humanError(c);
+  await ensureRewardsSchema(c.env.DB);
+  await ensureSchema(c.env.DB);
+  const { visitorKey } = await keys(c, body.visitorId);
+  const [s, wk, nick] = await Promise.all([
+    streakOf(c.env, visitorKey),
+    weekOf(c.env, visitorKey),
+    c.env.DB.prepare("SELECT nick FROM lb_names WHERE visitor_key = ?").bind(visitorKey).first<{ nick: string }>().catch(() => null),
+  ]);
+  const data: WrappedCardData = { ...body.stats, met: Math.min(body.stats.met, body.stats.teamSize), year: WRAPPED.year, streakBest: s?.best ?? 0, weeksBest: wk.row?.best ?? 0 };
+  const title = `${nick?.nick ?? "A visitor"}'s ${WRAPPED.year} at AgentFloor`;
+  const what = JSON.stringify(data);
+  // the card lasts into the new year, then goes
+  const end = Math.floor(Date.UTC(WRAPPED.year + 1, 2, 1) / 1000);
+  const mine = await c.env.DB.prepare("SELECT id FROM cards WHERE visitor_key = ? AND kind = 'wrapped' AND expires_at > ?").bind(visitorKey, nowS()).first<{ id: string }>();
+  if (mine) {
+    // updating is free, but not endless: 20 a day
+    const up = await c.env.DB.prepare("INSERT INTO usage_daily (key, day, kind, count) VALUES (?, ?, 'wrapupd', 1) ON CONFLICT(key, day, kind) DO UPDATE SET count = count + 1 WHERE count < ?")
+      .bind(visitorKey, utcDay(), 20)
+      .run();
+    if ((up.meta.changes ?? 0) !== 1) return c.json<ApiError>({ error: "Your Wrapped card was updated a lot today. Try again tomorrow.", code: "quota" }, 429);
+    await c.env.DB.prepare("UPDATE cards SET title = ?, what = ?, og = ? WHERE id = ?").bind(title, what, body.og, mine.id).run();
+    return c.json<CardRes>({ id: mine.id, url: `${origin(c)}${cardPath(mine.id)}` });
+  }
+  return makeCard(c, body.visitorId, { kind: "wrapped", title, what, og: body.og, expiresAt: end });
+});
+
+/** The numbers on a Wrapped card's page (checked again: the row is only ever written by the route above). */
+function wrappedOf(what: string): WrappedCardData | null {
+  try {
+    const d = JSON.parse(what) as WrappedCardData;
+    return typeof d?.tasks === "number" && d.personality in PERSONALITIES ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Take one of your cards down. */
 rewardRoutes.post("/card/delete", async (c) => {
   const body = await parse(c, cardDeleteSchema);
@@ -216,7 +260,8 @@ h1{font:700 36px/1.15 "Space Grotesk",system-ui,sans-serif;margin:6px 0 6px;over
 .card img{display:block;width:100%;border-radius:12px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.btn{display:inline-block;padding:11px 18px;border-radius:12px;font-weight:700;text-decoration:none;background:#13203f;color:#fff;border:0;font-size:15px;cursor:pointer}.btn.ghost{background:#fff;color:#13203f;border:1px solid #d6cbb8}
 .note{color:#5b5346;font-size:14.5px;margin-top:18px}form{margin:0}.rep{background:none;border:0;color:#8a7f6e;text-decoration:underline;font-size:13px;cursor:pointer;padding:0}
-footer{max-width:760px;margin:0 auto 40px;padding:0 18px;color:#8a7f6e;font-size:13px}.px{position:absolute;width:1px;height:1px;opacity:0}`;
+footer{max-width:760px;margin:0 auto 40px;padding:0 18px;color:#8a7f6e;font-size:13px}.px{position:absolute;width:1px;height:1px;opacity:0}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0 12px}.ws{background:#fbf8f3;border:1px solid #efe6d8;border-radius:12px;padding:10px 12px}.ws b{display:block;font:800 26px "Space Grotesk",system-ui,sans-serif;color:#13203f}.ws span{display:block;font-size:13px;color:#5b5346}`;
 
 const PAGE_HEADERS: Record<string, string> = {
   "Content-Type": "text/html; charset=utf-8",
@@ -263,6 +308,23 @@ cardPages.get("/:id", async (c) => {
   if (r.hidden) return c.html(shell("Under review · AgentFloor", "This card was reported and is hidden until it has been checked.", `${o}/og-image.png`, `<main><p class="k">AGENTFLOOR</p><h1>This card is under review</h1><p class="by">It was reported by visitors and is hidden until it has been checked.</p><div class="row"><a class="btn" href="/">Open the office</a></div></main>`), 451, PAGE_HEADERS);
   const what = r.kind === "kit" ? r.what || "kit" : CARD_LABEL[r.kind];
   const nick = r.nick ?? "a visitor";
+  const wd = r.kind === "wrapped" ? wrappedOf(r.what) : null;
+  if (r.kind === "wrapped") {
+    const reportedW = c.req.query("reported") === "1";
+    const stat = (n: number, label: string) => `<div class="ws"><b>${n.toLocaleString("en-US")}</b><span>${esc(label)}</span></div>`;
+    const fav = wd?.top[0] ? TEAM_BY_ID[wd.top[0].id] : null;
+    const p = wd ? PERSONALITIES[wd.personality] : null;
+    const bodyW = `<main><p class="k">${WRAPPED.year} · WRAPPED</p><h1>${esc(r.title)}</h1><p class="by">${p ? `${esc(p.name)}. ${esc(p.line)}` : "A year in the office of AI employees."}</p>
+<div class="card"><img src="/r/${esc(r.id)}/card.jpg" alt="${esc(r.title)}">${
+      wd
+        ? `<div class="wgrid">${stat(wd.tasks, wd.tasks === 1 ? "task" : "tasks")}${stat(wd.made, "things made")}${stat(wd.met, `of ${wd.teamSize} employees worked with`)}${wd.streakBest ? stat(wd.streakBest, "days in a row, the longest") : ""}${stat(wd.level, "level")}</div>${fav ? `<p class="by">Favorite employee: <b>${esc(fav.name)}</b>, ${esc(fav.role)}${wd.top[0].tasks ? `, ${wd.top[0].tasks} ${wd.top[0].tasks === 1 ? "task" : "tasks"} together` : ""}.</p>` : ""}`
+        : ""
+    }<div class="row"><a class="btn" href="/?wrapped=1&ref=card">Play your own ${WRAPPED.year}</a><a class="btn ghost" href="/wrapped">The office's ${WRAPPED.year}</a></div></div>
+<p class="note">Counted in the visitor's own browser; the streak comes from the office. AgentFloor is an office of AI employees that builds websites, apps, games and kits for anyone.</p>
+${reportedW ? `<p class="note">Thanks, the report was sent.</p>` : `<form method="post" action="/r/${esc(r.id)}/report"><button class="rep" type="submit">Report this card</button></form>`}
+<img class="px" src="/r/${esc(r.id)}/seen.gif" alt=""></main>`;
+    return c.html(shell(r.title, `${nick}'s year in the office of AI employees: ${wd ? `${wd.tasks} tasks, ${wd.made} things made` : "played back by the team"}. Play your own.`, `${o}/r/${r.id}/card.jpg`, bodyW), 200, PAGE_HEADERS);
+  }
   const open = r.slug ? pageUrl(c, r.slug) : r.share_id ? `${o}/s/${r.share_id}` : null;
   const openLabel = r.kind === "game" ? "Play it" : r.kind === "kit" ? "Read it" : r.kind === "poster" ? null : "Open it";
   const pic = r.kind === "poster" ? `/r/${esc(r.id)}/poster` : `/r/${esc(r.id)}/card.jpg`;

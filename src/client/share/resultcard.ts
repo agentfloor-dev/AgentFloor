@@ -6,7 +6,7 @@ import { cover, face, lines, loadImage } from "./ogcard";
 
 const W = 1200;
 const H = 630;
-const ACCENT: Record<CardKind, string> = { site: "#2563EB", app: "#7C3AED", game: "#DC2626", poster: "#D97706", kit: "#059669" };
+const ACCENT: Record<CardKind, string> = { site: "#2563EB", app: "#7C3AED", game: "#DC2626", poster: "#D97706", kit: "#059669", wrapped: "#E8960C" };
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
   ctx.fillStyle = fill;

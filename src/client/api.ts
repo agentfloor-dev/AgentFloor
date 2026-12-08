@@ -480,6 +480,8 @@ export const api = {
   cardPoster: (b: { visitorId: string; title: string; image: string; sig: string; og: string }) => postHuman<CardRes>("/api/rewards/card/poster", b, "share"),
   cardKit: (b: { visitorId: string; shareId: string; token: string; what: string; og: string }) => postHuman<CardRes>("/api/rewards/card/kit", b, "share"),
   cardDelete: (visitorId: string, id: string) => post<{ ok: true }>("/api/rewards/card/delete", { visitorId, id }),
+  cardWrapped: (b: { visitorId: string; stats: import("../shared/wrapped").WrappedShare; og: string }) => postHuman<CardRes>("/api/rewards/card/wrapped", b, "share"),
+  wrappedOffice: () => call<import("../shared/wrapped").OfficeYearRes>("/api/wrapped", { method: "GET" }),
   refClaim: (visitorId: string, code: string) => post<RefClaimRes>("/api/rewards/ref", { visitorId, code }),
   standup: (day?: string) => call<StandupRes>(`/api/standup${day ? `?day=${encodeURIComponent(day)}` : ""}`, { method: "GET" }),
   battle: (visitorId: string) => call<BattleRes>(`/api/battle?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),

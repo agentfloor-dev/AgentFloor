@@ -109,3 +109,14 @@ export function BattlePage() {
     </Suspense>
   );
 }
+
+const WrappedApp = lazy(() => import("../ledger/WrappedApp").then((m) => ({ default: m.WrappedApp })));
+
+/** The office's year, loaded only on /wrapped. */
+export function WrappedPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the year…</div>}>
+      <WrappedApp />
+    </Suspense>
+  );
+}

@@ -29,7 +29,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Jobs posted to the jobs board | 2 |
 | Votes on the jobs board | 20 |
 | Ping pong wins that count on the leaderboard | 5 |
-| Share cards (a page to post for a website, app, game, poster or kit) | 5 |
+| Share cards (a page to post for a website, app, game, poster, kit or your 2026 Wrapped) | 5 |
 
 - **App Studio's tools:** Clara's roadmap, Henrik's architecture, Aiko's screen map, Priya's database picture and demo data, and Zoe's test run are made in your browser and use nothing. Kofi's security fixes are once per app and don't use a change. Bringing your own code uses one task. Ready for the stores: Clara's listing and each Ask the code question use one chat message; Pablo's icon uses one image (the icon drawn from the app's colours uses nothing); the screenshots, icon sizes, demo videos, store kit ZIP and making a published prototype installable use nothing.
 - **Commerce Desk's tools:** Elif's buyer replies use one chat message each. Beatriz's review dashboard, listings in other languages, changes to a kit and this week vs last week are team tasks. Pablo's lifestyle shot uses one image. The marketplace files, listing images, price calculator, restock plan, purchase order and calendar reminders are made in your browser and use nothing.
@@ -44,6 +44,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 - **Agent Studio's tools:** each answer in the try-it-live chat uses one chat message. New versions (up to four per agent) and Agent vs Agent rounds (three) are part of the kit. Giving the agent its own page uses one publish. On that page, each visitor's network can send 30 messages a day and each page answers up to 300 a day; they don't use your allowance. Web searches by agents are limited per day. The card, the code ZIP, agent JSON, MCP config and ERC-8004 file are made in your browser and use nothing.
 - **Support Desk's help desk:** putting the help center online uses one publish. The bubble answers up to 20 questions a day from each visitor's network and up to 300 a day per help desk; they don't use your allowance. Otto's new articles and Jade's report can be asked for six times a day per help desk in total. An inbox import is part of the kit (while its session lasts).
 - **Game Studio's tools:** Lena's playtest runs in your browser and uses nothing. Fixes and remixes are part of the game. Publishing a game uses one of your pages. The sprite sheet, cover, sound board and HTML download use nothing.
+- **2026 Wrapped** uses nothing to play. Its share card is one of your five share cards for the day the first time; making it again updates the same card and uses none.
 - **Handoffs between desks** use nothing: sending, the walk to the next desk and adding it there are all in your browser. See [Handoffs](/handoffs).
 - **Trust and control:** Vera's check, Jason's fix and her second look are part of the team task. A target-company list and a board meeting each use one team task. The cost meter, approvals, memory and team files use nothing. See [Trust and control](/trust).
 - **Agents (MCP)** use the allowance of the account their key belongs to; without a key, a free trial of 3 questions and 1 team task a day. See [For other agents](/mcp).
