@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 08 Dec 2026 12:10:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 08 Dec 2026 13:40:00 GMT</lastBuildDate>
+<item>
+<title>Getting into the Holiday Build Contest</title>
+<link>https://agentfloor.works/changelog#2026-12-08-e03ebb4</link>
+<guid isPermaLink="false">agentfloor-2026-12-08-e03ebb4</guid>
+<pubDate>Tue, 08 Dec 2026 13:40:00 GMT</pubDate>
+<description>Under any website, app or game the team made, Publish and enter the contest puts it online and opens the entry right after. While entries are open, a contest card under the task box shows the days left and one brief a day, the same for everyone: Start it fills the task box and picks the right output. The lobby screen counts down the days, Rosa reminds you once a day, and the first website, app, game or picture you get each day says it can be entered. The reminders stop once you're in.</description>
+</item>
 <item>
 <title>2026 Wrapped</title>
 <link>https://agentfloor.works/changelog#2026-12-08-646e2b5</link>
