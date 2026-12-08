@@ -5,6 +5,7 @@ import { BUSINESS_PARTS, PART_BY_ID, slugBiz, type BusinessPartId } from "../../
 import { TEAM_BY_ID } from "../../shared/team";
 import { portrait } from "../chatapp/portrait";
 import { downloadBlob } from "../meeting/docx";
+import { pageHtml } from "../pages/pages";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { businessUi, leftFor, useBusiness } from "./business";
 
@@ -130,7 +131,8 @@ export function BusinessExtras({ ex }: { r: Result; ex: Biz }) {
         const dir = `${i + 1}-${p.id}`;
         z.file(`${dir}/${slugBiz(r.title)}.md`, r.markdown);
         const e = r.extra;
-        if (e?.kind === "site") z.file(`${dir}/index.html`, e.html);
+        // the website with its hero picture in it (the stored HTML has a placeholder where it goes)
+        if (e?.kind === "site") z.file(`${dir}/index.html`, pageHtml(r) ?? e.html);
         if (e?.kind === "images") e.images.forEach((img, k) => { const m = /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(img.dataUrl); if (m) z.file(`${dir}/logo${k ? `-${k + 1}` : ""}.${m[1] === "jpeg" ? "jpg" : m[1]}`, m[2], { base64: true }); });
       });
       downloadBlob(z.generate({ type: "blob", mimeType: "application/zip" }) as Blob, `${base}-business-kit.zip`);
