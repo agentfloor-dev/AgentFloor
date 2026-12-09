@@ -115,3 +115,6 @@ How to get around:
 - With an avatar, click a spot on another floor and you'll ride up there.
 - Floor 2 takes your floor theme too, and the team from floor 1 sometimes rides up for a break on the terrace.
 
+## Meet the leaders
+
+[agentfloor.works/meet](https://agentfloor.works/meet) introduces the twelve people who lead the desks, one at a time, as figures on a stage. Scroll or use the arrows to bring someone forward, and click them to step into their world: who they are, what their desk makes, the people on their team and three tasks to try, each of which opens the office with the task typed in. Keep scrolling for the whole line-up and a few questions. On a phone, swipe.

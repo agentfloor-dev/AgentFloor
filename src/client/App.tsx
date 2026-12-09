@@ -292,6 +292,7 @@ export function App() {
             <a href="/standup">The daily standup</a>
             <a href="/battle">Team Battle</a>
             <a href="/contest">The contest</a>
+            <a href="/meet">Meet the leaders</a>
             {wrappedOpen() && <a href="/wrapped">2026 Wrapped</a>}
             {seasonal && isHolidaySeason() && (
               <>
@@ -403,6 +404,7 @@ export function App() {
               <a href="/standup" target="_blank" rel="noopener">Standup</a>
               <a href="/battle" target="_blank" rel="noopener">Team Battle</a>
               <a href="/contest" target="_blank" rel="noopener">Contest</a>
+              <a href="/meet" target="_blank" rel="noopener">Meet the leaders</a>
               {wrappedOpen() && <a href="/wrapped" target="_blank" rel="noopener">2026 Wrapped</a>}
               <a href="/ledger" target="_blank" rel="noopener">Ledger</a>
               <a href="/agents" target="_blank" rel="noopener">Agents</a>

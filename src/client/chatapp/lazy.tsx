@@ -120,3 +120,14 @@ export function WrappedPage() {
     </Suspense>
   );
 }
+
+const MeetApp = lazy(() => import("../meet/MeetApp").then((m) => ({ default: m.MeetApp })));
+
+/** Meet the leaders, loaded only on /meet. */
+export function MeetPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, background: "#0B1640" }} />}>
+      <MeetApp />
+    </Suspense>
+  );
+}
