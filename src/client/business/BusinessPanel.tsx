@@ -6,6 +6,7 @@ import { TEAM_BY_ID } from "../../shared/team";
 import { portrait } from "../chatapp/portrait";
 import { downloadBlob } from "../meeting/docx";
 import { pageHtml } from "../pages/pages";
+import { profileUi, useProfile } from "../profile/profile";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { businessUi, leftFor, useBusiness } from "./business";
 
@@ -142,6 +143,20 @@ export function BusinessExtras({ ex }: { r: Result; ex: Biz }) {
       setBusy(false);
     }
   };
+  const profileName = useProfile((s) => s.profile.name);
+  const saveProfile = () => {
+    const b = ex.brief;
+    profileUi.save({
+      name: b.name.slice(0, 80),
+      what: b.what.slice(0, 300),
+      audience: b.who.slice(0, 300),
+      offer: b.offer.map((o) => `${o.item}${o.price ? ` (${o.price})` : ""}`).join(", ").slice(0, 400),
+      tone: b.voice.slice(0, 200),
+      location: b.where.slice(0, 120),
+      notes: `Brand colors: ${b.colors.join(" and ")}.`,
+    });
+    actions.toast(`${b.name} is your business profile now: the whole team works from it.`);
+  };
   const logo = ex.parts.map((p) => results.find((x) => x.id === p.resultId)).find((r) => r?.extra?.kind === "images");
   const logoUrl = logo?.extra?.kind === "images" ? logo.extra.images[0]?.dataUrl : null;
   return (
@@ -169,6 +184,11 @@ export function BusinessExtras({ ex }: { r: Result; ex: Biz }) {
       <div className="fin-bar">
         <button type="button" className="btn small primary" disabled={busy} onClick={() => void zip()}>{busy ? "Packing…" : "Download everything (.zip)"}</button>
         <button type="button" className="btn small ghost" onClick={businessUi.open}>The progress</button>
+        {profileName !== ex.brief.name && (
+          <button type="button" className="btn small" onClick={saveProfile} title="The whole team uses it with every task and chat from now on">
+            Use as my business profile
+          </button>
+        )}
       </div>
       <p className="muted small">Each part keeps its own tools: open it for the store kit's feed, the website's publish button, the legal kit's signing, and the rest. Results stay in this browser for this visit, so download the ZIP to keep everything.</p>
     </div>

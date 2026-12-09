@@ -1,3 +1,4 @@
+import { bondOf } from "../../shared/bond";
 import { useState } from "react";
 import { fmtUsd } from "../../shared/trust";
 import { TEAM_BY_ID, type EmployeeId } from "../../shared/team";
@@ -66,7 +67,15 @@ export function EmployeeMemory({ id }: { id: EmployeeId }) {
     memory.add(id, text, "you");
     setText("");
   };
+  const bond = bondOf(total?.tasks ?? 0);
   return (
+    <>
+    <div className="bond-row" title={`${total?.tasks ?? 0} task${total?.tasks === 1 ? "" : "s"} together`}>
+      <span className="bond-lvl">{bond.level ? `Level ${bond.level} with you` : "Not worked together yet"}</span>
+      {bond.level > 0 && <b>{bond.name}</b>}
+      <span className="bond-bar"><i style={{ width: `${Math.round(bond.progress * 100)}%` }} /></span>
+      <span className="muted small">{bond.next === null ? "Top level" : `${bond.next - bond.tasks} more task${bond.next - bond.tasks === 1 ? "" : "s"} to level ${bond.level + 1}`}</span>
+    </div>
     <details className="profile-memory">
       <summary className="small">
         What {name} remembers ({notes.length}){total ? ` · AI cost so far ${fmtUsd(total.usd)} over ${total.tasks} task${total.tasks === 1 ? "" : "s"}` : ""}
@@ -100,5 +109,6 @@ export function EmployeeMemory({ id }: { id: EmployeeId }) {
       )}
       <p className="muted small">Kept in this browser only. It goes with {name}'s work and chats as reference.</p>
     </details>
+    </>
   );
 }

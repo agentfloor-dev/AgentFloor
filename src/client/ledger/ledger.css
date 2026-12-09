@@ -313,3 +313,12 @@
 .ledger-main section.wrp-you h2 { margin: 0 0 6px; color: #fff; }
 .ledger-main section.wrp-you p { margin: 0 0 16px; color: #C9D3EC; }
 @media (max-width: 640px) { .wrp-big { grid-template-columns: repeat(2, 1fr); } }
+
+/* the contest: the team's own examples, not competing */
+.ct-team ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.ct-team li { display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+.ct-team li img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: #f1f5f9; border-bottom: 1px solid #e2e8f0; }
+.ct-team li > div { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; flex: 1; }
+.ct-team li b { font: 700 17px/1.25 "Space Grotesk", Inter, sans-serif; color: #0f172a; }
+.ct-team li .btn { align-self: flex-start; margin-top: 4px; }
+.ct-not { display: inline-block; vertical-align: 4px; margin-left: 8px; font: 800 11px "JetBrains Mono", ui-monospace, monospace; letter-spacing: 1px; text-transform: uppercase; background: #13203f; color: #ffc864; border-radius: 999px; padding: 4px 9px; }

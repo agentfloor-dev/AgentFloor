@@ -5,6 +5,8 @@ import { BusinessPanel } from "./business/BusinessPanel";
 import { wrappedUi } from "./wrapped/wrapped";
 import { wrappedOpen } from "../shared/wrapped";
 import { contestNudge, rosaReminder } from "./contestNudge";
+import { bindQuests, useQuests } from "./firstday/quests";
+import { bindBonds } from "./firstday/bond";
 import { RewardsDialog, ShareCardDialog, StreakPill } from "./components/Rewards";
 import { PingPongDialog } from "./breakroom/PingPong";
 import { useEffect, useState } from "react";
@@ -165,6 +167,13 @@ export function App() {
     bindScene(s);
     if (import.meta.env.DEV) Object.assign(window, { __scene: s, __store: useStore, __actions: actions, __pages: { usePages, pagesUi }, __services: services }); // for local visual tests and films
     window.setTimeout(() => award("visit"), 1500);
+    // first-day quests (floors seen, and Rosa's word as each is done) and how well each employee knows you
+    bindQuests(s);
+    bindBonds();
+    // someone brand new: Rosa points at the quests
+    window.setTimeout(() => {
+      if (useProgress.getState().p.xp === 0 && !useQuests.getState().hidden) s.setStatus("rosa", "Welcome! Try the first-day quests under the task box.", "work", 9000);
+    }, 4000);
     // the contest: your entries, then Rosa's reminder once a day
     void contestNudge.refresh().then(() => window.setTimeout(() => rosaReminder((text) => s.setStatus("rosa", text, "work", 9000)), 22000));
     // Rosa mentions Wrapped once, to someone who has a year to play back

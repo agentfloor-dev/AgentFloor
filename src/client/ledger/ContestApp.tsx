@@ -1,7 +1,7 @@
 // agentfloor.works/contest: the Office Contest. What to build, how to enter, every entry with a vote
 // button, and after the reveal at the year-end party, the winners.
 import { useEffect, useState } from "react";
-import { CONTEST_IDEAS, CONTEST_LIMITS, ENTRY_LABEL, entryPath, entryShareText, ideaHref, type ContestClaim, type ContestEntry, type ContestRes } from "../../shared/contest";
+import { CONTEST_IDEAS, CONTEST_LIMITS, TEAM_EXAMPLES, ENTRY_LABEL, entryPath, entryShareText, ideaHref, type ContestClaim, type ContestEntry, type ContestRes } from "../../shared/contest";
 import { api, ApiFailure, getVisitorId } from "../api";
 import { contestNow } from "../contestClock";
 import { PageTop } from "./PageTop";
@@ -124,6 +124,35 @@ export function ContestApp() {
               <PrizeClaim key={p.entryId} prize={p} visitorId={visitorId} onDone={() => void load()} />
             ))}
             <OwnerClaims />
+          </section>
+        )}
+
+        {phase !== "revealed" && phase !== "judging" && (
+          <section className="ct-team" aria-labelledby="team-h">
+            <h2 id="team-h">
+              Built by the team <span className="ct-not">Not competing</span>
+            </h2>
+            <p className="ledger-sub">The office made these from the briefs below, to show what one task gets you. They aren't entries and can't be voted on. Make one like it and enter yours.</p>
+            <ul>
+              {TEAM_EXAMPLES.map((x) => {
+                const idea = CONTEST_IDEAS.find((i) => i.title === x.idea);
+                return (
+                  <li key={x.title}>
+                    <img src={x.img} alt={x.title} loading="lazy" style={x.kind === "poster" ? { objectPosition: "center 70%" } : undefined} />
+                    <div>
+                      <span className="ct-tag">{ENTRY_LABEL[x.kind]}</span>
+                      <b>{x.title}</b>
+                      <span className="ct-brief">By {x.by}, from the brief “{x.idea}”.</span>
+                      {idea && (
+                        <a className="btn small" href={ideaHref(idea.brief)}>
+                          Make one like this
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
 

@@ -20,6 +20,8 @@ export function WrappedApp() {
   const n = data?.now;
   const days = Math.max(1, Math.round((Date.now() - Date.parse(`${WRAPPED.opened}T00:00:00Z`)) / 86400_000));
   const num = (v: number | undefined) => (v == null ? "…" : v.toLocaleString("en-US"));
+  // only what there's some of: the section stays hidden until at least four kinds of thing are online
+  const nowTiles = (n ? ([[n.sites, "websites"], [n.apps, "apps"], [n.games, "games"], [n.agents, "agents with their own page"], [n.helpDesks, "help desks with a chat bubble"], [n.recipes, "recipes shared"], [n.jobs, "jobs on the jobs board"], [n.contest, "Holiday Build Contest entries"], [n.nicknames, "names on the leaderboard"], [n.cards, "share cards"]] as [number, string][]) : []).filter(([v]) => v > 0);
   return (
     <div className="ledger">
       <PageTop />
@@ -39,23 +41,18 @@ export function WrappedApp() {
           <div><b>{data?.releases ?? "…"}</b><span>releases</span></div>
         </section>
 
+        {nowTiles.length >= 4 && (
         <section aria-labelledby="wrp-now">
           <h2 id="wrp-now">Online in the office right now</h2>
           {error && <p className="ledger-note">These numbers couldn't load just now.</p>}
           <div className="wrp-now">
-            <div><b>{num(n?.sites)}</b><span>websites</span></div>
-            <div><b>{num(n?.apps)}</b><span>apps</span></div>
-            <div><b>{num(n?.games)}</b><span>games</span></div>
-            <div><b>{num(n?.agents)}</b><span>agents with their own page</span></div>
-            <div><b>{num(n?.helpDesks)}</b><span>help desks with a chat bubble</span></div>
-            <div><b>{num(n?.recipes)}</b><span>recipes shared</span></div>
-            <div><b>{num(n?.jobs)}</b><span>jobs on the jobs board</span></div>
-            <div><b>{num(n?.contest)}</b><span>Holiday Build Contest entries</span></div>
-            <div><b>{num(n?.nicknames)}</b><span>names on the leaderboard</span></div>
-            <div><b>{num(n?.cards)}</b><span>share cards</span></div>
+            {nowTiles.map(([v, l]) => (
+              <div key={l}><b>{num(v)}</b><span>{l}</span></div>
+            ))}
           </div>
           <p className="ledger-sub">Pages, agents and help desks go offline after their time is up, so these count what's there today, not everything made this year.</p>
         </section>
+        )}
 
         <section aria-labelledby="wrp-time">
           <h2 id="wrp-time">How the office grew</h2>

@@ -4,6 +4,7 @@ import { approval } from "../trust/approval";
 import { askForChanges } from "./ResultExtras";
 import { DailyChallenge } from "./DailyChallenge";
 import { ContestCard } from "./ContestCard";
+import { QuestCard } from "../firstday/QuestCard";
 import { LIMITS } from "../../shared/api";
 import { TEAM, type EmployeeId } from "../../shared/team";
 import { markdownToPlainText, renderMarkdown, slugify } from "../markdown";
@@ -377,6 +378,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           ))}
         </ul>
       )}
+      {!showRecipes && <QuestCard />}
       {!showRecipes && <ContestCard />}
       {!showRecipes && <DailyChallenge />}
       {!task && !showRecipes && (

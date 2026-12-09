@@ -169,3 +169,11 @@ export function ideaOfDay(day: string): (typeof CONTEST_IDEAS)[number] {
   for (let i = 0; i < day.length; i++) x = (x * 31 + day.charCodeAt(i)) >>> 0;
   return CONTEST_IDEAS[x % CONTEST_IDEAS.length];
 }
+
+/** Built by the team from the briefs above, for the contest page: examples, not entries (they can't be voted on). */
+export const TEAM_EXAMPLES: { kind: EntryKind; title: string; by: string; img: string; idea: string }[] = [
+  { kind: "site", title: "Hearth & Bean: the holiday menu", by: "Ravi, with Kenji and Leo", img: "/contest/site.jpg", idea: "A holiday menu for a café" },
+  { kind: "game", title: "Mitten Dash", by: "Game Studio", img: "/contest/game.jpg", idea: "Snowball dodge" },
+  { kind: "poster", title: "The office party", by: "Pablo", img: "/contest/poster.jpg", idea: "A poster for the office party" },
+  { kind: "app", title: "Holiday Gift Planner", by: "App Studio", img: "/contest/app.jpg", idea: "Gift budget tracker" },
+];
