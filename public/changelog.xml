@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 09 Dec 2026 19:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 10 Dec 2026 00:30:00 GMT</lastBuildDate>
+<item>
+<title>Onchain Desk explains transactions and follows the stock tokens</title>
+<link>https://agentfloor.works/changelog#2026-12-10-f8bde00</link>
+<guid isPermaLink="false">agentfloor-2026-12-10-f8bde00</guid>
+<pubDate>Thu, 10 Dec 2026 00:30:00 GMT</pubDate>
+<description>Two new cards on the Onchain Desk, with data via Octio. Explain a transaction: paste a hash on Robinhood Chain or Base and Mei says in one sentence what it did, whether it went through, what it cost, every token that moved and any access it gave an app or took back; unlimited approvals and look-alike tokens are flagged. Stock tokens on Robinhood Chain: Ines follows the twelve Robinhood stock tokens (NVDA, TSLA, AAPL and the rest) over the last hour, 6 hours or day, with how much was minted and redeemed, the net for each and its share of the supply. Download it as a CSV.</description>
+</item>
 <item>
 <title>Meet the leaders is the front page</title>
 <link>https://agentfloor.works/changelog#2026-12-09-aa6ef9f</link>
