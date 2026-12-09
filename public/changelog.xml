@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 08 Dec 2026 17:30:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 09 Dec 2026 04:30:00 GMT</lastBuildDate>
+<item>
+<title>A first day and a team that knows you</title>
+<link>https://agentfloor.works/changelog#2026-12-09-6a94324</link>
+<guid isPermaLink="false">agentfloor-2026-12-09-6a94324</guid>
+<pubDate>Wed, 09 Dec 2026 04:30:00 GMT</pubDate>
+<description>Three things moved into the office. Rosa's first-day quests sit under the task box: ask Pablo for a picture, get a website from Ravi, visit floor 4, pass work between desks and play your 2026 Wrapped, each noticed by itself, with some XP and a word from Rosa. Every employee's profile now shows their level with you, from the tasks you've done together, from Just met to Old friends, and they say so in the office when a task takes them up a level; a business kit can become your business profile in one click. And the contest page shows four real builds the team made from the starter briefs, marked not competing, with Make one like this.</description>
+</item>
 <item>
 <title>The business kit's website keeps its picture</title>
 <link>https://agentfloor.works/changelog#2026-12-08-5858932</link>
