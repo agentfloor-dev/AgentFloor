@@ -22,14 +22,15 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Legal kits from Legal Desk | 1 |
 | Voice-overs and cold opens from Creative Studio | 3 |
 | Share links | 20 |
-| Voice messages (speak a task) | 20 |
+| Voice messages (speak a task, or talk on a call) | 20 |
 | Project plans from Jason | 6 |
-| Read-alouds | 30 |
+| Read-alouds (and answers out loud on a call) | 30 |
 | Recipes shared to the gallery | 5 |
 | Jobs posted to the jobs board | 2 |
 | Votes on the jobs board | 20 |
 | Ping pong wins that count on the leaderboard | 5 |
 | Share cards (a page to post for a website, app, game, poster, kit or your 2026 Wrapped) | 5 |
+| Changes to your desk | 20 |
 
 - **App Studio's tools:** Clara's roadmap, Henrik's architecture, Aiko's screen map, Priya's database picture and demo data, and Zoe's test run are made in your browser and use nothing. Kofi's security fixes are once per app and don't use a change. Bringing your own code uses one task. Ready for the stores: Clara's listing and each Ask the code question use one chat message; Pablo's icon uses one image (the icon drawn from the app's colours uses nothing); the screenshots, icon sizes, demo videos, store kit ZIP and making a published prototype installable use nothing.
 - **Commerce Desk's tools:** Elif's buyer replies use one chat message each. Beatriz's review dashboard, listings in other languages, changes to a kit and this week vs last week are team tasks. Pablo's lifestyle shot uses one image. The marketplace files, listing images, price calculator, restock plan, purchase order and calendar reminders are made in your browser and use nothing.

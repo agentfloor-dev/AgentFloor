@@ -4,7 +4,7 @@
 
 ## Your workspace
 
-- **Every result is saved automatically** in `Workspace/Results/`, sorted into Reports, Minutes, Images, Spreadsheets, Slides, Websites and more.
+- **Every result is saved automatically** in `Workspace/Results/`, sorted into Reports, Minutes, Images, Spreadsheets, Slides, Websites and more. The whole result (with its preview and buttons) is also kept in [My work](/your-office), to open again next time.
 - **Upload** files or a whole folder, or drag them from your computer onto a folder.
 - **Organise:** create folders, rename, drag items between folders, delete.
 - **Open files in tabs:**

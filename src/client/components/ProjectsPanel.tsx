@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { projectsUi, useProjects } from "../projects/projects";
 import { useStore } from "../store";
+import { myWork } from "../mywork/mywork";
 
 export function ProjectsPanel() {
   const { open, projects, planning } = useProjects();
@@ -52,7 +53,7 @@ export function ProjectsPanel() {
                         <span className="muted small">{s.task.length > 140 ? `${s.task.slice(0, 139)}…` : s.task}</span>
                       </span>
                       {s.state === "done" && s.resultId ? (
-                        <button type="button" className="btn small" onClick={() => { useStore.setState({ currentResultId: s.resultId, tab: "result" }); projectsUi.close(); }}>
+                        <button type="button" className="btn small" onClick={() => { void myWork.show(s.resultId!); projectsUi.close(); }}>
                           Open
                         </button>
                       ) : s.state === "running" ? (

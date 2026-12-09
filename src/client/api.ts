@@ -182,6 +182,10 @@ export const api = {
 
   vision: (b: { token: string; task: string; image: string }, signal?: AbortSignal) => post<VisionRes>("/api/vision", b, signal),
   plan: (b: { visitorId: string; goal: string }) => postHuman<PlanRes>("/api/plan", b, "plan"),
+  desks: (visitorId: string) => call<import("../shared/desks").DesksRes>(`/api/desks?visitorId=${encodeURIComponent(visitorId)}`, { method: "GET" }),
+  deskSave: (b: import("../shared/desks").DeskSave) => postHuman<{ desk: import("../shared/desks").DeskCard }>("/api/desks", b, "desk"),
+  deskRelease: (b: { visitorId: string }) => post<{ ok: true }>("/api/desks/release", b),
+  deskReport: (b: { visitorId: string; id: string }) => post<{ ok: true }>("/api/desks/report", b),
   businessBrief: (b: { visitorId: string; idea: string }) => postHuman<{ brief: import("../shared/business").BusinessBrief }>("/api/business/brief", b, "plan"),
   /** a short clip of an employee reading out loud (MP3) */
   speak: async (b: { visitorId: string; text: string; voice: string }): Promise<Blob> => {

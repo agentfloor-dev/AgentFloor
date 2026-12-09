@@ -45,6 +45,8 @@ useStore.subscribe((s) => {
   const top = s.results[0]?.id ?? null;
   if (top === seen) return;
   seen = top;
+  // work brought back from earlier (My work, your account) isn't new
+  if (top && Date.now() - (s.results[0]?.createdAt ?? 0) > 120_000) return;
   const today = localDay();
   const st = useChallenge.getState();
   if (!top || st.pending !== today || st.done.includes(today)) return;

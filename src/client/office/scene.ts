@@ -16,6 +16,8 @@ import {
   glassDoor,
   drawCharacter,
   drawFurniture,
+  drawVisitorDesk,
+  setClaimedDesks,
   flatRect,
   floorTile,
   glassSegment,
@@ -79,7 +81,7 @@ import { DOOR_SECONDS, openDoors, partyCountdown, PARTY_CHATTER, PARTY_SECONDS, 
 import type { PetKind } from "../../shared/weekly";
 import { drawPet, OfficePet } from "./pet";
 
-export type Hotspot = "board" | "trophies" | "files";
+export type Hotspot = "board" | "trophies" | "files" | `desk:${number}`;
 
 /** Little symbols that float up from someone who is working. */
 const WORK_ICONS: Partial<Record<EmployeeId, string[]>> = {
@@ -425,6 +427,17 @@ export class OfficeScene {
 
   setTrophies(n: number) {
     this.trophies = n;
+  }
+
+  /** Visitors' own desks on App Studio's free desk ends (one per slot, null = the shared table as usual). */
+  private visitorDesks: { slot: number; at: { x: number; y: number; seatSide: string }; desk: { name: string; thing: string; color: string; pin?: { kind: string }; mine?: boolean } }[] = [];
+  /** the visitors' desks shown now (the 3D view draws the same ones) */
+  shownDesks() {
+    return this.visitorDesks;
+  }
+  setVisitorDesks(list: { slot: number; at: { x: number; y: number; seatSide: string }; desk: { name: string; thing: string; color: string; pin?: { kind: string }; mine?: boolean } }[]) {
+    this.visitorDesks = list;
+    setClaimedDesks(list.map((d) => `${d.at.x},${d.at.y}`));
   }
 
   setWallArt(dataUrl: string | null) {
@@ -1193,7 +1206,7 @@ export class OfficeScene {
   private camTarget: { ox: number; oy: number; scale: number } | null = null;
 
   /** Glide the 2D camera to a tile (x, floor-local y) at `zoom` times the fitted view. Another floor: cut straight to it. */
-  camLook(x: number, ly: number, floor: FloorId, zoom: number) {
+  camLook(x: number, ly: number, floor: FloorId, zoom: number, yFrac = 0.52) {
     this.userMovedCamera = true;
     const cut = floor !== this.floor;
     if (cut) this.setFloor(floor);
@@ -1204,7 +1217,7 @@ export class OfficeScene {
     const r = this.canvas.getBoundingClientRect();
     const focus = iso(x + 0.5, ly + 0.5);
     focus.y -= rise(floor) * 40;
-    this.camTarget = { scale, ox: r.width / 2 - focus.x * scale, oy: r.height * 0.52 - focus.y * scale };
+    this.camTarget = { scale, ox: r.width / 2 - focus.x * scale, oy: r.height * yFrac - focus.y * scale };
     if (cut) Object.assign(this, this.camTarget);
   }
 
@@ -1435,6 +1448,11 @@ export class OfficeScene {
       if (f.kind !== "cabinet" || (this.level >= 8 && f.x === TROPHY_TILE.x && f.y === TROPHY_TILE.y)) continue;
       const q = [iso(f.x + 0.1, f.y + 0.85, 0), iso(f.x + 0.9, f.y + 0.85, 0), iso(f.x + 0.9, f.y + 0.15, 0), iso(f.x + 0.9, f.y + 0.15, 1.3), iso(f.x + 0.1, f.y + 0.15, 1.3), iso(f.x + 0.1, f.y + 0.85, 1.3)];
       if (inPolygon(w, q)) return "files";
+    }
+    for (const vd of this.visitorDesks) {
+      const { x, y } = vd.at;
+      const q = [iso(x, y + 1, 0), iso(x + 1, y + 1, 0), iso(x + 1, y, 0), iso(x + 1, y, 1.5), iso(x, y, 1.5), iso(x, y + 1, 1.5)];
+      if (inPolygon(w, q)) return `desk:${vd.slot}`;
     }
     return null;
   }
@@ -2266,6 +2284,7 @@ export class OfficeScene {
     }
     for (const pet of this.pets) if (on(pet.y, pet.x)) items.push({ k: pet.x + pet.y + 0.02, draw: () => drawPet(ctx, pet, this.t) });
     const prize = this.eotw ? FURNITURE.find((f) => f.owner === this.eotw) : undefined;
+    if (this.floor === 1) for (const vd of this.visitorDesks) if (on(vd.at.y, vd.at.x)) items.push({ k: vd.at.x + vd.at.y + 1.07, draw: () => drawVisitorDesk(ctx, vd.at, vd.desk, this.t, !!vd.desk.mine) });
     if (prize && on(prize.y, prize.x)) items.push({ k: prize.x + prize.y + 1.06, draw: () => drawDeskTrophy(ctx, prize.x + (prize.seatSide === "-y" ? 0.78 : 0.8), prize.y + (prize.seatSide === "-y" ? 0.78 : 0.22), this.t) });
     if (this.floor === 1 && this.winter()) items.push({ k: WINTER_TREE.x + WINTER_TREE.y + 1, draw: () => { drawWinterTree(ctx, this.t); if (now() < this.treeGlowUntil) treeSparkle(ctx, this.t); } });
     items.sort((a, b) => a.k - b.k);

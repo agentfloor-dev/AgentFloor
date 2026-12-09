@@ -93,6 +93,7 @@ import { apiGuard, capFor, configGuard, cleanupOld, maybeMaintain, tooManyReques
 import { eotwRoutes, petRoutes, weeklyRoutes } from "./weekly";
 import { santaRoutes } from "./santa";
 import { contestCards, contestRoutes } from "./contest";
+import { deskRoutes } from "./desks";
 import { battleRoutes } from "./battle";
 import { standupRoutes } from "./standup";
 import { wrappedRoutes } from "./wrapped";
@@ -620,6 +621,7 @@ app.route("/api/eotw", eotwRoutes);
 app.route("/api/pet", petRoutes);
 app.route("/api/santa", santaRoutes);
 app.route("/api/contest", contestRoutes);
+app.route("/api/desks", deskRoutes);
 app.route("/api/battle", battleRoutes);
 app.route("/api/standup", standupRoutes);
 app.route("/api/wrapped", wrappedRoutes);

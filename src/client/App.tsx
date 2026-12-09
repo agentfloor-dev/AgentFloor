@@ -56,6 +56,13 @@ import { useOfficeLook } from "./office/theme";
 import { isHolidaySeason } from "../shared/holiday";
 import { filesUi } from "./files/ui";
 import { startAutosave } from "./files/save";
+import { startMyWork, myWork } from "./mywork/mywork";
+import { desks, startDesks, useDesks } from "./desks/desks";
+import { DESK_SLOTS } from "../shared/desks";
+import { DeskCardPop, DeskPanel } from "./desks/DeskPanel";
+import { MyWorkPanel } from "./mywork/MyWorkPanel";
+import { CallPanel } from "./call/CallPanel";
+import { PocketSheet, usePhone } from "./pocket/PocketSheet";
 
 let unbindScene: (() => void) | null = null;
 
@@ -76,8 +83,14 @@ function bindScene(s: OfficeScene) {
   const offBoard = useBoard.subscribe((st, prev) => {
     if (st.cards !== prev.cards) s.setBoard(st.cards);
   });
-  s.onHotspot((h) => (h === "board" ? useBoard.setState({ open: true }) : h === "files" ? filesUi.open() : useProgress.setState({ open: true })));
+  s.onHotspot((h) => (h.startsWith("desk:") ? desks.open(Number(h.slice(5))) : h === "board" ? useBoard.setState({ open: true }) : h === "files" ? filesUi.open() : useProgress.setState({ open: true })));
+  // visitors' own desks in App Studio
+  const syncDesks = () => s.setVisitorDesks(useDesks.getState().placed.flatMap((d, slot) => (d ? [{ slot, at: DESK_SLOTS[slot], desk: d }] : [])));
+  syncDesks();
+  const offDesks = useDesks.subscribe((st, prev) => st.placed !== prev.placed && syncDesks());
+  startDesks();
   startAutosave(() => s.fileSaved());
+  void startMyWork();
   const offEvents = onProgress((e) => {
     if (e.levelUp) {
       const u = UNLOCKS.find((x) => x.level === e.levelUp);
@@ -92,6 +105,7 @@ function bindScene(s: OfficeScene) {
     }
   });
   unbindScene = () => {
+    offDesks();
     offProgress();
     offBoard();
     offEvents();
@@ -112,6 +126,7 @@ export function App() {
   const sheetMin = useStore((s) => s.sheetMin);
   const visitorId = useStore((s) => s.visitorId);
   const seasonal = useOfficeLook().seasonal;
+  const phone = usePhone();
 
   // $AGFL holder tier for this browser (perks, kept fresh)
   useEffect(() => startHolder(), []);
@@ -299,6 +314,8 @@ export function App() {
             <button type="button" onClick={() => filesUi.open()}>Files</button>
             <button type="button" onClick={() => useShares.setState({ dialog: { resultId: null } })}>My links</button>
             <button type="button" onClick={() => avatarUi.open()}>Your avatar</button>
+            <button type="button" onClick={() => myWork.open()}>My work</button>
+            <button type="button" onClick={() => desks.edit()}>Your desk</button>
             <button type="button" onClick={() => projectsUi.open()}>Projects</button>
             <button type="button" onClick={() => pagesUi.open()}>Gallery</button>
             <button type="button" onClick={() => officeUi.open()}>Your office</button>
@@ -349,12 +366,31 @@ export function App() {
               {sheetMin && !sheetOpen ? "Show panel" : "Bigger office"}
             </button>
           </div>
+          {phone ? (
+            <PocketSheet
+              scene={scene}
+              task={<Composer runner={runner} />}
+              results={
+                <>
+                  <Tabs />
+                  <div className="tab-body">
+                    {tab === "result" && <ResultPanel />}
+                    {tab === "activity" && <ActivityLog />}
+                    {tab === "team" && <TeamPanel scene={scene} />}
+                  </div>
+                </>
+              }
+            />
+          ) : (
+            <>
           <Composer runner={runner} />
           <Tabs />
+            </>
+          )}
           <div className="tab-body">
-            {tab === "result" && <ResultPanel />}
-            {tab === "activity" && <ActivityLog />}
-            {tab === "team" && <TeamPanel scene={scene} />}
+            {!phone && tab === "result" && <ResultPanel />}
+            {!phone && tab === "activity" && <ActivityLog />}
+            {!phone && tab === "team" && <TeamPanel scene={scene} />}
             <nav className="legal-links" aria-label="Legal">
               <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
               <a href="/terms" target="_blank" rel="noopener">Terms</a>
@@ -396,6 +432,10 @@ export function App() {
       <AvatarEditor />
       <HolderHub />
       <ProjectsPanel />
+      <MyWorkPanel />
+      <CallPanel />
+      <DeskPanel />
+      <DeskCardPop />
       <GalleryPanel />
       <AccountPanel />
       <OfficeSettings />

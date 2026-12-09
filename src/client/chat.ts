@@ -40,7 +40,8 @@ function runOfficeCommand(scene: OfficeScene, cmd: OfficeCommand) {
   window.setTimeout(() => sendTo(scene, ids, cmd.action), 900);
 }
 
-export async function sendChat(scene: OfficeScene, id: EmployeeId, text: string) {
+/** `voice`: asked on a phone call, so the answer should be short and plain enough to say out loud. */
+export async function sendChat(scene: OfficeScene, id: EmployeeId, text: string, opts: { voice?: boolean } = {}) {
   const content = text.trim().slice(0, LIMITS.chatMessageChars);
   if (!content) return;
   const s = useStore.getState();
@@ -69,7 +70,10 @@ export async function sendChat(scene: OfficeScene, id: EmployeeId, text: string)
       messages: history
         .filter((m) => !m.note)
         .slice(-LIMITS.chatHistory)
-        .map(({ role, content }) => ({ role, content: content.slice(0, LIMITS.chatMessageChars * 4) })),
+        .map(({ role, content }, i, all) => ({
+          role,
+          content: (opts.voice && i === all.length - 1 && role === "user" ? `${content}\n\n(We're on a phone call: answer out loud in two or three short sentences, no lists, headings or formatting.)` : content).slice(0, LIMITS.chatMessageChars * 4),
+        })),
     });
     actions.setQuota(res.quota);
     actions.noteMode(res.mode);

@@ -60,6 +60,8 @@ useStore.subscribe((s) => {
   const top = r?.id ?? null;
   if (top === seen) return;
   seen = top;
+  // work brought back from earlier (My work, your account) isn't new
+  if (r && Date.now() - r.createdAt > 120_000) return;
   if (!r || !contestNudge.canEnter() || (useContestMe.getState().entries ?? 0) > 0) return;
   const kind = r.extra?.kind;
   const what = kind === "site" ? "website" : kind === "app" ? "app" : kind === "game" ? "game" : kind === "images" && r.extra?.kind === "images" && r.extra.images.some((i) => i.sig) ? "picture" : null;

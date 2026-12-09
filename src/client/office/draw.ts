@@ -636,6 +636,66 @@ function sideDesk(ctx: CanvasRenderingContext2D, f: Furniture, style: DeskStyle,
 }
 
 /** A personal desk: top colour, monitors/laptop, keyboard and props, depth-sorted on the surface. */
+// ---- visitors' own desks (App Studio's free desk ends) ------------------------------------------------
+let claimedDesks = new Set<string>();
+/** The desk ends visitors claimed ("x,y"): they lose the shared clutter. */
+export function setClaimedDesks(keys: string[]) {
+  claimedDesks = new Set(keys);
+}
+
+/** A visitor's desk: the thing they picked, their pinned work on a little stand, and a name tag above. */
+export function drawVisitorDesk(
+  ctx: CanvasRenderingContext2D,
+  f: { x: number; y: number; seatSide: string },
+  d: { name: string; thing: string; color: string; pin?: { kind: string } },
+  t: number,
+  mine: boolean,
+) {
+  deskProp(ctx, d.thing as DeskProp, f.x + 0.28, f.y + 0.5, d.color);
+  if (d.pin) {
+    // the pinned work on a small stand, facing the room
+    const x = f.x + 0.66, y = f.y + 0.5;
+    box(ctx, x - 0.15, y - 0.03, MZ, 0.3, 0.05, 0.32, { top: shade(d.color, -0.25), left: d.color, right: shade(d.color, -0.2) });
+    const fy = y + 0.022;
+    poly(ctx, [iso(x - 0.11, fy, MZ + 0.05), iso(x + 0.11, fy, MZ + 0.05), iso(x + 0.11, fy, MZ + 0.28), iso(x - 0.11, fy, MZ + 0.28)], "#FFFFFF");
+    const band = d.pin.kind === "game" ? "#7C3AED" : d.pin.kind === "poster" ? "#F59E0B" : d.pin.kind === "app" ? "#0EA5E9" : d.pin.kind === "website" ? "#22C55E" : "#94A3B8";
+    poly(ctx, [iso(x - 0.08, fy, MZ + 0.15), iso(x + 0.08, fy, MZ + 0.15), iso(x + 0.08, fy, MZ + 0.25), iso(x - 0.08, fy, MZ + 0.25)], band);
+    poly(ctx, [iso(x - 0.08, fy, MZ + 0.08), iso(x + 0.04, fy, MZ + 0.08), iso(x + 0.04, fy, MZ + 0.11), iso(x - 0.08, fy, MZ + 0.11)], "#CBD5E1");
+  }
+  // the name tag, floating over the desk (a gentle bob)
+  const p = iso(f.x + 0.5, f.y + 0.5, 1.32);
+  const label = d.name.length > 16 ? `${d.name.slice(0, 15)}…` : d.name;
+  ctx.save();
+  ctx.font = "700 6.4px Inter, sans-serif";
+  const w = ctx.measureText(label).width + (mine ? 15 : 9);
+  const yy = p.y + Math.sin(t * 1.6 + f.x) * 0.8;
+  ctx.fillStyle = "rgba(15,23,42,0.18)";
+  ctx.beginPath();
+  ctx.roundRect(p.x - w / 2, yy - 5 + 1.2, w, 10, 5);
+  ctx.fill();
+  ctx.fillStyle = d.color;
+  ctx.beginPath();
+  ctx.roundRect(p.x - w / 2, yy - 5, w, 10, 5);
+  ctx.fill();
+  // the little pointer down to the desk
+  ctx.beginPath();
+  ctx.moveTo(p.x - 2.2, yy + 4.6);
+  ctx.lineTo(p.x + 2.2, yy + 4.6);
+  ctx.lineTo(p.x, yy + 7.4);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, p.x + (mine ? 3 : 0), yy + 0.3);
+  if (mine) {
+    ctx.fillStyle = "#FDE68A";
+    ctx.beginPath();
+    ctx.arc(p.x - w / 2 + 5.2, yy, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function personalDesk(ctx: CanvasRenderingContext2D, f: Furniture, glow: number, t: number) {
   const style: DeskStyle = (f.owner && PERSONAS[f.owner]?.desk) || { top: "#FFFFFF", monitors: 1, keyboard: "normal", props: {} };
   const accent = f.owner ? TEAM_BY_ID[f.owner].shirt : "#FFB020";
@@ -646,6 +706,8 @@ function personalDesk(ctx: CanvasRenderingContext2D, f: Furniture, glow: number,
     // a thin centre line where the two sides meet
     if (f.seatSide === "-y") flat(ctx, f.x, f.y + 0.985, 1, 0.03, MZ + 0.001, "rgba(91,70,54,0.35)");
     if (!f.owner) {
+      // a desk end a visitor claimed: their own things are drawn by the scene (drawVisitorDesk)
+      if (claimedDesks.has(`${f.x},${f.y}`)) return;
       // the shared middle of the table: a plant, papers and coffee
       const v = (Math.round(f.x) + (f.seatSide === "-y" ? 0 : 1)) % 2;
       if (f.seatSide === "-y") deskProp(ctx, v ? "plant" : "books", f.x + 0.5, f.y + 0.55, "#FFB020");

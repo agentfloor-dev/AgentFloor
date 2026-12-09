@@ -1,4 +1,5 @@
 import { eventAt, OFFICE_EVENTS, type OfficeEventId } from "../office/events";
+import { callUi } from "../call/call";
 import { isWinterSeason } from "../office/ambience";
 import { useEffect, useRef, useState } from "react";
 import { EmployeeMemory } from "./TrustSettings";
@@ -870,9 +871,16 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🔒 Holder perks
         </button>
       ) : (
-        <button type="button" className="btn primary block" onClick={() => useStore.setState({ chatWith: id, selected: null })}>
-          Chat with {e.name}
-        </button>
+        <div className="emp-talk">
+          <button type="button" className="btn primary block" onClick={() => useStore.setState({ chatWith: id, selected: null })}>
+            Chat with {e.name}
+          </button>
+          {!e.holderOnly && !e.custom && (
+            <button type="button" className="btn block" title={`Call ${e.name}: talk out loud, they answer in their own voice`} onClick={() => { useStore.setState({ selected: null }); void callUi.open(id); }}>
+              📞 Call
+            </button>
+          )}
+        </div>
       ))}
     </div>
   );

@@ -1,6 +1,7 @@
 // The 3D view of the office. It draws the same simulation the 2D office runs (OfficeScene), so every
 // feature keeps working: it reads where everyone is and what they're doing, and sends clicks back.
 import { buildDecor3D } from "./decor3d";
+import { buildDesks3D } from "./desks3d";
 import { STREAK_TAG, type StreakLevel } from "../../shared/holder";
 import { shownItems } from "../office/arrange";
 import * as THREE from "three";
@@ -71,6 +72,9 @@ export class View3D {
   private cat: THREE.Group | null = null;
   private decorKey = "";
   private decor: THREE.Group[] | null = null;
+  private desksKey = "";
+  private desks: THREE.Group | null = null;
+  private deskHits: THREE.Object3D[] = [];
   private catParts: { body: THREE.Object3D; head: THREE.Object3D; tail: THREE.Object3D } | null = null;
   private statsSeen: unknown = undefined;
   private launchSeen: unknown = undefined;
@@ -298,6 +302,27 @@ export class View3D {
       if (tx >= 0 && tz >= 0 && tx < GRID_W && tz < GRID_H && isWalkable(tx, tz + floorY(this.floor))) return { x: tx, y: tz };
     }
     return { x: 5, y: 12 };
+  }
+
+  /** Visitors' own desks in App Studio (rebuilt when they change). */
+  private syncDesks() {
+    const list = this.sim.shownDesks();
+    const key = JSON.stringify(list);
+    if (key === this.desksKey) return;
+    this.desksKey = key;
+    if (this.desks) {
+      this.desks.parent?.remove(this.desks);
+      this.desks.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose?.();
+        const sm = (o as THREE.Sprite).material as THREE.SpriteMaterial | undefined;
+        if ((o as THREE.Sprite).isSprite) sm?.map?.dispose();
+      });
+    }
+    const { group, hits } = buildDesks3D(list);
+    this.office.root.add(group);
+    this.desks = group;
+    this.deskHits = hits;
   }
 
   /** Your own office's decor (rebuilt when it changes). */
@@ -586,6 +611,7 @@ export class View3D {
 
     this.syncNight(st.night, st.blackout);
     this.syncDecor();
+    this.syncDesks();
     this.syncCat(st.cat, st.t, st.floor);
     this.syncPets(st.pets, st.t);
     this.syncTrophy(st.eotw);
@@ -771,7 +797,7 @@ export class View3D {
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
-    const targets: THREE.Object3D[] = [...(this.cat?.visible ? [this.cat] : []), ...[...this.people.values()].filter((p) => p.fig.root.visible).map((p) => p.fig.root), ...this.office.hotspots.filter((h) => { for (let o: THREE.Object3D | null = h; o; o = o.parent) if (!o.visible) return false; return true; })];
+    const targets: THREE.Object3D[] = [...(this.cat?.visible ? [this.cat] : []), ...[...this.people.values()].filter((p) => p.fig.root.visible).map((p) => p.fig.root), ...this.office.hotspots.filter((h) => { for (let o: THREE.Object3D | null = h; o; o = o.parent) if (!o.visible) return false; return true; }), ...(this.floor === 1 ? this.deskHits : [])];
     for (const hit of ray.intersectObjects(targets, true)) {
       const pk = hit.object.userData.pick as { kind: "staff" | "guest" | "cat"; id: string } | undefined;
       if (pk) return pk;
