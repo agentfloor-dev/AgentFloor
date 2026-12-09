@@ -12,6 +12,7 @@ import { Avatar } from "../components/bits";
 import { runComposer } from "../docs/route";
 import { hireDef } from "../hires/hires";
 import { myWork } from "../mywork/mywork";
+import { renderMarkdown } from "../markdown";
 import { HOME_SEATS } from "../office/layout";
 import type { OfficeScene } from "../office/scene";
 import { useStore } from "../store";
@@ -173,8 +174,13 @@ function Thread({ id, scene }: { id: EmployeeId; scene: OfficeScene | null }) {
   const [text, setText] = useState("");
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [msgs.length, pending]);
+    const el = list.current;
+    if (!el) return;
+    // a long reply is read from its start; anything else, the newest at the bottom
+    const last = el.lastElementChild as HTMLElement | null;
+    const long = !pending && last && msgs[msgs.length - 1]?.role === "assistant" && last.offsetHeight > el.clientHeight;
+    el.scrollTo({ top: long ? last.offsetTop - el.offsetTop - 6 : el.scrollHeight });
+  }, [msgs.length, pending]); // eslint-disable-line react-hooks/exhaustive-deps
   const canChat = e.chattable && !e.holderOnly;
   const send = () => {
     if (!scene || !text.trim()) return;
@@ -203,9 +209,14 @@ function Thread({ id, scene }: { id: EmployeeId; scene: OfficeScene | null }) {
       </header>
       <ol className="pk-msgs" ref={list} aria-live="polite">
         {!msgs.length && <li className="pk-hint muted small">{canChat ? `Say hi to ${e.name}, ask a question, or write what you need and send it as a task.` : e.holderOnly ? `${e.name} works with verified $AGFL holders.` : `${e.name} works on the team's tasks. Give Jason a task and they'll be brought in.`}</li>}
-        {msgs.map((m, i) => (
-          <li key={i} className={m.role === "user" ? "me" : m.note ? "note" : ""}>{m.content}</li>
-        ))}
+        {msgs.map((m, i) =>
+          m.role === "user" ? (
+            <li key={i} className="me">{m.content}</li>
+          ) : (
+            // the team's replies are Markdown (lists, bold, colour codes), as in the desktop chat
+            <li key={i} className={`pk-md ${m.note ? "note" : ""}`} dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }} />
+          ),
+        )}
         {pending && <li className="pk-typing" aria-label={`${e.name} is typing`}><i /><i /><i /></li>}
       </ol>
       {canChat ? (
