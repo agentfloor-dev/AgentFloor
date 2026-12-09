@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 09 Dec 2026 04:30:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 09 Dec 2026 09:30:00 GMT</lastBuildDate>
+<item>
+<title>My work, your own desk, call the office, the pocket office</title>
+<link>https://agentfloor.works/changelog#2026-12-09-3fcb69e</link>
+<guid isPermaLink="false">agentfloor-2026-12-09-3fcb69e</guid>
+<pubDate>Wed, 09 Dec 2026 09:30:00 GMT</pubDate>
+<description>Four things moved into the office. My work: everything the team makes is kept whole in your browser, so closing the tab doesn't lose it; your last 20 results come back on your next visit, and My work lists up to 150 to search, open again or delete, with nothing uploaded. Your own desk: claim one of the eight free desk ends in App Studio on floor 1, with a name tag, one thing on top and a pinned piece of work that opens when it's a published page; other visitors' recent desks fill the other ends, in 2D and 3D, and you can click any of them. Call the office: hold to talk, Rosa answers or the one you name picks up, a question gets a short answer in their own voice, and work becomes a team task with a call back when it's done. And on a phone the panel turns into a chat app: Team, Task and Results, with everyone grouped by floor and the office moving to whoever you tap.</description>
+</item>
 <item>
 <title>A first day and a team that knows you</title>
 <link>https://agentfloor.works/changelog#2026-12-09-6a94324</link>
