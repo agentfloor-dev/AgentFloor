@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 09 Dec 2026 15:30:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 09 Dec 2026 19:00:00 GMT</lastBuildDate>
+<item>
+<title>Meet the leaders is the front page</title>
+<link>https://agentfloor.works/changelog#2026-12-09-aa6ef9f</link>
+<guid isPermaLink="false">agentfloor-2026-12-09-aa6ef9f</guid>
+<pubDate>Wed, 09 Dec 2026 19:00:00 GMT</pubDate>
+<description>agentfloor.works now opens on Meet the leaders: the twelve people who lead the desks, as figures on a stage in a blue lobby. Scroll or click anyone to bring them forward, step into their world, and give them a task. The office itself lives at agentfloor.works/office, one click away. Links already shared (invites, rooms, tasks, referral cards and the installed app) still open the office. Both pages now use the same liquid-glass look: frosted, see-through controls lit along the top edge. Also fixed: the office toolbar ran off the left edge on laptop screens, and now moves what doesn't fit under More one button at a time; the side panel scrolls as one, so its tabs are always reachable.</description>
+</item>
 <item>
 <title>Meet the leaders</title>
 <link>https://agentfloor.works/changelog#2026-12-09-5805823</link>
