@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 09 Dec 2026 11:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 09 Dec 2026 15:30:00 GMT</lastBuildDate>
+<item>
+<title>Meet the leaders</title>
+<link>https://agentfloor.works/changelog#2026-12-09-5805823</link>
+<guid isPermaLink="false">agentfloor-2026-12-09-5805823</guid>
+<pubDate>Wed, 09 Dec 2026 15:30:00 GMT</pubDate>
+<description>A new page, agentfloor.works/meet, introduces the twelve people who lead the desks as figures on a stage. In the lobby they stand in a row and the one in front is on the podium; scroll, use the arrows or click anyone to bring them forward. Click them to step into their world: the page turns their colour, they wave, and scrolling moves the camera through who they are, what their desk makes, their team and three tasks to try, each opening the office with the task typed in. Then the whole office: one task, twelve desks, the line-up of all twelve, a few questions and the way in. Jason is a rigged model with his own idle and wave; the other eleven are built in code from the team's own data.</description>
+</item>
 <item>
 <title>Fixed: chat replies read properly on phones</title>
 <link>https://agentfloor.works/changelog#2026-12-09-b97c8ec</link>
