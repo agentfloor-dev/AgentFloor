@@ -3230,6 +3230,16 @@ tr.octio-fake td { background: #fffbeb; }
 tr.octio-other td { color: #64748b; }
 .octio-mech { display: block; font-size: 11.5px; color: #64748b; }
 .octio-depeg { color: #b91c1c; font-weight: 700; }
+/* Mei's one-line explanation, and the access a transaction gave or took back */
+.octio-summary { margin: 0; padding: 10px 12px; border-radius: 12px; background: #f0fdfa; border: 1px solid #99f6e4; font: 600 14.5px/1.45 Inter, sans-serif; color: #134e4a; overflow-wrap: anywhere; }
+.octio-approvals { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.octio-approvals li { padding: 6px 10px; border-radius: 10px; background: #f8fafc; overflow-wrap: anywhere; }
+.octio-approvals li.bad { background: #fef2f2; color: #991b1b; }
+/* Ines's flows: net in and out per stock token */
+.octio-net { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.octio-net.up { color: #15803d; font-weight: 700; }
+.octio-net.down { color: #b91c1c; font-weight: 700; }
+.octio-net small { color: #64748b; font-weight: 500; }
 .octio-bars { display: grid; gap: 6px; }
 .octio-bar { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
 .octio-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -52,7 +52,7 @@ export const DATA_SOURCES: { name: string; url: string; reads: string; listing: 
   {
     name: "Octio",
     url: "https://www.octio.xyz",
-    reads: "Pay-per-call data for agents. The Onchain Desk reads wallet portfolios on Robinhood Chain and Base, each chain's TVL and stablecoins, and the US macro calendar through Octio. Agents on Octio can hire the team there too.",
+    reads: "Pay-per-call data for agents. The Onchain Desk reads wallet portfolios and transactions on Robinhood Chain and Base, the Robinhood stock-token flows, each chain's TVL and stablecoins, and the US macro calendar through Octio. Agents on Octio can hire the team there too.",
     listing: "https://www.octio.xyz/marketplace?q=agentfloor",
   },
   {

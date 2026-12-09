@@ -1,11 +1,11 @@
 // Onchain Desk data via Octio (octio.xyz), read with the office's own key, which never leaves the server.
-// Public data only: a wallet's portfolio (the address a visitor typed), the chain's TVL and stablecoins, and the
-// US macro calendar. Answers are kept in D1 so every edge shares them, and paid calls are capped for the whole
+// Public data only: a wallet's portfolio (the address a visitor typed), the chain's TVL and stablecoins, the
+// US macro calendar, one transaction explained (the hash a visitor pasted) and the stock-token flows. Answers are kept in D1 so every edge shares them, and paid calls are capped for the whole
 // office each day (what we agreed with Octio while we test). When the key is missing, the day's calls are used
 // up or Octio doesn't answer, the cards say so and nothing else changes.
 import { Hono } from "hono";
 import type { ApiError } from "../shared/api";
-import { LLAMA_CHAIN, macroFrom, OCTIO, OCTIO_CHAINS, portfolioFrom, portfolioSchema, pulseFrom, type MacroRes, type OctioChain, type PortfolioRes, type PulseRes } from "../shared/octio";
+import { FLOW_WINDOWS, flowsFrom, LLAMA_CHAIN, macroFrom, OCTIO, OCTIO_CHAIN_NAME, OCTIO_CHAINS, portfolioFrom, portfolioSchema, pulseFrom, txFrom, txSchema, type FlowsRes, type FlowWindow, type MacroRes, type OctioChain, type PortfolioRes, type PulseRes, type TxRes } from "../shared/octio";
 import type { Env } from "./env";
 import { keys, parse } from "./http";
 import { consume, quotaInfo, refund, utcDay } from "./quota";
@@ -40,7 +40,7 @@ async function takeCall(env: Env): Promise<boolean> {
  * One Octio answer, fresh from memory or D1 when there is one, else from Octio (one paid call).
  * `stale` comes back with an older answer when Octio can't be read now. Null when there's nothing at all.
  */
-async function octio(env: Env, path: string, ttlS: number): Promise<{ data: unknown; stale: boolean } | null> {
+async function octio(env: Env, path: string, ttlS: number): Promise<{ data: unknown; stale: boolean; missing?: boolean } | null> {
   if (!octioOn(env)) return null;
   const hit = mem.get(path);
   if (hit && hit.until > Date.now()) return { data: hit.data, stale: false };
@@ -59,6 +59,11 @@ async function octio(env: Env, path: string, ttlS: number): Promise<{ data: unkn
       signal: AbortSignal.timeout(12_000),
     });
     if (!r.ok) {
+      // a hash Octio can't find (unknown, or not mined yet) isn't charged and isn't an outage
+      if (r.status === 400 && path.startsWith("chain/tx/")) {
+        const msg = JSON.stringify(await r.json().catch(() => ({})));
+        if (/no transaction/i.test(msg)) return { data: null, stale: false, missing: true };
+      }
       console.error(`[octio] ${path.split("?")[0]}: ${r.status}`);
       return old;
     }
@@ -121,6 +126,34 @@ octioRoutes.post("/portfolio", async (c) => {
     await refund(c.env, "chat", visitorKey, ipKey, utcDay());
     return off(c);
   }
+  if (r?.stale) res.stale = true;
+  return c.json(res);
+});
+
+/** One transaction in plain words: what it did, what moved, what it allowed. Uses one of today's chats. */
+octioRoutes.post("/tx", async (c) => {
+  const body = await parse(c, txSchema);
+  if (body instanceof Response) return body;
+  if (!octioOn(c.env)) return off(c);
+  const { visitorKey, ipKey } = await keys(c, body.visitorId);
+  if (!(await consume(c.env, "chat", visitorKey, ipKey))) return c.json<ApiError>({ error: "You've used today's free chats. Come back tomorrow.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
+  const r = await octio(c.env, `chain/tx/explain?chain=${body.chain}&hash=${body.hash.toLowerCase()}`, OCTIO.txTtlS);
+  const res: TxRes | null = r?.data ? txFrom(r.data, body.chain) : null;
+  if (!res) {
+    await refund(c.env, "chat", visitorKey, ipKey, utcDay());
+    if (r?.missing) return c.json<ApiError>({ error: `There's no transaction with that hash on ${OCTIO_CHAIN_NAME[body.chain]}. Check the hash and the chain; one that's still pending isn't there yet.`, code: "invalid" }, 404);
+    return off(c);
+  }
+  if (r?.stale) res.stale = true;
+  return c.json(res);
+});
+
+/** The Robinhood stock tokens minted and redeemed over the last hour, 6 hours or day. Free: shared by everyone. */
+octioRoutes.get("/flows", async (c) => {
+  const w = (FLOW_WINDOWS as readonly string[]).includes(c.req.query("window") ?? "") ? (c.req.query("window") as FlowWindow) : "24h";
+  const r = await octio(c.env, `robinhood/flows?symbol=all&window=${w}`, OCTIO.flowsTtlS[w] ?? 3600);
+  const res: FlowsRes | null = r?.data ? flowsFrom(r.data) : null;
+  if (!res) return off(c);
   if (r?.stale) res.stale = true;
   return c.json(res);
 });

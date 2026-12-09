@@ -1,5 +1,6 @@
 // Onchain Desk data via Octio (octio.xyz), our data partner: a wallet's whole portfolio on Robinhood Chain or
-// Base, the chain's TVL and stablecoins (DefiLlama, through Octio), and the US macro calendar. Public data only:
+// Base, the chain's TVL and stablecoins (DefiLlama, through Octio), the US macro calendar, one transaction
+// explained in plain words, and the Robinhood stock tokens minted and redeemed. Public data only:
 // the server asks Octio with the office's own key, and the only thing a visitor's request sends is the public
 // address they typed. Octio's answers are trimmed to these shapes here, never passed on raw.
 import { z } from "zod";
@@ -21,12 +22,21 @@ export const OCTIO = {
   pulseTtlS: 3600,
   calendarTtlS: 3 * 3600,
   portfolioTtlS: 120,
+  /** a mined transaction never changes: one answer per hash, kept a week */
+  txTtlS: 7 * 86400,
+  /** stock-token flows, per window: the short window refreshes more often */
+  flowsTtlS: { "1h": 900, "6h": 1800, "24h": 3600 } as Record<string, number>,
   /** tokens shown in a portfolio */
   portfolioTokens: 60,
 } as const;
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 export const portfolioSchema = z.object({ visitorId: visitorIdSchema, address: z.string().trim().regex(ADDR), chain: z.enum(OCTIO_CHAINS) });
+const HASH = /^0x[0-9a-fA-F]{64}$/;
+export const isTxHash = (v: string) => HASH.test(v.trim());
+export const txSchema = z.object({ visitorId: visitorIdSchema, hash: z.string().trim().regex(HASH), chain: z.enum(OCTIO_CHAINS) });
+export const FLOW_WINDOWS = ["1h", "6h", "24h"] as const;
+export type FlowWindow = (typeof FLOW_WINDOWS)[number];
 
 export interface PortfolioToken {
   address: string;
@@ -60,6 +70,73 @@ export interface PulseRes {
   tvl: { usd: number | null; d1: number | null; d7: number | null; d30: number | null; url: string | null } | null;
   protocols: { name: string; category: string; usd: number; share: number }[];
   stables: { symbol: string; name: string; mechanism: string; price: number | null; depeg: number | null; onChain: number | null; d7: number | null }[];
+  readAt: string;
+  stale: boolean;
+}
+export interface TxTransfer {
+  symbol: string;
+  token: string | null;
+  from: string;
+  to: string;
+  amount: string;
+  /** an NFT moved: its id */
+  tokenId: string | null;
+  /** named like a listed token but isn't it: a likely fake */
+  lookalike: string | null;
+}
+export interface TxApproval {
+  symbol: string;
+  token: string;
+  owner: string;
+  spender: string;
+  amount: string;
+  unlimited: boolean;
+  revoke: boolean;
+}
+export interface TxRes {
+  chain: OctioChain;
+  hash: string;
+  ok: boolean;
+  blockTime: string | null;
+  from: string;
+  to: string | null;
+  contractCreated: string | null;
+  value: string;
+  fee: string;
+  nativeSymbol: string;
+  /** what was called: execute, transfer, approve… with the standard it belongs to, when known */
+  call: { name: string | null; standard: string | null; commands: string[] };
+  /** Octio's one sentence. Token names in it come from the chain and anyone can make them up */
+  summary: string;
+  transfers: TxTransfer[];
+  approvals: TxApproval[];
+  swaps: { protocol: string; pool: string }[];
+  events: number;
+  explorer: string | null;
+  stale: boolean;
+}
+export interface FlowToken {
+  symbol: string;
+  name: string;
+  token: string;
+  priceUsd: number | null;
+  /** fresh, or how the price stands when it isn't */
+  priceStatus: string;
+  paused: boolean;
+  supplyUsd: number | null;
+  minted: { usd: number | null; events: number };
+  redeemed: { usd: number | null; events: number };
+  net: { usd: number | null; pctOfSupply: number | null };
+  newWallets: number;
+}
+export interface FlowsRes {
+  window: FlowWindow;
+  from: string;
+  to: string;
+  totals: { mintedUsd: number | null; redeemedUsd: number | null; netUsd: number | null; events: number };
+  tokens: FlowToken[];
+  newWallets: number;
+  partial: boolean;
   readAt: string;
   stale: boolean;
 }
@@ -100,6 +177,18 @@ const safeUrl = (v: unknown): string | null => {
 const LISTED: Record<OctioChain, string[]> = {
   robinhood: ["ETH", "WETH", "USDG", "CREDIT"],
   base: ["ETH", "WETH", "USDC", "USDbC", "USDT", "DAI", "EURC", "cbBTC", "cbETH", "wstETH", "AERO", "DEGEN", "VIRTUAL"],
+};
+/** The contracts of the listed tokens we know by address (lowercase), so the real ones are never marked. */
+const LISTED_ADDR: Record<OctioChain, Record<string, string>> = {
+  robinhood: { USDG: "0x5fc5360d0400a0fd4f2af552add042d716f1d168" },
+  base: {
+    USDC: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    WETH: "0x4200000000000000000000000000000000000006",
+    USDbC: "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca",
+    DAI: "0x50c5725949a6f0c72e6c4a641f24049a917db0cb",
+    cbBTC: "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+    EURC: "0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42",
+  },
 };
 /** Cyrillic and Greek letters that look like Latin ones. */
 const CONFUSABLE: Record<string, string> = {
@@ -208,6 +297,111 @@ export function macroFrom(raw: unknown): MacroRes | null {
     }))
     .filter((e) => e.id && e.name && e.dateEt);
   return { events, todayEt: str(d.today_et, 10), readAt: str(d.as_of, 40) || new Date().toISOString(), stale: d.stale === true };
+}
+
+const addr = (v: unknown): string => (ADDR.test(str(v, 42)) ? str(v, 42) : "");
+/** Token amounts as decimal strings, never more than 40 characters (huge raw values are a fake's tell, kept short) */
+const amount = (v: unknown): string => {
+  const s = str(v, 80);
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return "?";
+  const [i, f = ""] = s.split(".");
+  const frac = f.slice(0, 8).replace(/0+$/, "");
+  // dust: something moved, but less than the 8 decimals we show
+  if (!frac && /[1-9]/.test(f) && /^-?0+$/.test(i)) return "<0.00000001";
+  const whole = i.length > 24 ? `${i.slice(0, 3)}e${i.length - 1}` : i;
+  return frac ? `${whole}.${frac}` : whole;
+};
+/** Octio's sentence with its long decimals cut to something a person reads: 0.039061812464307378 → 0.039062 */
+export const readableSummary = (s: string) =>
+  s.replace(/\b(\d+)\.(\d{7,})\b/g, (_m, i: string, f: string) => {
+    if (i !== "0") return `${i}.${f.slice(0, 4).replace(/0+$/, "") || "0"}`.replace(/\.0$/, "");
+    const lead = f.match(/^0*/)![0].length;
+    return lead >= 6 ? "a tiny amount of" : `0.${f.slice(0, lead + 4).replace(/0+$/, "")}`;
+  });
+
+/**
+ * The listed token a transferred token pretends to be. Where we know the real contract, the same name at another
+ * address is a fake; where we don't, only a disguised name (look-alike letters, a zero for an O) is marked, so a
+ * real token is never called a fake.
+ */
+export function fakeOf(symbol: string, token: string | null, chain: OctioChain): string | null {
+  const k = lookalikeOf(symbol, chain);
+  if (!k) return null;
+  const real = LISTED_ADDR[chain][k];
+  if (real) return token && token.toLowerCase() === real ? null : k;
+  return symbol === k ? null : k;
+}
+
+export function txFrom(raw: unknown, chain: OctioChain): TxRes | null {
+  const d = obj(obj(raw).data);
+  if (!HASH.test(str(d.hash, 66))) return null;
+  const c = obj(d.call);
+  const transfers = arr(d.transfers).map(obj).slice(0, 40);
+  return {
+    chain,
+    hash: str(d.hash, 66),
+    ok: d.status === "success",
+    blockTime: opt(d.block_time, 30),
+    from: addr(d.from),
+    to: addr(d.to) || null,
+    contractCreated: addr(d.contract_created) || null,
+    value: amount(d.value_native),
+    fee: amount(d.fee_native),
+    nativeSymbol: str(d.native_symbol, 10) || "ETH",
+    call: { name: opt(c.name, 60), standard: opt(c.standard, 40), commands: arr(c.commands).map((x) => str(x, 40)).filter(Boolean).slice(0, 12) },
+    summary: readableSummary(str(d.summary, 400)),
+    transfers: transfers.map((t) => {
+      const native = t.asset === "native";
+      const symbol = str(t.symbol, 24) || (native ? str(d.native_symbol, 10) || "ETH" : "?");
+      const token = addr(t.token) || null;
+      return { symbol, token, from: addr(t.from), to: addr(t.to), amount: amount(t.amount), tokenId: opt(t.token_id, 80), lookalike: native ? null : fakeOf(symbol, token, chain) };
+    }),
+    approvals: arr(d.approvals)
+      .map(obj)
+      .slice(0, 20)
+      .map((a) => ({ symbol: str(a.symbol, 24) || "?", token: addr(a.token), owner: addr(a.owner), spender: addr(a.spender), amount: amount(a.amount), unlimited: a.unlimited === true, revoke: a.revoke === true })),
+    swaps: arr(d.swaps).map(obj).slice(0, 20).map((w) => ({ protocol: str(w.protocol, 20), pool: addr(w.pool) })),
+    events: num(d.events_total) ?? arr(d.events).length,
+    explorer: safeUrl(d.explorer_url),
+    stale: d.stale === true,
+  };
+}
+
+export function flowsFrom(raw: unknown): FlowsRes | null {
+  const d = obj(obj(raw).data);
+  if (!Array.isArray(d.tokens)) return null;
+  const t = obj(d.totals);
+  const w = str(d.window, 4);
+  return {
+    window: ((FLOW_WINDOWS as readonly string[]).includes(w) ? w : "24h") as FlowWindow,
+    from: str(d.from_time, 30),
+    to: str(d.to_time, 30),
+    totals: { mintedUsd: num(t.minted_usd), redeemedUsd: num(t.redeemed_usd), netUsd: num(t.net_usd), events: num(t.events) ?? 0 },
+    tokens: arr(d.tokens)
+      .map(obj)
+      .slice(0, 20)
+      .map((k) => {
+        const m = obj(k.minted), r = obj(k.redeemed), n = obj(k.net), f = obj(k.flags);
+        return {
+          symbol: str(k.symbol, 12),
+          name: str(k.name, 40),
+          token: addr(k.token),
+          priceUsd: num(k.price_usd),
+          priceStatus: str(k.price_status, 20) || "unknown",
+          paused: f.token_paused === true || f.oracle_paused === true,
+          supplyUsd: num(k.supply_usd),
+          minted: { usd: num(m.usd), events: num(m.events) ?? 0 },
+          redeemed: { usd: num(r.usd), events: num(r.events) ?? 0 },
+          net: { usd: num(n.usd), pctOfSupply: num(n.pct_of_supply) },
+          newWallets: arr(k.new_wallets).length,
+        };
+      })
+      .filter((k) => k.symbol),
+    newWallets: arr(d.new_wallets).length,
+    partial: d.partial === true,
+    readAt: str(d.as_of, 40) || new Date().toISOString(),
+    stale: d.stale === true,
+  };
 }
 
 // ---- words ------------------------------------------------------------------------------------------------
