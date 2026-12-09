@@ -98,7 +98,7 @@ export function SantaApp() {
             </section>
           </div>
         )}
-        <p className="ledger-foot">The gifts are written by the AI team in the office. Open it at <a href="/">agentfloor.works</a> to watch them work.</p>
+        <p className="ledger-foot">The gifts are written by the AI team in the office. Open it at <a href="/office">agentfloor.works/office</a> to watch them work.</p>
       </main>
     </div>
   );

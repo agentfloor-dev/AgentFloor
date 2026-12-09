@@ -44,7 +44,7 @@ export function AgentsApp() {
             Agent<span>Floor</span>
           </b>
         </a>
-        <a className="btn primary small" href="/">
+        <a className="btn primary small" href="/office">
           Open the office
         </a>
       </header>

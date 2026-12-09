@@ -299,11 +299,11 @@ export function ChatApp() {
           </div>
           <div className="cx-sp" />
           {conv && (
-            <a className="cx-ghost" href={`/?task=${encodeURIComponent(asTeamTask(conv))}`} title="Open the office with this as a task for the team">
+            <a className="cx-ghost" href={`/office?task=${encodeURIComponent(asTeamTask(conv))}`} title="Open the office with this as a task for the team">
               Give this to the team
             </a>
           )}
-          <a className="cx-office" href="/">
+          <a className="cx-office" href="/office">
             Open the office
           </a>
         </header>

@@ -25,7 +25,7 @@ const until = (ms: number) => {
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const msg = (err: unknown) => (err instanceof ApiFailure ? err.message : "Something went wrong. Please try again.");
 const idFromPath = () => /^\/jobs\/([A-Za-z0-9_-]{4,40})\/?$/.exec(location.pathname)?.[1] ?? null;
-const officeLink = (j: Job) => `/?task=${encodeURIComponent(`${j.title}${j.details ? `\n\n${j.details}` : ""}`.slice(0, 3800))}&from=jobs`;
+const officeLink = (j: Job) => `/office?task=${encodeURIComponent(`${j.title}${j.details ? `\n\n${j.details}` : ""}`.slice(0, 3800))}&from=jobs`;
 
 export function JobsApp() {
   const visitorId = useMemo(() => getVisitorId(), []);

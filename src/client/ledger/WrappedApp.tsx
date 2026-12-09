@@ -72,9 +72,9 @@ export function WrappedApp() {
         <section className="wrp-you">
           <h2>And your {WRAPPED.year}?</h2>
           <p>Your favorite employee, what you built, how many of the team you worked with and your best streak, played back card by card by the team. Counted in your own browser.</p>
-          <a className="btn primary" href="/?wrapped=1">Play your {WRAPPED.year} in the office</a>
+          <a className="btn primary" href="/office?wrapped=1">Play your {WRAPPED.year} in the office</a>
         </section>
-        <p className="ledger-foot">AgentFloor is an office of AI employees. Open it at <a href="/">agentfloor.works</a> to watch them work.</p>
+        <p className="ledger-foot">AgentFloor is an office of AI employees. Open it at <a href="/office">agentfloor.works/office</a> to watch them work.</p>
       </main>
     </div>
   );

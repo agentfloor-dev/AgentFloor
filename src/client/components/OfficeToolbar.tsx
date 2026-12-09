@@ -1,5 +1,5 @@
 import { cityCam } from "../office/citycam";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type React from "react";
 import { TEAM, type EmployeeId } from "../../shared/team";
 import { sendTo } from "../commands";
@@ -34,6 +34,11 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
   const statuses = useStore((s) => s.statuses); // re-render when someone becomes busy/free
   const [open, setOpen] = useState(false);
   const [more, setMore] = useState(false);
+  // how many buttons have moved under "More", least used first (tier 3, then 2, then 1; within a tier the
+  // last in the row goes first). Measured, not guessed from the window width: the row keeps growing and the
+  // side panel takes its share, so the honest test is whether the row's left edge still sits inside the office.
+  const bar = useRef<HTMLDivElement>(null);
+  const [drop, setDrop] = useState(0);
   const [picked, setPicked] = useState<Set<EmployeeId>>(new Set());
   void statuses;
 
@@ -92,20 +97,50 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     { key: "holders", label: "Holders", onClick: () => holderUi.open(), cls: "holder-btn", tier: 0 },
   ];
 
+  const order = items
+    .map((it, k) => ({ key: it.key, tier: it.tier, k }))
+    .filter((it) => it.tier > 0)
+    .sort((a, b) => b.tier - a.tier || b.k - a.k)
+    .map((it) => it.key);
+  const out = new Set(order.slice(0, drop));
+  useLayoutEffect(() => {
+    const el = bar.current, host = el?.parentElement;
+    if (!el || !host) return;
+    const fit = () => {
+      if (matchMedia("(max-width: 860px)").matches) return setDrop(order.length); // phones: everything but tier 0 under More
+      const room = host.getBoundingClientRect().left + 10;
+      const btn = (key: string) => el.querySelector<HTMLElement>(`[data-k="${key}"]`);
+      const more = el.querySelector<HTMLElement>(".tb-more");
+      let d = 0;
+      for (; d <= order.length; d++) {
+        order.forEach((key, k) => { const b = btn(key); if (b) b.style.display = k < d ? "none" : "block"; }); // flex items: any shown value measures the same
+        if (more) more.style.display = d ? "inline-flex" : "none";
+        if (el.getBoundingClientRect().left >= room) break;
+      }
+      order.forEach((key) => { const b = btn(key); if (b) b.style.display = ""; });
+      if (more) more.style.display = "";
+      setDrop(Math.min(d, order.length));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(host);
+    return () => ro.disconnect();
+  });
+
   return (
-    <div className="office-toolbar">
+    <div className="office-toolbar" ref={bar}>
       {items.map((it) => (
-        <button key={it.key} type="button" className={`btn small tool ${it.cls ?? ""} ${it.tier ? `tb-extra tb-t${it.tier}` : ""}`} title={it.title} aria-expanded={it.expanded} onClick={it.onClick}>
+        <button key={it.key} data-k={it.key} type="button" className={`btn small tool ${it.cls ?? ""} ${it.tier ? `tb-extra tb-t${it.tier}` : ""} ${out.has(it.key) ? "tb-out" : ""}`} title={it.title} aria-expanded={it.expanded} onClick={it.onClick}>
           {it.label}
         </button>
       ))}
-      <button type="button" className="btn small tool tb-more" aria-expanded={more} aria-haspopup="menu" onClick={() => setMore((v) => !v)}>
+      <button type="button" className={`btn small tool tb-more ${drop ? "on" : ""}`} aria-expanded={more} aria-haspopup="menu" onClick={() => setMore((v) => !v)}>
         More
       </button>
       {more && (
         <div className="card tb-more-menu" role="menu" onClick={() => setMore(false)}>
           {items
-            .filter((it) => it.tier > 0)
+            .filter((it) => out.has(it.key))
             .map((it) => (
               <button key={it.key} type="button" role="menuitem" className={`${it.cls ?? ""} tb-mi-t${it.tier}`} onClick={it.onClick}>
                 {it.label}

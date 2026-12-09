@@ -366,7 +366,7 @@ function PetVote({ visitorId }: { visitorId: string }) {
         <div className="wk-pet">
           <PetPic kind={data.pet.kind} size={120} />
           <p className="ledger-sub">
-            You picked it, you named it. {data.pet.name} moved in on {fmt(data.dates.arrives)} and wanders floor 1 with Biscuit. <a href="/">Go say hi</a>.
+            You picked it, you named it. {data.pet.name} moved in on {fmt(data.dates.arrives)} and wanders floor 1 with Biscuit. <a href="/office">Go say hi</a>.
           </p>
         </div>
       ) : (

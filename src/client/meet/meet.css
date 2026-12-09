@@ -69,7 +69,7 @@
 
 /* ---- the lobby: everyone in a row, the one in front named under the podium ---- */
 .mt.lobby .mt-world { background:
-  radial-gradient(70% 45% at 50% 100%, color-mix(in srgb, var(--bottom) 85%, #C9B79C) 0%, transparent 70%),
+  radial-gradient(70% 45% at 50% 100%, color-mix(in srgb, var(--bottom) 65%, #4F7BFF) 0%, transparent 70%),
   radial-gradient(50% 50% at 50% 45%, color-mix(in srgb, var(--glow) 18%, transparent) 0%, transparent 70%),
   linear-gradient(180deg, var(--top) 0%, var(--bottom) 100%); }
 .mt-lobby { position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%); text-align: center; z-index: 3; width: min(520px, 90vw); }
@@ -154,3 +154,85 @@
   .mt-lineup { top: 12vh; }
 }
 .mt.at-statement .mt-fog { z-index: 3; }
+
+/* ================= liquid glass =================
+   every control and panel is a sheet of frosted glass over the world: see-through, blurred,
+   lit from the top edge. One recipe, used everywhere, so the page reads as one surface. */
+.mt { --glass: linear-gradient(135deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.03) 50%, rgba(255,255,255,.08) 100%);
+  --glass-edge: rgba(255,255,255,.28);
+  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 22px rgba(255,255,255,.05), 0 18px 50px rgba(2,6,28,.32); }
+.mt-enter, .mt-back, .mt-kick, .mt-lobby, .mt-copy, .mt-steps, .mt-arrows button, .mt-faq, .mt-join, .mt-ghost, .mt-down, .mt-lineup, .mt-tries a, .mt-makes li {
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(150%) brightness(1.04); backdrop-filter: blur(14px) saturate(150%) brightness(1.04); }
+
+/* the top bar: logo, a small tag in the middle, the way in */
+.mt-top { padding: 22px 32px; }
+.mt-kick { padding: 9px 16px; border-radius: 999px; font-size: 11px; letter-spacing: .28em; color: rgba(255,255,255,.85); }
+.mt-enter, .mt-back { color: #fff; border-radius: 999px; padding: 11px 20px; font: 700 14px Inter, sans-serif; text-decoration: none; transition: background .25s, transform .25s; }
+.mt-enter:hover, .mt-back:hover { background: rgba(255,255,255,.26); transform: translateY(-1px); }
+
+/* the main button: glass tinted with the world's accent, still see-through at the edges */
+.mt-btn { color: #0B1640; border: 1px solid rgba(255,255,255,.55);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff) 0%, color-mix(in srgb, var(--accent) 78%, transparent) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 12px 34px color-mix(in srgb, var(--accent) 40%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: transform .25s, box-shadow .25s; }
+.mt-btn:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 16px 40px color-mix(in srgb, var(--accent) 55%, transparent); }
+.mt-ghost { color: #fff; border-radius: 999px; }
+.mt-ghost:hover { background: rgba(255,255,255,.24); }
+
+/* the lobby card under the podium */
+.mt-lobby { width: auto; min-width: 300px; padding: 18px 34px 22px; border-radius: 28px; bottom: 3.5vh; }
+.mt-lobby h2 { font-size: clamp(34px, 3.6vw, 54px); text-shadow: none; }
+.mt-lobby-desk { margin: 6px 0 16px; font-size: 12px; }
+.mt-lobby-no { font-size: 11px; }
+.mt-arrows button { width: 54px; height: 54px; border-color: var(--glass-edge); font-size: 19px; transition: background .25s, transform .25s; }
+.mt-arrows button:hover { background: rgba(255,255,255,.26); transform: scale(1.06); }
+
+/* inside a world: one glass card on the left, a glass dock on the right */
+.mt-copy { padding: 26px 28px 28px; border-radius: 28px; bottom: 7vh; width: min(430px, 30vw); }
+.mt-copy h1 { font-size: clamp(48px, 5vw, 84px); margin-top: 10px; }
+.mt-h-sm { font-size: clamp(32px, 3vw, 46px) !important; }
+.mt-line { font-size: 16px; margin-top: 14px; }
+.mt-makes li, .mt-tries a { box-shadow: inset 0 1px 0 rgba(255,255,255,.3); border-radius: 16px; font-size: 16px; }
+.mt-makes li { background: rgba(255,255,255,.07); }
+.mt-tries a:hover { background: color-mix(in srgb, var(--accent) 85%, transparent); }
+.mt-team { margin-top: 16px; }
+.mt-team img { box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+.mt-steps { right: 28px; padding: 10px 8px; border-radius: 999px; gap: 6px; }
+.mt-steps i { background: transparent; border-color: transparent; }
+.mt-steps button:hover i { background: rgba(255,255,255,.14); }
+.mt-steps button.on i { background: rgba(255,255,255,.92); border-color: transparent; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.mt-steps span { position: absolute; right: 62px; padding: 6px 10px; border-radius: 10px; background: rgba(10,16,48,.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.mt-steps button { position: relative; }
+.mt-down { border-radius: 999px; padding: 9px 16px; letter-spacing: .16em; color: #fff; }
+.mt-progress { height: 3px; border-radius: 3px; background: rgba(255,255,255,.12); }
+.mt-progress i { border-radius: 3px; box-shadow: 0 0 12px var(--accent); }
+
+/* the line-up tag, the questions, the door */
+.mt-lineup { padding: 16px 24px 20px; border-radius: 24px; }
+.mt-lineup h2 { font-size: clamp(30px, 3vw, 46px); }
+.mt-faq { padding: 22px 26px 10px; border-radius: 28px; }
+.mt-faq h2 { font-size: clamp(32px, 3vw, 46px); margin: 0 0 6px; }
+.mt-q { border-bottom-color: rgba(255,255,255,.14); }
+.mt-q:last-child { border-bottom: 0; }
+.mt-q button { font-size: 16px; padding: 14px 0; }
+.mt-join { padding: 24px 32px 28px; border-radius: 30px; width: auto; min-width: min(520px, 90vw); bottom: 4.5vh; }
+.mt-join h2 { font-size: clamp(36px, 3.8vw, 58px); margin-top: 6px; }
+.mt-join .mt-cta { margin-top: 20px; }
+
+@media (max-width: 760px) {
+  .mt-top { padding: 14px 14px; }
+  .mt-enter, .mt-back { padding: 9px 14px; font-size: 13px; }
+  .mt-lobby { min-width: 0; width: calc(100vw - 40px); padding: 14px 18px 18px; border-radius: 24px; bottom: 3vh; }
+  .mt-copy { left: 14px; right: 14px; width: auto; bottom: 66px; padding: 18px 18px 20px; border-radius: 24px; }
+  .mt-down { bottom: 16px; padding: 7px 14px; font-size: 11px; }
+  .mt-copy h1 { font-size: 46px; }
+  .mt-h-sm { font-size: 30px !important; }
+  .mt-steps { right: 10px; padding: 6px 4px; }
+  .mt-steps span { display: none; }
+  .mt-faq { left: 14px; right: 14px; width: auto; bottom: 66px; padding: 16px 18px 6px; }
+  .mt-join { min-width: 0; width: calc(100vw - 28px); padding: 18px 16px 22px; }
+  .mt-join .mt-cta { gap: 10px; }
+  .mt-lineup { left: 14px; top: 11vh; }
+  .mt-arrows button { width: 44px; height: 44px; }
+}

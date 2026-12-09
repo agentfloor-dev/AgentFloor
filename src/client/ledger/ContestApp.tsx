@@ -174,7 +174,7 @@ export function ContestApp() {
               Up to {CONTEST_LIMITS.entriesPerVisitor} entries each. One vote each (you can move it, not to your own). Vote counts stay hidden until the party. The top three win{" "}
               {`$${CONTEST_LIMITS.prizeUsd}`} in $AGFL each, claimed from the browser you entered from. Entries with fake votes are taken out.
             </p>
-            <a className="btn primary" href="/">
+            <a className="btn primary" href="/office">
               Open the office and start building
             </a>
           </section>

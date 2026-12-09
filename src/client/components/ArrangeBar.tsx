@@ -16,7 +16,7 @@ export function ArrangeBar() {
     if (!items.length) return actions.toast("Place a few things first, then share your office.");
     try {
       const { id } = await api.shareOffice({ visitorId: useStore.getState().visitorId, items });
-      const link = `${location.origin}/?office=${id}`;
+      const link = `${location.origin}/office?office=${id}`;
       try {
         await navigator.clipboard.writeText(link);
         actions.toast("Link copied. Anyone who opens it sees your office (for 90 days).");

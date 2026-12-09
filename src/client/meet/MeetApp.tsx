@@ -182,7 +182,8 @@ const NAV = [
   { k: 2, label: "The team", icon: "◉" },
   { k: 3, label: "Try it", icon: "↗" },
 ] as const;
-const LOBBY_WORLD = { top: "#07090F", bottom: "#2A211B", glow: "#FFE2B8", accent: "#FFC864" };
+// the lobby: AgentFloor's own deep night blue, with a warm spotlight like the dot in the logo
+const LOBBY_WORLD = { top: "#070C24", bottom: "#13246B", glow: "#FFE2B8", accent: "#FFC864" };
 const FAQ = [
   ["Is it free?", "Yes. Everyone gets a daily allowance of tasks, chats, pictures and builds, with no sign-up. Verified $AGFL holders get more."],
   ["What can the team make?", "Plans, research, documents, websites, apps, games, videos, shop and launch kits, finance and legal paperwork, and more. Each desk has its own tools."],
@@ -587,7 +588,7 @@ export function MeetApp() {
 
   const w = inWorld ? L.world : LOBBY_WORLD;
   const step = STEPS[stop];
-  const task = (q: string) => `/?task=${encodeURIComponent(q)}`;
+  const task = (q: string) => `/office?task=${encodeURIComponent(q)}`;
   return (
     <div className={`mt ${inWorld ? "in" : "lobby"} at-${step}`} style={{ ["--top" as string]: w.top, ["--bottom" as string]: w.bottom, ["--glow" as string]: w.glow, ["--accent" as string]: w.accent }}>
       <div className="mt-world" aria-hidden="true" />
@@ -601,16 +602,15 @@ export function MeetApp() {
           <a className="mt-logo" href="/" dangerouslySetInnerHTML={{ __html: `${LOGO}<span>Agent<b>Floor</b></span>` }} />
         )}
         <span className="mt-kick">{inWorld ? `${L.desk.toUpperCase()} · FLOOR ${L.floor}` : "MEET THE LEADERS"}</span>
-        <a className="mt-enter" href="/">Step into the office</a>
+        <a className="mt-enter" href="/office">Open the office</a>
       </header>
 
       {!inWorld && (
         <div className="mt-lobby" key={`l-${L.id}`}>
           <p className="mt-lobby-no">{String(i + 1).padStart(2, "0")} / {N}</p>
           <h2>{e.name}</h2>
-          <p className="mt-lobby-desk">{e.role} · {L.desk}</p>
+          <p className="mt-lobby-desk">{L.desk}</p>
           <button type="button" className="mt-btn" onClick={enter}>Meet {e.name} →</button>
-          <p className="mt-hint">Scroll or use the arrows to look around. Click anyone to bring them forward.</p>
         </div>
       )}
       {!inWorld && (
@@ -627,14 +627,13 @@ export function MeetApp() {
               <p className="mt-no"><b>01</b> · MEET</p>
               <h1>{e.name}</h1>
               <p className="mt-role">{e.role}</p>
-              <p className="mt-line">{e.bio}</p>
-              <p className="mt-line mt-sub">{L.line}</p>
+              <p className="mt-line">{L.line}</p>
             </>
           )}
           {step === "makes" && (
             <>
-              <p className="mt-no"><b>02</b> · WHAT {L.desk.toUpperCase()} MAKES</p>
-              <h1 className="mt-h-sm">What you get</h1>
+              <p className="mt-no"><b>02</b> · WHAT YOU GET</p>
+              <h1 className="mt-h-sm">{L.desk}</h1>
               <ol className="mt-makes">
                 {L.makes.map((m, k) => (
                   <li key={k}><span>{String(k + 1).padStart(2, "0")}</span>{m}</li>
@@ -645,28 +644,28 @@ export function MeetApp() {
           {step === "team" && (
             <>
               <p className="mt-no"><b>03</b> · THE TEAM</p>
-              <h1 className="mt-h-sm">{team.length} people at {L.desk === "The whole office" ? "the core desk" : L.desk}</h1>
+              <h1 className="mt-h-sm">{team.length} people</h1>
               <ul className="mt-team">
-                {team.slice(0, 10).map((m) => (
+                {team.slice(0, 8).map((m) => (
                   <li key={m.id}>
                     <img src={portrait(m.id, 64)} alt="" width={40} height={40} />
                     <span><b>{m.name}</b>{m.role}</span>
                   </li>
                 ))}
               </ul>
-              {team.length > 10 && <p className="mt-sub">and {team.length - 10} more on the floor</p>}
+              {team.length > 8 && <p className="mt-sub">+{team.length - 8} more</p>}
             </>
           )}
           {step === "try" && (
             <>
               <p className="mt-no"><b>04</b> · TRY IT</p>
-              <h1 className="mt-h-sm">Give {e.name} a task</h1>
+              <h1 className="mt-h-sm">Pick a task</h1>
               <div className="mt-tries">
                 {L.tries.map((q) => (
                   <a key={q} href={task(q)}>“{q}” <span>→</span></a>
                 ))}
               </div>
-              <p className="mt-sub">Opens the office with the task typed in. Free, no sign-up.</p>
+              <p className="mt-sub">Free, no sign-up.</p>
             </>
           )}
         </section>
@@ -685,12 +684,12 @@ export function MeetApp() {
       {inWorld && step === "statement" && (
         <div className="mt-statement" key="st">
           <h2>One task.<br />Twelve desks.</h2>
-          <p>Give Jason one sentence. The right people on four floors pick up their part, and you get one result back.</p>
+          <p>Give Jason one sentence. You get one result back.</p>
         </div>
       )}
       {inWorld && step === "lineup" && (
         <div className="mt-lineup" key="ln">
-          <p className="mt-no">THE LEADERS · CLICK ANYONE</p>
+          <p className="mt-no">CLICK ANYONE</p>
           <h2>Twelve desks, one office</h2>
         </div>
       )}
@@ -710,8 +709,8 @@ export function MeetApp() {
           <p className="mt-no">88 EMPLOYEES · 4 FLOORS · FREE</p>
           <h2>Step into the office</h2>
           <div className="mt-cta">
-            <a className="mt-btn" href={task(L.tries[0])}>Give {e.name} a task</a>
-            <button type="button" className="mt-ghost" onClick={leave}>Back to all leaders</button>
+            <a className="mt-btn" href="/office">Open the office</a>
+            <button type="button" className="mt-ghost" onClick={leave}>All leaders</button>
           </div>
         </div>
       )}

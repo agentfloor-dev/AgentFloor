@@ -27,7 +27,7 @@ const setRoomUrl = (id: string | null) => {
   else u.searchParams.delete("room");
   history.replaceState(null, "", u.toString());
 };
-export const roomLink = (id: string) => `${location.origin}/?room=${id}`;
+export const roomLink = (id: string) => `${location.origin}/office?room=${id}`;
 export const roomUi = {
   /** open a new private room (or keep the current one) and return its link */
   create() {

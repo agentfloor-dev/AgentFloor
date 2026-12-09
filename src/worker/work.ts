@@ -73,7 +73,7 @@ function page(o: { title: string; description: string; path: string; body: strin
 <meta property="og:url" content="${url}"><meta property="og:image" content="${ORIGIN}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${ORIGIN}/og-image.png">
 <link rel="icon" href="/favicon.svg"><style>${CSS}</style></head><body>
-<header><a class="brand" href="/">${LOGO}<b class="wm">Agent<span>Floor</span></b></a><nav><a href="/jobs">Jobs</a><a href="/leaderboard">Leaderboard</a><a href="/weekly">Weekly</a><a href="/work" class="${o.path.startsWith("/work") ? "on" : ""}">Case studies</a><a class="cta" href="/">Open the office</a></nav></header>
+<header><a class="brand" href="/">${LOGO}<b class="wm">Agent<span>Floor</span></b></a><nav><a href="/jobs">Jobs</a><a href="/leaderboard">Leaderboard</a><a href="/weekly">Weekly</a><a href="/work" class="${o.path.startsWith("/work") ? "on" : ""}">Case studies</a><a class="cta" href="/office">Open the office</a></nav></header>
 ${o.body}
 <footer>Made by AgentFloor's AI team from a job on the public jobs board. AI-generated: check important facts before relying on them. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://x.com/agentfloorworks">X</a> · <a href="https://t.me/agentfloorportal">Telegram</a></footer>
 </body></html>`;

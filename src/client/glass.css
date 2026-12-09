@@ -1,0 +1,120 @@
+/* ================= liquid glass (the office) =================
+   The same see-through surface as the landing page, in its light form: frosted white over the office and
+   over a soft blue backdrop, lit along the top edge. One recipe in variables, used by every control.
+   Loaded after styles.css. Scoped to .app (the office) and its dialogs, so the other pages keep their look. */
+:root {
+  --g-bg: rgba(255, 255, 255, 0.55);
+  --g-bg-strong: rgba(255, 255, 255, 0.78);
+  --g-edge: rgba(255, 255, 255, 0.85);
+  --g-line: rgba(15, 23, 42, 0.08);
+  --g-blur: blur(20px) saturate(180%);
+  --g-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+  --g-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* the backdrop behind the bar and the panel: soft blue light, so the glass has something to show */
+.app {
+  background:
+    radial-gradient(55% 70% at 100% 0%, rgba(120, 150, 255, 0.35) 0%, transparent 70%),
+    radial-gradient(45% 55% at 100% 100%, rgba(255, 196, 92, 0.22) 0%, transparent 70%),
+    radial-gradient(60% 60% at 0% 0%, rgba(47, 91, 234, 0.18) 0%, transparent 70%),
+    linear-gradient(180deg, #EAF0FF 0%, #F3F6FF 100%);
+}
+
+/* ---- the top bar ---- */
+.app .topbar {
+  background: var(--g-bg);
+  border-bottom: 1px solid var(--g-edge);
+  box-shadow: 0 1px 0 var(--g-line), 0 6px 24px rgba(15, 23, 42, 0.06);
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+}
+.app .quota-pill,
+.app .level-pill {
+  background: var(--g-bg-strong);
+  border: 1px solid var(--g-edge);
+  box-shadow: var(--g-shadow-sm);
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+}
+.app .quota-pill:hover,
+.app .level-pill:hover { background: #fff; }
+.app .menu-btn { background: var(--g-bg-strong); border-color: var(--g-edge); box-shadow: var(--g-shadow-sm); }
+
+/* ---- over the office: everything floats as glass ---- */
+.app .office-toolbar .btn.tool { background: var(--g-bg); box-shadow: var(--g-shadow-sm); }
+.app .office-toolbar .btn.tool:hover:not(:disabled) { background: rgba(255, 255, 255, 0.85); }
+.app .office-toolbar .holder-btn { background: rgba(255, 236, 190, 0.7); }
+.app .floor-switch,
+.app .view-toggle,
+.app .presence-pill,
+.app .news-pill,
+.app .zoom-controls button {
+  background: var(--g-bg);
+  border: 1px solid var(--g-edge);
+  box-shadow: var(--g-shadow);
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+}
+.app .zoom-controls button { border-radius: 999px; }
+.app .zoom-controls button:hover,
+.app .news-pill:hover { background: rgba(255, 255, 255, 0.85); }
+.app .zoom-controls.cam3d button.on { background: var(--blue); color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+.app .view-toggle button[aria-pressed="true"] { background: rgba(15, 23, 42, 0.88); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.app .floor-switch .fs-label { color: #334155; }
+.app .floor-switch button { color: #334155; }
+.app .floor-switch button[aria-pressed="true"] { box-shadow: 0 4px 12px rgba(255, 176, 32, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+/* the live view of the other floor: a pane of glass, its label dark glass on one line */
+.app .mini-floor { border: 1px solid var(--g-edge); border-radius: 18px; box-shadow: var(--g-shadow); }
+.app .mini-floor .mf-label {
+  white-space: nowrap;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+}
+.app .mini-floor .mf-rooms { overflow: hidden; text-overflow: ellipsis; opacity: 0.85; font-weight: 600; }
+
+/* ---- the side panel: a frosted sheet; it scrolls as one so the tabs below the composer stay reachable ---- */
+.app .side {
+  background: rgba(255, 255, 255, 0.5);
+  border-left: 1px solid var(--g-edge);
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+}
+.app .composer { border-bottom-color: var(--g-line); }
+.app .composer textarea,
+.app .chat-input textarea {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-radius: 16px;
+}
+.app .composer select { background-color: rgba(255, 255, 255, 0.72); border-color: rgba(255, 255, 255, 0.95); border-radius: 12px; }
+.app .tabs { border-bottom-color: var(--g-line); }
+.app .contest-card,
+.app .challenge,
+.app .side .card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 14px rgba(15, 23, 42, 0.05); }
+@media (min-width: 861px) {
+  .app .side { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(15, 23, 42, 0.2) transparent; }
+  .app .side > .composer,
+  .app .side > .tabs { flex: none; }
+  .app .side > .tabs { position: sticky; top: 0; z-index: 2; background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+  .app .side > .tab-body { flex: 1 0 auto; overflow: visible; min-height: 0; }
+}
+@media (max-width: 860px) {
+  .app .side > .tabs { background: rgba(255, 255, 255, 0.8); }
+}
+
+/* ---- dialogs: the page behind blurs a little ---- */
+.modal-backdrop {
+  background: rgba(15, 23, 42, 0.3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.tb-more-menu { border-radius: 18px; }
+/* the camera buttons line up on the right; the full-screen button keeps its own small size */
+.app .zoom-controls { align-items: flex-end; }
+.app .zoom-controls.cam3d button { min-width: 40px; }
