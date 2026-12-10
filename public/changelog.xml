@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Thu, 10 Dec 2026 13:30:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 10 Dec 2026 14:30:00 GMT</lastBuildDate>
+<item>
+<title>Escape closes the card, not the world</title>
+<link>https://agentfloor.works/changelog#2026-12-10-1b8b85c</link>
+<guid isPermaLink="false">agentfloor-2026-12-10-1b8b85c</guid>
+<pubDate>Thu, 10 Dec 2026 14:30:00 GMT</pubDate>
+<description>On the front page, pressing Escape with a card open (today's task, a shared result or a leader's share card) now closes just the card and keeps you in the leader's world. With no card open, Escape still takes you back to all leaders.</description>
+</item>
 <item>
 <title>Share the result, today's task, ask any leader</title>
 <link>https://agentfloor.works/changelog#2026-12-10-28029b5</link>
