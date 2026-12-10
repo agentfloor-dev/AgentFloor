@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Thu, 10 Dec 2026 16:00:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 11 Dec 2026 01:00:00 GMT</lastBuildDate>
+<item>
+<title>Santa hats that fit</title>
+<link>https://agentfloor.works/changelog#2026-12-11-2690a29</link>
+<guid isPermaLink="false">agentfloor-2026-12-11-2690a29</guid>
+<pubDate>Fri, 11 Dec 2026 01:00:00 GMT</pubDate>
+<description>The Santa hats on the front page now have a full red crown inside the brim, so no leader's hair shows through, however full it is.</description>
+</item>
 <item>
 <title>Holidays on the stage, the lobby talks, a leader on your site</title>
 <link>https://agentfloor.works/changelog#2026-12-10-ad89bab</link>
