@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Thu, 10 Dec 2026 12:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 10 Dec 2026 13:30:00 GMT</lastBuildDate>
+<item>
+<title>Share the result, today's task, ask any leader</title>
+<link>https://agentfloor.works/changelog#2026-12-10-28029b5</link>
+<guid isPermaLink="false">agentfloor-2026-12-10-28029b5</guid>
+<pubDate>Thu, 10 Dec 2026 13:30:00 GMT</pubDate>
+<description>Three more things on the front page. Share this result: under a finished task on a leader's stage, one button makes a link to the result itself (kept 30 days, with a delete link). The page says which leader's desk made it and has a Give them a task too button, so whoever opens it can try that leader themselves. Today's task: each day one leader's desk does one sample task, and the lobby shows it. See how it came out, or press Try your own version to take it to that leader's stage, typed in and ready to change. A new leader and a new task every day. Ask a question: on each leader's stage you can now ask them anything about their work and get a short answer in their own voice, from your free chats. Answers that help others stay on that leader's world under Asked before, without your name, most helpful first, with Helpful and Report buttons. Questions with links, emails, handles or phone numbers are never kept; the privacy policy says what is.</description>
+</item>
 <item>
 <title>Give a leader a task on the front page</title>
 <link>https://agentfloor.works/changelog#2026-12-10-ab5c9ca</link>
