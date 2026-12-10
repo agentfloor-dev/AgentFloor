@@ -323,7 +323,8 @@ export function MeetApp() {
       else if (ev.key === "ArrowDown" || ev.key === " ") s.inWorld ? go(1) : enter();
       else if (ev.key === "ArrowUp") s.inWorld && (s.stop === 0 ? leave() : go(-1));
       else if (ev.key === "Enter" && !s.inWorld) enter();
-      else if (ev.key === "Escape" && s.inWorld) leave();
+      // Escape closes an open card first (it has its own handler); only with none open does it leave the world
+      else if (ev.key === "Escape" && s.inWorld && !document.querySelector(".mt-modal")) leave();
       else return;
       ev.preventDefault();
     };
