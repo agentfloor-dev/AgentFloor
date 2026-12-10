@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Fri, 11 Dec 2026 01:00:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 11 Dec 2026 02:00:00 GMT</lastBuildDate>
+<item>
+<title>Jason's hat in proportion</title>
+<link>https://agentfloor.works/changelog#2026-12-11-5ca9db7</link>
+<guid isPermaLink="false">agentfloor-2026-12-11-5ca9db7</guid>
+<pubDate>Fri, 11 Dec 2026 02:00:00 GMT</pubDate>
+<description>Jason's Santa hat on the front page is now in proportion with everyone else's: a taller cone and a bigger bobble for his bigger head. On every hat the cone now sits inside the red crown, so no edge shows.</description>
+</item>
 <item>
 <title>Santa hats that fit</title>
 <link>https://agentfloor.works/changelog#2026-12-11-2690a29</link>
