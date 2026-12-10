@@ -183,7 +183,7 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Obje
 
 /** A Santa hat for the holidays: a red cone that flops to one side, a white brim and a bobble. Sized for a toy's
  * head (its origin sits where the brim meets the hair); scale it for other heads. */
-export function santaHat(): THREE.Group {
+export function santaHat(top = 1): THREE.Group {
   const red = new THREE.MeshPhysicalMaterial({ color: "#B3122B", roughness: 0.7, sheen: 0.35, sheenColor: new THREE.Color("#E0435A") });
   const fur = new THREE.MeshPhysicalMaterial({ color: "#FFF8F0", roughness: 0.95, sheen: 1, sheenColor: new THREE.Color("#FFFFFF") });
   const hat = new THREE.Group();
@@ -196,8 +196,10 @@ export function santaHat(): THREE.Group {
   crown.scale.set(1, 0.95, 0.96);
   hat.add(crown);
   const flop = new THREE.Group();
-  flop.position.y = 0.11;
+  flop.position.y = 0.06;
   flop.rotation.z = -0.5;
+  // a taller cone for a bigger head (the base stays inside the crown), so the hat keeps the same look
+  flop.scale.set(1.06, top, 1.06);
   hat.add(flop);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.34, 48, 1, true), red);
   cone.position.y = 0.17;
@@ -208,6 +210,9 @@ export function santaHat(): THREE.Group {
   flop.add(cap);
   const bobble = new THREE.Mesh(new THREE.SphereGeometry(0.062, 24, 18), fur);
   bobble.position.y = 0.35;
+  // round again inside the stretched cone, and a little bigger with it
+  const bk = 1 + (top - 1) * 0.6;
+  bobble.scale.set(bk / 1.06, bk / top, bk / 1.06);
   flop.add(bobble);
   hat.traverse((o) => ((o as THREE.Mesh).isMesh && ((o as THREE.Mesh).castShadow = true)));
   return hat;
