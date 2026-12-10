@@ -28,6 +28,9 @@ Please don't put passwords, payment details or other sensitive personal data int
 - Short-lived usage counters, with your IP hashed.
 - Task sessions.
 - Questions asked to a leader on the front page, only when the answer is judged useful to others and the question has no links, emails, handles or long numbers: the question and the answer, with no name, visitor id or IP address, shown on that leader's world until reported or taken down. Other questions are answered and not stored. "Helpful" and report clicks store a hashed network ID so each counts once.
+- Your last visit to the front page (which leader you picked, and when) is kept in your browser's local storage only, for "welcome back". Clearing the site's data forgets it.
+- The Ask box other sites can embed (agentfloor.works/embed) works like Ask on the front page: questions judged useful to others, without links, emails, handles or long numbers, are kept on that leader's world; others are not stored. A hashed network ID counts the daily questions. The site that embeds the box sees nothing you type in it.
+- "Listen" sends the answer's text to the voice provider (Deepgram) to read it out; the audio is cached for a while so the same answer isn't made twice.
 - Today's task on the front page: the sample task and the result one desk made for it, kept 60 days. Nothing from visitors.
 - Step counts: how many times a day each step happened on the front page and in the office (a leader picked, a task given, a card shared). Only a number per day and step: no cookie, no visitor id, no IP address. Kept up to a year.
 - A web search cache for up to two days.

@@ -181,7 +181,35 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Obje
   return m;
 }
 
-export function buildToy(e: Employee, L: Look): Toy {
+/** A Santa hat for the holidays: a red cone that flops to one side, a white brim and a bobble. Sized for a toy's
+ * head (its origin sits where the brim meets the hair); scale it for other heads. */
+export function santaHat(): THREE.Group {
+  const red = new THREE.MeshPhysicalMaterial({ color: "#B3122B", roughness: 0.7, sheen: 0.35, sheenColor: new THREE.Color("#E0435A") });
+  const fur = new THREE.MeshPhysicalMaterial({ color: "#FFF8F0", roughness: 0.95, sheen: 1, sheenColor: new THREE.Color("#FFFFFF") });
+  const hat = new THREE.Group();
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.262, 0.052, 18, 64), fur);
+  brim.rotation.x = Math.PI / 2;
+  brim.scale.set(1, 0.9, 1);
+  hat.add(brim);
+  const flop = new THREE.Group();
+  flop.position.y = 0.02;
+  flop.rotation.z = -0.5;
+  hat.add(flop);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.235, 0.38, 48, 1, true), red);
+  cone.position.y = 0.19;
+  cone.scale.z = 0.92;
+  flop.add(cone);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.235, 48), red);
+  cap.rotation.x = Math.PI / 2;
+  flop.add(cap);
+  const bobble = new THREE.Mesh(new THREE.SphereGeometry(0.062, 24, 18), fur);
+  bobble.position.y = 0.39;
+  flop.add(bobble);
+  hat.traverse((o) => ((o as THREE.Mesh).isMesh && ((o as THREE.Mesh).castShadow = true)));
+  return hat;
+}
+
+export function buildToy(e: Employee, L: Look, opts: { santa?: boolean } = {}): Toy {
   const girl = ["bun", "long", "bob", "ponytail"].includes(e.hairStyle) || L.headwear === "hijab" || !!L.earrings;
   const top = L.jacket ?? e.shirt;
   const M = {
@@ -412,6 +440,14 @@ export function buildToy(e: Employee, L: Look): Toy {
     hand.scale.set(0.052, 0.062, 0.045);
     mesh(new THREE.SphereGeometry(0.022, 18, 14), M.skin, sh, -0.032 * s, -0.35, 0.028);
     arms.push(sh);
+  }
+
+  // the holidays: a Santa hat over the hair (and over a bun or headwear)
+  if (opts.santa) {
+    const hat = santaHat();
+    hat.position.set(0, HEAD.y * 0.66, -0.012);
+    hat.rotation.x = -0.2;
+    head.add(hat);
   }
 
   return {

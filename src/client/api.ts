@@ -42,7 +42,7 @@ import type { CardRes, RefClaimRes, RewardsMe } from "../shared/rewards";
 import type { ChartRes, ContractRead, LinkedRes, SignCheck, SnapshotRes } from "../shared/onchainplus";
 import type { FlowsRes, MacroRes, PortfolioRes, PulseRes, TxRes } from "../shared/octio";
 import type { HitsRes } from "../shared/hits";
-import type { AskListRes, AskReq, AskRes, TodayRes } from "../shared/frontdesk";
+import type { AskListRes, AskReq, AskRes, BanterRes, TodayRes } from "../shared/frontdesk";
 import { contestTestAt } from "./contestClock";
 
 /** Local testing only: pretend it's another moment of the contest (the server honours it only locally). */
@@ -484,6 +484,7 @@ export const api = {
   octioCalendar: () => call<MacroRes>("/api/octio/calendar", { method: "GET" }),
   hits: () => call<HitsRes>("/api/hit", { method: "GET" }),
   today: () => call<TodayRes>("/api/today", { method: "GET" }),
+  banter: () => call<BanterRes>("/api/banter", { method: "GET" }),
   ask: (b: AskReq) => postHuman<AskRes>("/api/ask", b, "chat"),
   asks: (leader: string) => call<AskListRes>(`/api/ask/${encodeURIComponent(leader)}`, { method: "GET" }),
   askVote: (id: string, kind: "helpful" | "report") => post<{ ok: boolean }>(`/api/ask/${id}/vote`, { kind }),

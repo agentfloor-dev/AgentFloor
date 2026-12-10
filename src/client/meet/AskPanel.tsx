@@ -24,6 +24,55 @@ const QUESTIONS: Record<string, string> = {
 };
 const voted = new Set<string>();
 
+/** One answer read out loud at a time, in the leader's own voice (the same words come from the cache). */
+let playing: { key: string; audio: HTMLAudioElement; url: string } | null = null;
+function stopPlaying() {
+  if (!playing) return;
+  playing.audio.pause();
+  URL.revokeObjectURL(playing.url);
+  playing = null;
+}
+function Listen({ who, text, k }: { who: string; text: string; k: string }) {
+  const [st, setSt] = useState<"idle" | "loading" | "on">(() => (playing?.key === k ? "on" : "idle"));
+  useEffect(() => () => {
+    if (playing?.key === k) stopPlaying();
+  }, [k]);
+  const go = async () => {
+    if (st !== "idle") {
+      if (playing?.key === k) stopPlaying();
+      setSt("idle");
+      return;
+    }
+    stopPlaying();
+    setSt("loading");
+    try {
+      const blob = await api.speak({ visitorId: useStore.getState().visitorId, text: text.slice(0, 1200), voice: who });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      playing = { key: k, audio, url };
+      audio.onended = () => {
+        if (playing?.key === k) stopPlaying();
+        setSt("idle");
+      };
+      // don't wait on play(): some browsers only settle it when the sound ends
+      audio.play().catch(() => {
+        if (playing?.key === k) stopPlaying();
+        setSt("idle");
+      });
+      setSt("on");
+      hit("listen");
+    } catch {
+      setSt("idle");
+    }
+  };
+  return (
+    <button type="button" className={`mt-listen ${st}`} onClick={() => void go()} aria-label={st === "on" ? "Stop" : "Listen to the answer"}>
+      <i aria-hidden="true">{st === "on" ? "■" : st === "loading" ? "…" : "▶"}</i>
+      {st === "on" ? "Stop" : "Listen"}
+    </button>
+  );
+}
+
 export function AskPanel({ L }: { L: Leader }) {
   const name = TEAM_BY_ID[L.id].name;
   const [q, setQ] = useState("");
@@ -97,6 +146,9 @@ export function AskPanel({ L }: { L: Leader }) {
               <b>{name.toUpperCase()}</b>
               {mine.a}
             </p>
+            <div className="mt-ask-votes">
+              <Listen who={L.id} text={mine.a} k={`mine:${mine.q}`} />
+            </div>
             <p className="mt-ask-note">{mine.shown ? `This one helps others, so it stays on ${name}'s page (without your name).` : "Just for you: this one isn't kept."}</p>
           </div>
         )}
@@ -109,6 +161,7 @@ export function AskPanel({ L }: { L: Leader }) {
               {x.answer}
             </p>
             <div className="mt-ask-votes">
+              <Listen who={L.id} text={x.answer} k={x.id} />
               <button type="button" className={voted.has(`${x.id}:helpful`) ? "on" : ""} onClick={() => vote(x.id, "helpful")}>
                 Helpful{x.helpful ? ` · ${x.helpful}` : ""}
               </button>

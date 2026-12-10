@@ -107,7 +107,7 @@ main{max-width:820px;margin:24px auto;padding:0 16px}.card{background:#fff;borde
 footer{max-width:820px;margin:0 auto 40px;padding:0 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:#5b6477;font-size:13px}
 footer form{margin:0}button{font:inherit;cursor:pointer;border-radius:10px;padding:7px 12px;border:1px solid #e3e8f2;background:#fff;color:#0f172a}
 button.danger{background:#e11d48;border-color:#e11d48;color:#fff;font-weight:600}.promo{margin:18px 0 0;padding:16px 18px;border-radius:14px;background:#0f172a;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.promo b{font-family:"Space Grotesk",system-ui,sans-serif;font-size:17px}.promo .cta{background:#ffb020;color:#0f172a}
+.promo b{font-family:"Space Grotesk",system-ui,sans-serif;font-size:17px}.promo .cta{background:#ffb020;color:#0f172a}.promo .ctas{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.promo .cta.alt{background:rgba(255,255,255,.14);color:#fff}
 @media (max-width:600px){.card{padding:18px}header{padding:12px 14px}}`;
 
 export const KIND_LABEL: Record<ShareKind, string> = {
@@ -151,7 +151,7 @@ export function sharePage(p: {
   reported?: boolean;
   preview?: SharePreview;
   /** made on the front page by this leader's desk */
-  leader?: { id: string; name: string; desk: string };
+  leader?: { id: string; name: string; desk: string; task?: string };
 }): string {
   const day = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
   const notes = [
@@ -165,7 +165,7 @@ export function sharePage(p: {
 ${notes}<div class="content">${p.html}</div></article>
 ${
       p.leader
-        ? `<div class="promo"><span><b>Made by ${esc(p.leader.name)}'s desk at AgentFloor</b><br>${esc(p.leader.id === "jason" ? "The whole office" : p.leader.desk)}. Give them your own task and watch it happen.</span><a class="cta" href="/?leader=${esc(p.leader.id)}&amp;via=result">Give ${esc(p.leader.name)} a task too</a></div>`
+        ? `<div class="promo"><span><b>Made by ${esc(p.leader.name)}'s desk at AgentFloor</b><br>${esc(p.leader.id === "jason" ? "The whole office" : p.leader.desk)}. Give them your own task and watch it happen.</span><span class="ctas">${p.leader.task ? `<a class="cta" href="/?leader=${esc(p.leader.id)}&amp;try=${esc(encodeURIComponent(p.leader.task.slice(0, 400)))}&amp;via=remix">Make your own version</a>` : ""}<a class="cta${p.leader.task ? " alt" : ""}" href="/?leader=${esc(p.leader.id)}&amp;via=result">Give ${esc(p.leader.name)} a task too</a></span></div>`
         : `<div class="promo"><span><b>Made with AgentFloor</b><br>An office of AI employees that works on your tasks while you watch.</span><a class="cta" href="/">Try it free</a></div>`
     }</main>
 <footer><span>AI-generated content. Check important facts before relying on them. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://x.com/agentfloorworks">X</a> · <a href="https://t.me/agentfloorportal">Telegram</a></span>

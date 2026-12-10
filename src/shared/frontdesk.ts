@@ -77,3 +77,49 @@ export const askVoteSchema = z.object({ kind: z.enum(["helpful", "report"]) });
 export function looksPersonal(text: string): boolean {
   return /https?:\/\/|www\.|\S+@\S+\.\S+|(^|\s)@\w{2,}|\d[\d\s().-]{6,}\d/i.test(text);
 }
+
+// ---- the lobby: leaders talking to the one next to them ----------------------------------------------
+
+/** One short exchange between two leaders who stand next to each other in the lobby (a, then b, then a). */
+export interface BanterTalk {
+  a: EmployeeId;
+  b: EmployeeId;
+  lines: { who: EmployeeId; text: string }[];
+}
+export interface BanterRes {
+  day: string;
+  talks: BanterTalk[];
+}
+export const BANTER_LIMITS = { lineChars: 90, linesPerTalk: 3 } as const;
+
+/** Read the model's banter: only pairs of neighbours, only their own lines, short. */
+export function parseBanter(text: string): BanterTalk[] {
+  const m = /\[[\s\S]*\]/.exec(text);
+  if (!m) return [];
+  let raw: unknown;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  const ids = LEADERS.map((l) => l.id as string);
+  const out: BanterTalk[] = [];
+  for (const t of raw as { a?: unknown; b?: unknown; lines?: unknown }[]) {
+    const a = String(t?.a ?? ""), b = String(t?.b ?? "");
+    const ia = ids.indexOf(a), ib = ids.indexOf(b);
+    if (ia < 0 || ib < 0 || ((ia + 1) % ids.length !== ib && (ib + 1) % ids.length !== ia)) continue;
+    const lines = (Array.isArray(t.lines) ? t.lines : [])
+      .map((l: { who?: unknown; text?: unknown }) => ({ who: String(l?.who ?? ""), text: String(l?.text ?? "").replace(/\s+/g, " ").trim() }))
+      .filter((l: { who: string; text: string }) => (l.who === a || l.who === b) && l.text.length > 1 && l.text.length <= BANTER_LIMITS.lineChars && !looksPersonal(l.text))
+      .slice(0, BANTER_LIMITS.linesPerTalk) as { who: EmployeeId; text: string }[];
+    if (lines.length >= 2) out.push({ a: a as EmployeeId, b: b as EmployeeId, lines });
+  }
+  return out;
+}
+
+// ---- a leader on someone else's site ------------------------------------------------------------------
+
+/** The Ask box other sites embed: no human check inside a frame, so tight daily caps instead. */
+export const EMBED_LIMITS = { perIp: 5, perLeader: 300, global: 1200 } as const;
+export const embedAskSchema = z.object({ question: z.string().trim().min(5).max(ASK_LIMITS.question) });

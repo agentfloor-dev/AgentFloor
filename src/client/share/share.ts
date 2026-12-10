@@ -139,9 +139,10 @@ export async function buildShare(r: Result, includeTranscript: boolean) {
 }
 
 export async function createShare(r: Result, expiresDays: ShareExpiry, includeTranscript: boolean, leader?: string): Promise<MyLink> {
+  // a front-page share keeps the task, so whoever opens it can make their own version
   const payload = await buildShare(r, includeTranscript);
   const og = await makeOgCard({ kind: payload.kind, title: payload.title, markdown: payload.markdown, picture: payload.images[0] });
-  const res = await api.createShare({ visitorId: useStore.getState().visitorId, ...payload, expiresDays, og, ...(leader ? { leader } : {}) });
+  const res = await api.createShare({ visitorId: useStore.getState().visitorId, ...payload, expiresDays, og, ...(leader ? { leader, ...(r.task ? { task: r.task.slice(0, 600) } : {}) } : {}) });
   const link: MyLink = { id: res.id, url: res.url, deleteUrl: res.deleteUrl, token: res.deleteToken, title: payload.title, kind: payload.kind, createdAt: Date.now(), expiresAt: res.expiresAt };
   saveLinks([link, ...useShares.getState().links]);
   return link;

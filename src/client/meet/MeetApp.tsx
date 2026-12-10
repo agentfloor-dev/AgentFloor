@@ -7,7 +7,7 @@ import { TEAM_BY_ID } from "../../shared/team";
 import { portrait } from "../chatapp/portrait";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { buildToy, type Toy } from "./toy3d";
+import { buildToy, santaHat, type Toy } from "./toy3d";
 import { PERSONAS } from "../office/personas";
 import { LEADERS, teamOf } from "./leaders";
 import { hit } from "../hits";
@@ -15,6 +15,11 @@ import { ShareCard } from "./ShareCard";
 import { StagePanel } from "./StagePanel";
 import { ResultShare } from "./ResultShare";
 import { loadToday, TodayCard, TodayModal, useDraft, useToday } from "./Today";
+import { holidays, makeSnow, partyOn } from "./holiday";
+import { lastVisit, PartyCountdown, PartyOverlay, rememberLeader, returning, Welcome } from "./Lobby";
+import { PARTY_CHATTER, PARTY_TALK } from "../../shared/holiday";
+import type { BanterTalk } from "../../shared/frontdesk";
+import { api } from "../api";
 import { useStage } from "./stageTask";
 import "./meet.css";
 
@@ -119,7 +124,7 @@ function podium(glow: string, small = false, plant = true): THREE.Group {
 const GENERATED: Partial<Record<string, string>> = { jason: "/meet/jason.glb" };
 
 /** A generated figure: its own idle, a wave when asked, the head turning to the pointer. Same shape as a Toy. */
-function generatedFigure(url: string): Toy {
+function generatedFigure(url: string, santa = false): Toy {
   const root = new THREE.Group();
   let mixer: THREE.AnimationMixer | null = null;
   let head: THREE.Object3D | null = null;
@@ -143,6 +148,16 @@ function generatedFigure(url: string): Toy {
     model.position.y = -box.min.y * k;
     root.add(model);
     head = model.getObjectByName("mixamorigHead") ?? null;
+    if (santa) {
+      // the holidays: a Santa hat on the head bone, so it turns with the head
+      const hat = santaHat();
+      hat.scale.setScalar(0.92);
+      hat.position.set(0, 1.42 - 0.2, -0.03);
+      hat.rotation.x = -0.22;
+      root.add(hat);
+      root.updateMatrixWorld(true);
+      head?.attach(hat);
+    }
     mixer = new THREE.AnimationMixer(model);
     const clip = (word: string) => g.animations.find((a) => a.name.toLowerCase().includes(word));
     const ic = clip("idle"), wc = clip("wave");
@@ -224,7 +239,10 @@ export function MeetApp() {
   const host = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(() => {
     const k = LEADERS.findIndex((l) => l.id === new URLSearchParams(location.search).get("leader"));
-    return k >= 0 ? k : 0;
+    if (k >= 0) return k;
+    // back again: the leader picked last time stands in front
+    const last = returning ? LEADERS.findIndex((l) => l.id === lastVisit?.leader) : -1;
+    return last >= 0 ? last : 0;
   });
   const [inWorld, setInWorld] = useState(() => new URLSearchParams(location.search).has("leader"));
   const [stop, setStop] = useState(0);
@@ -232,6 +250,10 @@ export function MeetApp() {
   const [share, setShare] = useState(false);
   const [shareResult, setShareResult] = useState<string | null>(null);
   const [todayOpen, setTodayOpen] = useState(false);
+  const [welcome, setWelcome] = useState(() => returning && !new URLSearchParams(location.search).has("leader"));
+  const [party, setParty] = useState(() => partyOn() != null);
+  /** the lobby's speech bubble, placed over a head every frame */
+  const bubbleRef = useRef<HTMLDivElement>(null);
   const stage = useStage();
   /** set to ask the figure in front for a wave (a task came back done) */
   const waveNow = useRef(false);
@@ -270,8 +292,24 @@ export function MeetApp() {
       u.searchParams.delete("via");
       history.replaceState(null, "", u.toString());
     }
+    // "Make your own version" from a shared result: the task, typed in on that leader's stage
+    const tryText = u.searchParams.get("try");
+    if (tryText != null) {
+      const lead = u.searchParams.get("leader");
+      if (lead && LEADERS.some((l) => l.id === lead)) {
+        useDraft.setState({ leader: lead, text: tryText.slice(0, 600) });
+        setStop(STEPS.indexOf("try"));
+      }
+      if (u.searchParams.get("via") === "remix") hit("remix", true);
+      u.searchParams.delete("try");
+      u.searchParams.delete("via");
+      history.replaceState(null, "", u.toString());
+    }
     if (u.searchParams.has("leader")) hit("leader", true);
     loadToday();
+    // the party starts or ends while the page is open
+    const pt = window.setInterval(() => setParty(partyOn() != null), 5000);
+    return () => window.clearInterval(pt);
   }, []);
   // the leader waves when the task given on their stage comes back done
   useEffect(() => {
@@ -293,6 +331,13 @@ export function MeetApp() {
     setStop(0);
   };
   const go = (d: number) => setStop((s) => Math.max(0, Math.min(LAST, s + d)));
+
+  useEffect(() => {
+    if (inWorld) {
+      rememberLeader(L.id);
+      setWelcome(false);
+    }
+  }, [i, inWorld]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     document.title = inWorld ? `${e.name} · ${L.desk} · AgentFloor` : "Meet the leaders · AgentFloor";
@@ -435,6 +480,42 @@ export function MeetApp() {
     lampGlow.position.y = 3.019;
     scene.add(lampGlow);
 
+    // the holidays: hats on everyone, snow over the stage
+    const santa = holidays();
+    const snow = santa ? makeSnow(scene) : null;
+
+    // the lobby's talk: today's exchanges between neighbours (written once a day by the office)
+    let talks: BanterTalk[] = [];
+    api.banter().then((b) => (talks = b.talks)).catch(() => {});
+    let talk: { t: BanterTalk; at: number; i: number } | null = null;
+    let nextTalk = performance.now() + 5000;
+    const headAt = new THREE.Vector3();
+    const say = (k: number, who: string, text: string, alpha: number) => {
+      const b = bubbleRef.current;
+      if (!b) return;
+      const sl = slots[k];
+      if (!sl.g.visible || alpha <= 0.01) {
+        b.style.opacity = "0";
+        return;
+      }
+      headAt.copy(sl.g.position);
+      headAt.y += 1.66 * sl.g.scale.y;
+      headAt.project(camera);
+      // never over the tag at the top of the page
+      const half = b.offsetWidth / 2 + 10;
+      const x = Math.min(el.clientWidth - half, Math.max(half, ((headAt.x + 1) / 2) * el.clientWidth)), y = Math.max(((1 - headAt.y) / 2) * el.clientHeight, b.offsetHeight + 70);
+      if (b.dataset.text !== text) {
+        b.dataset.text = text;
+        b.innerHTML = "";
+        const n = document.createElement("b");
+        n.textContent = who;
+        b.append(n, document.createTextNode(text));
+      }
+      b.style.opacity = String(alpha);
+      b.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${0.9 + alpha * 0.1})`;
+    };
+    let partyK = 0;
+
     // everyone: built as they're first needed
     const slots = LEADERS.map((_, k) => {
       const g = new THREE.Group();
@@ -447,7 +528,7 @@ export function MeetApp() {
       if (!sl.toy) {
         const id = LEADERS[sl.k].id;
         const url = GENERATED[id];
-        sl.toy = url ? generatedFigure(url) : buildToy(TEAM_BY_ID[id], { ...(PERSONAS[id]?.look ?? {}) });
+        sl.toy = url ? generatedFigure(url, santa) : buildToy(TEAM_BY_ID[id], { ...(PERSONAS[id]?.look ?? {}) }, { santa });
         sl.toy.root.traverse((o) => (o.userData.slot = sl.k));
         sl.g.add(sl.toy.root);
       }
@@ -528,6 +609,7 @@ export function MeetApp() {
     const camPos = new THREE.Vector3(...CAM.lobby.slice(0, 3)), camTgt = new THREE.Vector3(...CAM.lobby.slice(3));
 
     const t0 = performance.now();
+    let lastFrame = t0;
     let raf = 0;
     const tick = () => {
       const now = performance.now();
@@ -550,6 +632,9 @@ export function MeetApp() {
       turn += wrap(s.i - turn) * 0.09;
       world += ((s.inWorld ? 1 : 0) - world) * 0.07;
       prog += ((s.inWorld ? s.stop : 0) - prog) * 0.08;
+      const pn = partyOn();
+      partyK += ((pn != null && !s.inWorld ? 1 : 0) - partyK) * 0.04;
+      if (pn != null && partyK > 0.5) for (let k = 0; k < N; k++) ensure(k);
 
       // the colours: the lobby's warm dark, or the leader's own world
       const w = s.inWorld ? LEADERS[s.i].world : LOBBY_WORLD;
@@ -590,11 +675,20 @@ export function MeetApp() {
           z += (lnz - z) * lineup;
           sc += (0.62 - sc) * lineup;
         }
+        // the year-end party: everyone on and around the stage, Jason in the middle
+        if (partyK > 0.001) {
+          const j = wrap(sl.k - 0), aj = Math.abs(j);
+          const px = j === 0 ? 0 : Math.sign(j) * (0.38 + aj * 0.46), py = j === 0 ? 0.05 : 0.06 + aj * 0.035, pz = j === 0 ? 0 : -0.7 - aj * 0.12, psc = j === 0 ? 1 : 0.6;
+          x += (px - x) * partyK;
+          y += (py - y) * partyK;
+          z += (pz - z) * partyK;
+          sc += (psc - sc) * partyK;
+        }
         if (isCur) y += Math.sin(t * 1.3) * 0.03 * (1 - lineup);
         sl.g.position.set(x, y, z);
         sl.g.scale.setScalar(sc);
-        sl.g.rotation.y = (-d * 0.22) * (1 - world) + (isCur ? Math.sin(t * 0.45) * 0.18 : 0.3 * lineup);
-        sl.g.visible = !!sl.toy && (ad < 6.5 || lineup > 0.05) && sc > 0.31;
+        sl.g.rotation.y = ((-d * 0.22) * (1 - world) + (isCur ? Math.sin(t * 0.45) * 0.18 : 0.3 * lineup)) * (1 - partyK) + Math.sin(t * 2 + sl.k) * 0.12 * partyK;
+        sl.g.visible = !!sl.toy && (ad < 6.5 || lineup > 0.05 || partyK > 0.05) && sc > 0.31;
         if (sl.toy) {
           const at = isCur ? (now - waveAt) / 1000 : -1;
           const wv = at > 0 ? ss(0, 0.35, at) * (1 - ss(2.3, 2.7, at)) : 0;
@@ -627,6 +721,43 @@ export function MeetApp() {
       camera.position.set(camPos.x + look.x * 0.35, camPos.y - look.y * 0.12, camPos.z);
       camera.lookAt(camTgt);
 
+      snow?.update(t, Math.min(0.05, (now - lastFrame) / 1000));
+      lastFrame = now;
+
+      // who's talking in the lobby: the party's speech and chatter, or today's talk between neighbours
+      if (pn != null && partyK > 0.6) {
+        const speech = [15, 70, 140, 230, 300].findIndex((at) => pn >= at && pn < at + 6);
+        if (speech >= 0) say(0, "JASON", PARTY_TALK[speech], ss(0, 0.3, pn - [15, 70, 140, 230, 300][speech]) * (1 - ss(5.6, 6, pn - [15, 70, 140, 230, 300][speech])));
+        else {
+          const c = Math.floor(pn / 4.5), f = pn - c * 4.5, k = 1 + ((c * 7) % (N - 1));
+          say(k, TEAM_BY_ID[LEADERS[k].id].name.toUpperCase(), PARTY_CHATTER[c % PARTY_CHATTER.length], ss(0, 0.25, f) * (1 - ss(3, 3.4, f)));
+        }
+      } else if (!s.inWorld && world < 0.05 && partyK < 0.05 && !phone) {
+        // (on a phone the cards at the top leave no room for talk over the heads)
+        if (talk && talk.i !== s.i) {
+          talk = null;
+          nextTalk = now + 2500;
+        }
+        if (!talk && now > nextTalk) {
+          const front = LEADERS[s.i].id;
+          const mine = talks.filter((x) => x.a === front || x.b === front);
+          if (mine.length) talk = { t: mine[Math.floor(Math.random() * mine.length)], at: now, i: s.i };
+          else nextTalk = now + 4000;
+        }
+        if (talk) {
+          const el2 = (now - talk.at) / 1000, li = Math.floor(el2 / 3.8);
+          if (li >= talk.t.lines.length) {
+            talk = null;
+            nextTalk = now + 7000;
+            say(0, "", "", 0);
+          } else {
+            const line = talk.t.lines[li], f = el2 - li * 3.8;
+            const k = LEADERS.findIndex((l) => l.id === line.who);
+            say(k, TEAM_BY_ID[line.who].name.toUpperCase(), line.text, ss(0, 0.25, f) * (1 - ss(3.3, 3.7, f)));
+          }
+        } else say(0, "", "", 0);
+      } else say(0, "", "", 0);
+
       const pp = dustGeo.attributes.position as THREE.BufferAttribute;
       for (let d = 0; d < DN; d++) {
         let y = pp.getY(d) + 0.0016;
@@ -654,7 +785,7 @@ export function MeetApp() {
   const step = STEPS[stop];
   return (
     <div
-      className={`mt ${inWorld ? "in" : "lobby"} at-${step}`}
+      className={`mt ${inWorld ? "in" : "lobby"} at-${step}${welcome && !inWorld ? " has-welcome" : ""}${party ? " party" : ""}`}
       onClick={(ev) => (ev.target as HTMLElement).closest?.('a[href^="/office"]') && hit("office_click")}
       style={{ ["--top" as string]: w.top, ["--bottom" as string]: w.bottom, ["--glow" as string]: w.glow, ["--accent" as string]: w.accent }}>
       <div className="mt-world" aria-hidden="true" />
@@ -676,6 +807,7 @@ export function MeetApp() {
           <p className="mt-lobby-no">{String(i + 1).padStart(2, "0")} / {N}</p>
           <h2>{e.name}</h2>
           <p className="mt-lobby-desk">{L.desk}</p>
+          <PartyCountdown compact />
           <button type="button" className="mt-btn" onClick={enter}>Meet {e.name} →</button>
         </div>
       )}
@@ -794,6 +926,10 @@ export function MeetApp() {
       {share && <ShareCard L={L} onClose={() => setShare(false)} />}
       {shareResult && <ResultShare L={L} resultId={shareResult} onClose={closeShareResult} />}
       {!inWorld && <TodayCard onOpen={() => setTodayOpen(true)} onTry={tryToday} />}
+      <div className="mt-bubble" ref={bubbleRef} aria-live="polite" />
+      {!inWorld && !party && <PartyCountdown />}
+      {!inWorld && party && <PartyOverlay />}
+      {!inWorld && welcome && !party && <Welcome onBack={(id) => { const k = LEADERS.findIndex((l) => l.id === id); if (k >= 0) setI(k); setWelcome(false); enter(); }} onClose={() => setWelcome(false)} />}
       {todayOpen && <TodayModal onClose={closeToday} onTry={tryToday} />}
     </div>
   );

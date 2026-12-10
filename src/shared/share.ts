@@ -36,6 +36,8 @@ export const shareCreateSchema = z.object({
   og: z.string().max(MAX_SHARE_OG).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).optional(),
   /** made by a leader's desk on the front page: the page offers to give that leader a task too */
   leader: z.string().refine(isLeaderId).optional(),
+  /** with a leader: the task they were given, so "Make your own version" starts from it */
+  task: z.string().trim().max(600).optional(),
 });
 export type ShareCreateReq = z.input<typeof shareCreateSchema>;
 

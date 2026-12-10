@@ -5,7 +5,7 @@ import { runJobs } from "./community";
 import { makeWeeklyIssue } from "./weekly";
 import { battleOfWeek } from "./battle";
 import { makeStandup } from "./standup";
-import { makeToday } from "./frontdesk";
+import { makeBanter, makeToday } from "./frontdesk";
 import { makeSantaGifts } from "./santa";
 import { DurableObject } from "cloudflare:workers";
 import { Hono, type Context } from "hono";
@@ -801,6 +801,7 @@ export class Scheduler extends DurableObject<Env> {
       await makeStandup(this.env).catch((err) => console.error("[standup] clock failed:", (err as Error).message));
       // the front page's task of the day
       await makeToday(this.env).catch((err) => console.error("[today] clock failed:", (err as Error).message));
+      await makeBanter(this.env).catch((err) => console.error("[banter] clock failed:", (err as Error).message));
       const g = await makeSantaGifts(this.env).catch((err) => (console.error("[santa] clock failed:", (err as Error).message), 0));
       if (g) console.log(`[santa] made ${g}`);
     } finally {

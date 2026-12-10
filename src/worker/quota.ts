@@ -131,6 +131,8 @@ export async function ensureSchema(db: D1Database): Promise<void> {
       "CREATE TABLE IF NOT EXISTS meeting_sessions (id TEXT PRIMARY KEY, visitor_key TEXT NOT NULL, ip_key TEXT NOT NULL, day TEXT NOT NULL, steps_used INTEGER NOT NULL DEFAULT 0, max_steps INTEGER NOT NULL, expires_at INTEGER NOT NULL, transcribed INTEGER NOT NULL DEFAULT 0, refunded INTEGER NOT NULL DEFAULT 0, max_seconds INTEGER NOT NULL DEFAULT 900)",
     ),
   ]);
+  // the task behind a front-page share, for "Make your own version" (added after the table)
+  await db.prepare("ALTER TABLE share_leader ADD COLUMN task TEXT").run().catch(() => {});
   schemaReady = true;
 }
 

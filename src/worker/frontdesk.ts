@@ -9,6 +9,10 @@ import { Hono } from "hono";
 import type { ApiError } from "../shared/api";
 import {
   ASK_LIMITS,
+  EMBED_LIMITS,
+  embedAskSchema,
+  parseBanter,
+  type BanterRes,
   askIdSchema,
   askSchema,
   askVoteSchema,
@@ -28,6 +32,8 @@ import { humanError, verifyHuman } from "./human";
 import { callLLM, DemoModeError } from "./llm";
 import { consume, currentMode, ensureSchema, quotaInfo, refund, utcDay } from "./quota";
 import { randomId } from "./token";
+import { takeDaily } from "./agenttools";
+import { isOwnerRequest } from "./owner";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 let ready = false;
@@ -150,6 +156,30 @@ function readAsk(text: string): { answer: string; public: boolean } | null {
 
 export const askRoutes = new Hono<{ Bindings: Env }>();
 
+/** Ask a leader: the answer, and whether it may be kept on their world (then it's stored, with its id). */
+async function answerAsk(env: Env, id: EmployeeId, question: string): Promise<{ answer: string; shown: boolean; id?: string; mode: string } | null> {
+  const mode = await currentMode(env);
+  let out: { answer: string; public: boolean } | null = null;
+  for (let attempt = 0; attempt < 2 && !out; attempt++) {
+    const r = await callLLM(env, {
+      tier: "staff",
+      mode,
+      maxTokens: 450,
+      reasoning: false,
+      build: () => ({ messages: [{ role: "system", content: askPrompt(id) }, { role: "user", content: question }] }),
+    });
+    out = readAsk(r.content);
+  }
+  if (!out) return null;
+  const shown = out.public && !looksPersonal(question) && !looksPersonal(out.answer);
+  // only answers that may be shown are kept; the rest are never stored
+  if (!shown) return { answer: out.answer, shown, mode };
+  const askId = randomId(10);
+  await env.DB.prepare("INSERT INTO leader_asks (id, leader, question, answer, public, created_at) VALUES (?, ?, ?, ?, 1, ?)").bind(askId, id, question, out.answer, nowS()).run();
+  return { answer: out.answer, shown, id: askId, mode };
+}
+const DEMO_ANSWER = "Demo mode: the AI team is offline, so I can't answer for real right now.";
+
 askRoutes.post("/", async (c) => {
   const body = await parse(c, askSchema);
   if (body instanceof Response) return body;
@@ -160,31 +190,44 @@ askRoutes.post("/", async (c) => {
     return c.json<ApiError>({ error: "You've used today's free chats. Come back tomorrow, or open the office for more.", code: "quota", quota: await quotaInfo(c.env, visitorKey) }, 429);
   }
   const id = body.leader as EmployeeId;
-  const mode = await currentMode(c.env);
   try {
-    let out: { answer: string; public: boolean } | null = null;
-    for (let attempt = 0; attempt < 2 && !out; attempt++) {
-      const r = await callLLM(c.env, {
-        tier: "staff",
-        mode,
-        maxTokens: 450,
-        reasoning: false,
-        build: () => ({ messages: [{ role: "system", content: askPrompt(id) }, { role: "user", content: body.question }] }),
-      });
-      out = readAsk(r.content);
-    }
-    if (!out) {
+    const a = await answerAsk(c.env, id, body.question);
+    if (!a) {
       await refund(c.env, "chat", visitorKey, ipKey, utcDay());
       return c.json<ApiError>({ error: `${TEAM_BY_ID[id].name} didn't answer. Try again.`, code: "upstream" }, 502);
     }
-    const shown = out.public && !looksPersonal(body.question) && !looksPersonal(out.answer);
-    // only answers that may be shown are kept; the rest are never stored
-    const askId = randomId(10);
-    if (shown) await c.env.DB.prepare("INSERT INTO leader_asks (id, leader, question, answer, public, created_at) VALUES (?, ?, ?, ?, 1, ?)").bind(askId, id, body.question, out.answer, nowS()).run();
-    return c.json<AskRes>({ answer: out.answer, public: shown, ...(shown ? { id: askId } : {}), mode });
+    return c.json<AskRes>({ answer: a.answer, public: a.shown, ...(a.id ? { id: a.id } : {}), mode: a.mode });
   } catch (err) {
     if (!(err instanceof DemoModeError)) throw err;
-    return c.json<AskRes>({ answer: "Demo mode: the AI team is offline, so I can't answer for real right now.", public: false, mode: "demo" });
+    return c.json<AskRes>({ answer: DEMO_ANSWER, public: false, mode: "demo" });
+  }
+});
+
+/** The Ask box on someone else's site (/embed/ask/<leader>): no human check in a frame, so small daily caps per
+ * network, per leader and in all; the same answer and the same keep-or-not rules. */
+askRoutes.post("/embed/:leader", async (c) => {
+  const leader = c.req.param("leader");
+  if (!isLeaderId(leader)) return c.json<ApiError>({ error: "Unknown leader.", code: "invalid" }, 404);
+  const body = await parse(c, embedAskSchema);
+  if (body instanceof Response) return body;
+  await Promise.all([ensureSchema(c.env.DB), ensureFrontDeskSchema(c.env.DB)]);
+  const id = leader as EmployeeId;
+  const name = TEAM_BY_ID[id].name;
+  const { ipKey } = await keys(c, "embed-ask-visitor");
+  const day = utcDay();
+  if (!isOwnerRequest() && !(await takeDaily(c.env, `ea:${ipKey}`, "embedask", EMBED_LIMITS.perIp, day))) {
+    return c.json<ApiError>({ error: `That's all the questions ${name} can take from you here today. Ask more on agentfloor.works.`, code: "quota" }, 429);
+  }
+  if (!isOwnerRequest() && (!(await takeDaily(c.env, `ea:l:${id}`, "embedask", EMBED_LIMITS.perLeader, day)) || !(await takeDaily(c.env, "ea:global", "embedask", EMBED_LIMITS.global, day)))) {
+    return c.json<ApiError>({ error: `${name} has answered a lot of questions today. Try again tomorrow, or ask on agentfloor.works.`, code: "quota" }, 429);
+  }
+  try {
+    const a = await answerAsk(c.env, id, body.question);
+    if (!a) return c.json<ApiError>({ error: `${name} didn't answer. Try again.`, code: "upstream" }, 502);
+    return c.json<AskRes>({ answer: a.answer, public: a.shown, ...(a.id ? { id: a.id } : {}), mode: a.mode });
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) throw err;
+    return c.json<AskRes>({ answer: DEMO_ANSWER, public: false, mode: "demo" });
   }
 });
 
@@ -227,3 +270,77 @@ export async function cleanupAsks(env: Env, now = nowS()): Promise<void> {
     env.DB.prepare("DELETE FROM ask_votes WHERE ask_id NOT IN (SELECT id FROM leader_asks)"),
   ]);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The lobby: leaders talking to the one next to them, written once a UTC day
+
+function banterPrompt(today: { leader: EmployeeId; task: string }) {
+  const people = LEADERS.map((l, k) => {
+    const e = TEAM_BY_ID[l.id];
+    const next = TEAM_BY_ID[LEADERS[(k + 1) % LEADERS.length].id];
+    return `- ${l.id}: ${e.name}, ${e.role}${l.id === "jason" ? " (runs the whole office)" : ` (leads ${l.desk})`}. ${e.bio} Stands next to ${next.name}.`;
+  }).join("\n");
+  return `AgentFloor is an office of AI employees. On its front page the twelve desk leaders stand in a ring; each one stands next to the next in this list (the last one next to the first).
+
+${people}
+
+Today's sample task on the front page: ${TEAM_BY_ID[today.leader].name}'s desk is doing "${today.task}".
+
+Write one short exchange for each of the twelve pairs of neighbours (the first with the second, the second with the third, ... the last with the first): small talk at work, the way colleagues chat between tasks.
+- 2 or 3 lines per exchange, alternating, each line at most 80 characters.
+- Warm, specific to their jobs and a little funny. They may ask each other for help, tease kindly, or mention today's task or the year-end party on December 19.
+- No prices of cryptocurrencies or tokens, nothing about buying or selling them, no real people or companies, no emoji.
+
+Reply with JSON only: [{"a": "<id>", "b": "<id of the next>", "lines": [{"who": "<id>", "text": "..."}]}]`;
+}
+
+let banterReady = false;
+async function ensureBanter(db: D1Database) {
+  if (banterReady) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS banter (day TEXT PRIMARY KEY, data TEXT NOT NULL, made_at INTEGER NOT NULL)").run();
+  banterReady = true;
+}
+
+/** Today's lobby talk: written now if it isn't yet (empty while someone else is writing it, or in demo mode). */
+export async function makeBanter(env: Env, now = Date.now()): Promise<BanterRes> {
+  await ensureBanter(env.DB);
+  const day = utcDay(new Date(now));
+  const row = await env.DB.prepare("SELECT data, made_at FROM banter WHERE day = ?").bind(day).first<{ data: string; made_at: number }>();
+  if (row?.data) return { day, talks: JSON.parse(row.data) };
+  if (row && nowS() - row.made_at < 180) return { day, talks: [] };
+  if (row) await env.DB.prepare("DELETE FROM banter WHERE day = ? AND data = ''").bind(day).run();
+  const claim = await env.DB.prepare("INSERT OR IGNORE INTO banter (day, data, made_at) VALUES (?, '', ?)").bind(day, nowS()).run();
+  if (!claim.meta.changes) return { day, talks: [] };
+  const drop = () => env.DB.prepare("DELETE FROM banter WHERE day = ? AND data = ''").bind(day).run();
+  const mode = await currentMode(env);
+  try {
+    const r = await callLLM(env, {
+      tier: "staff",
+      mode,
+      maxTokens: 2200,
+      reasoning: false,
+      build: () => ({ messages: [{ role: "system", content: banterPrompt(todayPick(day)) }, { role: "user", content: "Write today's twelve exchanges now." }] }),
+    });
+    const talks = parseBanter(r.content);
+    if (talks.length < 4) {
+      await drop();
+      return { day, talks: [] };
+    }
+    await env.DB.batch([
+      env.DB.prepare("UPDATE banter SET data = ?, made_at = ? WHERE day = ?").bind(JSON.stringify(talks), nowS(), day),
+      env.DB.prepare("DELETE FROM banter WHERE day < ?").bind(utcDay(new Date(now - 14 * 86400_000))),
+    ]);
+    return { day, talks };
+  } catch (err) {
+    if (!(err instanceof DemoModeError)) console.error("[banter] write failed:", (err as Error).message);
+    await drop();
+    return { day, talks: [] };
+  }
+}
+
+export const banterRoutes = new Hono<{ Bindings: Env }>();
+
+banterRoutes.get("/", async (c) => {
+  const b = await makeBanter(c.env);
+  return c.json<BanterRes>(b, 200, { "Cache-Control": b.talks.length ? "public, max-age=600" : "no-store" });
+});
