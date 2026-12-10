@@ -6,6 +6,7 @@ import { LIMITS, type AiMode, type Delegation, type Round } from "../shared/api"
 type AiModeLite = AiMode;
 import { TEAM_BY_ID, type EmployeeId } from "../shared/team";
 import { api, ApiFailure } from "./api";
+import { hit } from "./hits";
 import type { OfficeScene } from "./office/scene";
 import { actions, titleOf, useStore } from "./store";
 import type { GeneratedImage } from "../shared/images";
@@ -95,6 +96,7 @@ export class TaskRunner {
     let token: string;
     try {
       const start = await api.startTask({ visitorId, task });
+      hit("task");
       token = start.token;
       actions.setQuota(start.quota);
     } catch (err) {

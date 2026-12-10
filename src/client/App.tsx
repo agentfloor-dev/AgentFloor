@@ -23,6 +23,7 @@ import type { OfficeScene } from "./office/scene";
 import { TaskRunner } from "./orchestrator";
 import { MeetingRunner } from "./meeting/flow";
 import { DocRunner } from "./docs/runner";
+import { hit } from "./hits";
 import { MeetingModal } from "./components/MeetingModal";
 import { Notices } from "./components/Notices";
 import { services } from "./services";
@@ -130,6 +131,8 @@ export function App() {
 
   // $AGFL holder tier for this browser (perks, kept fresh)
   useEffect(() => startHolder(), []);
+  // private visitor counts: the office opened (once per tab)
+  useEffect(() => hit("office", true), []);
 
   // a saved session, or a sign-in link from an email
   useEffect(() => startAccount(), []);
@@ -160,6 +163,15 @@ export function App() {
     history.replaceState(null, "", u.toString());
     // no cleanup: in development the effect runs twice and the second run no longer sees the parameter
     window.setTimeout(() => void wrappedUi.open(), 700);
+  }, []);
+  // /office?show=<id> (from a task given on the front page): open that result, kept in My work
+  useEffect(() => {
+    const u = new URL(location.href);
+    const id = u.searchParams.get("show");
+    if (id === null) return;
+    u.searchParams.delete("show");
+    history.replaceState(null, "", u.toString());
+    if (/^[0-9a-f-]{36}$/.test(id)) window.setTimeout(() => void myWork.show(id), 900);
   }, []);
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("gallery");

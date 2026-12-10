@@ -7,7 +7,7 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/s/*", "/p/*", "/a/*", "/i/*", "/e/*", "/j/*", "/h/*", "/c/*", "/r/*", "/mcp", "/v1", "/v1/*", "/work", "/work/*", "/sitemap-work.xml"]
+    "run_worker_first": ["/api/*", "/s/*", "/p/*", "/a/*", "/i/*", "/e/*", "/j/*", "/h/*", "/c/*", "/r/*", "/l/*", "/mcp", "/v1", "/v1/*", "/work", "/work/*", "/sitemap-work.xml"]
   },
   "d1_databases": [
     {

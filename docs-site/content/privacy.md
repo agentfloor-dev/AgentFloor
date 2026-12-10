@@ -27,6 +27,7 @@ Please don't put passwords, payment details or other sensitive personal data int
 
 - Short-lived usage counters, with your IP hashed.
 - Task sessions.
+- Step counts: how many times a day each step happened on the front page and in the office (a leader picked, a task given, a card shared). Only a number per day and step: no cookie, no visitor id, no IP address. Kept up to a year.
 - A web search cache for up to two days.
 - Shared pages, until they expire or you delete them.
 - Recipes you share to the gallery (name and task), until you unshare them; and hashed network IDs for reports and "used" counts.

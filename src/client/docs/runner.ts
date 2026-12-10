@@ -22,6 +22,7 @@ import { brandOf, firstTable, LAUNCH_SECTIONS, postsOf, type LaunchRole } from "
 import type { WeekRow } from "../../shared/launchday";
 import { FLOW, type FlowKey } from "../../shared/storefront";
 import { api, ApiFailure } from "../api";
+import { hit } from "../hits";
 import { markdownToDocx } from "../meeting/docx";
 import type { OfficeScene } from "../office/scene";
 import { nextSpeakers, voiceMeetUi } from "../voicemeet";
@@ -189,6 +190,7 @@ export class DocRunner {
     actions.log(`You gave Jason a job: ${label}`);
     try {
       const start = await starter(s.visitorId, label.slice(0, 4000).padEnd(3, "."));
+      hit("task");
       actions.setQuota(start.quota);
       this.claim(JASON);
       this.job = { card: board.add(card, "doc", { who: JASON }), xp, langs, done: false };
@@ -367,6 +369,7 @@ export class DocRunner {
         if (!(err instanceof ApiFailure) || err.code !== "token") throw err;
         // the original task session expired: start a new one (uses a task)
         const start = await api.startTask({ visitorId: useStore.getState().visitorId, task: question });
+        hit("task");
         actions.setQuota(start.quota);
         token = start.token;
         planRes = await api.sheetPlan({ token, question, profile: profileText });

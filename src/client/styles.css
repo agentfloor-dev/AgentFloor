@@ -3974,3 +3974,15 @@ tr.octio-other td { color: #64748b; }
 .pk-msgs li.pk-md h1, .pk-msgs li.pk-md h2, .pk-msgs li.pk-md h3 { font-size: 15px; margin: 8px 0 4px; }
 .pk-msgs li.pk-md code { font-size: 12.5px; background: rgba(15,23,42,.06); border-radius: 4px; padding: 0 4px; }
 .pk-msgs li.pk-md li { margin: 2px 0; }
+
+/* ---- /stats: the owner's private visitor counts ---- */
+.stats-page { max-width: 1100px; margin: 0 auto; padding: 40px 24px 60px; font-family: var(--font); color: var(--text); }
+.stats-page h1 { font: 700 34px var(--display); margin: 0 0 6px; }
+.stats-page h2 { font: 700 22px var(--display); margin: 34px 0 10px; }
+.stats-err { color: #b91c1c; font-weight: 600; }
+.stats-scroll { overflow-x: auto; }
+.stats-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 15px; background: rgba(255, 255, 255, 0.8); border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06); }
+.stats-table th, .stats-table td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.stats-table th:first-child, .stats-table td:first-child { text-align: left; }
+.stats-table th { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.stats-table.small { font-size: 13px; }

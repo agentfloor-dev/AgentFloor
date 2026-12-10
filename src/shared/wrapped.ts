@@ -302,7 +302,7 @@ export const OFFICE_MOMENTS: OfficeMoment[] = [
 ];
 
 /** Every release this year (kept in step with the changelog). */
-export const RELEASES_2026 = 59;
+export const RELEASES_2026 = 60;
 
 export interface OfficeYearRes {
   year: number;

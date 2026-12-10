@@ -131,3 +131,14 @@ export function MeetPage() {
     </Suspense>
   );
 }
+
+const StatsApp = lazy(() => import("../ledger/StatsApp").then((m) => ({ default: m.StatsApp })));
+
+/** The owner's visitor counts, loaded only on /stats. */
+export function StatsPage() {
+  return (
+    <Suspense fallback={<div style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", color: "#64748B", fontFamily: "Inter, sans-serif" }}>Opening the counts…</div>}>
+      <StatsApp />
+    </Suspense>
+  );
+}

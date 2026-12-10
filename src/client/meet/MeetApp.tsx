@@ -10,6 +10,10 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { buildToy, type Toy } from "./toy3d";
 import { PERSONAS } from "../office/personas";
 import { LEADERS, teamOf } from "./leaders";
+import { hit } from "../hits";
+import { ShareCard } from "./ShareCard";
+import { StagePanel } from "./StagePanel";
+import { useStage } from "./stageTask";
 import "./meet.css";
 
 const LOGO = `<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true"><polygon points="6,50 50,72 50,88 6,66" fill="#1E3FAE"/><polygon points="50,72 94,50 94,66 50,88" fill="#2549C8"/><polygon points="50,28 94,50 50,72 6,50" fill="#6f92ff"/><circle cx="50" cy="48" r="12" fill="#FFB020"/></svg>`;
@@ -223,6 +227,10 @@ export function MeetApp() {
   const [inWorld, setInWorld] = useState(() => new URLSearchParams(location.search).has("leader"));
   const [stop, setStop] = useState(0);
   const [faqOpen, setFaqOpen] = useState(0);
+  const [share, setShare] = useState(false);
+  const stage = useStage();
+  /** set to ask the figure in front for a wave (a task came back done) */
+  const waveNow = useRef(false);
   const state = useRef({ i, inWorld, stop });
   state.current = { i, inWorld, stop };
   const L = LEADERS[i];
@@ -233,7 +241,32 @@ export function MeetApp() {
   const enter = () => {
     setInWorld(true);
     setStop(0);
+    hit("leader", true);
   };
+  /** to a leader's "try it" stop: where a task given on the stage is shown */
+  const toTask = (id: string) => {
+    const k = LEADERS.findIndex((l) => l.id === id);
+    if (k < 0) return;
+    setI(k);
+    setInWorld(true);
+    setStop(STEPS.indexOf("try"));
+  };
+
+  // private visitor counts: the front page opened, a shared card's link, a leader's world straight from a link
+  useEffect(() => {
+    hit("landing", true);
+    const u = new URL(location.href);
+    if (u.searchParams.get("via") === "card") {
+      hit("card_open", true);
+      u.searchParams.delete("via");
+      history.replaceState(null, "", u.toString());
+    }
+    if (u.searchParams.has("leader")) hit("leader", true);
+  }, []);
+  // the leader waves when the task given on their stage comes back done
+  useEffect(() => {
+    if (stage.status === "done" && stage.leader === L.id && inWorld) waveNow.current = true;
+  }, [stage.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = () => {
     setInWorld(false);
     setStop(0);
@@ -260,7 +293,9 @@ export function MeetApp() {
       if (axis === "y") go(d);
       else pick(s.i + d);
     };
+    const inside = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable], .mt-scroll, .mt-modal");
     const onKey = (ev: KeyboardEvent) => {
+      if (inside(ev.target)) return;
       const s = state.current;
       if (ev.key === "ArrowRight") move(1, "x");
       else if (ev.key === "ArrowLeft") move(-1, "x");
@@ -272,6 +307,7 @@ export function MeetApp() {
       ev.preventDefault();
     };
     const onWheel = (ev: WheelEvent) => {
+      if (inside(ev.target)) return;
       const dx = ev.deltaX, dy = ev.deltaY;
       if (Math.abs(dx) + Math.abs(dy) < 14 || performance.now() - last < 750) return;
       last = performance.now();
@@ -281,12 +317,14 @@ export function MeetApp() {
       else if (dy < 0 && s.stop === 0) leave();
       else go(dy > 0 ? 1 : -1);
     };
-    let sx = 0, sy = 0;
+    let sx = 0, sy = 0, held = false;
     const onStart = (ev: TouchEvent) => {
+      held = inside(ev.target);
       sx = ev.touches[0].clientX;
       sy = ev.touches[0].clientY;
     };
     const onEnd = (ev: TouchEvent) => {
+      if (held) return;
       const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
       const s = state.current;
@@ -480,6 +518,10 @@ export function MeetApp() {
         shownI = s.i;
         shownWorld = s.inWorld;
       }
+      if (waveNow.current) {
+        waveNow.current = false;
+        waveAt = now + 150;
+      }
       look.x += (look.tx - look.x) * 0.05;
       look.y += (look.ty - look.y) * 0.05;
       // ease the ring round the shorter way, the world in or out, and the stops
@@ -588,9 +630,11 @@ export function MeetApp() {
 
   const w = inWorld ? L.world : LOBBY_WORLD;
   const step = STEPS[stop];
-  const task = (q: string) => `/office?task=${encodeURIComponent(q)}`;
   return (
-    <div className={`mt ${inWorld ? "in" : "lobby"} at-${step}`} style={{ ["--top" as string]: w.top, ["--bottom" as string]: w.bottom, ["--glow" as string]: w.glow, ["--accent" as string]: w.accent }}>
+    <div
+      className={`mt ${inWorld ? "in" : "lobby"} at-${step}`}
+      onClick={(ev) => (ev.target as HTMLElement).closest?.('a[href^="/office"]') && hit("office_click")}
+      style={{ ["--top" as string]: w.top, ["--bottom" as string]: w.bottom, ["--glow" as string]: w.glow, ["--accent" as string]: w.accent }}>
       <div className="mt-world" aria-hidden="true" />
       {inWorld && stop <= 3 && <div className="mt-giant" aria-hidden="true" key={`g-${L.id}`}>{e.name}</div>}
       <div className="mt-fog" aria-hidden="true"><i /><i /><i /></div>
@@ -621,13 +665,16 @@ export function MeetApp() {
       )}
 
       {inWorld && stop <= 3 && (
-        <section className="mt-copy" key={`c-${L.id}-${stop}`}>
+        <section className={`mt-copy ${step === "try" ? "wide" : ""}`} key={`c-${L.id}-${stop}`}>
           {step === "who" && (
             <>
               <p className="mt-no"><b>01</b> · MEET</p>
               <h1>{e.name}</h1>
               <p className="mt-role">{e.role}</p>
               <p className="mt-line">{L.line}</p>
+              <button type="button" className="mt-link mt-share-link" onClick={() => setShare(true)}>
+                Pick {e.name}? Share it →
+              </button>
             </>
           )}
           {step === "makes" && (
@@ -656,18 +703,7 @@ export function MeetApp() {
               {team.length > 8 && <p className="mt-sub">+{team.length - 8} more</p>}
             </>
           )}
-          {step === "try" && (
-            <>
-              <p className="mt-no"><b>04</b> · TRY IT</p>
-              <h1 className="mt-h-sm">Pick a task</h1>
-              <div className="mt-tries">
-                {L.tries.map((q) => (
-                  <a key={q} href={task(q)}>“{q}” <span>→</span></a>
-                ))}
-              </div>
-              <p className="mt-sub">Free, no sign-up.</p>
-            </>
-          )}
+          {step === "try" && <StagePanel L={L} onShare={() => setShare(true)} onGoTo={toTask} />}
         </section>
       )}
       {inWorld && stop <= 3 && (
@@ -722,6 +758,18 @@ export function MeetApp() {
           <div className="mt-progress" aria-hidden="true"><i style={{ width: `${((stop + 1) / STEPS.length) * 100}%` }} /></div>
         </>
       )}
+
+      {/* a task given on a stage keeps going while you look around: a way back to it */}
+      {(stage.status === "running" || stage.status === "done") && stage.leader && !(inWorld && step === "try" && stage.leader === L.id) && (
+        <button type="button" className={`mt-pill ${stage.status}`} onClick={() => toTask(stage.leader!)}>
+          <img src={portrait(stage.leader as keyof typeof TEAM_BY_ID, 48)} alt="" width={26} height={26} />
+          {stage.status === "running"
+            ? `Your task for ${TEAM_BY_ID[stage.leader as keyof typeof TEAM_BY_ID].name} · ${stage.steps.filter((x) => x.state !== "now").length} of ${stage.steps.length} done`
+            : `Your result from ${TEAM_BY_ID[stage.leader as keyof typeof TEAM_BY_ID].name} is ready`}
+          <span>→</span>
+        </button>
+      )}
+      {share && <ShareCard L={L} onClose={() => setShare(false)} />}
     </div>
   );
 }
