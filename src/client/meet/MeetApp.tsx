@@ -151,7 +151,7 @@ function generatedFigure(url: string, santa = false): Toy {
     if (santa) {
       // the holidays: a Santa hat on the head bone, so it turns with the head
       const hat = santaHat();
-      hat.scale.setScalar(0.92);
+      hat.scale.set(1.02, 1, 1.02);
       hat.position.set(0, 1.42 - 0.2, -0.03);
       hat.rotation.x = -0.22;
       root.add(hat);

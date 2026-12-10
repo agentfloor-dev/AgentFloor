@@ -191,19 +191,23 @@ export function santaHat(): THREE.Group {
   brim.rotation.x = Math.PI / 2;
   brim.scale.set(1, 0.9, 1);
   hat.add(brim);
+  // a soft red crown inside the brim, so hair (however full) never shows through
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.272, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), red);
+  crown.scale.set(1, 0.95, 0.96);
+  hat.add(crown);
   const flop = new THREE.Group();
-  flop.position.y = 0.02;
+  flop.position.y = 0.11;
   flop.rotation.z = -0.5;
   hat.add(flop);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.235, 0.38, 48, 1, true), red);
-  cone.position.y = 0.19;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.34, 48, 1, true), red);
+  cone.position.y = 0.17;
   cone.scale.z = 0.92;
   flop.add(cone);
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.235, 48), red);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.2, 48), red);
   cap.rotation.x = Math.PI / 2;
   flop.add(cap);
   const bobble = new THREE.Mesh(new THREE.SphereGeometry(0.062, 24, 18), fur);
-  bobble.position.y = 0.39;
+  bobble.position.y = 0.35;
   flop.add(bobble);
   hat.traverse((o) => ((o as THREE.Mesh).isMesh && ((o as THREE.Mesh).castShadow = true)));
   return hat;
