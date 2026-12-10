@@ -138,10 +138,10 @@ export async function buildShare(r: Result, includeTranscript: boolean) {
   return { kind, title: r.title.slice(0, 120) || "AgentFloor result", markdown: md, images: list };
 }
 
-export async function createShare(r: Result, expiresDays: ShareExpiry, includeTranscript: boolean): Promise<MyLink> {
+export async function createShare(r: Result, expiresDays: ShareExpiry, includeTranscript: boolean, leader?: string): Promise<MyLink> {
   const payload = await buildShare(r, includeTranscript);
   const og = await makeOgCard({ kind: payload.kind, title: payload.title, markdown: payload.markdown, picture: payload.images[0] });
-  const res = await api.createShare({ visitorId: useStore.getState().visitorId, ...payload, expiresDays, og });
+  const res = await api.createShare({ visitorId: useStore.getState().visitorId, ...payload, expiresDays, og, ...(leader ? { leader } : {}) });
   const link: MyLink = { id: res.id, url: res.url, deleteUrl: res.deleteUrl, token: res.deleteToken, title: payload.title, kind: payload.kind, createdAt: Date.now(), expiresAt: res.expiresAt };
   saveLinks([link, ...useShares.getState().links]);
   return link;

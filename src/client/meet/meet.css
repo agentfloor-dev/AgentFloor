@@ -296,3 +296,50 @@
 .mt-result { overflow-x: auto; overflow-wrap: break-word; }
 .mt-result td, .mt-result th { overflow-wrap: normal; word-break: normal; vertical-align: top; }
 .mt-result th { white-space: nowrap; }
+
+/* ================= share the result, today's task, ask a leader ================= */
+.mt-share-result, .mt-today-modal { padding: 24px 26px 22px; }
+.mt-share-title { margin: 10px 0 0; font: 700 clamp(24px, 2.4vw, 32px)/1.12 "Space Grotesk", Inter, sans-serif; letter-spacing: -0.02em; }
+.mt-share-url { display: inline-block; margin: 14px 0 0; padding: 9px 13px; border-radius: 12px; background: rgba(255,255,255,.14); font: 700 14px "JetBrains Mono", ui-monospace, monospace; word-break: break-all; }
+.mt-share-result .mt-cta, .mt-today-modal .mt-cta { margin: 18px 0 6px; }
+.mt-share-result .mt-sub { margin: 12px 0 0; }
+.mt-today-modal { width: min(760px, 100%); }
+.mt-today-modal .mt-result { max-height: 56vh; }
+.mt-sub { font: 500 13.5px/1.45 Inter, sans-serif; color: rgba(255,255,255,.72); }
+p.mt-sub { margin: 12px 0 0; }
+
+.mt-today { position: absolute; z-index: 4; left: 32px; top: 92px; width: 330px; padding: 16px 18px 16px; border-radius: 24px; animation: mt-in .6s .2s both;
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
+.mt-today .mt-no b { font-size: 12px; }
+.mt-today-row { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+.mt-today-row img { flex: none; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+.mt-today-task { margin: 0; font: 700 16.5px/1.3 "Space Grotesk", Inter, sans-serif; }
+.mt-today-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.mt-today-actions .mt-sub { font-size: 13px; }
+
+.mt-tabs { display: inline-flex; gap: 4px; margin-top: 14px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); }
+.mt-tabs button { border: 0; border-radius: 999px; padding: 8px 14px; background: transparent; color: rgba(255,255,255,.8); font: 700 13.5px Inter, sans-serif; cursor: pointer; transition: background .2s, color .2s; }
+.mt-tabs button.on { background: rgba(255,255,255,.92); color: #0B1640; }
+.mt-asks { margin-top: 12px; display: grid; gap: 10px; max-height: 34vh; overflow-y: auto; }
+.mt-asks-head { margin-top: 4px; }
+.mt-ask { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); animation: mt-in .4s both; }
+.mt-ask.mine { border-color: color-mix(in srgb, var(--accent) 65%, transparent); }
+.mt-ask-q { margin: 0; font: 700 14.5px/1.4 Inter, sans-serif; }
+.mt-ask-a { margin: 8px 0 0; font: 500 14.5px/1.5 Inter, sans-serif; color: rgba(255,255,255,.9); }
+.mt-ask-a b { display: block; margin-bottom: 3px; font: 800 11px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .16em; color: var(--accent); }
+.mt-ask-note { margin: 8px 0 0; font: 600 12.5px Inter, sans-serif; color: rgba(255,255,255,.65); }
+.mt-ask-votes { display: flex; gap: 8px; margin-top: 10px; }
+.mt-ask-votes button { border-radius: 999px; padding: 5px 11px; border: 1px solid rgba(255,255,255,.26); background: rgba(255,255,255,.08); color: #fff; font: 700 12.5px Inter, sans-serif; cursor: pointer; }
+.mt-ask-votes button.on { background: color-mix(in srgb, var(--accent) 80%, transparent); color: #0B1640; border-color: transparent; }
+.mt-ask-votes button.rep { margin-left: auto; opacity: .6; border-color: transparent; background: none; }
+@media (max-width: 760px) {
+  .mt-today { left: 14px; right: 14px; top: 64px; width: auto; padding: 10px 14px; border-radius: 18px; }
+  .mt-today-row { margin-top: 6px; }
+  .mt-today-row img { width: 30px; height: 30px; }
+  .mt-today-task { font-size: 14px; }
+  .mt-today-actions { margin-top: 8px; }
+  .mt-asks { max-height: 26vh; }
+  .mt-share-result, .mt-today-modal { padding: 20px 16px 16px; }
+  .mt-today-modal .mt-result { max-height: 50vh; }
+}
+.mt-copy.wide > .mt-tabs { align-self: flex-start; }

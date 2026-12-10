@@ -6,11 +6,22 @@ import { portrait } from "../chatapp/portrait";
 import { renderMarkdown } from "../markdown";
 import type { Leader } from "./leaders";
 import { stageTask, useStage } from "./stageTask";
+import { AskPanel } from "./AskPanel";
+import { useDraft } from "./Today";
 
-export function StagePanel({ L, onShare, onGoTo }: { L: Leader; onShare: () => void; onGoTo: (id: string) => void }) {
+export function StagePanel({ L, onShareResult, onGoTo }: { L: Leader; onShareResult: (resultId: string) => void; onGoTo: (id: string) => void }) {
   const s = useStage();
   const name = TEAM_BY_ID[L.id].name;
-  const [text, setText] = useState(() => (s.leader === L.id && s.status === "failed" ? s.task : ""));
+  const [text, setText] = useState(() => {
+    // "Try your own version" of today's task brings it here typed in
+    const d = useDraft.getState();
+    if (d.leader === L.id && d.text) {
+      useDraft.setState({ leader: null, text: "" });
+      return d.text;
+    }
+    return s.leader === L.id && s.status === "failed" ? s.task : "";
+  });
+  const [tab, setTab] = useState<"task" | "ask">("task");
   const mine = s.leader === L.id;
   const busyElsewhere = s.status === "running" && !mine;
 
@@ -58,8 +69,8 @@ export function StagePanel({ L, onShare, onGoTo }: { L: Leader; onShare: () => v
           <a className="mt-btn" href={`/office?show=${encodeURIComponent(s.resultId ?? "")}`}>
             Open it in the office
           </a>
-          <button type="button" className="mt-ghost" onClick={onShare}>
-            Share who you picked
+          <button type="button" className="mt-ghost" onClick={() => s.resultId && onShareResult(s.resultId)}>
+            Share this result
           </button>
           <button type="button" className="mt-link" onClick={() => stageTask.reset()}>
             Another task
@@ -75,7 +86,19 @@ export function StagePanel({ L, onShare, onGoTo }: { L: Leader; onShare: () => v
       <p className="mt-no">
         <b>04</b> · TRY IT
       </p>
-      <h1 className="mt-h-sm">Give {name} a task</h1>
+      <h1 className="mt-h-sm">{tab === "task" ? `Give ${name} a task` : `Ask ${name}`}</h1>
+      <div className="mt-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === "task"} className={tab === "task" ? "on" : ""} onClick={() => setTab("task")}>
+          Give a task
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "ask"} className={tab === "ask" ? "on" : ""} onClick={() => setTab("ask")}>
+          Ask a question
+        </button>
+      </div>
+      {tab === "ask" ? (
+        <AskPanel L={L} />
+      ) : (
+        <>
       {mine && s.status === "failed" && <p className="mt-stage-err">{s.error}</p>}
       {busyElsewhere ? (
         <p className="mt-sub">
@@ -120,6 +143,8 @@ export function StagePanel({ L, onShare, onGoTo }: { L: Leader; onShare: () => v
         </form>
       )}
       <p className="mt-sub">Free, no sign-up. You watch it happen here.</p>
+        </>
+      )}
     </>
   );
 }

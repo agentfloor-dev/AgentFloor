@@ -11,6 +11,11 @@ export const HIT_EVENTS = [
   "office_click", // pressed a way into the office from the front page
   "office", // the office opened (once per tab)
   "task", // gave a task in the office
+  "result_share", // made a link to a result from the stage
+  "result_open", // came in from a shared result's "give them a task too"
+  "today_open", // opened today's task
+  "today_try", // took today's task to the stage to try their own
+  "ask", // asked a leader a question
 ] as const;
 export type HitEvent = (typeof HIT_EVENTS)[number];
 export const HIT_LABEL: Record<HitEvent, string> = {
@@ -23,6 +28,11 @@ export const HIT_LABEL: Record<HitEvent, string> = {
   office_click: "Went on to the office",
   office: "Opened the office",
   task: "Gave a task in the office",
+  result_share: "Shared a result from the stage",
+  result_open: "Came in from a shared result",
+  today_open: "Opened today's task",
+  today_try: "Tried today's task themselves",
+  ask: "Asked a leader a question",
 };
 export interface HitsRes {
   days: { day: string; counts: Partial<Record<HitEvent, number>> }[];

@@ -150,6 +150,8 @@ export function sharePage(p: {
   expiresAt: number;
   reported?: boolean;
   preview?: SharePreview;
+  /** made on the front page by this leader's desk */
+  leader?: { id: string; name: string; desk: string };
 }): string {
   const day = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
   const notes = [
@@ -161,7 +163,11 @@ export function sharePage(p: {
     p.title,
     `<main><article class="card"><p class="meta"><span class="badge">${KIND_LABEL[p.kind]}</span> · Shared ${day(p.createdAt)} · Link expires ${day(p.expiresAt)}</p>
 ${notes}<div class="content">${p.html}</div></article>
-<div class="promo"><span><b>Made with AgentFloor</b><br>An office of AI employees that works on your tasks while you watch.</span><a class="cta" href="/">Try it free</a></div></main>
+${
+      p.leader
+        ? `<div class="promo"><span><b>Made by ${esc(p.leader.name)}'s desk at AgentFloor</b><br>${esc(p.leader.id === "jason" ? "The whole office" : p.leader.desk)}. Give them your own task and watch it happen.</span><a class="cta" href="/?leader=${esc(p.leader.id)}&amp;via=result">Give ${esc(p.leader.name)} a task too</a></div>`
+        : `<div class="promo"><span><b>Made with AgentFloor</b><br>An office of AI employees that works on your tasks while you watch.</span><a class="cta" href="/">Try it free</a></div>`
+    }</main>
 <footer><span>AI-generated content. Check important facts before relying on them. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://x.com/agentfloorworks">X</a> · <a href="https://t.me/agentfloorportal">Telegram</a></span>
 <form method="post" action="/s/${p.id}/report"><button type="submit">Report this page</button></form></footer>`,
     p.preview,

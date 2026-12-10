@@ -1,7 +1,7 @@
 // /meet: the leaders of the office, one at a time, each standing on a floating piece of their floor in a
 // world of their own colour. A lobby where they all stand in a row; click one to step into their world, then
 // scroll: who they are, what their desk makes, the team, tasks to try, a big statement, the line-up, questions, the door.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { TEAM_BY_ID } from "../../shared/team";
 import { portrait } from "../chatapp/portrait";
@@ -13,6 +13,8 @@ import { LEADERS, teamOf } from "./leaders";
 import { hit } from "../hits";
 import { ShareCard } from "./ShareCard";
 import { StagePanel } from "./StagePanel";
+import { ResultShare } from "./ResultShare";
+import { loadToday, TodayCard, TodayModal, useDraft, useToday } from "./Today";
 import { useStage } from "./stageTask";
 import "./meet.css";
 
@@ -228,6 +230,8 @@ export function MeetApp() {
   const [stop, setStop] = useState(0);
   const [faqOpen, setFaqOpen] = useState(0);
   const [share, setShare] = useState(false);
+  const [shareResult, setShareResult] = useState<string | null>(null);
+  const [todayOpen, setTodayOpen] = useState(false);
   const stage = useStage();
   /** set to ask the figure in front for a wave (a task came back done) */
   const waveNow = useRef(false);
@@ -261,12 +265,29 @@ export function MeetApp() {
       u.searchParams.delete("via");
       history.replaceState(null, "", u.toString());
     }
+    if (u.searchParams.get("via") === "result") {
+      hit("result_open", true);
+      u.searchParams.delete("via");
+      history.replaceState(null, "", u.toString());
+    }
     if (u.searchParams.has("leader")) hit("leader", true);
+    loadToday();
   }, []);
   // the leader waves when the task given on their stage comes back done
   useEffect(() => {
     if (stage.status === "done" && stage.leader === L.id && inWorld) waveNow.current = true;
   }, [stage.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closeShareResult = useCallback(() => setShareResult(null), []);
+  const closeToday = useCallback(() => setTodayOpen(false), []);
+  /** today's task, taken to its leader's stage with the task typed in */
+  const tryToday = () => {
+    const t = useToday.getState().today;
+    if (!t) return;
+    setTodayOpen(false);
+    useDraft.setState({ leader: t.leader, text: t.task });
+    hit("today_try", true);
+    toTask(t.leader);
+  };
   const leave = () => {
     setInWorld(false);
     setStop(0);
@@ -703,7 +724,7 @@ export function MeetApp() {
               {team.length > 8 && <p className="mt-sub">+{team.length - 8} more</p>}
             </>
           )}
-          {step === "try" && <StagePanel L={L} onShare={() => setShare(true)} onGoTo={toTask} />}
+          {step === "try" && <StagePanel L={L} onShareResult={setShareResult} onGoTo={toTask} />}
         </section>
       )}
       {inWorld && stop <= 3 && (
@@ -770,6 +791,9 @@ export function MeetApp() {
         </button>
       )}
       {share && <ShareCard L={L} onClose={() => setShare(false)} />}
+      {shareResult && <ResultShare L={L} resultId={shareResult} onClose={closeShareResult} />}
+      {!inWorld && <TodayCard onOpen={() => setTodayOpen(true)} onTry={tryToday} />}
+      {todayOpen && <TodayModal onClose={closeToday} onTry={tryToday} />}
     </div>
   );
 }

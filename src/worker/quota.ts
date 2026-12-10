@@ -114,6 +114,7 @@ export async function ensureSchema(db: D1Database): Promise<void> {
     ),
     db.prepare("CREATE INDEX IF NOT EXISTS shares_expires ON shares (expires_at)"),
     db.prepare("CREATE TABLE IF NOT EXISTS share_content (share_id TEXT PRIMARY KEY, markdown TEXT NOT NULL, image_count INTEGER NOT NULL DEFAULT 0)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS share_leader (share_id TEXT PRIMARY KEY, leader TEXT NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS share_images (share_id TEXT NOT NULL, n INTEGER NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (share_id, n))"),
     db.prepare(
       "CREATE TABLE IF NOT EXISTS share_reports (share_id TEXT NOT NULL, ip_key TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (share_id, ip_key))",

@@ -19,6 +19,9 @@ import { consume, ensureSchema, quotaInfo } from "./quota";
 import { deletePage, messagePage, renderShareMarkdown, sharePage, SHARE_HEADERS } from "./shareRender";
 import { randomId, sha256Hex } from "./token";
 import { humanError, verifyHuman } from "./human";
+import { isLeaderId } from "../shared/frontdesk";
+import { LEADERS } from "../shared/leaders";
+import { TEAM_BY_ID } from "../shared/team";
 
 export const REPORTS_TO_HIDE = 3;
 const DAY = 86400;
@@ -89,6 +92,7 @@ export async function removeShare(env: Env, id: string): Promise<void> {
     env.DB.prepare("DELETE FROM share_reports WHERE share_id = ?").bind(id),
     env.DB.prepare("DELETE FROM share_content WHERE share_id = ?").bind(id),
     env.DB.prepare("DELETE FROM share_images WHERE share_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM share_leader WHERE share_id = ?").bind(id),
   ]);
 }
 
@@ -179,6 +183,7 @@ shareApi.post("/", async (c) => {
     ).bind(id, created, expiresAt, body.kind, body.title, await hashToken(c.env, token), stored),
     c.env.DB.prepare("INSERT INTO share_content (share_id, markdown, image_count) VALUES (?, ?, ?)").bind(id, markdown, images.length),
     ...images.map((img, n) => c.env.DB.prepare("INSERT INTO share_images (share_id, n, mime, data) VALUES (?, ?, ?, ?)").bind(id, n, img.mime, toBase64(img.bytes))),
+    ...(body.leader ? [c.env.DB.prepare("INSERT INTO share_leader (share_id, leader) VALUES (?, ?)").bind(id, body.leader)] : []),
     ...(og?.mime === "image/jpeg" ? [c.env.DB.prepare("INSERT INTO share_images (share_id, n, mime, data) VALUES (?, ?, ?, ?)").bind(id, SHARE_OG_N, og.mime, toBase64(og.bytes))] : []),
   ]);
 
@@ -279,6 +284,8 @@ sharePages.get("/:id", async (c) => {
   const content = await c.env.DB.prepare("SELECT markdown, image_count FROM share_content WHERE share_id = ?").bind(row.id).first<{ markdown: string; image_count: number }>();
   if (!content) return gone();
   const hasOg = await c.env.DB.prepare("SELECT 1 AS y FROM share_images WHERE share_id = ? AND n = ?").bind(row.id, SHARE_OG_N).first<{ y: number }>();
+  const by = await c.env.DB.prepare("SELECT leader FROM share_leader WHERE share_id = ?").bind(row.id).first<{ leader: string }>();
+  const lead = by && isLeaderId(by.leader) ? LEADERS.find((l) => l.id === by.leader) : undefined;
   const origin = new URL(c.req.url).origin;
   return html(
     sharePage({
@@ -294,6 +301,7 @@ sharePages.get("/:id", async (c) => {
       createdAt: row.created_at,
       expiresAt: row.expires_at,
       reported: c.req.query("reported") === "1",
+      leader: lead ? { id: lead.id, name: TEAM_BY_ID[lead.id].name, desk: lead.desk } : undefined,
     }),
   );
 });

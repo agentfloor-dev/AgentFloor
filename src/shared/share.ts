@@ -1,6 +1,7 @@
 // Public read-only share links: request shapes and limits, shared by browser and worker.
 import { z } from "zod";
 import { visitorIdSchema } from "./api";
+import { isLeaderId } from "./frontdesk";
 
 export const SHARE_KINDS = ["text", "minutes", "analysis", "image"] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
@@ -33,6 +34,8 @@ export const shareCreateSchema = z.object({
     .default([]),
   expiresDays: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(30),
   og: z.string().max(MAX_SHARE_OG).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).optional(),
+  /** made by a leader's desk on the front page: the page offers to give that leader a task too */
+  leader: z.string().refine(isLeaderId).optional(),
 });
 export type ShareCreateReq = z.input<typeof shareCreateSchema>;
 
