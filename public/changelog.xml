@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sat, 12 Dec 2026 01:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 12 Dec 2026 02:00:00 GMT</lastBuildDate>
+<item>
+<title>Data Desk on floor 5</title>
+<link>https://agentfloor.works/changelog#2026-12-12-f7c4c35</link>
+<guid isPermaLink="false">agentfloor-2026-12-12-f7c4c35</guid>
+<pubDate>Sat, 12 Dec 2026 02:00:00 GMT</pubDate>
+<description>Floor 5 gets a third room: Data Desk, along the front across the corridor from Podcast Studio. Marlow, Dorian, Anya, Rhea, Tariq and Oona read any CSV or Excel file for you, in your browser: the file is never sent, and the team sees totals only, never a row. Dorian tidies it, every number is worked out in code, and you get the headline numbers and what they mean, charts picked per question, this week against last week, and answers to your own questions with the rows they came from. Share a dashboard at its own link with chart totals only, and update it with a newer file. A dashboard is deleted 90 days after its last update.</description>
+</item>
 <item>
 <title>Events Desk on floor 5</title>
 <link>https://agentfloor.works/changelog#2026-12-12-e391117</link>
