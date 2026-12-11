@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Fri, 11 Dec 2026 02:00:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 11 Dec 2026 05:00:00 GMT</lastBuildDate>
+<item>
+<title>Floor 5 and Podcast Studio</title>
+<link>https://agentfloor.works/changelog#2026-12-11-251a050</link>
+<guid isPermaLink="false">agentfloor-2026-12-11-251a050</guid>
+<pubDate>Fri, 11 Dec 2026 05:00:00 GMT</pubDate>
+<description>Floor 5 opens, and its first room is Podcast Studio: Quinn, Jude, Nina, Max, Wren and Bea. Give it one topic and you get a whole episode back. Jude writes the script for two hosts, Nina and Max record it in two AI voices between the studio's own intro and outro music, and Wren adds chapters worked out from how long each line really is. Bea paints a 1440 × 1440 cover and makes three vertical clips with the words on screen. The episode goes up on your show with a page, a transcript, the MP3 and an RSS feed ready for Apple Podcasts and Spotify, and the next episode can join the same show. Episodes stay up for a year.</description>
+</item>
 <item>
 <title>Jason's hat in proportion</title>
 <link>https://agentfloor.works/changelog#2026-12-11-5ca9db7</link>
