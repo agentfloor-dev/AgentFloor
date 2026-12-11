@@ -1,7 +1,7 @@
 // Procedural isometric drawing: projection, boxes, furniture and characters.
 import { TEAM_BY_ID, type Employee, type HairStyle } from "../../shared/team";
 import type { Facing, Furniture } from "./layout";
-import { FLOOR3_Y, FLOOR4_Y } from "../../shared/grid";
+import { FLOOR3_Y, FLOOR4_Y, FLOOR5_Y } from "../../shared/grid";
 import { F3_BEANBAGS } from "./theme";
 import { PERSONAS, type DeskProp, type DeskStyle, type Look, type Slot } from "./personas";
 
@@ -954,7 +954,7 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
     }
     case "sofa": {
       // floor 3's sofa is lavender
-      const base = f.y >= FLOOR4_Y ? "#475F8F" : f.y >= FLOOR3_Y ? "#B9A7F0" : "#5B7FD6";
+      const base = f.y >= FLOOR5_Y ? "#9A4A2E" : f.y >= FLOOR4_Y ? "#475F8F" : f.y >= FLOOR3_Y ? "#B9A7F0" : "#5B7FD6";
       // an L-shaped sofa's back run leaves out the right arm and runs on into its corner seat
       const open = f.arms === "left";
       const w = open ? f.w - 0.05 : f.w - 0.1;
@@ -1098,6 +1098,25 @@ export function drawFurniture(ctx: CanvasRenderingContext2D, f: Furniture, glow 
         box(ctx, f.x + mx - 0.04, f.y + 0.76, 0.8, 0.1, 0.1, 0.18, { top: "#374151", left: "#111827", right: "#1F2937" });
       }
       box(ctx, f.x + 1.05, f.y + 0.95, 0.5, 0.1, 0.1, 0.1, { top: "#F8FAFC", left: "#E2E8F0", right: "#CBD5E1" });
+      return;
+    }
+    case "micTable": {
+      // Podcast Studio's hosts' table: a walnut top on two legs, a felt mat, a mic on an arm at each end turned
+      // towards its host, a pair of headphones and a mug in the middle
+      legs(ctx, f.x + 0.18, f.y + 0.2, f.w - 0.36, f.d - 0.4, 0.62);
+      box(ctx, f.x + 0.06, f.y + 0.1, 0.62, f.w - 0.12, f.d - 0.2, 0.06, { top: "#7A4A32", left: "#633B27", right: "#52301F", stroke: "rgba(15,23,42,0.12)" });
+      flat(ctx, f.x + 0.5, f.y + 0.28, f.w - 1, f.d - 0.56, MZ + 0.002, "#3F2A22");
+      for (const [mx, lean] of [[f.x + 0.32, -1], [f.x + f.w - 0.32, 1]] as const) {
+        box(ctx, mx - 0.05, f.y + 0.45, MZ, 0.1, 0.1, 0.03, { top: "#1F2937", left: "#111827", right: "#111827" });
+        box(ctx, mx - 0.015, f.y + 0.485, MZ + 0.03, 0.03, 0.03, 0.26, { top: "#374151", left: "#1F2937", right: "#1F2937" });
+        box(ctx, mx - 0.055 + lean * 0.05, f.y + 0.445, MZ + 0.27, 0.11, 0.11, 0.17, { top: "#4B5563", left: "#1F2937", right: "#111827" });
+        circle(ctx, mx + lean * 0.12, f.y + 0.5, MZ + 0.36, 2.2, "rgba(15,23,42,0.55)");
+      }
+      // headphones (a band and two cups) and a mug
+      box(ctx, f.x + 0.78, f.y + 0.42, MZ + 0.002, 0.12, 0.14, 0.05, { top: "#DC2626", left: "#B91C1C", right: "#991B1B" });
+      box(ctx, f.x + 1.02, f.y + 0.42, MZ + 0.002, 0.12, 0.14, 0.05, { top: "#DC2626", left: "#B91C1C", right: "#991B1B" });
+      box(ctx, f.x + 0.86, f.y + 0.46, MZ + 0.05, 0.22, 0.04, 0.03, { top: "#111827", left: "#111827", right: "#111827" });
+      box(ctx, f.x + 1.22, f.y + 0.6, MZ, 0.1, 0.1, 0.1, { top: "#FFF7ED", left: "#FDE7D6", right: "#F8D8C2" });
       return;
     }
     case "greenScreen": {

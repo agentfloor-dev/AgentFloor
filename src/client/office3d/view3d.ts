@@ -89,6 +89,8 @@ export class View3D {
   private legalSeen: unknown = undefined;
   private legalBlink = -1;
   private financeBlink = -1;
+  private podcastSeen: unknown = undefined;
+  private podcastBlink = -1;
   private queueBlink = -1;
   private launchBlink = -1;
   private commerceSeen: unknown = undefined;
@@ -162,13 +164,15 @@ export class View3D {
     s.add(sun, sun.target);
 
     this.office = buildOffice3D(s, { shadows: !low, low });
-    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor, ...this.office.doorPanels, this.office.up, this.office.up3, this.office.up4, this.office.shaft, ...Object.values(this.office.walls3), ...Object.values(this.office.walls4)]);
+    const keep = new Set<THREE.Object3D>([...Object.values(this.office.walls), ...this.office.levels, ...this.office.ceiling, ...this.office.hotspots, this.office.floor, ...this.office.doorPanels, this.office.up, this.office.up3, this.office.up4, this.office.up5, this.office.shaft, ...Object.values(this.office.walls3), ...Object.values(this.office.walls4), ...Object.values(this.office.walls5)]);
     freeze(this.office.root, keep);
     freeze(this.office.up, new Set([...this.office.upKeep, ...this.office.doorPanels, ...this.office.ceiling]));
     freeze(this.office.up3, new Set([...this.office.up3Keep, ...this.office.doorPanels, ...this.office.ceiling, ...Object.values(this.office.walls3)]));
     freeze(this.office.up4, new Set([...this.office.up4Keep, ...this.office.doorPanels, ...this.office.ceiling, ...Object.values(this.office.walls4)]));
+    freeze(this.office.up5, new Set([...this.office.up5Keep, ...this.office.doorPanels, ...this.office.ceiling, ...Object.values(this.office.walls5)]));
     for (const w of Object.values(this.office.walls3)) freeze(w, new Set());
     for (const w of Object.values(this.office.walls4)) freeze(w, new Set());
+    for (const w of Object.values(this.office.walls5)) freeze(w, new Set());
     for (const w of Object.values(this.office.walls)) freeze(w, new Set([this.office.banner, ...this.office.doorPanels]));
     for (const lv of this.office.levels) freeze(lv, new Set(this.office.hotspots));
 
@@ -337,12 +341,13 @@ export class View3D {
         g.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
       }
     }
-    const one = buildDecor3D(items, 1), two = buildDecor3D(items, 2), three = buildDecor3D(items, 3), four = buildDecor3D(items, 4);
+    const one = buildDecor3D(items, 1), two = buildDecor3D(items, 2), three = buildDecor3D(items, 3), four = buildDecor3D(items, 4), five = buildDecor3D(items, 5);
     this.office.root.add(one);
     this.office.up.add(two);
     this.office.up3.add(three);
     this.office.up4.add(four);
-    this.decor = [one, two, three, four];
+    this.office.up5.add(five);
+    this.decor = [one, two, three, four, five];
   }
 
   /** Evenings on the visitor's clock: the sky darkens, the sun drops, the lamps warm up. */
@@ -567,7 +572,14 @@ export class View3D {
     up.visible = this.mode !== "walk" || this.floor >= 2;
     // floor 3 stays in the picture under floor 4 in the overview; walking, you only see your own floor
     this.office.up3.visible = this.mode === "walk" ? this.floor === 3 : this.floor >= 3;
-    this.office.up4.visible = this.floor === 4;
+    // floor 4 stays in the picture under floor 5 in the overview, like floor 3 under floor 4
+    this.office.up4.visible = this.mode === "walk" ? this.floor === 4 : this.floor >= 4;
+    this.office.up5.visible = this.floor === 5;
+    if (this.floor === 5 && (st.podcast !== this.podcastSeen || Math.floor(st.t * 4) !== this.podcastBlink)) {
+      this.podcastSeen = st.podcast;
+      this.podcastBlink = Math.floor(st.t * 4);
+      this.office.drawPodcast(st.podcast, st.t);
+    }
     if (st.finance !== this.financeSeen || (this.floor === 4 && Math.floor(st.t * 4) !== this.financeBlink)) {
       this.financeSeen = st.finance;
       this.financeBlink = Math.floor(st.t * 4);
@@ -643,6 +655,10 @@ export class View3D {
       if (this.floor === 4) { this.office.walls3.south.visible = true; this.office.walls3.east.visible = true; }
       this.office.walls4.south.visible = cp.z < GRID_H;
       this.office.walls4.east.visible = cp.x < FLOOR3_W;
+      // and floor 4's front under floor 5
+      if (this.floor === 5) { this.office.walls3.south.visible = true; this.office.walls3.east.visible = true; this.office.walls4.south.visible = true; this.office.walls4.east.visible = true; }
+      this.office.walls5.south.visible = cp.z < GRID_H;
+      this.office.walls5.east.visible = cp.x < FLOOR3_W;
       for (const c of this.office.ceiling) c.visible = false;
     } else {
       const bx = this.walk.x, bz = this.walk.z;
@@ -651,7 +667,7 @@ export class View3D {
       const fx = -Math.sin(this.walk.yaw), fz = -Math.cos(this.walk.yaw);
       const facing: Facing = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? "+x" : "-x") : fz > 0 ? "+y" : "-y";
       this.sim.visitors.drive({ x: this.walk.x, y: this.walk.z + floorY(this.floor), facing, moving: Math.hypot(this.walk.x - bx, this.walk.z - bz) > 0.0005 });
-      for (const w of [...Object.values(this.office.walls), ...Object.values(this.office.walls3), ...Object.values(this.office.walls4)]) w.visible = true;
+      for (const w of [...Object.values(this.office.walls), ...Object.values(this.office.walls3), ...Object.values(this.office.walls4), ...Object.values(this.office.walls5)]) w.visible = true;
       for (const c of this.office.ceiling) c.visible = true;
       const { x, z, yaw, pitch } = this.walk;
       const eye = 1.55 + this.heightOf(this.floor);

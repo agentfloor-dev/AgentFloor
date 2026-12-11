@@ -43,6 +43,7 @@ const FLOOR_NAME: Record<FloorId, string> = {
   2: "Floor 2 · Launch, Commerce, Creative, Onchain",
   3: "Floor 3 · Agent Studio, Support, Game Studio",
   4: "Floor 4 · Finance, People, Legal",
+  5: "Floor 5 · Podcast Studio",
 };
 const NO_MSGS: never[] = [];
 const floorOfId = (id: EmployeeId): FloorId => (HOME_SEATS[id] ? floorOf(HOME_SEATS[id].y) : 1);
@@ -108,7 +109,7 @@ function TeamList({ scene }: { scene: OfficeScene | null }) {
   const shown = people.filter((e) => !needle || e.name.toLowerCase().includes(needle) || e.role.toLowerCase().includes(needle));
   // people you've talked to come first
   const talked = shown.filter((e) => chats[e.id]?.length).sort((a, b) => (chats[b.id]?.length ?? 0) - (chats[a.id]?.length ?? 0));
-  const floors = ([1, 2, 3, 4] as FloorId[]).map((f) => ({ f, list: shown.filter((e) => floorOfId(e.id) === f && !chats[e.id]?.length) })).filter((g) => g.list.length);
+  const floors = ([1, 2, 3, 4, 5] as FloorId[]).map((f) => ({ f, list: shown.filter((e) => floorOfId(e.id) === f && !chats[e.id]?.length) })).filter((g) => g.list.length);
   const open = (id: EmployeeId) => {
     pocket.talkTo(id);
     // the office (the part above the panel) shows where they sit

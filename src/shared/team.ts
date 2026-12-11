@@ -89,12 +89,18 @@ export type EmployeeId =
   | "lorenzo"
   | "adele"
   | "wesley"
+  | "quinn"
+  | "jude"
+  | "nina"
+  | "max"
+  | "wren"
+  | "bea"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -135,6 +141,8 @@ export interface Employee {
   people?: boolean;
   /** Member of Legal Desk, on floor 4 (Simone leads it). */
   legal?: boolean;
+  /** Member of Podcast Studio, on floor 5 (Quinn leads it). */
+  podcast?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1630,6 +1638,108 @@ export const TEAM: Employee[] = [
     hairStyle: "short",
     skin: "#6B4226",
   },
+  {
+    id: "quinn",
+    name: "Quinn",
+    role: "Podcast Studio Lead",
+    bio: "Leads Podcast Studio on floor 5. Starts every episode with the one thing a listener should remember, and cuts whatever doesn't lead to it.",
+    room: "podcast",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    podcast: true,
+    skills: "Podcasts: the show's idea and format, who it's for, the episode plan, titles, a hook in the first 30 seconds, and how a show grows. Leads Podcast Studio; full episodes come from the Podcast kit output.",
+    workingStatus: "Planning the episode…",
+    shirt: "#B91C1C",
+    hair: "#3B2416",
+    hairStyle: "ponytail",
+    skin: "#E8B992",
+  },
+  {
+    id: "jude",
+    name: "Jude",
+    role: "Scriptwriter",
+    bio: "Writes for two voices, so it sounds like a conversation and not like two people reading.",
+    room: "podcast",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    podcast: true,
+    skills: "Podcast scripts for two hosts: a cold open, segments, natural back-and-forth, questions, a recap and the outro, all written to be read aloud.",
+    workingStatus: "Writing the script…",
+    shirt: "#0F766E",
+    hair: "#1C1917",
+    hairStyle: "curly",
+    skin: "#8D5A3B",
+  },
+  {
+    id: "nina",
+    name: "Nina",
+    role: "Host",
+    bio: "The first voice. Asks the question the listener was about to ask.",
+    room: "podcast",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    podcast: true,
+    skills: "Hosting: leading the conversation, asking good questions, keeping it moving, and reading a script so it sounds unscripted.",
+    workingStatus: "Warming up on the mic…",
+    shirt: "#7C3AED",
+    hair: "#C2410C",
+    hairStyle: "long",
+    skin: "#F6D5BC",
+  },
+  {
+    id: "max",
+    name: "Max",
+    role: "Host",
+    bio: "The second voice. Brings the example, the story and the occasional bad joke.",
+    room: "podcast",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    podcast: true,
+    skills: "Hosting: explaining with examples and stories, disagreeing politely, and keeping the energy up.",
+    workingStatus: "Warming up on the mic…",
+    shirt: "#1D4ED8",
+    hair: "#4A2C17",
+    hairStyle: "short",
+    skin: "#D9A57E",
+  },
+  {
+    id: "wren",
+    name: "Wren",
+    role: "Audio Editor",
+    bio: "Sets the levels, picks the music and puts the chapters where people will look for them.",
+    room: "podcast",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    podcast: true,
+    skills: "Audio: the running order, music under the intro and outro, levels, chapters with timestamps, and short clips.",
+    workingStatus: "Setting the levels…",
+    shirt: "#B45309",
+    hair: "#E9C46A",
+    hairStyle: "bob",
+    skin: "#F1C9A5",
+  },
+  {
+    id: "bea",
+    name: "Bea",
+    role: "Cover & Clips",
+    bio: "Makes the cover people tap on and the 30 seconds people share.",
+    room: "podcast",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    podcast: true,
+    skills: "Podcast cover art that reads at thumbnail size, show notes, episode descriptions, and short clips for social posts.",
+    workingStatus: "Cutting a clip…",
+    shirt: "#BE185D",
+    hair: "#111827",
+    hairStyle: "bun",
+    skin: "#C68E68",
+  },
 ];
 
 /** The slots for employees visitors design themselves ("Hire your own"). They are filled in the
@@ -1682,6 +1792,8 @@ export const FINANCE_IDS: EmployeeId[] = ["evelyn", "tomas", "leila", "malik", "
 export const PEOPLE_IDS: EmployeeId[] = ["audrey", "julian", "mira", "talia", "rowan", "ansel"];
 /** Legal Desk (floor 4), in the order the legal kit moves through it. */
 export const LEGAL_IDS: EmployeeId[] = ["simone", "declan", "naomi", "lorenzo", "adele", "wesley"];
+/** Podcast Studio, floor 5 (Quinn leads it). */
+export const PODCAST_IDS: EmployeeId[] = ["quinn", "jude", "nina", "max", "wren", "bea"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

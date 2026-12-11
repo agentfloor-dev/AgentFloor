@@ -21,7 +21,7 @@ export function wrappedOpen(now = Date.now()): boolean {
 }
 
 /** Which desk a room is, and on which floor. */
-export const DESK_OF: Record<RoomId, { name: string; floor: 1 | 2 | 3 | 4 }> = {
+export const DESK_OF: Record<RoomId, { name: string; floor: 1 | 2 | 3 | 4 | 5 }> = {
   open: { name: "the core team", floor: 1 },
   boss: { name: "the core team", floor: 1 },
   glass: { name: "the core team", floor: 1 },
@@ -38,6 +38,7 @@ export const DESK_OF: Record<RoomId, { name: string; floor: 1 | 2 | 3 | 4 }> = {
   finance: { name: "Finance Desk", floor: 4 },
   people: { name: "People Desk", floor: 4 },
   legal: { name: "Legal Desk", floor: 4 },
+  podcast: { name: "Podcast Studio", floor: 5 },
 };
 
 export const PERSONALITIES = {

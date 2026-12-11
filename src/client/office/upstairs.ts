@@ -1,7 +1,7 @@
 // Floor 2 in the 2D view: floor 1 seen from outside as the building's ground storey, floor 2 on top
 // of it (its own slab, floors, back walls, the lift, the Launch Studio screen and the roof terrace),
 // and the lift doors on the west wall of both floors.
-import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, GRID_H, GRID_W, type FloorId } from "../../shared/grid";
+import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, FLOOR5_W, FLOOR5_Y, GRID_H, GRID_W, type FloorId } from "../../shared/grid";
 import { drawArenaScreen, drawGameTv, type ArenaState } from "./agentboard";
 import { backWallX, backWallY, box, flatRect, floorTile, iso, PARTITION_H, poly } from "./draw";
 import {
@@ -17,6 +17,11 @@ import {
   AS_X1,
   F3_NORTH_WINDOWS,
   F4_NORTH_WINDOWS,
+  F5_NORTH_WINDOWS,
+  P5_X0,
+  P5_X1,
+  P5_Y,
+  PODCAST_SCREEN,
   F3_ROOMS_Y,
   F3_WEST_WINDOWS,
   GAME_TV,
@@ -742,4 +747,122 @@ export function drawFloor4Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
     ctx.fillText("LEGAL DESK", 0, 0);
     ctx.restore();
   }
+}
+
+/** Floor 4's south outside wall under floor 5, seen from floor 5, in floor-4 rows: tall glass like its front. */
+export function drawFloor4Facade(ctx: CanvasRenderingContext2D) {
+  const H = UP_H;
+  const S: Plane = (u, z) => iso(u, GRID_H, z);
+  const south: [number, number][] = [[1.2, 7.2], [8.6, 14.6], [16, 22], [23.4, 29.4]];
+  const hole = ([a, b]: [number, number]) => [a, b, 0.3, 1.95] as [number, number, number, number];
+  facadeFace(ctx, S, 0, FLOOR4_W, south.map(hole), "#EEF2F8");
+  for (const [a, b] of south) facadeGlass(ctx, S, a, b, 0.3, 1.95, 3);
+  // the band between floors 4 and 5, in warm clay (Podcast Studio's colour)
+  poly(ctx, [S(0, H - 0.12), S(FLOOR4_W, H - 0.12), S(FLOOR4_W, H), S(0, H)], "#F2C4AE");
+}
+
+/** What Podcast Studio's on-air screen shows: the show and episode being made, and how far along it is. */
+export interface PodcastScreenState {
+  show: string;
+  episode: string;
+  /** a rough level for each part of the episode, 0 to 1 (drawn as the waveform) */
+  bars: number[];
+  /** 0 to 1: how much of the episode is recorded (1 when it's done) */
+  done: number;
+}
+const POD_SAMPLE: PodcastScreenState = {
+  show: "SAMPLE SHOW",
+  episode: "Episode 1 · The first ten customers",
+  bars: [0.3, 0.6, 0.8, 0.5, 0.7, 0.9, 0.4, 0.6, 0.85, 0.5, 0.3, 0.7, 0.95, 0.6, 0.4, 0.75, 0.5, 0.65, 0.8, 0.35, 0.55, 0.9, 0.45, 0.6],
+  done: 1,
+};
+
+export function drawPodcastScreen(ctx: CanvasRenderingContext2D, w: number, h: number, st: PodcastScreenState | null, t: number) {
+  const S = st ?? POD_SAMPLE;
+  ctx.fillStyle = "#1C1210";
+  ctx.fillRect(0, 0, w, h);
+  ctx.textBaseline = "top";
+  // ON AIR, blinking while an episode is being made
+  const live = S.done < 1 ? Math.floor(t * 1.4) % 2 === 0 : true;
+  ctx.fillStyle = live ? "#EF4444" : "#7F1D1D";
+  ctx.beginPath();
+  ctx.roundRect(4, 3.5, 17, 6, 3);
+  ctx.fill();
+  ctx.fillStyle = "#FFF1F2";
+  ctx.font = "800 3.6px 'SF Mono', Menlo, monospace";
+  ctx.fillText("ON AIR", 6.2, 4.9);
+  ctx.fillStyle = "#FDBA74";
+  ctx.font = "800 4px 'SF Mono', Menlo, monospace";
+  ctx.fillText(S.show.toUpperCase().slice(0, 26), 25, 4.6);
+  ctx.fillStyle = "#F5E6DF";
+  ctx.font = "700 4.4px 'Space Grotesk', Inter, sans-serif";
+  ctx.fillText(S.episode.slice(0, 40), 4, 12);
+  // the waveform: recorded parts bright, the rest dim, a playhead moving across what's done
+  const bars = S.bars.length ? S.bars : [0.5];
+  const x0 = 4, x1 = w - 4, y0 = 20, y1 = h - 5, mid = (y0 + y1) / 2, bw = (x1 - x0) / bars.length;
+  const head = S.done < 1 ? S.done : (t % 12) / 12;
+  bars.forEach((v, i) => {
+    const pos = (i + 0.5) / bars.length;
+    const wob = 0.85 + 0.15 * Math.sin(t * 5 + i * 1.7);
+    const hh = Math.max(0.8, v * (y1 - y0) * 0.5 * (pos <= head + 0.02 ? wob : 1));
+    ctx.fillStyle = pos <= (S.done < 1 ? S.done : 1) ? (pos <= head ? "#FB923C" : "#FDBA74") : "rgba(253,186,116,0.25)";
+    ctx.fillRect(x0 + i * bw + bw * 0.18, mid - hh, bw * 0.64, hh * 2);
+  });
+  ctx.fillStyle = "#FFF7ED";
+  ctx.fillRect(x0 + (x1 - x0) * head - 0.3, y0 - 1, 0.6, y1 - y0 + 2);
+  ctx.textBaseline = "alphabetic";
+}
+
+/** Floor 5's slab, floors, rugs, back walls, lift, sign and Podcast Studio's acoustic panels and screen (floor-5 rows).
+ *  Podcast Studio is its only room so far; the rest of the floor is still empty. */
+export function drawFloor5Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, podcast: PodcastScreenState | null) {
+  box(ctx, 0, 0, -0.12, FLOOR5_W, GRID_H, 0.12, { top: "#ECE7E1", left: "#DDD5CC", right: "#D0C7BC" });
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < FLOOR5_W; x++) {
+      const z = zoneAt(x, y + FLOOR5_Y);
+      floorTile(ctx, x, y, FLOORS[theme][z][(x + y) % 2 === 0 ? 0 : 1]);
+    }
+  }
+  // Podcast Studio: a deep round-cornered rug under the hosts' table (it soaks up the echo), a runner under the
+  // control console
+  flatRect(ctx, 10.3, 1.5, 5.4, 3.9, "#B4533A");
+  flatRect(ctx, 10.5, 1.7, 5.0, 3.5, "#D97757");
+  flatRect(ctx, 15.6, 4.6, 5.8, 2.9, "rgba(180,83,58,0.22)");
+  // lift lobby mat
+  flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(244,162,122,0.3)");
+
+  // back walls: warm white, Podcast Studio's stretch of wall in a deeper clay with foam panels
+  backWallY(ctx, 0, FLOOR5_W, F5_NORTH_WINDOWS, "#F7F3EE");
+  backWallX(ctx, 0, GRID_H, F3_WEST_WINDOWS, "#F2EDE6");
+  const N: Plane = (u, z) => iso(u, 0.01, z);
+  const W: Plane = (u, z) => iso(0.01, u, z);
+  wainscot(ctx, N, 0, P5_X0, "#E7DFD5");
+  wainscot(ctx, N, P5_X1, FLOOR5_W, "#E7DFD5");
+  wainscot(ctx, W, 0, GRID_H, "#E7DFD5");
+  poly(ctx, [N(P5_X0, 0.02), N(P5_X1, 0.02), N(P5_X1, 2.28), N(P5_X0, 2.28)], "#E9CDBF");
+  // foam squares either side of the screen, in two tones
+  for (const [a, b] of [[P5_X0 + 0.2, PODCAST_SCREEN.x0 - 0.15], [PODCAST_SCREEN.x1 + 0.15, P5_X1 - 0.2]] as const) {
+    const n = Math.max(1, Math.floor((b - a) / 0.46));
+    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
+      const u = a + i * 0.46, z = 0.35 + j * 0.46;
+      poly(ctx, [N(u, z), N(u + 0.4, z), N(u + 0.4, z + 0.4), N(u, z + 0.4)], (i + j) % 2 ? "#7C2D12" : "#9A3412");
+    }
+  }
+  drawLiftDoor(ctx, liftOpen, 5);
+  floorSign(ctx, 5, "#F6DDD0", "#7C2D12");
+
+  // the on-air screen behind the hosts, with a sign over it
+  northPanel(ctx, PODCAST_SCREEN, (w, h) => drawPodcastScreen(ctx, w, h, podcast, t));
+  {
+    const c = N((PODCAST_SCREEN.x0 + PODCAST_SCREEN.x1) / 2, PODCAST_SCREEN.z1 + 0.13);
+    ctx.save();
+    ctx.transform(1, 0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = "#7C2D12";
+    ctx.font = "800 6.5px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PODCAST STUDIO", 0, 0);
+    ctx.restore();
+  }
+  void P5_Y;
 }

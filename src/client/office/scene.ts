@@ -67,7 +67,7 @@ import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type Stu
 import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
 import type { ArenaState } from "./agentboard";
-import { drawFloor1Facade, drawFloor2Facade, drawFloor3Facade, drawFloor3Static, drawFloor4Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H, type FinanceScreenState, type LegalScreenState, type PeopleScreenState } from "./upstairs";
+import { drawFloor1Facade, drawFloor2Facade, drawFloor3Facade, drawFloor3Static, drawFloor4Facade, drawFloor4Static, drawFloor5Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H, type FinanceScreenState, type LegalScreenState, type PeopleScreenState, type PodcastScreenState } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -252,7 +252,7 @@ export class OfficeScene {
   private queue: ArenaState | null = null;
   private floorListeners = new Set<(f: FloorId) => void>();
   /** how far each lift door is open (floor 1, floor 2) */
-  private liftOpen: [number, number, number, number] = [0, 0, 0, 0];
+  private liftOpen: number[] = [0, 0, 0, 0, 0];
   /** how far each sliding door is open, 0 (closed) to 1 */
   private doors = new Map<string, number>();
   private milestone: number | null = null;
@@ -516,7 +516,7 @@ export class OfficeScene {
   }
   /** Who is working, walking or riding on each floor (the floor switcher shows it). */
   floorActivity(): Record<FloorId, number> {
-    const out: Record<FloorId, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const out: Record<FloorId, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     for (const c of this.chars.values()) if (c.busy) out[floorOf(c.ride ? c.ride.to.y : c.y)]++;
     return out;
   }
@@ -541,6 +541,11 @@ export class OfficeScene {
     return floorOf(y) === this.floor;
   }
 
+  /** Podcast Studio's on-air screen on floor 5 (null: a sample episode). */
+  private podcast: PodcastScreenState | null = null;
+  setPodcastScreen(p: PodcastScreenState | null) {
+    this.podcast = p;
+  }
   /** Finance Desk's screen on floor 4 (null: a sample month). */
   private finance: FinanceScreenState | null = null;
   setFinanceScreen(f: FinanceScreenState | null) {
@@ -1967,13 +1972,14 @@ export class OfficeScene {
       blackout: this.blackoutK() > 0,
       winter: this.winter(),
       floor: this.floor,
-      lift: this.liftOpen as readonly [number, number, number, number],
+      lift: this.liftOpen as readonly number[],
       arena: this.arena,
       playtest: this.playtest,
       queue: this.queue,
       finance: this.finance,
       people: this.people,
       legal: this.legal,
+      podcast: this.podcast,
       doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
@@ -2060,7 +2066,7 @@ export class OfficeScene {
         ctx.translate(0, -2 * UP_H * 40);
         drawFloor3Static(ctx, this.look.theme, this.t, this.liftOpen[2], this.arena, this.playtest, this.queue);
         ctx.restore();
-        if (top === 4) {
+        if (top >= 4) {
           // floor 3's rooms and people (seen through its windows), its front wall, then floor 4 on top
           this.floor = 3;
           try {
@@ -2076,6 +2082,23 @@ export class OfficeScene {
           ctx.translate(0, -3 * UP_H * 40);
           drawFloor4Static(ctx, this.look.theme, this.t, this.liftOpen[3], this.finance, this.people, this.legal);
           ctx.restore();
+          if (top === 5) {
+            // floor 4's rooms and people (seen through its glass front), its front wall, then floor 5 on top
+            this.floor = 4;
+            try {
+              this.renderItems(ctx, false);
+            } finally {
+              this.floor = top;
+            }
+            ctx.save();
+            ctx.translate(0, -3 * UP_H * 40);
+            drawFloor4Facade(ctx);
+            ctx.restore();
+            ctx.save();
+            ctx.translate(0, -4 * UP_H * 40);
+            drawFloor5Static(ctx, this.look.theme, this.t, this.liftOpen[4], this.podcast);
+            ctx.restore();
+          }
         }
       }
     } else this.renderGround1(ctx);

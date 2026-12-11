@@ -16,7 +16,7 @@ const HIDE_KEY = "agentfloor.questsHidden";
 const loadFloors = (): number[] => {
   try {
     const v = JSON.parse(localStorage.getItem(FLOORS_KEY) || "[1]");
-    return Array.isArray(v) ? v.filter((x) => [1, 2, 3, 4].includes(x)) : [1];
+    return Array.isArray(v) ? v.filter((x) => [1, 2, 3, 4, 5].includes(x)) : [1];
   } catch {
     return [1];
   }
@@ -102,7 +102,7 @@ export const questsUi = {
 };
 
 /** Keep track of the floors seen, and check the quests when anything they read changes. */
-export function bindQuests(scene: { onFloor: (fn: (f: 1 | 2 | 3 | 4) => void) => void }) {
+export function bindQuests(scene: { onFloor: (fn: (f: 1 | 2 | 3 | 4 | 5) => void) => void }) {
   // what was already done before the quests existed counts, quietly (no word, no XP)
   const d = currentQuests();
   const already = QUESTS.filter((q) => d[q.id]).map((q) => q.id);

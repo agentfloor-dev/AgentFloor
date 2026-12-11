@@ -634,6 +634,34 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#E7E5E4", monitors: 1, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "mug" } },
     habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Dating a letter", "Making a reminder firm but polite", "Counting the days to a deadline"], idle: [26, 64], visit: "Reading a letter to" },
   },
+  quinn: {
+    look: { headwear: "headphones", headwearColor: "#111827", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#FEE2E2", monitors: 2, keyboard: "normal", props: { backLeft: "clock", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Cutting a segment that doesn't earn its place", "Saying the episode's one idea out loud", "Timing the intro"], idle: [26, 62], visit: "Going over the running order with" },
+  },
+  jude: {
+    look: { glasses: "square", pants: "#334155", shoes: "#1F2937", build: "slim" },
+    desk: { top: "#CCFBF1", monitors: 1, keyboard: "compact", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.35, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Reading a line out loud", "Swapping a long word for a short one", "Giving Max a better example"], idle: [28, 66], visit: "Reading a line to" },
+  },
+  nina: {
+    look: { headwear: "headset", headwearColor: "#111827", earrings: "#FBBF24", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    habits: { coffee: 0.35, sofa: 0.2, chat: 0.35, stretch: 0.1, desk: 0.2, quirks: ["Warming up on the mic", "Trying a question three ways", "Laughing at a take"], idle: [24, 60], visit: "Trying an intro on" },
+  },
+  max: {
+    look: { headwear: "headset", headwearColor: "#111827", beard: "#4A2C17", beardStyle: "trim", pants: "#111827", shoes: "#111827", build: "broad" },
+    habits: { coffee: 0.4, sofa: 0.2, chat: 0.35, stretch: 0.1, desk: 0.15, quirks: ["Practising a story", "Doing a mic check", "Telling a bad joke to the room"], idle: [24, 60], visit: "Telling a story to" },
+  },
+  wren: {
+    look: { headwear: "headphones", headwearColor: "#DC2626", pants: "#374151", shoes: "#1F2937", build: "regular" },
+    desk: { top: "#FEF3C7", monitors: 2, keyboard: "rgb", props: { backLeft: "plant", frontLeft: "penCup", frontRight: "bigMug" } },
+    habits: { coffee: 0.3, sofa: 0.1, chat: 0.2, stretch: 0.15, desk: 0.45, quirks: ["Nudging a level", "Trimming a breath", "Placing a chapter mark"], idle: [28, 66], visit: "Playing a take back for" },
+  },
+  bea: {
+    look: { headwear: "beret", headwearColor: "#F59E0B", glasses: "round", pants: "#1E3A8A", shoes: "#111827", build: "slim" },
+    desk: { top: "#FCE7F3", monitors: 1, keyboard: "normal", tablet: true, props: { backLeft: "swatches", frontLeft: "sketchbook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Checking a cover at thumbnail size", "Picking the clip people will share", "Trying a bolder title"], idle: [26, 64], visit: "Showing a cover to" },
+  },
   iris: {
     look: { headwear: "headset", headwearColor: "#1E3A8A", earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
     desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },
