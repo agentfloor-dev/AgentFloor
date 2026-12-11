@@ -564,7 +564,7 @@ const MINI_ROOMS: Record<FloorId, string> = {
   2: " · Launch, Commerce, Creative, Onchain",
   3: " · Agent Studio, Support, Games",
   4: " · Finance, People, Legal",
-  5: " · Podcast Studio",
+  5: " · Podcast Studio, Events",
 };
 
 const FLOOR_TITLES: Record<FloorId, string> = {
@@ -572,7 +572,7 @@ const FLOOR_TITLES: Record<FloorId, string> = {
   2: "Floor 2: Launch Studio, Commerce Desk, Creative Studio, Onchain Desk and the roof terrace",
   3: "Floor 3: Agent Studio, Support Desk, Game Studio and the Loft",
   4: "Floor 4: Finance Desk, People Desk, Legal Desk, the sofa corner and the atrium",
-  5: "Floor 5: Podcast Studio",
+  5: "Floor 5: Podcast Studio and Events Desk",
 };
 
 /** Floor 1 to 5. A dot shows when someone is working on another floor. */

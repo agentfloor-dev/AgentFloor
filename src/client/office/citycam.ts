@@ -35,6 +35,7 @@ const LABEL: Partial<Record<ZoneId, string>> = {
   people: "People Desk",
   legal: "Legal Desk",
   podcast: "Podcast Studio",
+  events: "Events Desk",
 };
 
 /** The cameras: one per room with desks (aimed at the middle of them), plus the meeting room and the terrace. */

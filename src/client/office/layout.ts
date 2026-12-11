@@ -23,12 +23,13 @@ export interface Spot extends Tile {
   sitOffset?: { x: number; y: number };
 }
 
-export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain" | "creator" | "agentstudio" | "gaming" | "loft" | "finance" | "legal" | "atrium" | "people" | "podcast" | "hall5";
+export type ZoneId = "open" | "meeting" | "boss" | "glass" | "wing" | "studio" | "upper" | "terrace" | "commerce" | "creative" | "onchain" | "creator" | "agentstudio" | "gaming" | "loft" | "finance" | "legal" | "atrium" | "people" | "podcast" | "events" | "hall5";
 
 export function zoneAt(x: number, y: number): ZoneId {
   if (y >= FLOOR5_Y) {
     const ly = y - FLOOR5_Y;
     if (x >= P5_X0 && x < P5_X1 && ly < P5_Y) return "podcast";
+    if (x >= E5_X && ly < E5_Y) return "events";
     return "hall5";
   }
   if (y >= FLOOR4_Y) {
@@ -106,6 +107,13 @@ export const F4_PPL_Y = 11;
 export const P5_X0 = 9;
 export const P5_X1 = 22;
 export const P5_Y = 8;
+/**
+ * Floor 5's second room, Events Desk, on the east side next to Podcast Studio (x from E5_X to the outside wall, back
+ * to front row E5_Y): solid walls where it meets the studio and down its west side, glass along the front with its
+ * door at the west end, everyone facing the front glass and the door.
+ */
+export const E5_X = 22;
+export const E5_Y = 11;
 export const F3_NORTH_WINDOWS: [number, number][] = [
   [9, 10.5],
   [19.8, 21.3],
@@ -114,13 +122,11 @@ export const F3_NORTH_WINDOWS: [number, number][] = [
 ];
 /** Floor 4's back wall has floor 3's windows, less the one behind Legal Desk's contract screen. */
 export const F4_NORTH_WINDOWS: [number, number][] = F3_NORTH_WINDOWS.filter(([a]) => a !== 9);
-/** Floor 5's back wall: windows on the open floor either side of Podcast Studio, none in the studio (sound). */
+/** Floor 5's back wall: windows on the open floor west of Podcast Studio; none in the studio (sound) or behind
+ *  Events Desk's board. */
 export const F5_NORTH_WINDOWS: [number, number][] = [
   [2.4, 3.9],
   [5.6, 7.1],
-  [23.5, 24.6],
-  [26.2, 27.7],
-  [28.9, 29.9],
 ];
 export const F3_WEST_WINDOWS: [number, number][] = [
   [2.4, 3.9],
@@ -138,6 +144,8 @@ export const FINANCE_SCREEN = { x0: 20.2, x1: 26.0, z0: 1.0, z1: 2.2 };
 export const PEOPLE_SCREEN = { y0: 11.8, y1: 15.4, z0: 1.0, z1: 2.1 };
 /** Podcast Studio's on-air screen on floor 5's back wall, behind the hosts (x tiles, z height). */
 export const PODCAST_SCREEN = { x0: 10.6, x1: 15.4, z0: 1.0, z1: 2.1 };
+/** Events Desk's board on floor 5's back wall, behind its desks (x tiles, z height). */
+export const EVENTS_SCREEN = { x0: 23.4, x1: 29.6, z0: 1.0, z1: 2.15 };
 /** Legal Desk's contract screen on floor 4's back wall, in front of its desks. */
 export const LEGAL_SCREEN = { x0: 7.4, x1: 13.6, z0: 0.95, z1: 2.1 };
 /** The Gaming nook's TV on the back wall. */
@@ -263,6 +271,10 @@ export const PARTITIONS: Partition[] = [
   { axis: "x", at: P5_X0, from: FLOOR5_Y, to: FLOOR5_Y + P5_Y, doors: [], tint: "#F4A27A", material: "wall" },
   { axis: "x", at: P5_X1, from: FLOOR5_Y, to: FLOOR5_Y + P5_Y, doors: [], tint: "#F4A27A", material: "wall" },
   { axis: "y", at: FLOOR5_Y + P5_Y, from: P5_X0, to: P5_X1, doors: [10], tint: "#F4A27A", material: "glass" },
+  // Floor 5: Events Desk shares Podcast Studio's east wall (solid, so the two rooms don't hear each other) and carries
+  // it on to its front; lilac glass along the front with its door at the west end, the side the lift is on
+  { axis: "x", at: E5_X, from: FLOOR5_Y + P5_Y, to: FLOOR5_Y + E5_Y, doors: [], tint: "#C4B5FD", material: "wall" },
+  { axis: "y", at: FLOOR5_Y + E5_Y, from: E5_X, to: FLOOR5_W, doors: [23], tint: "#C4B5FD", material: "glass" },
 ];
 
 /**
@@ -534,7 +546,7 @@ const F4_LOCAL: Furniture[] = [
 ];
 const FLOOR4: Furniture[] = F4_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR4_Y }));
 
-/** Floor 5 furniture, written in floor-5 rows: Podcast Studio only (the rest of the floor is still empty). */
+/** Floor 5 furniture, written in floor-5 rows: Podcast Studio and Events Desk (the rest of the floor is still empty). */
 const F5_LOCAL: Furniture[] = [
   // the hosts' table in front of the on-air screen: Nina on the west end, Max on the east end, face to face
   { kind: "micTable", x: 12, y: 3, w: 2, d: 1 },
@@ -548,6 +560,18 @@ const F5_LOCAL: Furniture[] = [
   { kind: "bigPlant", x: 9, y: 0, w: 1, d: 1 },
   { kind: "plant", x: 21, y: 0, w: 1, d: 1 },
   { kind: "cabinet", x: 21, y: 7, w: 1, d: 1 },
+  // Events Desk: two rows of three desks, everyone facing the front glass and its door, the event board on the back
+  // wall behind them
+  { kind: "desk", x: 24, y: 3, w: 1, d: 1, seatSide: "-y", owner: "remy" },
+  { kind: "desk", x: 26, y: 3, w: 1, d: 1, seatSide: "-y", owner: "juno" },
+  { kind: "desk", x: 28, y: 3, w: 1, d: 1, seatSide: "-y", owner: "ivy" },
+  { kind: "desk", x: 24, y: 7, w: 1, d: 1, seatSide: "-y", owner: "nico" },
+  { kind: "desk", x: 26, y: 7, w: 1, d: 1, seatSide: "-y", owner: "sloane" },
+  { kind: "desk", x: 28, y: 7, w: 1, d: 1, seatSide: "-y", owner: "esme" },
+  { kind: "bigPlant", x: 30, y: 0, w: 1, d: 1 },
+  { kind: "plant", x: 22, y: 0, w: 1, d: 1 },
+  { kind: "cabinet", x: 30, y: 5, w: 1, d: 1 },
+  { kind: "bigPlant", x: 30, y: 10, w: 1, d: 1 },
 ];
 const FLOOR5: Furniture[] = F5_LOCAL.map((f) => ({ ...f, y: f.y + FLOOR5_Y }));
 const up5 = (s: Spot): Spot => ({ ...s, y: s.y + FLOOR5_Y });
@@ -764,6 +788,13 @@ export const HOME_SEATS: Record<EmployeeId, Spot> = {
   wren: up5({ x: 17, y: 6, facing: "-y" }),
   quinn: up5({ x: 19, y: 6, facing: "-y" }),
   bea: up5({ x: 20, y: 6, facing: "-y" }),
+  // floor 5: Events Desk
+  remy: up5({ x: 24, y: 2, facing: "+y" }),
+  juno: up5({ x: 26, y: 2, facing: "+y" }),
+  ivy: up5({ x: 28, y: 2, facing: "+y" }),
+  nico: up5({ x: 24, y: 6, facing: "+y" }),
+  sloane: up5({ x: 26, y: 6, facing: "+y" }),
+  esme: up5({ x: 28, y: 6, facing: "+y" }),
   rosa: { x: 1, y: 12, facing: "+y" },
   // the visitor's own hires sit at the free ends of the business wing's shared desk
   hire1: { x: 24, y: 1, facing: "+y" },
@@ -895,6 +926,13 @@ export const MEETING_STANDS: Spot[] = [
   { x: 25, y: 6, facing: "-x" },
   { x: 26, y: 6, facing: "-x" },
   { x: 27, y: 6, facing: "-x" },
+  // with Events Desk (99 people) the rest of the business wing aisle
+  { x: 28, y: 5, facing: "-x" },
+  { x: 28, y: 6, facing: "-x" },
+  { x: 25, y: 7, facing: "-x" },
+  { x: 26, y: 7, facing: "-x" },
+  { x: 27, y: 7, facing: "-x" },
+  { x: 28, y: 7, facing: "-x" },
 ];
 
 export const LOUNGE_SPOTS: Spot[] = [
@@ -1011,8 +1049,13 @@ export const BREAK_SPOTS: Spot[] = [
   up4({ x: 5, y: 10, facing: "-y" }),
   up4({ x: 20, y: 12, facing: "-x" }),
   // floor 5: by the windows on the open floor, outside Podcast Studio
-  up5({ x: 24, y: 1, facing: "-y" }),
+  up5({ x: 6, y: 1, facing: "-y" }),
   up5({ x: 3, y: 1, facing: "-y" }),
+  up5({ x: 2, y: 1, facing: "-y" }),
+  up5({ x: 5, y: 1, facing: "-y" }),
+  up5({ x: 7, y: 1, facing: "-y" }),
+  up5({ x: 4, y: 12, facing: "-y" }),
+  up5({ x: 6, y: 12, facing: "-x" }),
 ]; 
 
 export const STRETCH_SPOTS: Tile[] = [

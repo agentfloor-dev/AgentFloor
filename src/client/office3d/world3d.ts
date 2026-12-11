@@ -3,8 +3,8 @@
 import * as THREE from "three";
 import { COMMERCE_SCREEN, CREATIVE_SCREEN, DOORS, FURNITURE, GRID_H, GRID_W, HOME_SEATS, LAUNCH_SCREEN, LIFT_DOOR, MEETING_SEATS, NORTH_WINDOWS, PARTITIONS, SPARE_CHAIRS, TERRACE_X, UP_NORTH_WINDOWS, UP_WEST_WINDOWS, WEST_WINDOWS, zoneAt, type Door, type Furniture } from "../office/layout";
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, FLOOR5_W, FLOOR5_Y, floorOf, floorY } from "../../shared/grid";
-import { F4_FIN_X, F4_LEGAL_X, F4_PPL_Y, F5_NORTH_WINDOWS, FINANCE_SCREEN, LEGAL_SCREEN, P5_X0, P5_X1, PEOPLE_SCREEN, PODCAST_SCREEN } from "../office/layout";
-import { drawFinanceScreen, drawLegalScreen, drawPeopleScreen, drawPodcastScreen, type FinanceScreenState, type LegalScreenState, type PeopleScreenState, type PodcastScreenState } from "../office/upstairs";
+import { F4_FIN_X, F4_LEGAL_X, F4_PPL_Y, E5_X, EVENTS_SCREEN, F5_NORTH_WINDOWS, FINANCE_SCREEN, LEGAL_SCREEN, P5_X0, P5_X1, PEOPLE_SCREEN, PODCAST_SCREEN } from "../office/layout";
+import { drawFinanceScreen, drawLegalScreen, drawPeopleScreen, drawEventsScreen, drawPodcastScreen, type EventsScreenState, type FinanceScreenState, type LegalScreenState, type PeopleScreenState, type PodcastScreenState } from "../office/upstairs";
 import { TERRACE_WALL_WIN_Z, TERRACE_WALL_WINDOWS } from "../office/layout";
 /** The 2D storey height (the 2D window heights are in it). */
 const UP_H_2D = 2.3;
@@ -104,6 +104,8 @@ export interface Office3D {
   walls5: { south: THREE.Group; east: THREE.Group };
   /** Podcast Studio's on-air screen (null: a sample episode). */
   drawPodcast: (s: PodcastScreenState | null, t: number) => void;
+  /** Events Desk's board (null: a sample meetup). */
+  drawEvents: (s: EventsScreenState | null, t: number) => void;
   /** Finance Desk's screen (null: a sample month). */
   drawFinance: (s: FinanceScreenState | null, t: number) => void;
   drawPeople: (s: PeopleScreenState | null, t: number) => void;
@@ -961,6 +963,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
 
   // ---- floor 5: slab, floors, rugs, walls, glass front, and Podcast Studio's foam wall and on-air screen ------------
   const walls5 = { south: new THREE.Group(), east: new THREE.Group() };
+  let drawEvents3: (st: EventsScreenState | null, t: number) => void = () => {};
   const drawPodcast = (() => {
     const Y = FLOOR5_Y, FW = FLOOR5_W;
     box(FW + 0.4, 0.24, D + 0.4, mat("#DDD5CC", { r: 0.9 }), FW / 2, -0.12, Y + D / 2, up5);
@@ -1000,7 +1003,36 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
       for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) box(0.4, 0.4, 0.05, mat((i + j) % 2 ? "#7C2D12" : "#9A3412", { r: 1 }), a + i * 0.46 + 0.2, 0.45 * 1.2 + j * 0.46 * 1.2, Y + 0.045, up5, { cast: false });
     }
     // a muted paint band along the bottom of the back walls outside the studio
-    for (const [a, b] of [[0, P5_X0], [P5_X1, FW]] as const) box(b - a, 0.55, 0.02, mat("#E7DFD5", { r: 0.9 }), (a + b) / 2, 0.38, Y + 0.01, up5, { cast: false });
+    box(P5_X0, 0.55, 0.02, mat("#E7DFD5", { r: 0.9 }), P5_X0 / 2, 0.38, Y + 0.01, up5, { cast: false });
+    box(FW - E5_X, 0.55, 0.02, mat("#DDD3F5", { r: 0.9 }), (E5_X + FW) / 2, 0.38, Y + 0.01, up5, { cast: false });
+    // Events Desk's lilac runner down its aisle
+    box(6.6, 0.01, 1.6, mat("#E4DAFB", { r: 1 }), 23.2 + 3.3, 0.01, Y + 4.2 + 0.8, up5, { cast: false });
+    // Events Desk's board on the back wall, with its sign
+    {
+      const ES = EVENTS_SCREEN;
+      const ec = document.createElement("canvas");
+      ec.width = 960; ec.height = Math.round((960 * (ES.z1 - ES.z0) * 40) / ((ES.x1 - ES.x0) * 32));
+      const et = new THREE.CanvasTexture(ec);
+      et.colorSpace = THREE.SRGBColorSpace;
+      const eh = (ES.z1 - ES.z0) * 1.2;
+      const em = new THREE.Mesh(new THREE.PlaneGeometry(ES.x1 - ES.x0, eh), new THREE.MeshBasicMaterial({ map: et, toneMapped: false }));
+      em.position.set((ES.x0 + ES.x1) / 2, ES.z0 * 1.2 + eh / 2, Y + 0.06);
+      up5.add(em);
+      up5Keep.push(em);
+      const esign = canvasTex(512, 64, (c) => { c.fillStyle = "#5B21B6"; c.font = "800 40px 'Space Grotesk', Inter, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("EVENTS DESK", 256, 34); });
+      const esm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.3), new THREE.MeshBasicMaterial({ map: esign, transparent: true }));
+      esm.position.set((ES.x0 + ES.x1) / 2, ES.z1 * 1.2 + 0.22, Y + 0.06);
+      up5.add(esm);
+      const ek = ec.width / ((ES.x1 - ES.x0) * 32);
+      drawEvents3 = (st, t) => {
+        const c = ec.getContext("2d")!;
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, ec.width, ec.height);
+        c.setTransform(ek, 0, 0, ek, 0, 0);
+        drawEventsScreen(c, ec.width / ek, ec.height / ek, st, t);
+        et.needsUpdate = true;
+      };
+    }
     box(0.02, 0.55, D, mat("#E7DFD5", { r: 0.9 }), 0.01, 0.38, Y + D / 2, up5, { cast: false });
     // the ceiling (walk mode)
     const uc = new THREE.Mesh(new THREE.PlaneGeometry(FW + 0.2, D + 0.2), mat("#FBF9F6", { ds: true, r: 1 }));
@@ -1034,6 +1066,7 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
     };
   })();
   drawPodcast(null, 4);
+  drawEvents3(null, 4);
 
   // the lift on every floor: a steel frame and two doors on the west wall, a floor number above
   const liftDoors: THREE.Mesh[][] = [[], [], [], [], []];
@@ -1249,5 +1282,5 @@ export function buildOffice3D(scene: THREE.Scene, q: Quality): Office3D {
   for (let x = -30; x < 65; x += step + 1) building(x, D + 22, 8, 7, 10 + ((x * 7) % 16 + 16) % 16);
   for (let z = -10; z < D + 20; z += step) { building(-22, z, 7, 7, 12 + ((z * 11) % 18 + 18) % 18); building(W + 22, z, 7, 7, 12 + ((z * 5) % 18 + 18) % 18); }
 
-  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, up4, up4Keep, walls4, up5, up5Keep, walls5, drawPodcast, drawFinance, drawPeople: (st: PeopleScreenState | null, t: number) => drawPeople3(st, t), drawLegal: (st: LegalScreenState | null, t: number) => drawLegal3(st, t), drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), drawQueue: (st: ArenaState | null, t: number) => drawQueue3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
+  return { root: base, ceiling, walls, levels, ball: pingBall, hotspots, cabinetAtTrophy, drawStats, drawStudio, up, upKeep, up3, up3Keep, walls3, up4, up4Keep, walls4, up5, up5Keep, walls5, drawPodcast, drawEvents: (st: EventsScreenState | null, t: number) => drawEvents3(st, t), drawFinance, drawPeople: (st: PeopleScreenState | null, t: number) => drawPeople3(st, t), drawLegal: (st: LegalScreenState | null, t: number) => drawLegal3(st, t), drawArena, drawPlaytest: (st: ArenaState | null, t: number) => drawTv3(st, t), drawQueue: (st: ArenaState | null, t: number) => drawQueue3(st, t), setLift, shaft, drawLaunch, drawCommerce, drawCreative, doorPanels, setDoors, banner, drawBanner, floor, paintFloor, drawTv };
 }

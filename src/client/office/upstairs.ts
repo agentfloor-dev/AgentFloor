@@ -22,6 +22,9 @@ import {
   P5_X1,
   P5_Y,
   PODCAST_SCREEN,
+  EVENTS_SCREEN,
+  E5_X,
+  E5_Y,
   F3_ROOMS_Y,
   F3_WEST_WINDOWS,
   GAME_TV,
@@ -813,9 +816,74 @@ export function drawPodcastScreen(ctx: CanvasRenderingContext2D, w: number, h: n
   ctx.textBaseline = "alphabetic";
 }
 
+/** What Events Desk's board shows: the event being planned, how far off it is, and the RSVPs so far. */
+export interface EventsScreenState {
+  name: string;
+  /** "Fri 19 Dec · 18:00" */
+  when: string;
+  /** days to go (0: today, negative: it's over) */
+  days: number | null;
+  going: number;
+  cap: number | null;
+  /** the plan's parts, done or not */
+  steps: { k: string; done: boolean }[];
+}
+const EV_SAMPLE: EventsScreenState = {
+  name: "SAMPLE MEETUP",
+  when: "Thu 8 Jan · 18:30",
+  days: 21,
+  going: 34,
+  cap: 50,
+  steps: [{ k: "PLAN", done: true }, { k: "PAGE", done: true }, { k: "INVITES", done: true }, { k: "BADGES", done: false }, { k: "THANKS", done: false }],
+};
+
+export function drawEventsScreen(ctx: CanvasRenderingContext2D, w: number, h: number, st: EventsScreenState | null, t: number) {
+  const S = st ?? EV_SAMPLE;
+  ctx.fillStyle = "#1E1537";
+  ctx.fillRect(0, 0, w, h);
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#C4B5FD";
+  ctx.font = "800 3.8px 'SF Mono', Menlo, monospace";
+  ctx.fillText(S.name.toUpperCase().slice(0, 30), 5, 4);
+  ctx.fillStyle = "#EDE9FE";
+  ctx.font = "700 4.6px 'Space Grotesk', Inter, sans-serif";
+  ctx.fillText(S.when.slice(0, 32), 5, 10);
+  // the countdown, big, on the right
+  const big = S.days == null ? "SOON" : S.days > 0 ? `${S.days}` : S.days === 0 ? "TODAY" : "DONE";
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#FDE68A";
+  ctx.font = `800 ${big.length > 3 ? 7 : 11}px 'Space Grotesk', Inter, sans-serif`;
+  ctx.fillText(big, w - 5, 3);
+  if (S.days != null && S.days > 0) {
+    ctx.fillStyle = "#A78BFA";
+    ctx.font = "800 3px 'SF Mono', Menlo, monospace";
+    ctx.fillText(S.days === 1 ? "DAY TO GO" : "DAYS TO GO", w - 5, 15.5);
+  }
+  ctx.textAlign = "left";
+  // the RSVPs: a bar filling towards the cap, the count blinking up when a new one comes in
+  const y = h - 18, bw = w - 10;
+  ctx.fillStyle = "rgba(196,181,253,0.18)";
+  ctx.fillRect(5, y, bw, 4);
+  const k = S.cap ? Math.min(1, S.going / S.cap) : Math.min(1, S.going / 60);
+  ctx.fillStyle = "#A78BFA";
+  ctx.fillRect(5, y, bw * k, 4);
+  ctx.fillStyle = "#EDE9FE";
+  ctx.font = "800 3.6px 'SF Mono', Menlo, monospace";
+  ctx.fillText(`${S.going} GOING${S.cap ? ` OF ${S.cap}` : ""}`, 5, y - 5);
+  // the plan's parts as ticks
+  const n = Math.max(1, S.steps.length), sw = bw / n;
+  S.steps.forEach((x, i) => {
+    const on = x.done || (Math.floor(t * 2) % n === i && !x.done);
+    ctx.fillStyle = x.done ? "#4ADE80" : on ? "#FDE68A" : "rgba(237,233,254,0.35)";
+    ctx.font = "800 2.8px 'SF Mono', Menlo, monospace";
+    ctx.fillText(`${x.done ? "✓" : "·"} ${x.k}`.slice(0, 12), 5 + i * sw, h - 9);
+  });
+  ctx.textBaseline = "alphabetic";
+}
+
 /** Floor 5's slab, floors, rugs, back walls, lift, sign and Podcast Studio's acoustic panels and screen (floor-5 rows).
  *  Podcast Studio is its only room so far; the rest of the floor is still empty. */
-export function drawFloor5Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, podcast: PodcastScreenState | null) {
+export function drawFloor5Static(ctx: CanvasRenderingContext2D, theme: OfficeTheme, t: number, liftOpen: number, podcast: PodcastScreenState | null, events: EventsScreenState | null = null) {
   box(ctx, 0, 0, -0.12, FLOOR5_W, GRID_H, 0.12, { top: "#ECE7E1", left: "#DDD5CC", right: "#D0C7BC" });
   for (let y = 0; y < GRID_H; y++) {
     for (let x = 0; x < FLOOR5_W; x++) {
@@ -828,6 +896,9 @@ export function drawFloor5Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
   flatRect(ctx, 10.3, 1.5, 5.4, 3.9, "#B4533A");
   flatRect(ctx, 10.5, 1.7, 5.0, 3.5, "#D97757");
   flatRect(ctx, 15.6, 4.6, 5.8, 2.9, "rgba(180,83,58,0.22)");
+  // Events Desk: a lilac runner down the middle aisle, and a welcome mat inside the door
+  flatRect(ctx, 23.2, 4.2, 6.6, 1.6, "rgba(167,139,250,0.28)");
+  flatRect(ctx, 22.3, 9.6, 1.4, 1.3, "rgba(167,139,250,0.3)");
   // lift lobby mat
   flatRect(ctx, 0.15, 9.2, 2.2, 1.7, "rgba(244,162,122,0.3)");
 
@@ -837,7 +908,7 @@ export function drawFloor5Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
   const N: Plane = (u, z) => iso(u, 0.01, z);
   const W: Plane = (u, z) => iso(0.01, u, z);
   wainscot(ctx, N, 0, P5_X0, "#E7DFD5");
-  wainscot(ctx, N, P5_X1, FLOOR5_W, "#E7DFD5");
+  wainscot(ctx, N, E5_X, FLOOR5_W, "#DDD3F5");
   wainscot(ctx, W, 0, GRID_H, "#E7DFD5");
   poly(ctx, [N(P5_X0, 0.02), N(P5_X1, 0.02), N(P5_X1, 2.28), N(P5_X0, 2.28)], "#E9CDBF");
   // foam squares either side of the screen, in two tones
@@ -864,5 +935,19 @@ export function drawFloor5Static(ctx: CanvasRenderingContext2D, theme: OfficeThe
     ctx.fillText("PODCAST STUDIO", 0, 0);
     ctx.restore();
   }
+  // Events Desk's board on the back wall, with a sign over it
+  northPanel(ctx, EVENTS_SCREEN, (w, h) => drawEventsScreen(ctx, w, h, events, t));
+  {
+    const c = N((EVENTS_SCREEN.x0 + EVENTS_SCREEN.x1) / 2, EVENTS_SCREEN.z1 + 0.13);
+    ctx.save();
+    ctx.transform(1, 0.5, 0, 1, c.x, c.y);
+    ctx.fillStyle = "#5B21B6";
+    ctx.font = "800 6.5px 'Space Grotesk', Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("EVENTS DESK", 0, 0);
+    ctx.restore();
+  }
   void P5_Y;
+  void E5_Y;
 }

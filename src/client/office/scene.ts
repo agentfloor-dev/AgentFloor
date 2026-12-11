@@ -67,7 +67,7 @@ import { COMMERCE_BOARD, CREATIVE_BOARD, drawStudioScreen, STUDIO_IDLE, type Stu
 import { FLOOR2_Y, floorOf, floorY, FLOORS as FLOOR_IDS, liftOn, type FloorId } from "../../shared/grid";
 import { isRide } from "./path";
 import type { ArenaState } from "./agentboard";
-import { drawFloor1Facade, drawFloor2Facade, drawFloor3Facade, drawFloor3Static, drawFloor4Facade, drawFloor4Static, drawFloor5Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H, type FinanceScreenState, type LegalScreenState, type PeopleScreenState, type PodcastScreenState } from "./upstairs";
+import { drawFloor1Facade, drawFloor2Facade, drawFloor3Facade, drawFloor3Static, drawFloor4Facade, drawFloor4Static, drawFloor5Static, drawLiftDoor, drawUpperStatic, railings, terraceWallSlice, UP_H, type FinanceScreenState, type LegalScreenState, type PeopleScreenState, type PodcastScreenState, type EventsScreenState } from "./upstairs";
 import { BANNER, drawPartyBanner, PARTY_LINES } from "./party";
 import { drawLoungeSign, LOUNGE_SIGN } from "./loungeSign";
 import { drawOfficeScreen, FLOORS, type OfficeTheme } from "./theme";
@@ -545,6 +545,11 @@ export class OfficeScene {
   private podcast: PodcastScreenState | null = null;
   setPodcastScreen(p: PodcastScreenState | null) {
     this.podcast = p;
+  }
+  /** Events Desk's board on floor 5 (null: a sample meetup). */
+  private events: EventsScreenState | null = null;
+  setEventsScreen(p: EventsScreenState | null) {
+    this.events = p;
   }
   /** Finance Desk's screen on floor 4 (null: a sample month). */
   private finance: FinanceScreenState | null = null;
@@ -1980,6 +1985,7 @@ export class OfficeScene {
       people: this.people,
       legal: this.legal,
       podcast: this.podcast,
+      events: this.events,
       doors: this.doors as ReadonlyMap<string, number>,
       milestone: this.milestone,
       look: this.look,
@@ -2096,7 +2102,7 @@ export class OfficeScene {
             ctx.restore();
             ctx.save();
             ctx.translate(0, -4 * UP_H * 40);
-            drawFloor5Static(ctx, this.look.theme, this.t, this.liftOpen[4], this.podcast);
+            drawFloor5Static(ctx, this.look.theme, this.t, this.liftOpen[4], this.podcast, this.events);
             ctx.restore();
           }
         }

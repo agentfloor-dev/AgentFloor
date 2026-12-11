@@ -91,6 +91,8 @@ export class View3D {
   private financeBlink = -1;
   private podcastSeen: unknown = undefined;
   private podcastBlink = -1;
+  private eventsSeen: unknown = undefined;
+  private eventsBlink = -1;
   private queueBlink = -1;
   private launchBlink = -1;
   private commerceSeen: unknown = undefined;
@@ -579,6 +581,11 @@ export class View3D {
       this.podcastSeen = st.podcast;
       this.podcastBlink = Math.floor(st.t * 4);
       this.office.drawPodcast(st.podcast, st.t);
+    }
+    if (this.floor === 5 && (st.events !== this.eventsSeen || Math.floor(st.t * 2) !== this.eventsBlink)) {
+      this.eventsSeen = st.events;
+      this.eventsBlink = Math.floor(st.t * 2);
+      this.office.drawEvents(st.events, st.t);
     }
     if (st.finance !== this.financeSeen || (this.floor === 4 && Math.floor(st.t * 4) !== this.financeBlink)) {
       this.financeSeen = st.finance;

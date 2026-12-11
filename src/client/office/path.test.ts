@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, LEGAL_IDS, PODCAST_IDS, PEOPLE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, LEGAL_IDS, PODCAST_IDS, EVENTS_IDS, PEOPLE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, FLOOR5_W, FLOOR5_Y, floorOf, inBuilding, LIFT, LIFT_3, LIFT_4, LIFT_5, LIFT_UP } from "../../shared/grid";
 import {
   DOORS,
@@ -245,6 +245,24 @@ describe("office layout & pathfinding", () => {
     expect(findPath(LIFT_5, { x: 26, y: FLOOR5_Y + 13 })).not.toBeNull();
     expect(inBuilding(FLOOR5_W, FLOOR5_Y + 5)).toBe(false);
     expect(isWalkable(FLOOR5_W, FLOOR5_Y + 5)).toBe(false);
+  });
+
+  it("floor 5: Events Desk desk to desk inside its walls, everyone facing the front glass, reachable from Podcast Studio and from Jason", () => {
+    for (const id of EVENTS_IDS) {
+      const s = HOME_SEATS[id]!;
+      expect(floorOf(s.y), id).toBe(5);
+      expect(zoneAt(s.x, s.y), id).toBe("events");
+      expect(s.facing, id).toBe("+y");
+    }
+    for (let i = 1; i < EVENTS_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[EVENTS_IDS[i - 1]], visitSpotFor(EVENTS_IDS[i]))!;
+      expect(p, `${EVENTS_IDS[i - 1]} → ${EVENTS_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR5_Y)).toBe(true);
+    }
+    for (const [a, b] of [["quinn", "sloane"], ["sloane", "quinn"]] as const) expect(findPath(HOME_SEATS[a], visitSpotFor(b)), `${a} → ${b}`).not.toBeNull();
+    const p = findPath(HOME_SEATS.jason, visitSpotFor("sloane"))!;
+    expect(p).not.toBeNull();
+    expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
   });
 
   it.each([4, 5])("floor %i: nobody sits with a door behind them", (fl) => {

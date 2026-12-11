@@ -39,6 +39,7 @@ export const DESK_OF: Record<RoomId, { name: string; floor: 1 | 2 | 3 | 4 | 5 }>
   people: { name: "People Desk", floor: 4 },
   legal: { name: "Legal Desk", floor: 4 },
   podcast: { name: "Podcast Studio", floor: 5 },
+  events: { name: "Events Desk", floor: 5 },
 };
 
 export const PERSONALITIES = {

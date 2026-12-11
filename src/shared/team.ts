@@ -95,12 +95,18 @@ export type EmployeeId =
   | "max"
   | "wren"
   | "bea"
+  | "sloane"
+  | "remy"
+  | "juno"
+  | "ivy"
+  | "nico"
+  | "esme"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -143,6 +149,8 @@ export interface Employee {
   legal?: boolean;
   /** Member of Podcast Studio, on floor 5 (Quinn leads it). */
   podcast?: boolean;
+  /** Member of Events Desk, on floor 5 (Sloane leads it). */
+  events?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1740,6 +1748,108 @@ export const TEAM: Employee[] = [
     hairStyle: "bun",
     skin: "#C68E68",
   },
+  {
+    id: "sloane",
+    name: "Sloane",
+    role: "Events Lead",
+    bio: "Leads Events Desk on floor 5. Starts every event with what a guest should walk out with, and works back from there.",
+    room: "events",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    events: true,
+    skills: "Events: meetups, workshops, launch parties and team days; the goal, who it's for, the format, the date, the plan from the idea to the day. Leads Events Desk; full event kits come from the Event kit output.",
+    workingStatus: "Planning the day…",
+    shirt: "#7C3AED",
+    hair: "#1C1917",
+    hairStyle: "bob",
+    skin: "#D9A57E",
+  },
+  {
+    id: "remy",
+    name: "Remy",
+    role: "Run of Show",
+    bio: "Times every minute of the day, and keeps five spare ones for when the speaker runs over.",
+    room: "events",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    events: true,
+    skills: "Agendas and run of show: who does what, minute by minute, set-up and pack-down, cues, and what to do when something runs late.",
+    workingStatus: "Timing the day…",
+    shirt: "#0F766E",
+    hair: "#6B4423",
+    hairStyle: "curly",
+    skin: "#F1C9A5",
+  },
+  {
+    id: "juno",
+    name: "Juno",
+    role: "Invites & RSVPs",
+    bio: "Writes invitations people answer, and the reminder that gets them to actually come.",
+    room: "events",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    events: true,
+    skills: "Invitations, event pages, RSVPs, reminders and calendar invites, written so people say yes and show up.",
+    workingStatus: "Writing the invite…",
+    shirt: "#DB2777",
+    hair: "#B45309",
+    hairStyle: "long",
+    skin: "#F6D5BC",
+  },
+  {
+    id: "ivy",
+    name: "Ivy",
+    role: "Guests & Check-in",
+    bio: "Knows who's coming, who's not, and whose name is on which badge.",
+    room: "events",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    events: true,
+    skills: "Guest lists, name badges, check-in at the door, seating, accessibility and dietary notes.",
+    workingStatus: "Printing badges…",
+    shirt: "#15803D",
+    hair: "#111827",
+    hairStyle: "ponytail",
+    skin: "#8D5A3B",
+  },
+  {
+    id: "nico",
+    name: "Nico",
+    role: "Budget & Suppliers",
+    bio: "Turns a vibe into a budget, and a budget into who to book.",
+    room: "events",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    events: true,
+    skills: "Event budgets per guest, venues, catering, AV and suppliers to book, with a checklist of what to ask each one.",
+    workingStatus: "Working out the budget…",
+    shirt: "#1D4ED8",
+    hair: "#2B1B12",
+    hairStyle: "short",
+    skin: "#C68E68",
+  },
+  {
+    id: "esme",
+    name: "Esme",
+    role: "Follow-up",
+    bio: "Sends the thank-you while people still remember the day, and asks what they'd change.",
+    room: "events",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    events: true,
+    skills: "Thank-you notes, feedback forms, the follow-up email with the slides and photos, and what to do better next time.",
+    workingStatus: "Writing the thank-yous…",
+    shirt: "#EA580C",
+    hair: "#E9C46A",
+    hairStyle: "bun",
+    skin: "#F3D2B8",
+  },
 ];
 
 /** The slots for employees visitors design themselves ("Hire your own"). They are filled in the
@@ -1794,6 +1904,8 @@ export const PEOPLE_IDS: EmployeeId[] = ["audrey", "julian", "mira", "talia", "r
 export const LEGAL_IDS: EmployeeId[] = ["simone", "declan", "naomi", "lorenzo", "adele", "wesley"];
 /** Podcast Studio, floor 5 (Quinn leads it). */
 export const PODCAST_IDS: EmployeeId[] = ["quinn", "jude", "nina", "max", "wren", "bea"];
+/** Events Desk, floor 5 (Sloane leads it). */
+export const EVENTS_IDS: EmployeeId[] = ["sloane", "remy", "juno", "ivy", "nico", "esme"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

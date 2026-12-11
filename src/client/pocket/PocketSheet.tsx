@@ -43,7 +43,7 @@ const FLOOR_NAME: Record<FloorId, string> = {
   2: "Floor 2 · Launch, Commerce, Creative, Onchain",
   3: "Floor 3 · Agent Studio, Support, Game Studio",
   4: "Floor 4 · Finance, People, Legal",
-  5: "Floor 5 · Podcast Studio",
+  5: "Floor 5 · Podcast Studio, Events",
 };
 const NO_MSGS: never[] = [];
 const floorOfId = (id: EmployeeId): FloorId => (HOME_SEATS[id] ? floorOf(HOME_SEATS[id].y) : 1);

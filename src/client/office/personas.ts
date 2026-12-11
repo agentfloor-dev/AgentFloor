@@ -662,6 +662,36 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#FCE7F3", monitors: 1, keyboard: "normal", tablet: true, props: { backLeft: "swatches", frontLeft: "sketchbook", frontRight: "tea" } },
     habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Checking a cover at thumbnail size", "Picking the clip people will share", "Trying a bolder title"], idle: [26, 64], visit: "Showing a cover to" },
   },
+  sloane: {
+    look: { earrings: "#FBBF24", pants: "#1F2937", shoes: "#111827", build: "slim" },
+    desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "flowers", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.35, stretch: 0.1, desk: 0.3, quirks: ["Asking what a guest should leave with", "Moving the date a week", "Ticking off the plan"], idle: [26, 62], visit: "Going over the plan with" },
+  },
+  remy: {
+    look: { headwear: "headset", headwearColor: "#111827", pants: "#334155", shoes: "#1F2937", build: "regular" },
+    desk: { top: "#CCFBF1", monitors: 1, keyboard: "compact", props: { backLeft: "clock", frontLeft: "penCup", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.1, chat: 0.25, stretch: 0.15, desk: 0.4, quirks: ["Timing a speech with a stopwatch", "Adding five spare minutes", "Checking the doors open at six"], idle: [28, 66], visit: "Walking through the timings with" },
+  },
+  juno: {
+    look: { pants: "#1E3A8A", shoes: "#111827", build: "slim" },
+    desk: { top: "#FCE7F3", monitors: 1, keyboard: "normal", props: { backLeft: "swatches", frontLeft: "sketchbook", frontRight: "bigMug" } },
+    habits: { coffee: 0.35, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Rewriting an invite's first line", "Counting the yeses", "Sending a gentle reminder"], idle: [24, 60], visit: "Reading an invite to" },
+  },
+  ivy: {
+    look: { glasses: "round", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#DCFCE7", monitors: 2, keyboard: "normal", props: { backLeft: "books", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.1, chat: 0.25, stretch: 0.1, desk: 0.45, quirks: ["Spelling a name right on a badge", "Sorting the guest list", "Noting a dietary need"], idle: [28, 66], visit: "Checking the guest list with" },
+  },
+  nico: {
+    look: { jacket: "#1E293B", beard: "#2B1B12", beardStyle: "trim", pants: "#111827", shoes: "#3B2416", build: "broad" },
+    desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "calculator", frontLeft: "chart", frontRight: "mug" } },
+    habits: { coffee: 0.35, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.35, quirks: ["Working out the cost per guest", "Calling a caterer", "Finding a cheaper venue"], idle: [26, 64], visit: "Going over the budget with" },
+  },
+  esme: {
+    look: { scarf: "#7C3AED", pants: "#374151", shoes: "#1F2937", build: "slim" },
+    desk: { top: "#FFEDD5", monitors: 1, keyboard: "normal", props: { backLeft: "flowers", frontLeft: "notebook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.2, chat: 0.3, stretch: 0.1, desk: 0.3, quirks: ["Writing a thank-you note", "Reading the feedback", "Saving a lesson for next time"], idle: [26, 62], visit: "Sharing what guests said with" },
+  },
   iris: {
     look: { headwear: "headset", headwearColor: "#1E3A8A", earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
     desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },
