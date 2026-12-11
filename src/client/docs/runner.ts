@@ -2,7 +2,8 @@
 import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
-import type { FinanceScreenState, LegalScreenState, PeopleScreenState, PodcastScreenState } from "../office/upstairs";
+import type { EventsScreenState, FinanceScreenState, LegalScreenState, PeopleScreenState, PodcastScreenState } from "../office/upstairs";
+import { budgetTotals, daysTo, eventMarkdown, parseComms, parsePlan as parseEventPlan, whenText, type EventKit, type EventPlan } from "../../shared/events";
 import { PODCAST_LIMITS, clock, parsePlan, podcastMarkdown, type PodcastKit, type PodcastPlan } from "../../shared/podcast";
 import { showsUi, useShows } from "../podcast/shows";
 import { LEGAL_LIMITS, LEGAL_SECTIONS, brandMarkdown, checkQuotes, contractMarkdown, keyDates, letterMarkdown, levelCounts, parseBrand, parseContract, parseLetter, parseReview, parseTerms, redactContract, reviewMarkdown, sortClauses, termsMarkdown, type ContractDoc, type LegalKit } from "../../shared/legal";
@@ -12,7 +13,7 @@ import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, LEGAL_IDS, PODCAST_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, LEGAL_IDS, PODCAST_IDS, EVENTS_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, sequelTitle, withHero, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
@@ -2419,6 +2420,101 @@ ${credit}`,
       await this.report("quinn");
       const kit: PodcastKit = { plan, show: { id: pub.showId, title: plan.show.title, about: plan.show.about, category: plan.show.category, isNew: !joining }, secs, published, ...(coverNote ? { coverNote } : {}) };
       this.finish({ title: `Podcast: ${plan.episode.title}`, markdown: podcastMarkdown(kit), task, mode, extra: { kind: "podcast", kit } }, [...PODCAST_IDS].filter((id) => id !== "bea" || !showHasCover));
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Events Desk (floor 5): Jason takes the lift up to brief Sloane; Sloane writes the plan and Remy times the run
+  // of show (one step), then Juno writes the page and the invites, Nico the budget and who to book, and Esme the
+  // thank-you and the feedback questions (one step), while the event board fills in. Sloane brings it down to Jason.
+  async events(task: string, context?: string) {
+    const token = await this.begin(task, "events", `Event kit: ${task}`, undefined, (visitorId, t) => api.eventsStart({ visitorId, task: t }));
+    if (!token) return;
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const step = async <T,>(who: EmployeeId, status: string[], call: () => Promise<T>): Promise<T> => {
+      let k = 0;
+      this.work(who, status[0]);
+      window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        k = Math.min(status.length - 1, k + 1);
+        this.work(who, status[k]);
+      }, 6000);
+      try {
+        try {
+          return await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(who)} is giving it another go.`, who);
+          return await call();
+        }
+      } finally {
+        window.clearInterval(timer);
+      }
+    };
+    const STEPS = ["PLAN", "RUN", "PAGE", "BUDGET", "THANKS"];
+    const screen = (p: EventPlan | null, done: number): EventsScreenState => ({
+      name: p?.name ?? "New event",
+      when: p ? whenText(p) : "Planning…",
+      days: p ? daysTo(p.date, today) : null,
+      going: 0,
+      cap: p?.capacity ?? null,
+      steps: STEPS.map((k, i) => ({ k, done: i < done })),
+    });
+    try {
+      actions.log("Jason took the lift to floor 5 to brief Events Desk.", JASON);
+      this.follow(JASON, 5);
+      await this.brief("sloane", "plan the event and get it ready to run");
+      this.scene.setEventsScreen(screen(null, 0));
+      const pr = await step("sloane", ["Asking what a guest should leave with…", "Picking the format…", "Drafting the agenda…"], () => api.eventsStep("plan", { token, task, today, context: context?.slice(0, 6000) }));
+      actions.noteMode(pr.mode);
+      if (pr.mode === "demo" || (pr.mode === "fallback" && mode === "normal")) mode = pr.mode;
+      const plan = parseEventPlan(pr.text, task);
+      if (!plan) {
+        actions.toast("Sloane's plan didn't come through. Please try again.");
+        return;
+      }
+      actions.log(`Sloane planned “${plan.name}”: ${whenText(plan)}, ${plan.agenda.length} items on the agenda.`, "sloane");
+      this.scene.setEventsScreen(screen(plan, 1));
+      await this.handOff("sloane", "remy", "The agenda: time it");
+      this.work("remy", "Timing the day…");
+      await sleep(1800);
+      actions.log(`Remy timed the run of show: ${plan.run.length} cues, from set-up to pack-down.`, "remy");
+      this.scene.setEventsScreen(screen(plan, 2));
+      await this.handOff("remy", "juno", "Timed. Over to the page and the invites");
+      if (this.job) board.update(this.job.card, { who: "juno", col: "doing" });
+      const brief = JSON.stringify({ name: plan.name, tagline: plan.tagline, goal: plan.goal, audience: plan.audience, format: plan.format, date: plan.date, start: plan.start, end: plan.end, where: plan.where, capacity: plan.capacity, agenda: plan.agenda }).slice(0, 11_000);
+      const cr = await step("juno", ["Writing the event page…", "Writing the invite…", "Writing the reminder…"], () => api.eventsStep("comms", { token, task, today, brief }));
+      actions.noteMode(cr.mode);
+      if (cr.mode === "demo" || (cr.mode === "fallback" && mode === "normal")) mode = cr.mode;
+      const comms = parseComms(cr.text);
+      this.scene.setEventsScreen(screen(plan, 3));
+      if (comms) {
+        actions.log("Juno wrote the event page, the invite and the reminder.", "juno");
+        await this.handOff("juno", "nico", "Now the budget");
+        this.work("nico", "Working out the cost per guest…");
+        await sleep(1500);
+        const b = budgetTotals(comms.budget, plan.capacity);
+        actions.log(`Nico priced ${comms.budget.length} lines: about ${new Intl.NumberFormat("en-US", { style: "currency", currency: comms.currency, maximumFractionDigits: 0 }).format(b.total)} in all${b.perGuest != null ? `, ${new Intl.NumberFormat("en-US", { style: "currency", currency: comms.currency, maximumFractionDigits: 2 }).format(b.perGuest)} a guest` : ""} (worked out in code).`, "nico");
+        this.scene.setEventsScreen(screen(plan, 4));
+        await this.handOff("nico", "esme", "And the follow-up");
+        this.work("esme", "Writing the thank-you…");
+        await sleep(1500);
+        actions.log(`Esme wrote the thank-you and ${comms.feedback.length} feedback questions.`, "esme");
+      } else actions.log("The page and the invites didn't come through. The plan is ready; ask Events Desk again for the rest.", "juno");
+      this.scene.setEventsScreen(screen(plan, comms ? 5 : 2));
+      this.scene.setStatus("sloane", "Taking the plan down to Jason", "walk");
+      if (this.scene.getFloor() === 5) this.follow("sloane", 1);
+      await this.report("sloane");
+      const kit: EventKit = { plan, comms };
+      this.finish({ title: `Event kit: ${plan.name}`, markdown: eventMarkdown(kit), task, mode, extra: { kind: "events", kit } }, [...EVENTS_IDS]);
     } catch (err) {
       this.fail(err);
     } finally {

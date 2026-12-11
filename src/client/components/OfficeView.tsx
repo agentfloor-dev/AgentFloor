@@ -835,6 +835,20 @@ function ProfileCard({ id, scene, onClose }: { id: EmployeeId; scene: OfficeScen
           🎙️ Get a podcast episode from Podcast Studio
         </button>
       )}
+      {TEAM_BY_ID[id].events && (
+        <button
+          type="button"
+          className="btn block"
+          disabled={busy}
+          onClick={() => {
+            useStore.setState({ outputKind: "events", selected: null });
+            document.getElementById("task")?.focus();
+            actions.toast("Tell Events Desk about your event: what, for whom, when and where. You get the plan, a page with RSVPs, badges and the follow-up.");
+          }}
+        >
+          🎉 Get an event kit from Events Desk
+        </button>
+      )}
       {TEAM_BY_ID[id].commerce && (
         <button
           type="button"
@@ -906,7 +920,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
   const quota = useStore((s) => s.quota);
   const lastMode = useStore((s) => s.lastMode);
   const reset = quota ? new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
+  const left = (k: "task" | "chat" | "meeting" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events") => (quota?.owner ? "Unlimited" : quota ? Math.max(0, (quota.limits[k] ?? 1) - (quota.used[k] ?? 0)) : "–");
   return (
     <div className="card profile-card" role="dialog" aria-label="Rosa, Receptionist">
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}>×</button>
@@ -947,6 +961,7 @@ function RosaCard({ onClose }: { onClose: () => void }) {
         <li><b>{left("people")}</b> people kit from People Desk</li>
         <li><b>{left("legal")}</b> legal kit from Legal Desk</li>
         <li><b>{left("podcast")}</b> podcast episode from Podcast Studio</li>
+        <li><b>{left("events")}</b> event kit from Events Desk</li>
       </ul>
       {reset && <p className="muted small">Your free quota resets at {reset} (your time).</p>}
       {lastMode === "fallback" && (

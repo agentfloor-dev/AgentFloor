@@ -23,6 +23,8 @@ const BODY_CAPS: [string, number][] = [
   ["/api/podcast/publish", 2.8 * MB],
   ["/api/podcast/cover", 2.8 * MB],
   ["/api/podcast", 0.1 * MB],
+  // Events Desk: the plan travels back as the next step's brief, and an event page's details
+  ["/api/events", 0.1 * MB],
   ["/api/launch", 0.2 * MB],
   ["/api/commerce", 0.2 * MB],
   // Finance Desk level 2: up to 6 receipt photos at once, each shrunk in the browser first

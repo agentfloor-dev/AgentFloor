@@ -196,6 +196,19 @@ Six people who turn one topic into a whole podcast episode, with a cover and a f
 | **Wren** | Audio Editor | The music, the levels and the chapters. |
 | **Bea** | Cover & Clips | Covers that read at thumbnail size, and clips for social posts. |
 
+## Events Desk (floor 5)
+
+Six people who plan your meetup, workshop or launch party and help you run it. See [Events Desk](/events-desk). They're floor 5's second room, next to Podcast Studio, behind lilac glass, facing the front glass and its door.
+
+| | Role | Good for |
+|---|---|---|
+| **Sloane** | Events Lead | The plan: the goal, the format, the date and the agenda. |
+| **Remy** | Run of Show | Timing the day minute by minute, and what to do when it runs late. |
+| **Juno** | Invites & RSVPs | Event pages, invites and reminders people answer. |
+| **Ivy** | Guests & Check-in | Guest lists, name badges and the door. |
+| **Nico** | Budget & Suppliers | The cost per guest, and what to ask suppliers. |
+| **Esme** | Follow-up | Thank-yous and feedback forms. |
+
 ## Office
 
 | | Role | Good for |

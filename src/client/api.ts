@@ -335,6 +335,13 @@ export const api = {
   podcastEdit: (b: import("zod").input<typeof import("../shared/podcast").podcastEditSchema>) => post<{ ok: true }>("/api/podcast/edit", b),
   podcastDelete: (b: { id: string; key: string; n?: number }) => post<{ ok: true }>("/api/podcast/delete", b),
   podcastCover: (b: { id: string; key: string; cover: { dataUrl: string; sig: string } }) => post<{ ok: true }>("/api/podcast/cover", b),
+  eventsStart: (b: { visitorId: string; task: string }) => postHuman<import("../shared/events").EventsStartRes>("/api/events/start", b, "events"),
+  eventsStep: (step: "plan" | "comms", b: { token: string; task: string; today: string; brief?: string; context?: string }) => post<{ text: string; mode: TextRes["mode"] }>(`/api/events/${step}`, b),
+  eventPublish: (b: { visitorId: string; event: import("../shared/events").EventPage }) => postHuman<{ id: string; key: string; url: string; quota: QuotaInfo }>("/api/events/publish", b, "publish"),
+  eventUpdate: (b: { id: string; key: string; event: import("../shared/events").EventPage }) => post<{ ok: true }>("/api/events/update", b),
+  eventOwner: (b: { id: string; key: string }) => post<import("../shared/events").EventOwnerRes>("/api/events/owner", b),
+  eventCheckin: (b: { id: string; key: string; rsvp: number; in: boolean }) => post<{ ok: true }>("/api/events/checkin", b),
+  eventDelete: (b: { id: string; key: string }) => post<{ ok: true }>("/api/events/delete", b),
   esignPublish: (b: { visitorId: string; doc: import("../shared/legalplus").SignDoc }) =>
     postHuman<{ id: string; token: string; hash: string; links: { role: string; url: string }[]; track: import("../shared/legalplus").SignTrack; quota: QuotaInfo }>("/api/esign", b, "publish"),
   esignStatus: (id: string, token: string) => post<{ track: import("../shared/legalplus").SignTrack | null }>(`/api/esign/${encodeURIComponent(id)}/status`, { token }),

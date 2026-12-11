@@ -25,10 +25,12 @@ const FINANCE_RE = /\b(finance kit|finance desk|bookkeeping|cash ?flow (forecast
 const PEOPLE_RE = /\b(people kit|people desk|hiring kit|job (post|ad|description) for|interview (kit|questions|scorecard)|onboarding plan|offer letter|employee handbook|team handbook|screen(ing)? (cvs|resumes)|hire (a|an|our first|my first))\b/i;
 const LEGAL_RE = /\b(legal kit|legal desk|nda\b|non-disclosure agreement|(service|freelance|freelancer|contractor|consulting) (agreement|contract)|(draft|write|review|check|read) (me )?(a|an|my|this|the) (contract|agreement)|terms (of service|and conditions)|privacy policy|cease[- ]and[- ]desist|trademark|payment (reminder|demand) letter|final demand)/i;
 const PODCAST_RE = /\b(podcast (episode|kit|studio)|(make|record|write|produce|start) (me )?(a|an|my|our) podcast|podcast (about|on|for)|(an|the) episode of my (show|podcast))\b/i;
+const EVENTS_RE = /\b(event kit|events desk|plan (a|an|my|our) (meetup|workshop|launch party|party|event|team day|offsite|conference|webinar|meet-?up)|(organi[sz]e|run|host) (a|an|my|our) (meetup|workshop|event|launch party|team day)|run of show)\b/i;
 const SUPPORT_RE = /\b(customer (support|service)|help ?cent(er|re)|support (kit|desk|inbox)|refund policy|reply to (these|my) customers)\b/i;
 
 export function detectOutput(task: string): Exclude<OutputKind, "auto"> {
   if (PODCAST_RE.test(task)) return "podcast";
+  if (EVENTS_RE.test(task)) return "events";
   if (SUPPORT_RE.test(task)) return "support";
   if (FINANCE_RE.test(task)) return "finance";
   if (PEOPLE_RE.test(task)) return "people";

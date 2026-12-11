@@ -4010,3 +4010,21 @@ tr.octio-other td { color: #64748b; }
 .pod-script { max-height: 520px; overflow: auto; }
 .pod-danger { margin-top: 16px; }
 @media (max-width: 600px) { .pod-cover { width: 84px; height: 84px; } }
+
+/* Events Desk's kit (floor 5) */
+.events-extras .fin-tabs button.on { background: #5B21B6; border-color: #5B21B6; }
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; margin: 8px 0; }
+.ev-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ev-grid label.wide { grid-column: 1 / -1; }
+.ev-grid input, .ev-grid textarea, .ev-search, .ev-num { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; color: inherit; background: var(--card); }
+.ev-search { width: 100%; margin: 6px 0; }
+.ev-num { width: 70px; }
+.ev-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.ev-table th, .ev-table td { text-align: left; padding: 6px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.ev-table th { font-size: 11px; color: var(--muted); letter-spacing: .03em; }
+.ev-table tr.in td { background: rgba(74, 222, 128, 0.12); }
+.ev-wait { font-size: 11px; font-weight: 700; color: #7C3AED; background: #EDE9FE; border-radius: 999px; padding: 1px 8px; }
+.ev-mail { margin: 8px 0 14px; }
+.ev-mail pre { white-space: pre-wrap; font: 13px/1.5 Inter, system-ui, sans-serif; background: #F8F7FF; border: 1px solid #DDD6FE; border-radius: 10px; padding: 10px 12px; max-height: 280px; overflow: auto; }
+.ev-stat { margin: 6px 0; font-size: 13px; }
+.ev-stat ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
