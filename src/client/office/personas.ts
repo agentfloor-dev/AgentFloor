@@ -692,6 +692,36 @@ export const PERSONAS: Record<EmployeeId, Persona> = {
     desk: { top: "#FFEDD5", monitors: 1, keyboard: "normal", props: { backLeft: "flowers", frontLeft: "notebook", frontRight: "tea" } },
     habits: { coffee: 0.3, sofa: 0.2, chat: 0.3, stretch: 0.1, desk: 0.3, quirks: ["Writing a thank-you note", "Reading the feedback", "Saving a lesson for next time"], idle: [26, 62], visit: "Sharing what guests said with" },
   },
+  marlow: {
+    look: { glasses: "square", beard: "#3B2416", beardStyle: "trim", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "chart", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Asking what a number would change", "Circling the one line that moved", "Writing the summary first"], idle: [26, 62], visit: "Going over a chart with" },
+  },
+  dorian: {
+    look: { pants: "#334155", shoes: "#1F2937", build: "slim" },
+    desk: { top: "#CCFBF1", monitors: 2, keyboard: "rgb", props: { backLeft: "books", frontLeft: "penCup", frontRight: "energy" } },
+    habits: { coffee: 0.35, sofa: 0.1, chat: 0.2, stretch: 0.1, desk: 0.45, quirks: ["Removing a duplicate row", "Fixing a date format", "Trimming stray spaces"], idle: [28, 66], visit: "Showing a messy file to" },
+  },
+  anya: {
+    look: { earrings: "#FBBF24", pants: "#1E3A8A", shoes: "#111827", build: "slim" },
+    desk: { top: "#FCE7F3", monitors: 1, keyboard: "normal", tablet: true, props: { backLeft: "swatches", frontLeft: "sketchbook", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.35, quirks: ["Trying a bar chart instead", "Labelling an axis", "Deleting a 3D pie chart"], idle: [24, 60], visit: "Sketching a chart for" },
+  },
+  rhea: {
+    look: { glasses: "round", pants: "#1F2937", shoes: "#111827", build: "regular" },
+    desk: { top: "#EDE9FE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "bigMug" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Moving a number to the top", "Cutting a chart nobody reads", "Checking it on a phone"], idle: [26, 64], visit: "Showing a dashboard to" },
+  },
+  tariq: {
+    look: { headwear: "headphones", headwearColor: "#111827", pants: "#111827", shoes: "#3B2416", build: "broad" },
+    desk: { top: "#FEF3C7", monitors: 2, keyboard: "compact", props: { backLeft: "calculator", frontLeft: "notebook", frontRight: "mug" } },
+    habits: { coffee: 0.35, sofa: 0.15, chat: 0.3, stretch: 0.1, desk: 0.3, quirks: ["Counting the rows behind an answer", "Rewording a question", "Double-checking a total"], idle: [24, 60], visit: "Answering a question for" },
+  },
+  oona: {
+    look: { scarf: "#2563EB", pants: "#374151", shoes: "#1F2937", build: "slim" },
+    desk: { top: "#DCFCE7", monitors: 1, keyboard: "normal", props: { backLeft: "clock", frontLeft: "chart", frontRight: "tea" } },
+    habits: { coffee: 0.3, sofa: 0.15, chat: 0.25, stretch: 0.1, desk: 0.4, quirks: ["Lining up this week and last", "Marking what went up", "Writing the Monday note"], idle: [26, 62], visit: "Comparing the weeks with" },
+  },
   iris: {
     look: { headwear: "headset", headwearColor: "#1E3A8A", earrings: "#FDE68A", pants: "#1F2937", shoes: "#111827", build: "slim" },
     desk: { top: "#DBEAFE", monitors: 2, keyboard: "normal", props: { backLeft: "plant", frontLeft: "notebook", frontRight: "mug" } },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, LEGAL_IDS, PODCAST_IDS, EVENTS_IDS, PEOPLE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
+import { AGENT_IDS, COMMERCE_IDS, CREATIVE_IDS, FINANCE_IDS, LEGAL_IDS, PODCAST_IDS, EVENTS_IDS, DATA_IDS, PEOPLE_IDS, LAUNCH_IDS, STUDIO_IDS, TEAM } from "../../shared/team";
 import { FLOOR2_Y, FLOOR3_W, FLOOR3_Y, FLOOR4_W, FLOOR4_Y, FLOOR5_W, FLOOR5_Y, floorOf, inBuilding, LIFT, LIFT_3, LIFT_4, LIFT_5, LIFT_UP } from "../../shared/grid";
 import {
   DOORS,
@@ -263,6 +263,27 @@ describe("office layout & pathfinding", () => {
     const p = findPath(HOME_SEATS.jason, visitSpotFor("sloane"))!;
     expect(p).not.toBeNull();
     expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
+  });
+
+  it("floor 5: Data Desk desk to desk inside its walls, everyone facing the corridor glass, reachable from Events Desk and from Jason", () => {
+    for (const id of DATA_IDS) {
+      const s = HOME_SEATS[id]!;
+      expect(floorOf(s.y), id).toBe(5);
+      expect(zoneAt(s.x, s.y), id).toBe("data");
+      expect(s.facing, id).toBe("-y");
+    }
+    for (let i = 1; i < DATA_IDS.length; i++) {
+      const p = findPath(HOME_SEATS[DATA_IDS[i - 1]], visitSpotFor(DATA_IDS[i]))!;
+      expect(p, `${DATA_IDS[i - 1]} → ${DATA_IDS[i]}`).not.toBeNull();
+      expect(p.every((t) => t.y >= FLOOR5_Y)).toBe(true);
+    }
+    for (const [a, b] of [["marlow", "sloane"], ["sloane", "marlow"], ["quinn", "marlow"]] as const) expect(findPath(HOME_SEATS[a], visitSpotFor(b)), `${a} → ${b}`).not.toBeNull();
+    const p = findPath(HOME_SEATS.jason, visitSpotFor("marlow"))!;
+    expect(p).not.toBeNull();
+    expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
+    // the room keeps to its walls: you can't step through the side walls
+    expect(canStep({ x: 8, y: FLOOR5_Y + 13 }, { x: 9, y: FLOOR5_Y + 13 })).toBe(false);
+    expect(canStep({ x: 20, y: FLOOR5_Y + 13 }, { x: 21, y: FLOOR5_Y + 13 })).toBe(false);
   });
 
   it.each([4, 5])("floor %i: nobody sits with a door behind them", (fl) => {

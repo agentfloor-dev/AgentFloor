@@ -101,12 +101,18 @@ export type EmployeeId =
   | "ivy"
   | "nico"
   | "esme"
+  | "marlow"
+  | "dorian"
+  | "anya"
+  | "rhea"
+  | "tariq"
+  | "oona"
   | "hire1"
   | "hire2"
   | "hire3";
 
 export type ModelTier = "manager" | "staff" | "image" | "none";
-export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events";
+export type RoomId = "open" | "boss" | "glass" | "meeting" | "reception" | "studio" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events" | "data";
 export type HairStyle = "short" | "bob" | "long" | "bun" | "spiky" | "curly" | "bald" | "ponytail";
 
 export interface Employee {
@@ -151,6 +157,8 @@ export interface Employee {
   podcast?: boolean;
   /** Member of Events Desk, on floor 5 (Sloane leads it). */
   events?: boolean;
+  /** Member of Data Desk, on floor 5 (Marlow leads it). */
+  data?: boolean;
   /** A slot for an employee the visitor designs themselves (empty until they hire someone). */
   custom?: boolean;
   shirt: string;
@@ -1850,6 +1858,108 @@ export const TEAM: Employee[] = [
     hairStyle: "bun",
     skin: "#F3D2B8",
   },
+  {
+    id: "marlow",
+    name: "Marlow",
+    role: "Data Lead",
+    bio: "Leads Data Desk on floor 5. Asks what you'd do differently if the number went up, before looking at the number.",
+    room: "data",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    data: true,
+    skills: "Data: what a spreadsheet says, what changed and why it matters, which numbers to watch, and what to do next. Leads Data Desk; full data kits come from the Data kit output.",
+    workingStatus: "Reading the numbers…",
+    shirt: "#1E40AF",
+    hair: "#3B2416",
+    hairStyle: "short",
+    skin: "#E8B992",
+  },
+  {
+    id: "dorian",
+    name: "Dorian",
+    role: "Data Cleaning",
+    bio: "Turns the messy export into a tidy table, and tells you what he changed.",
+    room: "data",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    data: true,
+    skills: "Cleaning data: blank rows, duplicates, numbers stored as text, mixed date formats, stray spaces, and a note of every fix.",
+    workingStatus: "Tidying the file…",
+    shirt: "#0F766E",
+    hair: "#111827",
+    hairStyle: "spiky",
+    skin: "#8D5A3B",
+  },
+  {
+    id: "anya",
+    name: "Anya",
+    role: "Charts",
+    bio: "Picks the chart that answers the question, and drops the one that only looks nice.",
+    room: "data",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    data: true,
+    skills: "Charts: which chart for which question, clear axes and labels, and what each chart says in one line.",
+    workingStatus: "Drawing a chart…",
+    shirt: "#DB2777",
+    hair: "#7C2D12",
+    hairStyle: "long",
+    skin: "#F6D5BC",
+  },
+  {
+    id: "rhea",
+    name: "Rhea",
+    role: "Dashboards",
+    bio: "Builds the one page a team checks every Monday.",
+    room: "data",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    data: true,
+    skills: "Dashboards: the few numbers that matter, laid out so anyone can read them, and shared with a link.",
+    workingStatus: "Laying out the dashboard…",
+    shirt: "#7C3AED",
+    hair: "#1C1917",
+    hairStyle: "bun",
+    skin: "#C68E68",
+  },
+  {
+    id: "tariq",
+    name: "Tariq",
+    role: "Ask the Data",
+    bio: "Answers your question from your own rows, and shows you which rows.",
+    room: "data",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    data: true,
+    skills: "Questions about a spreadsheet in plain words: totals, averages, top items, counts, comparisons between groups.",
+    workingStatus: "Looking it up in the rows…",
+    shirt: "#B45309",
+    hair: "#2B1B12",
+    hairStyle: "curly",
+    skin: "#B97A57",
+  },
+  {
+    id: "oona",
+    name: "Oona",
+    role: "Weekly Report",
+    bio: "Puts this week next to last week, and says what moved.",
+    room: "data",
+    tier: "staff",
+    delegatable: true,
+    chattable: true,
+    data: true,
+    skills: "Weekly and monthly comparisons: what went up, what went down, and by how much, in plain words.",
+    workingStatus: "Comparing the weeks…",
+    shirt: "#15803D",
+    hair: "#E9C46A",
+    hairStyle: "ponytail",
+    skin: "#F3D2B8",
+  },
 ];
 
 /** The slots for employees visitors design themselves ("Hire your own"). They are filled in the
@@ -1906,6 +2016,8 @@ export const LEGAL_IDS: EmployeeId[] = ["simone", "declan", "naomi", "lorenzo", 
 export const PODCAST_IDS: EmployeeId[] = ["quinn", "jude", "nina", "max", "wren", "bea"];
 /** Events Desk, floor 5 (Sloane leads it). */
 export const EVENTS_IDS: EmployeeId[] = ["sloane", "remy", "juno", "ivy", "nico", "esme"];
+/** Data Desk, floor 5 (Marlow leads it). */
+export const DATA_IDS: EmployeeId[] = ["marlow", "dorian", "anya", "rhea", "tariq", "oona"];
 
 export function isEmployeeId(v: unknown): v is EmployeeId {
   return typeof v === "string" && v in TEAM_BY_ID;

@@ -71,7 +71,7 @@ describe("the cards", () => {
   });
 
   it("counts the desks once each", () => {
-    expect(DESK_COUNT).toBe(14);
+    expect(DESK_COUNT).toBe(15);
   });
 });
 
