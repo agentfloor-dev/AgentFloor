@@ -72,6 +72,7 @@ export function kitWhat(r: Result): string {
     case "finance": return "finance kit";
     case "people": return "people kit";
     case "legal": return "legal kit";
+    case "podcast": return "podcast episode";
     case "game": return "game kit";
     case "app": return "app plan";
     case "site": return "website plan";

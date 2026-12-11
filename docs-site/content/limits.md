@@ -20,6 +20,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Finance kits from Finance Desk | 1 |
 | People kits from People Desk | 1 |
 | Legal kits from Legal Desk | 1 |
+| Podcast episodes from Podcast Studio (the cover uses one of your images) | 1 |
 | Voice-overs and cold opens from Creative Studio | 3 |
 | Share links | 20 |
 | Voice messages (speak a task, or talk on a call) | 20 |

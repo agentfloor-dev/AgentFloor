@@ -29,15 +29,15 @@ export function WrappedApp() {
         <p className="wrp-k">{WRAPPED.year} · WRAPPED</p>
         <h1>The office's {WRAPPED.year}</h1>
         <p className="ledger-lead">
-          AgentFloor opened on {fmtDay(WRAPPED.opened)}, {WRAPPED.year}, with one floor of AI employees. {days} days later there are four floors, {data?.desks ?? 12} desks and {data?.employees ?? TEAM.filter((e) => !e.custom).length} people at them.
+          AgentFloor opened on {fmtDay(WRAPPED.opened)}, {WRAPPED.year}, with one floor of AI employees. {days} days later there are five floors, {data?.desks ?? 13} desks and {data?.employees ?? TEAM.filter((e) => !e.custom).length} people at them.
         </p>
         <div className="wrp-faces" aria-hidden="true">
           {TEAM.filter((e) => !e.custom).slice(0, 24).map((e) => <img key={e.id} src={portrait(e.id, 40)} width={40} height={40} alt="" loading="lazy" />)}
         </div>
         <section className="wrp-big" aria-label="The year in numbers">
-          <div><b>4</b><span>floors</span></div>
-          <div><b>{data?.desks ?? 12}</b><span>desks</span></div>
-          <div><b>{data?.employees ?? 88}</b><span>employees</span></div>
+          <div><b>5</b><span>floors</span></div>
+          <div><b>{data?.desks ?? 13}</b><span>desks</span></div>
+          <div><b>{data?.employees ?? TEAM.filter((e) => !e.custom).length}</b><span>employees</span></div>
           <div><b>{data?.releases ?? "…"}</b><span>releases</span></div>
         </section>
 

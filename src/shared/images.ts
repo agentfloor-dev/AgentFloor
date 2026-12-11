@@ -6,6 +6,7 @@ export const IMAGE_SIZES = {
   square: { width: 1024, height: 1024, label: "Square (feed post)" },
   portrait: { width: 768, height: 1344, label: "Portrait (story)" },
   landscape: { width: 1344, height: 768, label: "Landscape (banner, slide)" },
+  cover: { width: 1440, height: 1440, label: "Podcast cover (1440 square)" },
 } as const;
 
 export type ImageSize = keyof typeof IMAGE_SIZES;
@@ -30,7 +31,7 @@ export type ImageQuality = "fast" | "high";
 export const imageReqSchema = z.object({
   visitorId: visitorIdSchema,
   prompt: z.string().trim().min(3).max(1500),
-  size: z.enum(["square", "portrait", "landscape"]).default("square"),
+  size: z.enum(["square", "portrait", "landscape", "cover"]).default("square"),
   quality: z.enum(["fast", "high"]).default("fast"),
 });
 

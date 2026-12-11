@@ -2,7 +2,9 @@
 import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
-import type { FinanceScreenState, LegalScreenState, PeopleScreenState } from "../office/upstairs";
+import type { FinanceScreenState, LegalScreenState, PeopleScreenState, PodcastScreenState } from "../office/upstairs";
+import { PODCAST_LIMITS, clock, parsePlan, podcastMarkdown, type PodcastKit, type PodcastPlan } from "../../shared/podcast";
+import { showsUi, useShows } from "../podcast/shows";
 import { LEGAL_LIMITS, LEGAL_SECTIONS, brandMarkdown, checkQuotes, contractMarkdown, keyDates, letterMarkdown, levelCounts, parseBrand, parseContract, parseLetter, parseReview, parseTerms, redactContract, reviewMarkdown, sortClauses, termsMarkdown, type ContractDoc, type LegalKit } from "../../shared/legal";
 import { PEOPLE_LIMITS, PEOPLE_SECTIONS, fallbackScorecard, interviewMarkdown, jobMarkdown, offerMarkdown, onboardingMarkdown, parseInterview, parseJob, parseOffer, parseOnboarding, parseReviews, parseScreen, rankCandidates, reviewsMarkdown, weightedScore, type Candidate, type PeopleKit } from "../../shared/people";
 import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
@@ -10,7 +12,7 @@ import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, LEGAL_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, LEGAL_IDS, PODCAST_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, sequelTitle, withHero, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
@@ -2284,6 +2286,144 @@ ${credit}`,
       this.scene.setWorking("naomi", false);
       this.scene.setBusy("naomi", false);
       this.involved.delete("naomi");
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Podcast Studio (floor 5): Jason takes the lift up to brief Quinn; Quinn finds the one idea and hands it to
+  // Jude, who writes the script for two hosts; Nina and Max record it a batch of lines at a time while the on-air
+  // screen fills in; Bea paints the cover (one of the visitor's images; a show that has one keeps it); Wren puts
+  // the episode together and it goes up on the visitor's show with its feed; Quinn takes it down to Jason.
+  async podcast(task: string, context?: string) {
+    const pick = useShows.getState().pick;
+    const saved = pick ? useShows.getState().shows.find((x) => x.id === pick) : undefined;
+    const token = await this.begin(task, "podcast", `Podcast episode: ${task}`, undefined, (visitorId, t) => api.podcastStart({ visitorId, task: t }));
+    if (!token) return;
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const step = async <T,>(who: EmployeeId, status: string[], call: () => Promise<T>): Promise<T> => {
+      let k = 0;
+      this.work(who, status[0]);
+      window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        k = Math.min(status.length - 1, k + 1);
+        this.work(who, status[k]);
+      }, 6000);
+      try {
+        try {
+          return await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(who)} is giving it another go.`, who);
+          return await call();
+        }
+      } finally {
+        window.clearInterval(timer);
+      }
+    };
+    const screen = (p: PodcastPlan | null, episode: string, done: number): PodcastScreenState => ({
+      show: p?.show.title ?? saved?.title ?? "New show",
+      episode,
+      bars: p ? p.lines.map((l) => Math.min(1, 0.25 + l.text.length / 320)) : [],
+      done,
+    });
+    try {
+      // the show this joins: its title, description and past episode titles, from its page
+      let show: { title: string; about: string; past: string[] } | undefined;
+      let showHasCover = false;
+      if (saved) {
+        const info = (await fetch(`/api/podcast/show/${saved.id}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)) as { title: string; about: string; hasCover: boolean; episodes: { title: string }[] } | null;
+        if (info) {
+          show = { title: info.title, about: info.about, past: info.episodes.map((e) => e.title).slice(0, 12) };
+          showHasCover = info.hasCover;
+        } else showsUi.remove(saved.id);
+      }
+      const joining = show && saved ? saved : undefined;
+      actions.log("Jason took the lift to floor 5 to brief Podcast Studio.", JASON);
+      this.follow(JASON, 5);
+      await this.brief("quinn", show ? `the next episode of “${show.title}”` : "a new show and its first episode");
+      this.scene.setPodcastScreen(screen(null, "Planning the episode…", 0));
+      this.work("quinn", "Finding the one idea…");
+      await sleep(2200);
+      await this.handOff("quinn", "jude", "Here's the idea and the running order");
+      if (this.job) board.update(this.job.card, { who: "jude", col: "doing" });
+      const res = await step("jude", ["Writing the cold open…", "Writing the back-and-forth…", "Reading it out loud…", "Cutting what drags…"], () => api.podcastWrite({ token, task, show, context: context?.slice(0, 6000) }));
+      actions.noteMode(res.mode);
+      if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
+      const plan = parsePlan(res.text, task);
+      if (!plan) {
+        actions.toast("Jude's script didn't come through. Please try again.");
+        return;
+      }
+      if (show) plan.show = { ...plan.show, title: show.title, about: show.about || plan.show.about };
+      actions.log(`Jude wrote ${plan.lines.length} lines for Nina and Max: “${plan.episode.title}”.`, "jude");
+      this.scene.setPodcastScreen(screen(plan, plan.episode.title, 0));
+
+      // Nina and Max record it, a batch at a time
+      await this.handOff("jude", "nina", "The script, ready to read");
+      this.claim("max");
+      if (this.job) board.update(this.job.card, { who: "nina", col: "doing" });
+      const secs: number[] = [];
+      for (let i = 0; i < plan.lines.length; i += PODCAST_LIMITS.batch) {
+        const batch = plan.lines.slice(i, i + PODCAST_LIMITS.batch);
+        this.work("max", "On the mic…");
+        const v = await step("nina", ["On the mic…", "Another take…", "Keeping the energy up…"], () => api.podcastVoice({ token, from: i, lines: batch }));
+        secs.push(...v.secs);
+        this.scene.setPodcastScreen(screen(plan, plan.episode.title, Math.min(0.999, (i + batch.length) / plan.lines.length)));
+        actions.log(`Nina and Max recorded lines ${i + 1}–${i + batch.length} of ${plan.lines.length}.`, "nina");
+      }
+      this.scene.setWorking("nina", false);
+      this.scene.setWorking("max", false);
+
+      // Bea's cover (a show that already has one keeps it)
+      let cover: { dataUrl: string; sig: string } | undefined;
+      let coverNote: string | undefined;
+      if (!showHasCover) {
+        await this.handOff("max", "bea", "Recorded. Over to the cover");
+        const prompt = plan.cover.prompt || `A bold, simple podcast cover illustration that reads at thumbnail size, warm colours, the title "${plan.show.title}" in big clean letters, no people, no logos, no other text.`;
+        const out = await step("bea", ["Sketching the cover…", "Making the title read small…", "Picking the colours…"], () => paint(prompt, "cover", "high"));
+        if (out.ok && out.image.sig && /^data:image\/(jpeg|png);/.test(out.image.dataUrl)) {
+          cover = { dataUrl: out.image.dataUrl, sig: out.image.sig };
+          actions.log("Bea painted the cover.", "bea");
+        } else {
+          coverNote = !out.ok && out.reason === "quota" ? "Bea paints the cover with one of your daily images, and today's are used. Paint it from the kit tomorrow." : !out.ok && out.reason === "refused" ? "Bea couldn't paint that cover. Paint another from the kit." : "Bea couldn't finish the cover. Paint it again from the kit.";
+          actions.log(`No cover yet: ${coverNote}`, "bea");
+        }
+        await this.handOff("bea", "wren", cover ? "The cover's done" : "No cover yet, go ahead");
+      } else await this.handOff("max", "wren", "Recorded. It's yours");
+
+      // Wren puts it together and it goes up on the show
+      if (this.job) board.update(this.job.card, { who: "wren", col: "doing" });
+      const visitorId = useStore.getState().visitorId;
+      const pub = await step("wren", ["Setting the levels…", "Laying in the music…", "Placing the chapters…", "Putting it on the feed…"], () =>
+        api.podcastPublish({
+          token,
+          visitorId,
+          count: plan.lines.length,
+          show: joining ? { id: joining.id, key: joining.key, title: plan.show.title, about: plan.show.about, category: plan.show.category } : { title: plan.show.title, about: plan.show.about, category: plan.show.category },
+          episode: { title: plan.episode.title, description: plan.episode.description, notes: plan.notes },
+          segments: plan.segments,
+          cover,
+        }),
+      );
+      const { key, ...published } = pub;
+      if (key) showsUi.save({ id: pub.showId, key, title: plan.show.title });
+      showsUi.pick(pub.showId);
+      this.scene.setPodcastScreen(screen(plan, plan.episode.title, 1));
+      actions.log(`Wren put “${plan.episode.title}” on ${joining ? "the show" : "a new show"}: ${clock(pub.seconds)} long, ${pub.chapters.length} chapters, with its RSS feed.`, "wren");
+
+      this.scene.setStatus("quinn", "Taking the episode down to Jason", "walk");
+      if (this.scene.getFloor() === 5) this.follow("quinn", 1);
+      await this.report("quinn");
+      const kit: PodcastKit = { plan, show: { id: pub.showId, title: plan.show.title, about: plan.show.about, category: plan.show.category, isNew: !joining }, secs, published, ...(coverNote ? { coverNote } : {}) };
+      this.finish({ title: `Podcast: ${plan.episode.title}`, markdown: podcastMarkdown(kit), task, mode, extra: { kind: "podcast", kit } }, [...PODCAST_IDS].filter((id) => id !== "bea" || !showHasCover));
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
     }
   }
 

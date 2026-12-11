@@ -182,7 +182,7 @@ function Card({ id, s }: { id: WrappedCardId; s: WrappedStats }) {
           <div className="wr-floor">{s.desk!.floor}F</div>
           <h2>{cap(s.desk!.name)}</h2>
           <p className="wr-lead">{s.desk!.tasks} {s.desk!.tasks === 1 ? "task" : "tasks"} there</p>
-          <p className="wr-sub">You worked on {s.floors} of 4 floors.</p>
+          <p className="wr-sub">You worked on {s.floors} of 5 floors.</p>
         </div>
       );
     case "team":

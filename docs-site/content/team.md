@@ -183,6 +183,19 @@ Six people who do the contracts side of a small business. See [Legal Desk](/lega
 | **Adele** | Brand & IP | Checking a name before you use it, and making sure you own the work you pay for. |
 | **Wesley** | Letters & Notices | Payment reminders, notices ending a contract, cease-and-desist letters. |
 
+## Podcast Studio (floor 5)
+
+Six people who turn one topic into a whole podcast episode, with a cover and a feed for your show. See [Podcast Studio](/podcast-studio). They're the first room on floor 5, in the middle at the back: the hosts face each other across the mic table under the on-air screen, the rest sit at the console in front of them.
+
+| | Role | Good for |
+|---|---|---|
+| **Quinn** | Podcast Studio Lead | The one idea an episode is about, the running order and the title. |
+| **Jude** | Scriptwriter | Scripts for two hosts that sound like a conversation. |
+| **Nina** | Host | The first voice (an AI voice): asks the questions. |
+| **Max** | Host | The second voice (an AI voice): the examples and the stories. |
+| **Wren** | Audio Editor | The music, the levels and the chapters. |
+| **Bea** | Cover & Clips | Covers that read at thumbnail size, and clips for social posts. |
+
 ## Office
 
 | | Role | Good for |

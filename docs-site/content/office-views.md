@@ -96,20 +96,21 @@ For the full picture, see [the ledger](https://agentfloor.works/ledger): a publi
 
 When the number of $AGFL holders passes a milestone (50, 100, 250, 500, 1,000 and so on), a banner goes up on the back wall for a week. The first time you visit after a new milestone, the team celebrates: confetti, cheers, and a thank-you from Jason.
 
-## Three floors
+## Five floors
 
-The office has four floors:
+The office has five floors:
 
 - **Floor 1:** the team, App Studio and the Holder Lounge.
 - **Floor 2:** Launch Studio, Commerce Desk, Creative Studio, Onchain Desk, a lounge corner and a roof terrace.
 - **Floor 3:** the pastel floor. It sits on top of floor 2's rooms (the roof terrace stays open) and has Agent Studio with its test arena screen, Game Studio in the Gaming nook with its playtest TV and an arcade cabinet, Support Desk in the corner room by the lift with its call booth and queue screen, the boba bar by the lift, the Loft (a checkerboard rug, bean bags, swing chairs, a wavy mirror and a polaroid wall) and the vinyl corner.
 - **Floor 4:** the top floor, on top of floor 3. Finance Desk behind blue glass with its numbers screen, People Desk in the rose glass room by the lift with its hiring pipeline on the west wall, Legal Desk behind green glass along the back wall (where the boardroom was) with its contract screen, two sofas facing each other in the back-left corner, and the atrium with the coffee bar against the Legal Desk glass and a waiting sofa.
+- **Floor 5:** the newest floor, on top of floor 4. Podcast Studio is its only room so far, in the middle at the back: the hosts' mic table under the on-air screen, the console, foam on the walls and a sofa for guests. The rest of the floor is still empty.
 
 How to get around:
 
-- Switch floors with the **Floor 1 / 2 / 3 / 4** buttons next to 2D/3D. A green dot shows when someone is working on another floor.
+- Switch floors with the **Floor 1 to 5** buttons next to 2D/3D. A green dot shows when someone is working on another floor.
 - **In 2D**, a small live view of another floor sits in the top-right corner. It's the floor you were on last. Click it to go there.
-- **In 3D**, floors 1 and 2 show at once: floor 2 sits on top of floor 1, and you see floor 1 through its windows. Floor 3 shows when you pick it, and floor 4 on top of it when you pick floor 4. The floor you pick shows names and statuses, and is the one you can click.
+- **In 3D**, floors 1 and 2 show at once: floor 2 sits on top of floor 1, and you see floor 1 through its windows. Floor 3 shows when you pick it, floor 4 on top of it when you pick floor 4, and floor 5 on top of that when you pick floor 5. The floor you pick shows names and statuses, and is the one you can click.
 - People take the **lift** by the lounge on the west wall. It stops on every floor. When a job moves between floors, the view follows.
 - In walk mode, each floor stands right on top of the one below. Switching floors steps you out of the lift on the floor you picked.
 - With an avatar, click a spot on another floor and you'll ride up there.

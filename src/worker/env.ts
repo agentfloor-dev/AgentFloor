@@ -63,6 +63,10 @@ export interface Env {
   QUOTA_PEOPLE?: string;
   LEGAL_GLOBAL_PER_DAY?: string;
   QUOTA_LEGAL?: string;
+  PODCAST_GLOBAL_PER_DAY?: string;
+  QUOTA_PODCAST?: string;
+  /** the most audio Podcast Studio keeps, in MB (it lives in D1) */
+  PODCAST_MAX_MB?: string;
   QUOTA_JOBS?: string;
   JOBS_PER_DAY?: string;
   RH_EXPLORER_URL?: string;

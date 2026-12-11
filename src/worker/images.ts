@@ -116,7 +116,7 @@ async function workersAi(env: Env, model: string, prompt: string, size: ImageSiz
 
 async function openRouterImage(env: Env, prompt: string, size: ImageSize): Promise<{ dataUrl: string; cost: number }> {
   if (!env.OPENROUTER_API_KEY) throw new Error("OpenRouter not configured");
-  const aspect = size === "square" ? "square (1:1)" : size === "portrait" ? "vertical portrait (9:16)" : "wide landscape (16:9)";
+  const aspect = size === "square" || size === "cover" ? "square (1:1)" : size === "portrait" ? "vertical portrait (9:16)" : "wide landscape (16:9)";
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "Content-Type": "application/json", "HTTP-Referer": "https://agentfloor.app", "X-Title": "AgentFloor" },

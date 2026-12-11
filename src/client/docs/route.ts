@@ -130,6 +130,7 @@ export function runComposer(task: string): boolean {
   else if (out === "finance") void docs.finance(text);
   else if (out === "people") void docs.people(text);
   else if (out === "legal") void docs.legal(text);
+  else if (out === "podcast") void docs.podcast(text);
   else if (out === "sales") void docs.sales(text);
   else if (out === "board") void docs.advisors(text);
   else if (out === "research") void docs.research(text);

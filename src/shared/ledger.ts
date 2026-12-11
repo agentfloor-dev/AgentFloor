@@ -20,6 +20,7 @@ export const LEDGER_ITEMS = [
   { key: "finance", kind: "finance", label: "Finance kits" },
   { key: "people", kind: "people", label: "People kits" },
   { key: "legal", kind: "legal", label: "Legal kits" },
+  { key: "podcast", kind: "podcast", label: "Podcast episodes" },
   { key: "published", kind: "publish", label: "Pages published" },
   { key: "voice", kind: "voice", label: "Voice messages" },
   { key: "readalouds", kind: "tts", label: "Read-alouds" },

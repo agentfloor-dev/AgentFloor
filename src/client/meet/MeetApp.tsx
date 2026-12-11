@@ -3,7 +3,10 @@
 // scroll: who they are, what their desk makes, the team, tasks to try, a big statement, the line-up, questions, the door.
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { TEAM_BY_ID } from "../../shared/team";
+import { TEAM, TEAM_BY_ID } from "../../shared/team";
+
+/** everyone at a desk (not the visitor's own hires) */
+const TEAM_COUNT = TEAM.filter((e) => !e.custom).length;
 import { portrait } from "../chatapp/portrait";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -896,7 +899,7 @@ export function MeetApp() {
       )}
       {inWorld && step === "join" && (
         <div className="mt-join" key="jn">
-          <p className="mt-no">88 EMPLOYEES · 4 FLOORS · FREE</p>
+          <p className="mt-no">{TEAM_COUNT} EMPLOYEES · 5 FLOORS · FREE</p>
           <h2>Step into the office</h2>
           <div className="mt-cta">
             <a className="mt-btn" href="/office">Open the office</a>

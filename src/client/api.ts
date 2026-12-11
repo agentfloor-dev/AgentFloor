@@ -328,6 +328,13 @@ export const api = {
   // Legal Desk level 2: Declan's redline, the live privacy scan, and contracts signed online
   legalRedline: (b: { token: string; side: string; text: string; clauses: { ref: string; topic: string; level: "red" | "amber"; quote: string; means: string; ask: string }[] }) => post<{ text: string; mode: TextRes["mode"] }>("/api/legal/redline", b),
   legalScan: (b: { token: string; url: string }) => post<{ scan: import("../shared/legalplus").ScanResult }>("/api/legal/scan", b),
+  podcastStart: (b: { visitorId: string; task: string }) => postHuman<import("../shared/podcast").PodcastStartRes>("/api/podcast/start", b, "podcast"),
+  podcastWrite: (b: { token: string; task: string; show?: { title: string; about: string; past: string[] }; context?: string }) => post<{ text: string; mode: TextRes["mode"] }>("/api/podcast/write", b),
+  podcastVoice: (b: { token: string; from: number; lines: import("../shared/podcast").PodcastLine[] }) => post<import("../shared/podcast").PodcastVoiceRes>("/api/podcast/voice", b),
+  podcastPublish: (b: import("zod").input<typeof import("../shared/podcast").podcastPublishSchema>) => post<import("../shared/podcast").PodcastPublishRes>("/api/podcast/publish", b),
+  podcastEdit: (b: import("zod").input<typeof import("../shared/podcast").podcastEditSchema>) => post<{ ok: true }>("/api/podcast/edit", b),
+  podcastDelete: (b: { id: string; key: string; n?: number }) => post<{ ok: true }>("/api/podcast/delete", b),
+  podcastCover: (b: { id: string; key: string; cover: { dataUrl: string; sig: string } }) => post<{ ok: true }>("/api/podcast/cover", b),
   esignPublish: (b: { visitorId: string; doc: import("../shared/legalplus").SignDoc }) =>
     postHuman<{ id: string; token: string; hash: string; links: { role: string; url: string }[]; track: import("../shared/legalplus").SignTrack; quota: QuotaInfo }>("/api/esign", b, "publish"),
   esignStatus: (id: string, token: string) => post<{ track: import("../shared/legalplus").SignTrack | null }>(`/api/esign/${encodeURIComponent(id)}/status`, { token }),

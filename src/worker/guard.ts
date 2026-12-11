@@ -19,6 +19,10 @@ const BODY_CAPS: [string, number][] = [
   // a poster Pablo painted (the picture itself, up to ~1.9 MB as a data URL)
   ["/api/contest/enter/poster", 2 * MB],
   ["/api/contest", 0.01 * MB],
+  // Podcast Studio: the episode carries Bea's painted cover (a 1440 square, up to ~2 MB as a data URL)
+  ["/api/podcast/publish", 2.8 * MB],
+  ["/api/podcast/cover", 2.8 * MB],
+  ["/api/podcast", 0.1 * MB],
   ["/api/launch", 0.2 * MB],
   ["/api/commerce", 0.2 * MB],
   // Finance Desk level 2: up to 6 receipt photos at once, each shrunk in the browser first

@@ -2544,7 +2544,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .floor-switch button[aria-pressed="true"] { background: #FFB020; color: #0F172A; }
 .floor-switch .fs-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 2px #fff; }
 .floor-switch .fs-label { font: 700 11px var(--font); color: var(--muted); padding: 0 4px 0 9px; letter-spacing: .04em; }
-@media (max-width: 860px) { .floor-switch { left: 132px; bottom: 30px; } .floor-switch .fs-label { display: none; } }
+@media (max-width: 860px) { .floor-switch { left: 132px; bottom: 30px; } .floor-switch .fs-label { display: none; } .floor-switch button { width: 30px; height: 32px; } }
 .launch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 /* the other floor, live, in the corner of the 2D view */
 .mini-floor { position: absolute; right: 14px; top: 66px; z-index: 8; width: 250px; height: 158px; padding: 0; border: 2px solid #fff; border-radius: 14px; overflow: hidden; background: #dbe8fb; cursor: pointer; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22); }
@@ -2940,10 +2940,10 @@ table.tokenomics td:first-child input { min-width: 9em; }
 .news-list .tone.bad { background: rgba(220,38,38,.12); color: #B91C1C; }
 .news-alert { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(220,38,38,.08); }
 .news-alert b { color: #B91C1C; margin-right: 4px; }
-.news-pill { position: absolute; left: 368px; bottom: 14px; z-index: 9; display: flex; gap: 6px; align-items: center; height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text, #0F172A); font: 800 13px var(--font); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); cursor: pointer; }
+.news-pill { position: absolute; left: 404px; bottom: 14px; z-index: 9; display: flex; gap: 6px; align-items: center; height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text, #0F172A); font: 800 13px var(--font); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); cursor: pointer; }
 .news-pill .np-dot { width: 8px; height: 8px; border-radius: 50%; background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .2); }
 .news-modal { max-width: 620px; }
-@media (max-width: 860px) { .news-pill { left: 296px; bottom: 30px; height: 40px; padding: 0 12px; } }
+@media (max-width: 860px) { .news-pill { left: 302px; bottom: 30px; height: 40px; padding: 0 12px; } }
 .arrange-tool.holder { border-color: #F5C451 !important; }
 .arrange-holder { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #F5C451; color: #3B2A00; }
 .gallery-card .gc-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -3986,3 +3986,27 @@ tr.octio-other td { color: #64748b; }
 .stats-table th:first-child, .stats-table td:first-child { text-align: left; }
 .stats-table th { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .stats-table.small { font-size: 13px; }
+
+/* Podcast Studio's kit (floor 5) */
+.podcast-extras .fin-tabs button.on { background: #7C2D12; border-color: #7C2D12; }
+.pod-head { display: flex; gap: 14px; align-items: flex-start; }
+.pod-head h4 { margin: 2px 0 4px; font: 700 18px/1.25 "Space Grotesk", Inter, sans-serif; }
+.pod-cover { width: 112px; height: 112px; border-radius: 12px; border: 1px solid var(--line); object-fit: cover; flex: none; }
+.pod-nocover { display: grid; place-items: center; text-align: center; padding: 8px; background: linear-gradient(160deg, #7C2D12, #FB923C); color: #fff; font: 700 13px/1.2 "Space Grotesk", Inter, sans-serif; }
+.pod-links a { font-weight: 600; }
+.pod-audio { width: 100%; margin: 12px 0 6px; }
+.pod-chapters { list-style: none; font-size: 13px; padding: 0; margin: 6px 0 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 12px; }
+.pod-chapters .link { background: none; border: 0; padding: 0; color: var(--ink, #0f172a); cursor: pointer; text-align: left; font: inherit; }
+.pod-chapters .link b { color: #7C2D12; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.pod-feed { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 13px; }
+.pod-feed code { word-break: break-all; flex: 1 1 220px; }
+.pod-note { background: #FFF7ED; border-radius: 10px; padding: 8px 10px; }
+.pod-form { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.pod-form input, .pod-form select { flex: 1 1 160px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; }
+.pod-clip-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.pod-clip-row figure { margin: 0; width: 150px; }
+.pod-clip-row video { width: 150px; aspect-ratio: 9 / 16; border-radius: 10px; background: #1C1210; }
+.pod-clip-row figcaption { font-size: 12px; text-align: center; margin-top: 4px; }
+.pod-script { max-height: 520px; overflow: auto; }
+.pod-danger { margin-top: 16px; }
+@media (max-width: 600px) { .pod-cover { width: 84px; height: 84px; } }

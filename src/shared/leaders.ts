@@ -22,7 +22,7 @@ export const LEADERS: Leader[] = [
     id: "jason",
     desk: "The whole office",
     floor: 1,
-    line: "Give him one task. He splits it up, hands each part to the right person on four floors, checks the work and brings you one clear result.",
+    line: "Give him one task. He splits it up, hands each part to the right person on five floors, checks the work and brings you one clear result.",
     world: { top: "#0B2A8C", bottom: "#2F6BFF", glow: "#9DBBFF", accent: "#FFC864" },
     makes: ["One clear report from a whole team's work", "A project split into steps, each one done by the right person", "Plans, research and documents, checked before you see them"],
     tries: ["Write a launch plan for my bakery", "Compare three project tools for a five-person team", "Turn my meeting notes into a one-page brief"],

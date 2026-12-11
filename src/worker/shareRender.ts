@@ -134,7 +134,7 @@ function previewTags(title: string, p: SharePreview): string {
 `;
 }
 
-function shell(title: string, body: string, preview?: SharePreview): string {
+export function shell(title: string, body: string, preview?: SharePreview): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)} · AgentFloor</title>
 ${preview ? previewTags(title, preview) : ""}<style>${CSS}</style></head><body>
