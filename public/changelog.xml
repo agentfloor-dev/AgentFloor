@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Fri, 11 Dec 2026 05:40:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 12 Dec 2026 01:00:00 GMT</lastBuildDate>
+<item>
+<title>Events Desk on floor 5</title>
+<link>https://agentfloor.works/changelog#2026-12-12-e391117</link>
+<guid isPermaLink="false">agentfloor-2026-12-12-e391117</guid>
+<pubDate>Sat, 12 Dec 2026 01:00:00 GMT</pubDate>
+<description>Floor 5 gets a second room: Events Desk, next to Podcast Studio. Sloane, Remy, Juno, Ivy, Nico and Esme plan your meetup, workshop or launch party: the agenda, a run of show minute by minute and the checklist. Your event gets its own page with a real RSVP form, a waitlist when it's full and a calendar file. The kit adds the guest list with check-in at the door, name badges to print, the invite, reminder and thank-you, the budget per guest worked out in code, and a feedback form without names afterwards. Event pages and their RSVPs are deleted 30 days after the event.</description>
+</item>
 <item>
 <title>Quinn on the front page</title>
 <link>https://agentfloor.works/changelog#2026-12-11-7ee1294</link>
