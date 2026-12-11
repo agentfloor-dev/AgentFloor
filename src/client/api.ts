@@ -342,6 +342,12 @@ export const api = {
   eventOwner: (b: { id: string; key: string }) => post<import("../shared/events").EventOwnerRes>("/api/events/owner", b),
   eventCheckin: (b: { id: string; key: string; rsvp: number; in: boolean }) => post<{ ok: true }>("/api/events/checkin", b),
   eventDelete: (b: { id: string; key: string }) => post<{ ok: true }>("/api/events/delete", b),
+  dataStart: (b: { visitorId: string; task: string }) => postHuman<import("../shared/datadesk").DataStartRes>("/api/datadesk/start", b, "datadesk"),
+  dataStep: (step: "read" | "weekly" | "ask", b: { token: string; task: string; facts: string; question?: string }) => post<{ text: string; mode: TextRes["mode"] }>(`/api/datadesk/${step}`, b),
+  dashPublish: (b: { visitorId: string; dash: import("../shared/datadesk").DashPage }) => postHuman<{ id: string; key: string; url: string; quota: QuotaInfo }>("/api/datadesk/publish", b, "publish"),
+  dashUpdate: (b: { id: string; key: string; dash: import("../shared/datadesk").DashPage }) => post<{ ok: true }>("/api/datadesk/update", b),
+  dashViews: (b: { id: string; key: string }) => post<{ views: number; updated: number; expires: number }>("/api/datadesk/views", b),
+  dashDelete: (b: { id: string; key: string }) => post<{ ok: true }>("/api/datadesk/delete", b),
   esignPublish: (b: { visitorId: string; doc: import("../shared/legalplus").SignDoc }) =>
     postHuman<{ id: string; token: string; hash: string; links: { role: string; url: string }[]; track: import("../shared/legalplus").SignTrack; quota: QuotaInfo }>("/api/esign", b, "publish"),
   esignStatus: (id: string, token: string) => post<{ track: import("../shared/legalplus").SignTrack | null }>(`/api/esign/${encodeURIComponent(id)}/status`, { token }),

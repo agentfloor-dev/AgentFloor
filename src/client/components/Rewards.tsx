@@ -74,6 +74,7 @@ export function kitWhat(r: Result): string {
     case "legal": return "legal kit";
     case "podcast": return "podcast episode";
     case "events": return "event kit";
+    case "datadesk": return "data kit";
     case "game": return "game kit";
     case "app": return "app plan";
     case "site": return "website plan";

@@ -3,6 +3,7 @@ import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
 import type { EventsScreenState, FinanceScreenState, LegalScreenState, PeopleScreenState, PodcastScreenState } from "../office/upstairs";
+import { answerText, chartData, checkNumbers, cleanQuery, columnsForTeam, compareLast, DATADESK_LIMITS, defaultCharts, factsForTeam, kitMarkdown as dataKitMarkdown, parseReading, parseWeekly, readTable, runQuery, type Ask as DataAsk, type Chart as DataChart, type ChartKind, type DataKit } from "../../shared/datadesk";
 import { budgetTotals, daysTo, eventMarkdown, parseComms, parsePlan as parseEventPlan, whenText, type EventKit, type EventPlan } from "../../shared/events";
 import { PODCAST_LIMITS, clock, parsePlan, podcastMarkdown, type PodcastKit, type PodcastPlan } from "../../shared/podcast";
 import { showsUi, useShows } from "../podcast/shows";
@@ -13,7 +14,7 @@ import { costMeter } from "../trust/cost";
 import { memory } from "../trust/memory";
 import { currentProfileBlock } from "../profile/profile";
 import { langCode, type DeckSpec } from "../../shared/docs";
-import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, LEGAL_IDS, PODCAST_IDS, EVENTS_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
+import { AGENT_IDS, FINANCE_IDS, PEOPLE_IDS, LEGAL_IDS, PODCAST_IDS, EVENTS_IDS, DATA_IDS, GAME_IDS, SUPPORT_IDS, COMMERCE_IDS, CREATIVE_IDS, LAUNCH_IDS, ONCHAIN_IDS, STUDIO_IDS, TEAM_BY_ID, type EmployeeId } from "../../shared/team";
 import { ONCHAIN_SECTIONS, type OnchainStartRes } from "../../shared/onchain";
 import { GAME_LIMITS, GAME_SECTIONS, PLAYTEST_NAMES, gameMarkdown, parseGameArt, parseGameCode, parseGameDesign, parseGameLevels, parseGameSound, runScore as gameScore, sequelTitle, withHero, type GameKit } from "../../shared/gamestudio";
 import { runPlaytest } from "../game/playtest";
@@ -2520,6 +2521,160 @@ ${credit}`,
     } finally {
       window.clearInterval(timer);
       this.end();
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Data Desk (floor 5): Jason takes the lift up to brief Marlow. Dorian's tidying and every number are worked out
+  // here in the browser (the file never leaves it); Marlow and Anya read the column totals and pick the charts,
+  // Oona writes the weekly note from this period against the last, and Rhea lays out the dashboard. Questions
+  // afterwards go to Tariq (dataAsk), whose query runs here on the rows.
+  async datadesk(task: string, sheet?: { name: string; rows: Cell[][] }) {
+    if (!sheet) {
+      actions.toast("Attach a CSV or Excel file with Data kit picked: Data Desk reads it in your browser.");
+      return;
+    }
+    let read: ReturnType<typeof readTable>;
+    try {
+      read = readTable(sheet.rows, sheet.name);
+    } catch {
+      actions.toast("Data Desk couldn't read that file. Try saving it as CSV.");
+      return;
+    }
+    if (read.table.rows.length < 2 || read.table.columns.length < 1) {
+      actions.toast("That file has fewer than two rows of data after tidying.");
+      return;
+    }
+    const token = await this.begin(task, "data", `Data kit: ${sheet.name}`, undefined, (visitorId, t) => api.dataStart({ visitorId, task: t }));
+    if (!token) return;
+    let mode: Result["mode"] = "normal";
+    let timer = 0;
+    const step = async <T,>(who: EmployeeId, status: string[], call: () => Promise<T>): Promise<T> => {
+      let k = 0;
+      this.work(who, status[0]);
+      window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        k = Math.min(status.length - 1, k + 1);
+        this.work(who, status[k]);
+      }, 6000);
+      try {
+        try {
+          return await call();
+        } catch (err) {
+          if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+          actions.log(`${name(who)} is giving it another go.`, who);
+          return await call();
+        }
+      } finally {
+        window.clearInterval(timer);
+      }
+    };
+    const { table, cleaning } = read;
+    const kit: DataKit = { name: shortTitle(task.length >= 3 && !/^a data kit from /i.test(task) ? task : sheet.name.replace(/\.[a-z0-9]+$/i, "")), file: sheet.name, table, cleaning, reading: null, charts: [], compare: null, weekly: null, asks: [] };
+    try {
+      actions.log("Jason took the lift to floor 5 to brief Data Desk.", JASON);
+      this.follow(JASON, 5);
+      await this.brief("marlow", `read ${sheet.name} and say what it means`);
+      await this.handOff("marlow", "dorian", "First, tidy the file");
+      this.work("dorian", "Tidying the file…");
+      await sleep(1600);
+      const fixed = cleaning.fixes.reduce((a, f) => a + f.n, 0);
+      actions.log(fixed ? `Dorian tidied ${sheet.name} in your browser: ${cleaning.fixes.map((f) => `${f.n.toLocaleString("en-US")} ${f.what}`).join(", ")}. ${cleaning.rowsOut.toLocaleString("en-US")} rows left.` : `Dorian checked ${sheet.name} in your browser: ${cleaning.rowsOut.toLocaleString("en-US")} rows, nothing needed fixing.`, "dorian");
+      const personal = table.columns.filter((c) => c.kind === "personal");
+      if (personal.length) actions.log(`Dorian kept ${personal.map((c) => `“${c.name}”`).join(", ")} in your browser: ${personal.length === 1 ? "it looks" : "they look"} personal.`, "dorian");
+      kit.compare = compareLast(table);
+      const facts = factsForTeam(table, cleaning, kit.compare);
+      await this.handOff("dorian", "marlow", "Tidy. Only totals go to the team");
+      if (this.job) board.update(this.job.card, { who: "marlow", col: "doing" });
+      const rr = await step("marlow", ["Reading the totals…", "Asking what would change a decision…", "Picking the charts with Anya…"], () => api.dataStep("read", { token, task, facts }));
+      actions.noteMode(rr.mode);
+      if (rr.mode === "demo" || (rr.mode === "fallback" && mode === "normal")) mode = rr.mode;
+      kit.reading = parseReading(rr.text, table, facts);
+      if (kit.reading?.dashTitle) kit.name = kit.reading.dashTitle;
+      if (kit.reading) actions.log(`Marlow wrote ${kit.reading.findings.length} findings${kit.reading.dropped.length ? ` (and took out ${kit.reading.dropped.length} line${kit.reading.dropped.length === 1 ? "" : "s"} with a number that wasn't in the file)` : ""}.`, "marlow");
+      await this.handOff("marlow", "anya", "Draw these");
+      this.work("anya", "Drawing the charts…");
+      const specs = [...(kit.reading?.charts ?? [])];
+      for (const d of defaultCharts(table)) if (specs.length < 4 && !specs.some((x) => JSON.stringify(x.query) === JSON.stringify(d.query))) specs.push(d);
+      kit.charts = specs.map((sp) => ({ ...sp, answer: runQuery(table, sp.query) })).filter((c) => !c.answer.error && c.answer.rows.length).slice(0, DATADESK_LIMITS.charts);
+      await sleep(1500);
+      actions.log(`Anya drew ${kit.charts.length} charts, every number worked out from your file in the browser.`, "anya");
+      if (kit.compare) {
+        await this.handOff("anya", "oona", `And the latest ${kit.compare.period} against the last`);
+        const wr = await step("oona", ["Lining up the two periods…", "Marking what went up…", "Writing the Monday note…"], () => api.dataStep("weekly", { token, task, facts }));
+        actions.noteMode(wr.mode);
+        kit.weekly = parseWeekly(wr.text, facts);
+        actions.log(`Oona compared ${kit.compare.cur.from} to ${kit.compare.cur.to} with the ${kit.compare.period} before.`, "oona");
+        await this.handOff("oona", "rhea", "Lay it out");
+      } else {
+        actions.log("The file has no dates over two weeks or more, so there's no week-against-week note.", "oona");
+        await this.handOff("anya", "rhea", "Lay it out");
+      }
+      this.work("rhea", "Laying out the dashboard…");
+      await sleep(1400);
+      actions.log("Rhea laid out the dashboard: publish it from the kit to share a link with totals only.", "rhea");
+      this.scene.setStatus("marlow", "Taking the kit down to Jason", "walk");
+      if (this.scene.getFloor() === 5) this.follow("marlow", 1);
+      await this.report("marlow");
+      this.finish({ title: `Data kit: ${kit.name}`, markdown: dataKitMarkdown(kit), task, mode, extra: { kind: "datadesk", kit, token, tokenExp: Date.now() + DATADESK_LIMITS.ttlSeconds * 1000 - 60_000 } }, [...DATA_IDS]);
+    } catch (err) {
+      this.fail(err);
+    } finally {
+      window.clearInterval(timer);
+      this.end();
+    }
+  }
+
+  /** Ask the data: Tariq turns the question into a query, and it runs here on the rows. */
+  async dataAsk(resultId: string, question: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    const ex = r?.extra;
+    if (!r || ex?.kind !== "datadesk") return;
+    const q = question.trim().slice(0, DATADESK_LIMITS.questionChars);
+    if (q.length < 3) return actions.toast("Ask a question about the file.");
+    if (!ex.token || (ex.tokenExp ?? 0) < Date.now()) return actions.toast("This Data Desk session has ended. Ask the desk for a new kit to ask more questions.");
+    const st = useStore.getState();
+    if (st.running || st.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    useStore.setState({ running: true });
+    this.claim("tariq");
+    try {
+      this.follow("tariq", 5);
+      this.work("tariq", "Looking it up in the rows…");
+      const t = ex.kit.table;
+      const facts = `Columns:\n${columnsForTeam(t)}\n\nRows: ${t.rows.length}.`;
+      const res = await api.dataStep("ask", { token: ex.token, task: r.task.length >= 3 ? r.task : "Data kit", facts, question: q });
+      actions.noteMode(res.mode);
+      let ask: DataAsk;
+      const s = res.text.indexOf("{"), e = res.text.lastIndexOf("}");
+      let j: Record<string, unknown> | null = null;
+      try {
+        j = s >= 0 && e > s ? JSON.parse(res.text.slice(s, e + 1)) : null;
+      } catch {
+        j = null;
+      }
+      const query = j && !j.cannot ? cleanQuery(j.query, t) : null;
+      if (!query) {
+        const why = typeof j?.cannot === "string" ? j.cannot.slice(0, 300) : "Tariq couldn't turn that into a question this file can answer. Try naming the column.";
+        ask = { q, query: null, text: checkNumbers([why], "").kept[0] ?? why, chart: null, rowIdx: [] };
+      } else {
+        const answer = runQuery(t, query);
+        const kind: ChartKind = query.period ? "line" : !query.by ? "number" : j?.kind === "hbar" || answer.rows.length > 8 ? "hbar" : "bar";
+        const chart: DataChart = { title: typeof j?.title === "string" && j.title.trim() ? j.title.trim().slice(0, 80) : q.slice(0, 80), why: "", kind, query, answer };
+        ask = { q, query, text: answerText(query, answer), chart: answer.error || !answer.rows.length ? null : chartData(chart), rowIdx: answer.rowIdx };
+      }
+      const cur = useStore.getState().results.find((x) => x.id === resultId)?.extra;
+      if (cur?.kind !== "datadesk") return;
+      const kit = { ...cur.kit, asks: [ask, ...cur.kit.asks].slice(0, 20) };
+      actions.updateExtra(resultId, { ...cur, kit });
+      actions.log(`Tariq answered “${q.slice(0, 80)}”${ask.query ? ` from ${runQuery(t, { ...ask.query, by: null, period: null }).matched.toLocaleString("en-US")} rows` : ""}.`, "tariq");
+    } catch (err) {
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This Data Desk session has run out of steps. Ask the desk for a new kit to ask more questions.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("tariq", false);
+      this.scene.setBusy("tariq", false);
+      this.involved.delete("tariq");
     }
   }
 

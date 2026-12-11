@@ -97,6 +97,7 @@ export const POINTS: { kind: string; label: string; points: number }[] = [
   { kind: "legal", label: "A legal kit", points: 15 },
   { kind: "podcast", label: "A podcast episode", points: 15 },
   { kind: "events", label: "An event kit", points: 15 },
+  { kind: "datadesk", label: "A data kit", points: 15 },
   { kind: "meeting", label: "A meeting with minutes", points: 8 },
   { kind: "image", label: "An image from Pablo", points: 3 },
   { kind: "recipe", label: "A recipe shared", points: 5 },

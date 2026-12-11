@@ -115,6 +115,7 @@ export type ResultExtra =
   | { kind: "legal"; kit: import("../shared/legal").LegalKit; token?: string; tokenExp?: number }
   | { kind: "podcast"; kit: import("../shared/podcast").PodcastKit }
   | { kind: "events"; kit: import("../shared/events").EventKit }
+  | { kind: "datadesk"; kit: import("../shared/datadesk").DataKit; token?: string; tokenExp?: number; dash?: { id: string; url: string } }
   | { kind: "prospects"; list: import("../shared/trust").Prospect[]; brief: string }
   | { kind: "board"; views: import("../shared/trust").AdvisorView[]; verdict: import("../shared/trust").BoardVerdict }
   | { kind: "game"; task: string; kit: import("../shared/gamestudio").GameKit; token?: string; tokenExp?: number; published?: PublishedPage; remixOf?: string }
@@ -177,7 +178,7 @@ export interface PublishedPage {
 }
 
 export type DocAction = "auto" | "analyze" | "read" | "translate";
-export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events" | "sales" | "board" | "debate" | "project" | "business";
+export type OutputKind = "auto" | "text" | "research" | "sheet" | "slides" | "image" | "site" | "app" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events" | "datadesk" | "sales" | "board" | "debate" | "project" | "business";
 
 export interface MeetingResult {
   minutes: Minutes;

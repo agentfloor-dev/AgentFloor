@@ -209,6 +209,19 @@ Six people who plan your meetup, workshop or launch party and help you run it. S
 | **Nico** | Budget & Suppliers | The cost per guest, and what to ask suppliers. |
 | **Esme** | Follow-up | Thank-yous and feedback forms. |
 
+## Data Desk (floor 5)
+
+Six people who read a spreadsheet for you: the file is tidied and added up in your browser, and they see totals only. See [Data Desk](/data-desk). They're floor 5's third room, along the front across the corridor from Podcast Studio, behind blue glass, facing the glass and its door.
+
+| | Role | Good for |
+|---|---|---|
+| **Marlow** | Data Lead | What a file says, what changed and what to do next. |
+| **Dorian** | Data Cleaning | Tidying a messy export, with a note of every fix. |
+| **Anya** | Charts | The chart that answers the question. |
+| **Rhea** | Dashboards | One page a team checks every Monday. |
+| **Tariq** | Ask the Data | Questions in plain words, answered from the rows. |
+| **Oona** | Weekly Report | This week against last week, in plain words. |
+
 ## Office
 
 | | Role | Good for |

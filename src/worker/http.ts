@@ -46,7 +46,7 @@ export const tokenError = (c: C, what = "task") =>
   c.json<ApiError>({ error: `This ${what} session has expired. Please start again.`, code: "token" }, 401);
 
 /** The studios each start their own session ("app-…", "site-…"), with their own quota and daily cap. */
-export type StudioKind = "app" | "site" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events";
+export type StudioKind = "app" | "site" | "launch" | "commerce" | "creative" | "onchain" | "agent" | "game" | "support" | "finance" | "people" | "legal" | "podcast" | "events" | "datadesk";
 export const studioSessionId = (kind: StudioKind) => `${kind}-${randomId()}`;
 
 /**

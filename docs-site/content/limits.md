@@ -22,6 +22,7 @@ AgentFloor is free. To keep it that way for everyone, each visitor gets a daily 
 | Legal kits from Legal Desk | 1 |
 | Podcast episodes from Podcast Studio (the cover uses one of your images) | 1 |
 | Event kits from Events Desk (publishing the event page uses a publish) | 1 |
+| Data kits from Data Desk (publishing the dashboard uses a publish) | 1 |
 | Voice-overs and cold opens from Creative Studio | 3 |
 | Share links | 20 |
 | Voice messages (speak a task, or talk on a call) | 20 |

@@ -54,6 +54,13 @@ export function runComposer(task: string): boolean {
     useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
     return true;
   }
+  if (att?.kind === "sheet" && s.outputKind === "datadesk") {
+    // Data Desk reads the file in the browser: Dorian tidies it and every number is worked out by code
+    const sheet = att.sheets[s.docSheet] ?? att.sheets[0];
+    void docs.datadesk(text.length >= 3 ? text : `A data kit from ${att.name}`, { name: att.name, rows: sheet.rows });
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
   if (att?.kind === "doc" && s.outputKind === "people") {
     // People Desk reads a job description, a handbook or notes as context (CVs are screened inside the kit)
     void docs.people(text.length >= 3 ? text : `A people kit from ${att.name}`, documentText(att).slice(0, 16_000));
@@ -132,6 +139,7 @@ export function runComposer(task: string): boolean {
   else if (out === "legal") void docs.legal(text);
   else if (out === "podcast") void docs.podcast(text);
   else if (out === "events") void docs.events(text);
+  else if (out === "datadesk") void docs.datadesk(text);
   else if (out === "sales") void docs.sales(text);
   else if (out === "board") void docs.advisors(text);
   else if (out === "research") void docs.research(text);

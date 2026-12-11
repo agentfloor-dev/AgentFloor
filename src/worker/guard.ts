@@ -25,6 +25,8 @@ const BODY_CAPS: [string, number][] = [
   ["/api/podcast", 0.1 * MB],
   // Events Desk: the plan travels back as the next step's brief, and an event page's details
   ["/api/events", 0.1 * MB],
+  // Data Desk: column profiles and totals only (the file stays in the browser), and a dashboard's chart totals
+  ["/api/datadesk", 0.12 * MB],
   ["/api/launch", 0.2 * MB],
   ["/api/commerce", 0.2 * MB],
   // Finance Desk level 2: up to 6 receipt photos at once, each shrunk in the browser first

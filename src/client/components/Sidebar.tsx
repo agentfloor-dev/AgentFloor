@@ -87,13 +87,16 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   // Events Desk plans from what you type (the event page is published from the kit)
   const eventsMode = outputKind === "events" && !attachment;
   const evLeft = quota ? Math.max(0, (quota.limits.events ?? 1) - (quota.used.events ?? 0)) : null;
+  // Data Desk needs a spreadsheet: it's read, tidied and added up in the browser
+  const dataMode = outputKind === "datadesk" && (!attachment || attachment.kind === "sheet");
+  const dataLeft = quota ? Math.max(0, (quota.limits.datadesk ?? 1) - (quota.used.datadesk ?? 0)) : null;
   const onchainMode = outputKind === "onchain" && !attachment;
   const ocLeft = quota ? Math.max(0, (quota.limits.onchain ?? 1) - (quota.used.onchain ?? 0)) : null;
   const canRun =
     !!runner &&
     !running &&
     !meetingOpen &&
-    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : onchainMode ? ocLeft !== 0 : financeMode ? finLeft !== 0 : peopleMode ? pplLeft !== 0 : legalMode ? lglLeft !== 0 : podcastMode ? podLeft !== 0 : eventsMode ? evLeft !== 0 : left !== 0) &&
+    (imageMode ? imgLeft !== 0 : siteMode ? siteLeft !== 0 : appMode ? appLeft !== 0 : commerceMode ? comLeft !== 0 : creativeMode ? crLeft !== 0 : onchainMode ? ocLeft !== 0 : financeMode ? finLeft !== 0 : peopleMode ? pplLeft !== 0 : legalMode ? lglLeft !== 0 : podcastMode ? podLeft !== 0 : eventsMode ? evLeft !== 0 : dataMode ? dataLeft !== 0 && !!attachment : left !== 0) &&
     (task.trim().length >= 3 || !!attachment);
   const run = (text = task) => {
     if (!runner || running || meetingOpen) return;
@@ -102,7 +105,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
 
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
-      <label htmlFor="task" className="composer-label">{eventsMode ? "Ask Events Desk for an event kit" : podcastMode ? "Ask Podcast Studio for an episode" : legalMode ? "Ask Legal Desk for a legal kit" : peopleMode ? "Ask People Desk for a people kit" : imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : outputKind === "business" && !attachment ? "Start a business with the whole office" : "Assign a task to Jason"}</label>
+      <label htmlFor="task" className="composer-label">{dataMode ? "Ask Data Desk for a data kit" : eventsMode ? "Ask Events Desk for an event kit" : podcastMode ? "Ask Podcast Studio for an episode" : legalMode ? "Ask Legal Desk for a legal kit" : peopleMode ? "Ask People Desk for a people kit" : imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : outputKind === "business" && !attachment ? "Start a business with the whole office" : "Assign a task to Jason"}</label>
       <div className="composer-input">
       <textarea
         id="task"
@@ -110,7 +113,11 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
         maxLength={LIMITS.taskChars}
         value={task}
         placeholder={
-          commerceMode && attachment
+          dataMode && attachment
+            ? "What do you want to know from this file? (optional) e.g. “Which products are growing, and which region should we push next month?”"
+            : dataMode
+            ? "Attach a CSV or Excel file (the paperclip): Data Desk tidies it and works out every number in your browser. Only totals go to the team."
+            : commerceMode && attachment
             ? "Tell Commerce Desk about the shop (optional): where you sell, who buys, what's not working"
             : financeMode && attachment
             ? "Tell Finance Desk about the business (optional): what you sell, where you're based, what worries you"
@@ -211,6 +218,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
                 <option value="legal">Legal kit (Legal Desk)</option>
                 <option value="podcast">Podcast episode (Podcast Studio)</option>
                 <option value="events">Event kit (Events Desk)</option>
+                <option value="datadesk">Data kit (Data Desk, from a spreadsheet)</option>
                 <option value="sales">Target companies (sales desk)</option>
                 <option value="board">Board of Advisors (stress-test an idea)</option>
                 <option value="debate">Team meeting (watch them discuss)</option>
@@ -233,8 +241,9 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           {attachment?.kind === "sheet" && (
             <label className="output-select">
               <span className="sr-only">What to do with the spreadsheet</span>
-              <select value={outputKind === "commerce" ? "commerce" : "auto"} onChange={(e) => useStore.setState({ outputKind: e.target.value === "commerce" ? "commerce" : "auto" })} title="What should the team do with the spreadsheet?">
+              <select value={outputKind === "commerce" || outputKind === "datadesk" ? outputKind : "auto"} onChange={(e) => useStore.setState({ outputKind: e.target.value === "commerce" || e.target.value === "datadesk" ? e.target.value : "auto" })} title="What should the team do with the spreadsheet?">
                 <option value="auto">Sofia analyses it</option>
+                <option value="datadesk">Data kit: charts, what changed, a dashboard (Data Desk)</option>
                 <option value="commerce">Store kit from these products (Commerce Desk)</option>
               </select>
             </label>
@@ -287,7 +296,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
           <button type="button" className="btn danger" onClick={() => runner?.cancel()}>Cancel</button>
         ) : (
           <button type="button" className="btn primary" disabled={!canRun} onClick={() => run()}>
-            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : financeMode ? "Give to Finance Desk" : peopleMode ? "Give to People Desk" : legalMode ? "Give to Legal Desk" : podcastMode ? "Give to Podcast Studio" : eventsMode ? "Give to Events Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : outputKind === "business" && !attachment ? "Give to the whole office" : "Give to Jason"}
+            {running ? "Team is busy…" : imageMode ? "Give to Pablo" : appMode ? "Give to App Studio" : outputKind === "launch" && !attachment ? "Give to Launch Studio" : commerceMode ? "Give to Commerce Desk" : creativeMode ? "Give to Creative Studio" : onchainMode ? "Give to Onchain Desk" : financeMode ? "Give to Finance Desk" : peopleMode ? "Give to People Desk" : legalMode ? "Give to Legal Desk" : podcastMode ? "Give to Podcast Studio" : eventsMode ? "Give to Events Desk" : dataMode ? "Give to Data Desk" : outputKind === "debate" && !attachment ? "Call the meeting" : outputKind === "business" && !attachment ? "Give to the whole office" : "Give to Jason"}
           </button>
         )}
       </div>
