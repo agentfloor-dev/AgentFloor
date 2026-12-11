@@ -4,7 +4,7 @@ import { TEAM, type Employee, type EmployeeId } from "./team";
 export interface Leader {
   id: EmployeeId;
   desk: string;
-  floor: 1 | 2 | 3 | 4;
+  floor: 1 | 2 | 3 | 4 | 5;
   /** one line: what their desk makes for you */
   line: string;
   /** the world: background top, bottom, the glow of the light and the accent for text */
@@ -137,9 +137,19 @@ export const LEADERS: Leader[] = [
     makes: ["Contracts drafted in plain English", "A review of a contract you were sent", "E-signatures with a certificate"],
     tries: ["A freelance contract for a logo job", "Review this contract before I sign it", "A simple privacy policy for my website"],
   },
+  {
+    id: "quinn",
+    desk: "Podcast Studio",
+    floor: 5,
+    line: "Podcast Studio turns one topic into a whole episode: a script for two hosts, two AI voices, a cover, and a feed for your own show.",
+    world: { top: "#1C1210", bottom: "#7C2D12", glow: "#FB923C", accent: "#FDBA74" },
+    flag: "podcast",
+    makes: ["A whole episode from one topic, in two AI voices", "A cover, show notes, chapters and three clips", "Your own show with an RSS feed for Apple and Spotify"],
+    tries: ["Plan the first five episodes of a podcast for new runners", "Write a one-minute cold open for a podcast about small shops", "Ten episode titles and hooks for a cooking podcast"],
+  },
 ];
 
-const FLAGS = ["studio", "launch", "commerce", "creative", "onchain", "agent", "game", "support", "finance", "people", "legal"] as const;
+const FLAGS = ["studio", "launch", "commerce", "creative", "onchain", "agent", "game", "support", "finance", "people", "legal", "podcast"] as const;
 /** The people at a leader's desk (the core team for the manager), the leader first. */
 export function teamOf(l: Leader): Employee[] {
   const list = l.flag

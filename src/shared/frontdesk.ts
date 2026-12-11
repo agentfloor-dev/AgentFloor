@@ -21,6 +21,7 @@ export const TODAY_TASKS: Record<string, [string, string, string]> = {
   evelyn: ["A simple monthly budget for a freelance designer", "Explain cash flow, with a small café as the example", "Work out what to charge for a weekend photography workshop"],
   audrey: ["Write a job post for a part-time barista", "A first-week plan for a new remote support hire", "Five fair interview questions for a junior developer"],
   simone: ["A plain-words privacy note for a small newsletter", "A simple agreement for a freelance logo design job", "What to check in a small shop lease before signing"],
+  quinn: ["Plan the first five episodes of a podcast for new gardeners", "Write a two-minute cold open for a podcast about running a corner shop", "Ten episode titles and hooks for a show about learning to cook"],
 };
 
 const DAY_MS = 86_400_000;

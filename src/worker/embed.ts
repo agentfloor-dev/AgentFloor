@@ -31,6 +31,7 @@ const QUESTION: Record<string, string> = {
   evelyn: "How much should a freelancer keep aside for taxes?",
   audrey: "How do I write a job post people finish reading?",
   simone: "What should every freelance contract have?",
+  quinn: "How do I start a podcast people keep listening to?",
 };
 
 function boxHtml(L: Leader, nonce: string, origin: string, preview: boolean): string {

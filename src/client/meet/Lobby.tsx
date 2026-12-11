@@ -115,7 +115,7 @@ export function PartyCountdown({ compact = false }: { compact?: boolean }) {
         <b>YEAR-END PARTY</b> · DEC 19, 18:00 UTC
       </p>
       <p className="mt-party-left">{fmtLeft(left)}</p>
-      <p className="mt-party-sub">All twelve leaders on the stage.</p>
+      <p className="mt-party-sub">All thirteen leaders on the stage.</p>
       <a className="mt-link" href={partyIcs()} download="agentfloor-party.ics">
         Add it to my calendar
       </a>
@@ -142,7 +142,7 @@ export function PartyOverlay() {
         ))}
       </div>
       <p className="mt-live">
-        <span /> The year-end party is on · all twelve leaders
+        <span /> The year-end party is on · all thirteen leaders
       </p>
     </>
   );

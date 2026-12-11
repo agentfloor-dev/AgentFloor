@@ -681,7 +681,7 @@ export function MeetApp() {
         // the year-end party: everyone on and around the stage, Jason in the middle
         if (partyK > 0.001) {
           const j = wrap(sl.k - 0), aj = Math.abs(j);
-          const px = j === 0 ? 0 : Math.sign(j) * (0.38 + aj * 0.46), py = j === 0 ? 0.05 : 0.06 + aj * 0.035, pz = j === 0 ? 0 : -0.7 - aj * 0.12, psc = j === 0 ? 1 : 0.6;
+          const px = j === 0 ? 0 : Math.sign(j) * (0.38 + aj * 0.43), py = j === 0 ? 0.05 : 0.06 + aj * 0.035, pz = j === 0 ? 0 : -0.7 - aj * 0.12, psc = j === 0 ? 1 : 0.6;
           x += (px - x) * partyK;
           y += (py - y) * partyK;
           z += (pz - z) * partyK;
@@ -743,7 +743,11 @@ export function MeetApp() {
         }
         if (!talk && now > nextTalk) {
           const front = LEADERS[s.i].id;
-          const mine = talks.filter((x) => x.a === front || x.b === front);
+          // only neighbours in today's ring (a day's talk written before a new leader joined can pair people who
+          // aren't next to each other any more)
+          const at = (id: string) => LEADERS.findIndex((l) => l.id === id);
+          const next = (x: { a: string; b: string }) => { const d = Math.abs(at(x.a) - at(x.b)); return at(x.a) >= 0 && at(x.b) >= 0 && (d === 1 || d === N - 1); };
+          const mine = talks.filter((x) => (x.a === front || x.b === front) && next(x));
           if (mine.length) talk = { t: mine[Math.floor(Math.random() * mine.length)], at: now, i: s.i };
           else nextTalk = now + 4000;
         }
@@ -876,14 +880,14 @@ export function MeetApp() {
 
       {inWorld && step === "statement" && (
         <div className="mt-statement" key="st">
-          <h2>One task.<br />Twelve desks.</h2>
+          <h2>One task.<br />Thirteen desks.</h2>
           <p>Give Jason one sentence. You get one result back.</p>
         </div>
       )}
       {inWorld && step === "lineup" && (
         <div className="mt-lineup" key="ln">
           <p className="mt-no">CLICK ANYONE</p>
-          <h2>Twelve desks, one office</h2>
+          <h2>Thirteen desks, one office</h2>
         </div>
       )}
       {inWorld && step === "faq" && (

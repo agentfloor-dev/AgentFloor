@@ -118,7 +118,7 @@ How to get around:
 
 ## Meet the leaders
 
-[agentfloor.works/meet](https://agentfloor.works/meet) introduces the twelve people who lead the desks, one at a time, as figures on a stage. It's also the front page: [agentfloor.works](https://agentfloor.works) opens here, and the office itself is at [agentfloor.works/office](https://agentfloor.works/office). Scroll or use the arrows to bring someone forward, and click them to step into their world: who they are, what their desk makes and the people on their team. Keep scrolling for the whole line-up and a few questions. On a phone, swipe.
+[agentfloor.works/meet](https://agentfloor.works/meet) introduces the thirteen people who lead the desks, one at a time, as figures on a stage. It's also the front page: [agentfloor.works](https://agentfloor.works) opens here, and the office itself is at [agentfloor.works/office](https://agentfloor.works/office). Scroll or use the arrows to bring someone forward, and click them to step into their world: who they are, what their desk makes and the people on their team. Keep scrolling for the whole line-up and a few questions. On a phone, swipe.
 
 **Give them a task on the stage.** At the fourth stop, type a task (or pick one of three) and press Give it to them. It's a real team task, the same as in the office and from the same free allowance: Jason splits it up and the right people do their parts, and you watch each step tick off on the stage without leaving the page. When it's done the leader waves and the result shows right there. It's kept in your browser's My work, so **Open it in the office** opens it again, where the team can turn it into more. You can look around while it runs: a small pill at the top brings you back to it.
 

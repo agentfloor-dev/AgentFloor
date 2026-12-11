@@ -6,7 +6,7 @@ describe("today's task", () => {
   it("has three tasks for every leader", () => {
     for (const L of LEADERS) expect(TODAY_TASKS[L.id]?.length).toBe(3);
   });
-  it("picks a new leader each day and comes round to all twelve", () => {
+  it("picks a new leader each day and comes round to every leader", () => {
     const seen = new Set<string>();
     let prev = "";
     for (let d = 0; d < LEADERS.length; d++) {
@@ -47,11 +47,11 @@ describe("the lobby's talk", () => {
       {"a":"jason","b":"ada","lines":[{"who":"jason","text":"Ada, is the listing ready?"},{"who":"ada","text":"Nearly. Five more minutes."}]},
       {"a":"jason","b":"milo","lines":[{"who":"jason","text":"Not neighbours."},{"who":"milo","text":"So this goes."}]},
       {"a":"marcus","b":"owen","lines":[{"who":"marcus","text":"Owen?"},{"who":"viktor","text":"Not one of the pair."}]},
-      {"a":"simone","b":"jason","lines":[{"who":"simone","text":"Contract's signed."},{"who":"jason","text":"Mail me at boss@example.com"},{"who":"jason","text":"Great work."}]}
+      {"a":"quinn","b":"jason","lines":[{"who":"quinn","text":"The episode's recorded."},{"who":"jason","text":"Mail me at boss@example.com"},{"who":"jason","text":"Great work."}]}
     ]`;
     const talks = parseBanter(text);
-    expect(talks.map((t) => `${t.a}-${t.b}`)).toEqual(["jason-ada", "simone-jason"]);
-    expect(talks[1].lines.map((l) => l.text)).toEqual(["Contract's signed.", "Great work."]);
+    expect(talks.map((t) => `${t.a}-${t.b}`)).toEqual(["jason-ada", "quinn-jason"]);
+    expect(talks[1].lines.map((l) => l.text)).toEqual(["The episode's recorded.", "Great work."]);
   });
   it("returns nothing for text that isn't the list", async () => {
     const { parseBanter } = await import("../shared/frontdesk");

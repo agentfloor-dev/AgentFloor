@@ -9,6 +9,9 @@ import { stageTask, useStage } from "./stageTask";
 import { AskPanel } from "./AskPanel";
 import { useDraft } from "./Today";
 
+/** The office with Podcast Studio picked and the topic typed in. */
+const episodeLink = (topic: string) => `/office?task=${encodeURIComponent(topic.slice(0, 1500))}&out=podcast&from=meet`;
+
 export function StagePanel({ L, onShareResult, onGoTo }: { L: Leader; onShareResult: (resultId: string) => void; onGoTo: (id: string) => void }) {
   const s = useStage();
   const name = TEAM_BY_ID[L.id].name;
@@ -66,7 +69,12 @@ export function StagePanel({ L, onShareResult, onGoTo }: { L: Leader; onShareRes
         <h1 className="mt-h-sm">Here it is</h1>
         <div className="mt-result mt-scroll" dangerouslySetInnerHTML={{ __html: renderMarkdown(s.markdown) }} />
         <div className="mt-cta mt-stage-actions">
-          <a className="mt-btn" href={`/office?show=${encodeURIComponent(s.resultId ?? "")}`}>
+          {L.id === "quinn" && (
+            <a className="mt-btn" href={episodeLink(s.task)}>
+              Make the whole episode in the office
+            </a>
+          )}
+          <a className={L.id === "quinn" ? "mt-ghost" : "mt-btn"} href={`/office?show=${encodeURIComponent(s.resultId ?? "")}`}>
             Open it in the office
           </a>
           <button type="button" className="mt-ghost" onClick={() => s.resultId && onShareResult(s.resultId)}>
@@ -76,7 +84,7 @@ export function StagePanel({ L, onShareResult, onGoTo }: { L: Leader; onShareRes
             Another task
           </button>
         </div>
-        <p className="mt-sub">Kept in this browser, in My work. The office can turn it into more: a site, an app, a file.</p>
+        <p className="mt-sub">{L.id === "quinn" ? "Kept in this browser, in My work. The whole episode (Nina and Max's voices, a cover, chapters and a feed for your show) is made in the office, on floor 5." : "Kept in this browser, in My work. The office can turn it into more: a site, an app, a file."}</p>
       </>
     );
   }
@@ -142,7 +150,17 @@ export function StagePanel({ L, onShareResult, onGoTo }: { L: Leader; onShareRes
           </div>
         </form>
       )}
-      <p className="mt-sub">Free, no sign-up. You watch it happen here.</p>
+      <p className="mt-sub">
+        Free, no sign-up. You watch it happen here.
+        {L.id === "quinn" && (
+          <>
+            {" "}Want the whole episode, recorded?{" "}
+            <a className="mt-link" href={episodeLink(text.trim() || L.tries[0])}>
+              Make it in the office
+            </a>
+          </>
+        )}
+      </p>
         </>
       )}
     </>

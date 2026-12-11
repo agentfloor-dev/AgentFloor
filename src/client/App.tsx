@@ -147,12 +147,16 @@ export function App() {
     const task = u.searchParams.get("task");
     if (task === null) return;
     const from = u.searchParams.get("from");
+    // only Podcast Studio can be picked from a link (the front page sends a podcast topic here)
+    const podcast = u.searchParams.get("out") === "podcast";
     u.searchParams.delete("task");
     u.searchParams.delete("from");
+    u.searchParams.delete("out");
     history.replaceState(null, "", u.toString());
     if (task.trim()) {
-      useStore.setState({ draft: task.slice(0, 4000), outputKind: "auto" });
-      actions.toast(`${from === "jobs" ? "From the jobs board" : "From your chat"}: the task is filled in. Press Give to Jason when you're ready.`);
+      useStore.setState({ draft: task.slice(0, 4000), outputKind: podcast ? "podcast" : "auto" });
+      if (podcast) actions.toast("Podcast Studio: the topic is filled in. Press Give to Podcast Studio for the whole episode, with two voices, a cover and a feed.");
+      else actions.toast(`${from === "jobs" ? "From the jobs board" : "From your chat"}: the task is filled in. Press Give to Jason when you're ready.`);
     }
   }, []);
   // /?wrapped=1 (from a Wrapped card or /wrapped): play your year

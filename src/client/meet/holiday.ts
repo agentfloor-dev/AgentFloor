@@ -1,5 +1,5 @@
 // The front page's holidays: snow over the stage from December 1 to January 6, and the year-end party (December 19,
-// 18:00 UTC, ten minutes) when all twelve leaders gather on the stage. ?party starts the party now, to try it.
+// 18:00 UTC, ten minutes) when all thirteen leaders gather on the stage. ?party starts the party now, to try it.
 import * as THREE from "three";
 import { isHolidaySeason, partyAt, partyCountdown, partyNow } from "../../shared/holiday";
 
@@ -70,7 +70,7 @@ export function partyIcs(): string {
   const ics = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AgentFloor//Front page//EN", "BEGIN:VEVENT",
     `UID:party-${at.getUTCFullYear()}@agentfloor.works`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(at)}`, `DTEND:${f(end)}`,
-    "SUMMARY:AgentFloor year-end party", "DESCRIPTION:All twelve leaders on the stage. Watch at https://agentfloor.works", "URL:https://agentfloor.works",
+    "SUMMARY:AgentFloor year-end party", "DESCRIPTION:All thirteen leaders on the stage. Watch at https://agentfloor.works", "URL:https://agentfloor.works",
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
   return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;

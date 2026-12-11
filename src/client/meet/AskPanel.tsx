@@ -21,6 +21,7 @@ const QUESTIONS: Record<string, string> = {
   evelyn: "How much should I keep aside for taxes as a freelancer?",
   audrey: "How do I write a job post people finish reading?",
   simone: "What should every freelance contract have?",
+  quinn: "How do I start a podcast people keep listening to?",
 };
 const voted = new Set<string>();
 

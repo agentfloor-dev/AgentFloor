@@ -280,13 +280,13 @@ function banterPrompt(today: { leader: EmployeeId; task: string }) {
     const next = TEAM_BY_ID[LEADERS[(k + 1) % LEADERS.length].id];
     return `- ${l.id}: ${e.name}, ${e.role}${l.id === "jason" ? " (runs the whole office)" : ` (leads ${l.desk})`}. ${e.bio} Stands next to ${next.name}.`;
   }).join("\n");
-  return `AgentFloor is an office of AI employees. On its front page the twelve desk leaders stand in a ring; each one stands next to the next in this list (the last one next to the first).
+  return `AgentFloor is an office of AI employees. On its front page the ${LEADERS.length} desk leaders stand in a ring; each one stands next to the next in this list (the last one next to the first).
 
 ${people}
 
 Today's sample task on the front page: ${TEAM_BY_ID[today.leader].name}'s desk is doing "${today.task}".
 
-Write one short exchange for each of the twelve pairs of neighbours (the first with the second, the second with the third, ... the last with the first): small talk at work, the way colleagues chat between tasks.
+Write one short exchange for each of the ${LEADERS.length} pairs of neighbours (the first with the second, the second with the third, ... the last with the first): small talk at work, the way colleagues chat between tasks.
 - 2 or 3 lines per exchange, alternating, each line at most 80 characters.
 - Warm, specific to their jobs and a little funny. They may ask each other for help, tease kindly, or mention today's task or the year-end party on December 19.
 - No prices of cryptocurrencies or tokens, nothing about buying or selling them, no real people or companies, no emoji.
@@ -319,7 +319,7 @@ export async function makeBanter(env: Env, now = Date.now()): Promise<BanterRes>
       mode,
       maxTokens: 2200,
       reasoning: false,
-      build: () => ({ messages: [{ role: "system", content: banterPrompt(todayPick(day)) }, { role: "user", content: "Write today's twelve exchanges now." }] }),
+      build: () => ({ messages: [{ role: "system", content: banterPrompt(todayPick(day)) }, { role: "user", content: "Write today's exchanges now." }] }),
     });
     const talks = parseBanter(r.content);
     if (talks.length < 4) {
