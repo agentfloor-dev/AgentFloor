@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sat, 12 Dec 2026 02:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 12 Dec 2026 06:00:00 GMT</lastBuildDate>
+<item>
+<title>Data Desk moves next to Podcast Studio</title>
+<link>https://agentfloor.works/changelog#2026-12-12-0e07d47</link>
+<guid isPermaLink="false">agentfloor-2026-12-12-0e07d47</guid>
+<pubDate>Sat, 12 Dec 2026 06:00:00 GMT</pubDate>
+<description>Data Desk moves to the west end of floor 5, next to Podcast Studio by the lift. It shares the studio's solid wall, the building's windows are behind the team, and blue glass runs along the front with its door towards the lift. Marlow, Dorian, Anya, Rhea, Tariq and Oona sit in two rows facing the glass, and the front of the floor is open again.</description>
+</item>
 <item>
 <title>Data Desk on floor 5</title>
 <link>https://agentfloor.works/changelog#2026-12-12-f7c4c35</link>
