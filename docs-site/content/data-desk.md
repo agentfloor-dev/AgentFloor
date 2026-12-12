@@ -4,7 +4,7 @@ Six people on floor 5 who read a spreadsheet for you. Drop in any CSV or Excel f
 
 Your file never leaves your browser. It's read, tidied and added up there, in code. The team only sees column names, totals and counts, never a row, and columns that look personal (names, emails, phone numbers, addresses) aren't sent at all.
 
-They're floor 5's third room, along the front across the corridor from Podcast Studio, behind blue glass, everyone facing the glass and its door.
+They're floor 5's third room, at the west end next to Podcast Studio, behind blue glass, everyone facing the glass and its door.
 
 | | Role | What they do |
 |---|---|---|

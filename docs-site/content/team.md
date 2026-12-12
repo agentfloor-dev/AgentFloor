@@ -211,7 +211,7 @@ Six people who plan your meetup, workshop or launch party and help you run it. S
 
 ## Data Desk (floor 5)
 
-Six people who read a spreadsheet for you: the file is tidied and added up in your browser, and they see totals only. See [Data Desk](/data-desk). They're floor 5's third room, along the front across the corridor from Podcast Studio, behind blue glass, facing the glass and its door.
+Six people who read a spreadsheet for you: the file is tidied and added up in your browser, and they see totals only. See [Data Desk](/data-desk). They're floor 5's third room, at the west end next to Podcast Studio, behind blue glass, facing the glass and its door.
 
 | | Role | Good for |
 |---|---|---|

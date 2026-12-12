@@ -265,12 +265,12 @@ describe("office layout & pathfinding", () => {
     expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
   });
 
-  it("floor 5: Data Desk desk to desk inside its walls, everyone facing the corridor glass, reachable from Events Desk and from Jason", () => {
+  it("floor 5: Data Desk desk to desk inside its walls next to Podcast Studio, everyone facing the front glass, reachable from Events Desk and from Jason", () => {
     for (const id of DATA_IDS) {
       const s = HOME_SEATS[id]!;
       expect(floorOf(s.y), id).toBe(5);
       expect(zoneAt(s.x, s.y), id).toBe("data");
-      expect(s.facing, id).toBe("-y");
+      expect(s.facing, id).toBe("+y");
     }
     for (let i = 1; i < DATA_IDS.length; i++) {
       const p = findPath(HOME_SEATS[DATA_IDS[i - 1]], visitSpotFor(DATA_IDS[i]))!;
@@ -281,9 +281,10 @@ describe("office layout & pathfinding", () => {
     const p = findPath(HOME_SEATS.jason, visitSpotFor("marlow"))!;
     expect(p).not.toBeNull();
     expect(p.filter((t, i) => i > 0 && isRide(p[i - 1], t))).toHaveLength(1);
-    // the room keeps to its walls: you can't step through the side walls
-    expect(canStep({ x: 8, y: FLOOR5_Y + 13 }, { x: 9, y: FLOOR5_Y + 13 })).toBe(false);
-    expect(canStep({ x: 20, y: FLOOR5_Y + 13 }, { x: 21, y: FLOOR5_Y + 13 })).toBe(false);
+    // a solid wall with Podcast Studio, and one way in through the front glass
+    expect(canStep({ x: 8, y: FLOOR5_Y + 4 }, { x: 9, y: FLOOR5_Y + 4 })).toBe(false);
+    expect(canStep({ x: 4, y: FLOOR5_Y + 7 }, { x: 4, y: FLOOR5_Y + 8 })).toBe(false);
+    expect(canStep({ x: 2, y: FLOOR5_Y + 7 }, { x: 2, y: FLOOR5_Y + 8 })).toBe(true);
   });
 
   it.each([4, 5])("floor %i: nobody sits with a door behind them", (fl) => {
