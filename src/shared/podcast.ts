@@ -3,12 +3,16 @@
 // chapters worked out from how long each line really is), Bea paints the cover, and the episode goes up on the
 // visitor's show with a page and a real RSS feed. This file holds the limits, the request shapes, the plan
 // parser, the MP3 frame reader and the feed builder, shared by the browser, the worker and the tests.
+// Level 2: the visitor can be the guest (Nina and Max ask, the visitor answers into the mic, and their own voice
+// goes in between the hosts'), an episode can be made from a link or a PDF, a new show gets a season of eight
+// (each episode picks up where the last left off), the episode becomes a 16:9 video podcast, the show gets a
+// player for any website (with play counts only its owner sees), and the whole show comes as one ZIP.
 import { z } from "zod";
 import { visitorIdSchema } from "./api";
 
 export const PODCAST_LIMITS = {
-  /** one session: the script, up to 7 voice batches, the episode, and a spare */
-  steps: 12,
+  /** one session: a source, the questions, up to 4 answers, the script, up to 7 voice batches, the episode, the season */
+  steps: 20,
   ttlSeconds: 3 * 3600,
   taskChars: 1500,
   /** the script: lines, characters a line and in all (about 15 characters a second: 7,200 is about 8 minutes) */
@@ -34,17 +38,40 @@ export const PODCAST_LIMITS = {
   keepDays: 365,
   /** audio is stored in pieces this big */
   chunk: 900_000,
+  /** the guest: questions, answers, how long one answer can be, and its MP3 (22.05 kHz mono, 32 kb/s) as base64 */
+  questions: 4,
+  questionChars: 240,
+  guestName: 40,
+  guestSeconds: 90,
+  guestBase64: 540_000,
+  answerChars: 2400,
+  /** a link or a PDF the episode is made from */
+  sourceChars: 12_000,
+  /** a season */
+  season: 8,
+  /** listens are kept this long (a day, an episode and a hashed listener key) */
+  playsDays: 120,
 } as const;
 
 export type Host = "nina" | "max";
 export const HOSTS: readonly Host[] = ["nina", "max"];
+/** Who says a line: one of the hosts, or the visitor as the guest (their own recorded voice). */
+export type Speaker = Host | "guest";
 
 export const PODCAST_CATEGORIES = ["Business", "Technology", "Education", "Society & Culture", "Arts", "Health & Fitness", "Comedy", "News", "Science", "Leisure", "Sports", "Kids & Family"] as const;
 export type PodcastCategory = (typeof PODCAST_CATEGORIES)[number];
 
 export interface PodcastLine {
-  who: Host;
+  who: Speaker;
   text: string;
+  /** a guest line: which answer it is (the text is what the guest really said) */
+  k?: number;
+}
+
+/** One planned episode of a season. */
+export interface SeasonItem {
+  title: string;
+  idea: string;
 }
 
 export interface PodcastPlan {
@@ -59,7 +86,16 @@ export interface PodcastPlan {
   clips: { title: string; from: number; to: number }[];
   /** Bea's prompt for the cover */
   cover: { prompt: string };
+  /** the visitor as the guest */
+  guest?: { name: string };
+  /** the link or file the episode was made from */
+  source?: { title: string; url?: string };
+  /** a new show's season of eight (the first is this episode) */
+  season?: SeasonItem[];
 }
+
+/** The name a line is said by. */
+export const speakerName = (who: Speaker, guest = "Guest") => (who === "nina" ? "Nina" : who === "max" ? "Max" : guest);
 
 /** A chapter: where it starts (seconds into the episode) and its title. */
 export interface Chapter {
@@ -85,29 +121,83 @@ export interface PodcastStartRes {
   quota: import("./api").QuotaInfo;
 }
 
+const seasonItem = z.object({ title: z.string().trim().min(1).max(PODCAST_LIMITS.epTitle), idea: z.string().trim().max(300).default("") });
+
 const showRef = z.object({
   title: z.string().trim().min(1).max(PODCAST_LIMITS.showTitle),
   about: z.string().trim().max(PODCAST_LIMITS.about).default(""),
   /** earlier episode titles, so the new one doesn't repeat them */
   past: z.array(z.string().trim().max(PODCAST_LIMITS.epTitle)).max(12).default([]),
+  /** the last episode, so this one can pick up where it left off */
+  last: z.object({ title: z.string().trim().max(PODCAST_LIMITS.epTitle), description: z.string().trim().max(PODCAST_LIMITS.description).default("") }).optional(),
+  /** the show's season plan, when it has one (this episode is the next one in it) */
+  season: z.array(seasonItem).max(PODCAST_LIMITS.season).optional(),
+});
+
+const guestRef = z.object({
+  name: z.string().trim().min(1).max(PODCAST_LIMITS.guestName),
+  about: z.string().trim().max(300).default(""),
+  /** what the guest really said to each question (empty while the questions are written) */
+  answers: z.array(z.object({ q: z.string().trim().max(PODCAST_LIMITS.questionChars), text: z.string().trim().max(PODCAST_LIMITS.answerChars) })).max(PODCAST_LIMITS.questions).default([]),
 });
 
 export const podcastWriteSchema = z.object({
   token: z.string().min(10).max(300),
   task: z.string().trim().min(3).max(PODCAST_LIMITS.taskChars),
+  /** "questions": only the questions for the guest; "episode": the whole script */
+  stage: z.enum(["episode", "questions"]).default("episode"),
   /** an existing show this episode joins */
   show: showRef.optional(),
   context: z.string().max(6000).optional(),
+  /** the visitor as the guest */
+  guest: guestRef.optional(),
+  /** a link or a file the episode is made from */
+  source: z.object({ title: z.string().trim().max(200).default(""), text: z.string().max(PODCAST_LIMITS.sourceChars) }).optional(),
 });
 
 export const podcastLineSchema = z.object({ who: z.enum(["nina", "max"]), text: z.string().trim().min(1).max(PODCAST_LIMITS.lineChars) });
+/** a guest line in a voice batch: the answer recorded earlier in this session */
+export const podcastGuestLineSchema = z.object({ who: z.literal("guest"), k: z.number().int().min(0).max(PODCAST_LIMITS.questions - 1) });
 
 export const podcastVoiceSchema = z.object({
   token: z.string().min(10).max(300),
   /** the index of the first line in this batch */
   from: z.number().int().min(0).max(PODCAST_LIMITS.lines - 1),
-  lines: z.array(podcastLineSchema).min(1).max(PODCAST_LIMITS.batch),
+  lines: z.array(z.union([podcastLineSchema, podcastGuestLineSchema])).min(1).max(PODCAST_LIMITS.batch),
 });
+
+/** One answer from the guest: their recording as an MP3 (made in their browser), and the question it answers. */
+export const podcastGuestSchema = z.object({
+  token: z.string().min(10).max(300),
+  k: z.number().int().min(0).max(PODCAST_LIMITS.questions - 1),
+  q: z.string().trim().min(3).max(PODCAST_LIMITS.questionChars),
+  mp3: z.string().min(100).max(PODCAST_LIMITS.guestBase64).regex(/^[A-Za-z0-9+/=]+$/),
+});
+export interface PodcastGuestRes {
+  /** what the guest said, as heard */
+  text: string;
+  secs: number;
+}
+
+/** A link to make the episode from. */
+export const podcastSourceSchema = z.object({ token: z.string().min(10).max(300), url: z.string().trim().min(4).max(500) });
+export interface PodcastSourceRes {
+  title: string;
+  url: string;
+  text: string;
+}
+
+/** The show's owner asks how many people listened. */
+export const podcastStatsSchema = z.object({ id: z.string().regex(/^[a-z0-9]{10}$/), key: z.string().regex(/^[A-Za-z0-9]{24}$/) });
+/** Where a listen came from: the player on someone's website, the episode or show page, or a podcast app. */
+export type PlaySource = "embed" | "page" | "app";
+export interface PodcastStats {
+  /** listeners: one a day per episode per person */
+  total: number;
+  week: number;
+  by: Record<PlaySource, number>;
+  episodes: { n: number; title: string; total: number; week: number }[];
+}
 export interface PodcastVoiceRes {
   /** each line's MP3, base64 */
   clips: string[];
@@ -140,6 +230,10 @@ export const podcastPublishSchema = z.object({
   segments: z.array(z.object({ title: z.string().trim().min(1).max(80), from: z.number().int().min(0).max(PODCAST_LIMITS.lines - 1) })).max(PODCAST_LIMITS.segments).default([]),
   /** Bea's cover as painted by the office, with the signature the image route gave it */
   cover: z.object({ dataUrl: z.string().max(PODCAST_LIMITS.coverChars), sig: z.string().regex(/^[a-f0-9]{64}$/) }).optional(),
+  /** the guest's name, for the transcript */
+  guestName: z.string().trim().max(PODCAST_LIMITS.guestName).optional(),
+  /** a season plan for a show that has none yet */
+  season: z.array(seasonItem).max(PODCAST_LIMITS.season).optional(),
 });
 export interface PodcastPublishRes {
   showId: string;
@@ -183,28 +277,72 @@ const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\
 /** About how many seconds a line takes to say (Aura voices read about 15 characters a second). */
 export const sayTime = (text: string) => 0.4 + text.length / 15;
 
-/** Quinn and Jude's JSON, checked and cut to the limits (null when there's no usable script in it). */
-export function parsePlan(text: string, task = ""): PodcastPlan | null {
+const json = (text: string): Record<string, unknown> | null => {
   const m = text.replace(/```(?:json)?/g, "").match(/\{[\s\S]*\}/);
   if (!m) return null;
-  let j: Record<string, unknown>;
   try {
-    j = JSON.parse(m[0]);
+    const j = JSON.parse(m[0]);
+    return j && typeof j === "object" ? (j as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+};
+
+/** A season plan from the team's JSON: up to eight episodes, each with a title. */
+export function parseSeason(v: unknown): SeasonItem[] {
+  return (Array.isArray(v) ? v : [])
+    .map((x) => ({ title: clean((x as { title?: unknown })?.title, PODCAST_LIMITS.epTitle), idea: clean((x as { idea?: unknown })?.idea, 300) }))
+    .filter((x) => x.title)
+    .slice(0, PODCAST_LIMITS.season);
+}
+
+/** The questions for the guest (3 or 4, each one short question). */
+export function parseQuestions(text: string): string[] {
+  const j = json(text);
+  const raw = Array.isArray(j?.questions) ? j!.questions : [];
+  return raw
+    .map((q) => clean(typeof q === "string" ? q : (q as { text?: unknown })?.text, PODCAST_LIMITS.questionChars))
+    .filter((q) => q.length >= 8)
+    .slice(0, PODCAST_LIMITS.questions);
+}
+
+/**
+ * Quinn and Jude's JSON, checked and cut to the limits (null when there's no usable script in it). With the
+ * guest's answers, a line {"who": "guest", "k": 0} is where answer 0 goes, in the guest's own voice; each answer
+ * goes in once, and its text is what the guest really said (never what the model wrote for them).
+ */
+export function parsePlan(text: string, task = "", guest?: { name: string; answers: string[] }): PodcastPlan | null {
+  const j = json(text);
+  if (!j) return null;
   const raw = Array.isArray(j.lines) ? j.lines : [];
   const lines: PodcastLine[] = [];
+  const used = new Set<number>();
   let chars = 0;
   for (const l of raw) {
     const who = (l as { who?: unknown })?.who;
+    if (who === "guest") {
+      const k = Math.floor(Number((l as { k?: unknown }).k));
+      const said = guest?.answers[k];
+      if (!said || used.has(k) || lines.length >= PODCAST_LIMITS.lines) continue;
+      used.add(k);
+      lines.push({ who: "guest", text: said, k });
+      continue;
+    }
     const t = clean((l as { text?: unknown })?.text, PODCAST_LIMITS.lineChars);
     if ((who !== "nina" && who !== "max") || !t) continue;
     if (lines.length >= PODCAST_LIMITS.lines || chars + t.length > PODCAST_LIMITS.totalChars) break;
     lines.push({ who, text: t });
     chars += t.length;
   }
-  if (lines.length < 4) return null;
+  if (lines.filter((l) => l.who !== "guest").length < 4) return null;
+  // an answer the script left out goes in before the last two lines, so nothing the guest said is lost
+  if (guest) {
+    guest.answers.forEach((said, k) => {
+      if (!said || used.has(k) || lines.length >= PODCAST_LIMITS.lines) return;
+      used.add(k);
+      lines.splice(Math.max(1, lines.length - 2), 0, { who: "guest", text: said, k });
+    });
+  }
   const show = (j.show ?? {}) as Record<string, unknown>;
   const ep = (j.episode ?? {}) as Record<string, unknown>;
   const cat = PODCAST_CATEGORIES.find((c) => c.toLowerCase() === String(show.category ?? "").toLowerCase()) ?? "Business";
@@ -229,7 +367,10 @@ export function parsePlan(text: string, task = ""): PodcastPlan | null {
     .filter((c): c is { title: string; from: number; to: number } => !!c)
     .slice(0, PODCAST_LIMITS.clips);
   const title = clean(ep.title, PODCAST_LIMITS.epTitle) || clean(task, 70) || "Episode 1";
+  const season = parseSeason(j.season);
   return {
+    ...(guest ? { guest: { name: guest.name } } : {}),
+    ...(season.length >= 3 ? { season } : {}),
     show: { title: clean(show.title, PODCAST_LIMITS.showTitle) || title, about: clean(show.about, PODCAST_LIMITS.about), category: cat },
     episode: { title, idea: clean(ep.idea, 300), description: clean(ep.description, PODCAST_LIMITS.description) },
     segments: segs,
@@ -247,7 +388,7 @@ export function scriptMarkdown(p: PodcastPlan): string {
   p.lines.forEach((l, i) => {
     const seg = starts.get(i);
     if (seg) out.push(`\n### ${seg}\n`);
-    out.push(`**${l.who === "nina" ? "Nina" : "Max"}:** ${l.text}`);
+    out.push(`**${speakerName(l.who, p.guest?.name)}:** ${l.text}`);
   });
   return out.join("\n").trim();
 }
@@ -317,6 +458,87 @@ export function clock(secs: number): string {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
 }
+
+/** The first frame's format: the guest's MP3 must match the voices (MPEG-2 Layer III, 22.05 kHz, mono) to be joined. */
+export function mp3Format(b: Uint8Array): { mpeg: 1 | 2 | 2.5; rate: number; mono: boolean; kbps: number } | null {
+  let i = 0;
+  if (b.length > 10 && b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) i = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]);
+  for (; i + 4 <= b.length; i++) {
+    if (b[i] !== 0xff || (b[i + 1] & 0xe0) !== 0xe0) continue;
+    const ver = (b[i + 1] >> 3) & 3, layer = (b[i + 1] >> 1) & 3;
+    const br = BITRATES[ver === 3 ? 1 : 2][(b[i + 2] >> 4) & 15];
+    const sr = RATES[ver]?.[(b[i + 2] >> 2) & 3];
+    if (ver === 1 || layer !== 1 || !br || !sr) continue;
+    return { mpeg: ver === 3 ? 1 : ver === 2 ? 2 : 2.5, rate: sr, mono: ((b[i + 3] >> 6) & 3) === 3, kbps: br };
+  }
+  return null;
+}
+export const guestMp3Ok = (b: Uint8Array) => {
+  const f = mp3Format(b);
+  return !!f && f.mpeg === 2 && f.rate === 22050 && f.mono;
+};
+
+/** The readable text of an article page: its <article> or <main> when it has one, without menus, headers and footers. */
+export function articleText(html: string): { title: string; text: string } {
+  const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim();
+  const pick = (tag: string) => {
+    const all = [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi"))].map((m) => m[1]);
+    return all.sort((a, b) => b.length - a.length)[0] ?? "";
+  };
+  let body = pick("article");
+  if (body.length < 1500) body = pick("main") || body;
+  if (body.length < 1500) body = html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html;
+  const text = body
+    .replace(/<(script|style|noscript|svg|template|nav|header|footer|aside|form|button|iframe)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr|section|blockquote)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;|&apos;|&#8217;|&rsquo;/g, "'")
+    .replace(/&quot;|&#8220;|&#8221;|&ldquo;|&rdquo;/g, '"')
+    .replace(/&#8211;|&#8212;|&ndash;|&mdash;/g, "-")
+    .replace(/&#\d+;|&[a-z]+;/gi, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n+/g, "\n")
+    .trim();
+  return { title: title.replace(/&amp;/g, "&").replace(/&#39;|&#8217;/g, "'").slice(0, 200), text: text.slice(0, PODCAST_LIMITS.sourceChars) };
+}
+
+/** The one link in a request, if it has one (the episode is made from that page). */
+export function linkIn(task: string): string | null {
+  const m = task.match(/\bhttps?:\/\/[^\s<>"')]+/i);
+  return m ? m[0].replace(/[.,;:!?]+$/, "") : null;
+}
+
+/** Where a listen came from, from the ?s= the page or the player put on the MP3 link (a podcast app has none). */
+export const playSource = (s: string | undefined): PlaySource => (s === "e" ? "embed" : s === "p" ? "page" : "app");
+
+/** A listen counts when the MP3 is asked for from the start (a whole file, or a range from byte 0 that's more than a peek). */
+export function countsAsPlay(range: string | undefined): boolean {
+  if (!range) return true;
+  const m = range.match(/^bytes=(\d*)-(\d*)$/);
+  if (!m || m[1] !== "0") return false;
+  return !m[2] || Number(m[2]) >= 4096;
+}
+
+/** A YouTube description with chapters (YouTube wants the first at 0:00, at least three, each 10 seconds or more). */
+export function youtubeDescription(kit: PodcastKit): string {
+  const p = kit.plan, pub = kit.published;
+  const ch = (pub?.chapters ?? []).filter((c, i, a) => i === 0 || c.t - a[i - 1].t >= 10);
+  const chapters = ch.length >= 3 ? `\n\nChapters\n${ch.map((c, i) => `${i === 0 ? "0:00" : clock(c.t)} ${c.title}`).join("\n")}` : "";
+  const people = p.guest ? `Nina and Max (AI hosts) with ${p.guest.name}` : "Nina and Max, AI hosts";
+  return `${p.episode.title} | ${p.show.title}
+
+${p.episode.description}${chapters}
+
+${pub ? `Listen and subscribe: ${pub.show}\nRSS feed: ${pub.feed}\n\n` : ""}${people}. Made with AgentFloor's Podcast Studio.`.slice(0, 4900);
+}
+
+/** The code for a player on any website: the latest episode of the show, or one episode. */
+export const embedCode = (showUrl: string, n?: number) =>
+  `<iframe src="${showUrl}${n ? `/${n}` : ""}/embed" title="Podcast player" width="100%" height="${n ? 200 : 360}" style="border:0;border-radius:14px;max-width:640px" loading="lazy"></iframe>`;
 
 // ---- the feed --------------------------------------------------------------------------------------
 
@@ -453,9 +675,9 @@ export function podcastMarkdown(kit: PodcastKit): string {
 
 *From “${p.show.title}”. Made by Podcast Studio on floor 5: Quinn (the plan), Jude (the script), Nina and Max (the voices), Wren (the audio) and Bea (the cover). Nina and Max are AI voices; check the facts before you share it.*
 
-${listen}
+${p.guest ? `**Guest:** ${p.guest.name}, in their own recorded voice.\n\n` : ""}${p.source ? `**Made from:** ${p.source.url ? `[${p.source.title}](${p.source.url})` : p.source.title}\n\n` : ""}${listen}
 
-${p.episode.idea ? `**The one idea:** ${p.episode.idea}\n\n` : ""}${chapters}## Show notes
+${p.episode.idea ? `**The one idea:** ${p.episode.idea}\n\n` : ""}${chapters}${p.season?.length ? `## The season\n\n${p.season.map((x, i) => `${i + 1}. **${x.title}**${x.idea ? `: ${x.idea}` : ""}`).join("\n")}\n\n` : ""}## Show notes
 
 ${p.episode.description}
 

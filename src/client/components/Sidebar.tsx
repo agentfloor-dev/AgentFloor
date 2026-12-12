@@ -28,6 +28,8 @@ import { services } from "../services";
 import { IMAGE_SIZES, IMAGE_STYLES, type ImageQuality, type ImageSize, type ImageStyle } from "../../shared/images";
 import { useShares } from "../share/share";
 import { showsUi, useShows } from "../podcast/shows";
+import { boothUi, useBooth } from "../podcast/booth";
+import { NextUp } from "./PodcastExtras";
 import { PLAYBOOKS, runPlaybook, usePlaybook } from "../playbooks/playbooks";
 import { filesUi } from "../files/ui";
 import { displayPath } from "../files/fs";
@@ -79,8 +81,9 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   // Legal Desk can read a contract you were sent (a PDF or Word file): names and numbers are taken out in the browser first
   const legalMode = outputKind === "legal" && (!attachment || attachment.kind === "doc");
   const lglLeft = quota ? Math.max(0, (quota.limits.legal ?? 1) - (quota.used.legal ?? 0)) : null;
-  // Podcast Studio works from a topic (a new show, or the next episode of one made in this browser)
-  const podcastMode = outputKind === "podcast" && !attachment;
+  // Podcast Studio works from a topic, a link or a PDF (a new show, or the next episode of one made in this browser)
+  const podcastMode = outputKind === "podcast" && (!attachment || attachment.kind === "doc");
+  const asGuest = useBooth((b) => b.wanted);
   const podLeft = quota ? Math.max(0, (quota.limits.podcast ?? 1) - (quota.used.podcast ?? 0)) : null;
   const shows = useShows((s) => s.shows);
   const showPick = useShows((s) => s.pick);
@@ -125,10 +128,12 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
             ? "Tell Legal Desk about the deal (optional): which side you are on, what worries you. Names and numbers are taken out of the contract in your browser first."
             : eventsMode
             ? "Tell Events Desk about your event. e.g. “A meetup for 40 indie game makers in Austin on a Thursday evening in January, with two short talks and pizza”"
+            : podcastMode && attachment
+            ? "What should the episode take from this file? (optional) Nina and Max talk it through and say where each idea comes from."
             : podcastMode
             ? showPick
               ? "What's the next episode about? e.g. “How to price your first product”. Quinn keeps the show's format; Nina and Max record it."
-              : "Give Podcast Studio a topic for a new show. e.g. “A show for new bakery owners: episode 1, getting your first ten regulars”. You get a whole episode, a cover and an RSS feed."
+              : "Give Podcast Studio a topic for a new show, or paste a link to make the episode from. e.g. “A show for new bakery owners: episode 1, getting your first ten regulars”. You get a whole episode, a cover, a season plan and an RSS feed."
             : legalMode
             ? "Tell Legal Desk what you need. e.g. “A freelance contract for a logo job for a bakery, $1,200, half up front”, or attach a contract you were sent to have it reviewed."
             : peopleMode && attachment
@@ -238,6 +243,16 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
               </select>
             </label>
           )}
+          {podcastMode && (
+            <label className="output-select">
+              <span className="sr-only">Who's on the episode</span>
+              <select value={asGuest ? "guest" : "hosts"} onChange={(e) => boothUi.want(e.target.value === "guest")} title="Be the guest: Nina and Max ask, you answer into your mic">
+                <option value="hosts">Nina and Max</option>
+                <option value="guest">Nina, Max and you (you're the guest)</option>
+              </select>
+            </label>
+          )}
+          {podcastMode && showPick && <NextUp id={showPick} onUse={(t) => setTask(t)} />}
           {attachment?.kind === "sheet" && (
             <label className="output-select">
               <span className="sr-only">What to do with the spreadsheet</span>

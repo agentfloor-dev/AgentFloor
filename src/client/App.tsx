@@ -25,6 +25,7 @@ import { MeetingRunner } from "./meeting/flow";
 import { DocRunner } from "./docs/runner";
 import { hit } from "./hits";
 import { MeetingModal } from "./components/MeetingModal";
+import { GuestBooth } from "./components/GuestBooth";
 import { Notices } from "./components/Notices";
 import { services } from "./services";
 import { actions, useStore } from "./store";
@@ -435,6 +436,7 @@ export function App() {
       </main>
 
       {meetingRunner && <MeetingModal runner={meetingRunner} />}
+      <GuestBooth />
       <Notices />
       <BoardPanel />
       <FilesPanel />

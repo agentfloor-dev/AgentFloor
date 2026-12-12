@@ -2,7 +2,9 @@
 
 Six people on floor 5 who turn one topic into a whole podcast episode. Give them a topic and you get the episode back: a script for two hosts, the audio in two voices with the studio's own music, a cover, show notes and chapters, three short clips, and a page and an RSS feed for your show that you can submit to Apple Podcasts and Spotify.
 
-Floor 5 is the newest floor, and Podcast Studio is its only room so far: in the middle at the back, solid walls on its sides (the sound stays in) and warm glass along the front, with the door towards the lift. Nina and Max face each other across the mic table under the **on-air screen**; Quinn, Jude, Wren and Bea sit at the console in front of them. While an episode is made, the screen shows the waveform filling in as each part is recorded.
+**Level 2:** you can be the guest (Nina and Max ask, you answer into your mic, and your own voice goes into the episode), make an episode from a link or a PDF, get a season of eight with each episode picking up where the last left off, turn the episode into a 16:9 video podcast for YouTube, put a player on your own website (with listens only you see), and download the whole show as one ZIP.
+
+Podcast Studio is in the middle at the back of floor 5, between Data Desk and Events Desk: solid walls on its sides (the sound stays in) and warm glass along the front, with the door towards the lift. Nina and Max face each other across the mic table under the **on-air screen**; Quinn, Jude, Wren and Bea sit at the console in front of them. While an episode is made, the screen shows the waveform filling in as each part is recorded.
 
 | | Role | What they do |
 |---|---|---|
@@ -22,6 +24,26 @@ Nina and Max are **AI voices**, and every page and the feed say so.
 3. Jason takes the lift up to floor 5. Quinn finds the idea, Jude writes the script (36 to 56 lines, about five to seven minutes), Nina and Max record it, Bea paints the cover, Wren puts it together and it goes up on your show. Quinn brings it down to Jason.
 
 Episodes are in **English** for now (the voices speak English), whatever language you ask in.
+
+## Be the guest
+
+Next to the output, pick **Nina, Max and you (you're the guest)**. Then:
+
+1. Jude writes three or four questions for you about the topic.
+2. **The guest booth** opens. Nina or Max asks each question; you press **Record your answer** and say it out loud (up to 90 seconds each), or pick a recording you already have. Listen back, record it again, or skip a question. At least two answers are needed.
+3. Type the name you want on the show, tick the box that your voice, name and words go into the public episode, and send your answers to the studio.
+4. Your answers are turned into the studio's audio format **in your browser** and levelled to sit with the hosts. Wren sends them on, they're transcribed so the hosts can respond to what you really said, and Jude writes the interview around them. Your words are never rewritten: the transcript has what you said.
+
+Leave the booth (**No guest this time**) and Nina and Max record the episode on their own. Don't name or describe other people in your answers without their OK.
+
+## From a link or a PDF
+
+- **A link:** put it in the task, e.g. *"An episode from this article: https://…"*. Quinn reads the page (a public web page; only its text is used) and the hosts talk it through, saying where each idea comes from.
+- **A PDF or Word file:** pick **Podcast episode** as the output, then attach the file with the paperclip. It's read in your browser and its text is what the episode is made from.
+
+## A season
+
+A new show comes with a **season of eight**: the titles and the one idea of each episode, the first being the one you just made. The show page lists what's **coming up**, and the **Season** tab shows what's made and what's next. Press **Make episode 2** (or **Use it** under the task box when the show is picked) and the next one follows the plan, opening with a thread from the last episode.
 
 ## Your show and its feed
 
@@ -44,10 +66,16 @@ New episodes on the same show appear there by themselves. The feed has the iTune
 ## The kit
 
 - **Listen:** the player, chapters you can jump to, links to the episode page, the show and the MP3, and the feed.
-- **Clips:** three stretches of the conversation that work on their own, as vertical videos (1080 × 1920) with the cover, a waveform and the words on screen. They're made in your browser in real time, so it takes about as long as the clips (up to 30 seconds each). Recording video needs a desktop browser like Chrome or Edge.
+- **Season:** the season plan, what's made and what's next.
+- **Video & clips:** the **video podcast**, the whole episode as a 1920 × 1080 video for YouTube (the cover, who's speaking and what they say, the chapter and a waveform), with a YouTube description that has the chapters; and three **clips**, stretches of the conversation as vertical videos (1080 × 1920) for Shorts, Reels or TikTok. Both are made in your browser in real time, so the video takes as long as the episode. Recording video needs a desktop browser like Chrome or Edge.
+- **Your site:** the code for a player on your own website, for this episode or for the whole show (always the latest, with the ones before it), a preview, and **listeners**: how many people played each episode, this week and in all, and whether on your site, on the episode pages or in podcast apps. Only you see them.
 - **Apple & Spotify:** your name, email and category for the feed, and how to submit it.
 - **Script:** the whole script, part by part.
-- **Kit:** the podcast kit as a ZIP (the MP3, the cover, the script, the show notes, the chapters, the clips you made and a README with the links), the show notes, and **Delete this episode** or **Delete the whole show**.
+- **Kit:** this episode's kit as a ZIP (the MP3, the cover, the script, the show notes, the chapters, the video and clips you made, the YouTube description, the player code and a README with the links); **the whole show** as a ZIP (every episode's MP3, transcript and chapters, the latest 20, with the cover, the season and the player code); the show notes; and **Delete this episode** or **Delete the whole show**.
+
+## Listeners
+
+A listen is one person playing an episode on a day, from the player, a page or a podcast app. To count it once, we keep a scrambled key made from their network address (never the address itself and never who they are), the day, the episode and where it was played, for 120 days. Only the show's owner sees the counts.
 
 ## How long things stay up
 

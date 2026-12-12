@@ -16,6 +16,7 @@
     "extension:zip": "node scripts/extension-zip.mjs"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@privy-io/react-auth": "3.52.1",

@@ -185,7 +185,7 @@ Six people who do the contracts side of a small business. See [Legal Desk](/lega
 
 ## Podcast Studio (floor 5)
 
-Six people who turn one topic into a whole podcast episode, with a cover and a feed for your show. See [Podcast Studio](/podcast-studio). They're the first room on floor 5, in the middle at the back: the hosts face each other across the mic table under the on-air screen, the rest sit at the console in front of them.
+Six people who turn one topic, a link or a PDF into a whole podcast episode, with a cover, a season plan and a feed for your show, and you as the guest if you like. See [Podcast Studio](/podcast-studio). They're the first room on floor 5, in the middle at the back: the hosts face each other across the mic table under the on-air screen, the rest sit at the console in front of them.
 
 | | Role | Good for |
 |---|---|---|

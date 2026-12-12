@@ -22,6 +22,8 @@ const BODY_CAPS: [string, number][] = [
   // Podcast Studio: the episode carries Bea's painted cover (a 1440 square, up to ~2 MB as a data URL)
   ["/api/podcast/publish", 2.8 * MB],
   ["/api/podcast/cover", 2.8 * MB],
+  // the guest's answer as an MP3 (up to 90 seconds at 32 kb/s, as base64)
+  ["/api/podcast/guest", 0.6 * MB],
   ["/api/podcast", 0.1 * MB],
   // Events Desk: the plan travels back as the next step's brief, and an event page's details
   ["/api/events", 0.1 * MB],

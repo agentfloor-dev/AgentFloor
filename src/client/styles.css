@@ -4009,6 +4009,44 @@ tr.octio-other td { color: #64748b; }
 .pod-clip-row figcaption { font-size: 12px; text-align: center; margin-top: 4px; }
 .pod-script { max-height: 520px; overflow: auto; }
 .pod-danger { margin-top: 16px; }
+/* Podcast Studio level 2: season, video podcast, the player for your site, the guest booth */
+.pod-nextup { margin: 6px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pod-season-list { padding-left: 22px; margin: 8px 0 12px; display: grid; gap: 6px; font-size: 14px; }
+.pod-season-list li.made b { color: #78716C; }
+.pod-season-list li.next { background: #FFF7ED; border-radius: 8px; padding: 4px 8px; margin-left: -8px; }
+.pod-tag { font: 700 10px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; font-style: normal; color: #78716C; background: #F5F5F4; border-radius: 6px; padding: 3px 6px; margin-left: 8px; }
+.pod-tag.next { color: #fff; background: #C2410C; }
+.pod-video h5, .pod-clips h5 { margin: 4px 0 6px; }
+.pod-clips { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.pod-wide { margin: 10px 0 0; }
+.pod-wide video { width: 100%; max-width: 560px; aspect-ratio: 16 / 9; border-radius: 10px; background: #1C1210; display: block; }
+.pod-wide figcaption { font-size: 12px; margin-top: 4px; }
+.pod-yt { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; }
+.pod-yt textarea { width: 100%; font: 12px/1.45 "JetBrains Mono", ui-monospace, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical; }
+.pod-yt .btn { justify-self: start; }
+.pod-which { margin: 6px 0 2px; }
+.pod-embed-preview { width: 100%; max-width: 640px; border: 0; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); margin: 6px 0 4px; display: block; }
+.pod-stats { padding-left: 18px; margin: 6px 0; }
+.booth-modal { width: min(620px, 100%); }
+.booth { display: flex; flex-direction: column; gap: 12px; }
+.booth-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.booth-steps button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #FED7AA; background: #fff; font-weight: 700; cursor: pointer; }
+.booth-steps button.on { background: #C2410C; color: #fff; border-color: #C2410C; }
+.booth-steps button.done { background: #FFEDD5; color: #9A3412; }
+.booth-q { display: flex; gap: 10px; align-items: flex-start; background: #1C1917; color: #fff; border-radius: 14px; padding: 12px 14px; }
+.booth-q b { font: 700 11px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: #C4B5FD; }
+.booth-q p { margin: 4px 0 0; font-size: 17px; line-height: 1.35; font-weight: 600; }
+.booth-rec { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-height: 44px; }
+.booth-rec audio { height: 36px; flex: 1 1 220px; }
+.booth-go { background: #DC2626; color: #fff; border-color: #DC2626; }
+.booth-dot { width: 12px; height: 12px; border-radius: 50%; background: #DC2626; animation: booth-pulse 1s ease-in-out infinite; }
+@keyframes booth-pulse { 50% { opacity: .3; } }
+.booth-time { font: 700 15px "JetBrains Mono", ui-monospace, monospace; }
+.booth-level { flex: 1 1 120px; height: 8px; background: #F5F5F4; border-radius: 4px; overflow: hidden; }
+.booth-level i { display: block; height: 100%; background: #C2410C; transition: width .1s; }
+.booth-nav { display: flex; justify-content: space-between; }
+.booth .check { align-items: flex-start; font-size: 13px; }
+.booth .check input { margin-top: 3px; }
 @media (max-width: 600px) { .pod-cover { width: 84px; height: 84px; } }
 
 /* Events Desk's kit (floor 5) */

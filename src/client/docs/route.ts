@@ -67,6 +67,12 @@ export function runComposer(task: string): boolean {
     useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
     return true;
   }
+  if (att?.kind === "doc" && s.outputKind === "podcast") {
+    // Podcast Studio makes the episode from the file (a PDF or Word document, read in the browser)
+    void docs.podcast(text.length >= 3 ? text : `An episode about ${att.name}`, undefined, { name: att.name, text: documentText(att) });
+    useStore.setState({ attachment: null, docAction: "auto", docLangs: [], docSheet: 0 });
+    return true;
+  }
   if (att?.kind === "doc" && s.outputKind === "legal") {
     // Legal Desk: a contract you were sent is cut down in the browser (names, contacts, numbers out), used as the
     // kit's context, and reviewed by Naomi at the end

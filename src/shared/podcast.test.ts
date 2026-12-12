@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chaptersJson, clock, mp3Seconds, notesHtml, parsePlan, PODCAST_LIMITS, podcastMarkdown, rssXml, scriptMarkdown, timeline, type PodcastKit } from "./podcast";
+import { articleText, chaptersJson, clock, countsAsPlay, embedCode, guestMp3Ok, linkIn, mp3Format, mp3Seconds, notesHtml, parsePlan, parseQuestions, parseSeason, playSource, PODCAST_LIMITS, podcastMarkdown, rssXml, scriptMarkdown, timeline, youtubeDescription, type PodcastKit } from "./podcast";
 
 const plan = (over: Record<string, unknown> = {}) =>
   JSON.stringify({
@@ -126,5 +126,96 @@ describe("the result", () => {
     expect(md).toContain("https://x/pod/abc123def0/feed.xml");
     expect(md).toContain("- 0:00 Cold open");
     expect(md).toContain("AI voices");
+  });
+});
+
+describe("level 2: the guest", () => {
+  const guestPlan = (lines: unknown[]) =>
+    JSON.stringify({ show: { title: "First Ten", about: "", category: "Business" }, episode: { title: "With a guest", idea: "", description: "" }, segments: [], lines, clips: [], notes: "", cover: { prompt: "" } });
+  const host = (who: string, text: string) => ({ who, text });
+  it("puts each answer in once, as what the guest really said, never what the model wrote for them", () => {
+    const p = parsePlan(
+      guestPlan([host("nina", "Welcome, Sam."), host("max", "First question."), { who: "guest", k: 0, text: "Model-written words" }, host("nina", "So it was the street."), host("max", "Next one."), { who: "guest", k: 1 }, { who: "guest", k: 1 }, host("nina", "Thanks, Sam.")]),
+      "",
+      { name: "Sam", answers: ["We gave the first coffee away to the neighbours.", "Prices went up twice."] },
+    )!;
+    expect(p.guest).toEqual({ name: "Sam" });
+    const g = p.lines.filter((l) => l.who === "guest");
+    expect(g).toEqual([{ who: "guest", text: "We gave the first coffee away to the neighbours.", k: 0 }, { who: "guest", text: "Prices went up twice.", k: 1 }]);
+    expect(scriptMarkdown(p)).toContain("**Sam:** Prices went up twice.");
+  });
+  it("adds an answer the script left out before the last two lines, and needs four host lines", () => {
+    const p = parsePlan(guestPlan([host("nina", "a"), host("max", "b"), { who: "guest", k: 0 }, host("nina", "c"), host("max", "d"), host("nina", "e")]), "", { name: "Sam", answers: ["one", "two"] })!;
+    expect(p.lines.map((l) => l.who)).toEqual(["nina", "max", "guest", "nina", "guest", "max", "nina"]);
+    expect(parsePlan(guestPlan([host("nina", "a"), { who: "guest", k: 0 }, host("max", "b")]), "", { name: "Sam", answers: ["one"] })).toBeNull();
+  });
+  it("drops guest lines when there's no guest", () => {
+    const p = parsePlan(guestPlan([host("nina", "a"), { who: "guest", k: 0 }, host("max", "b"), host("nina", "c"), host("max", "d")]))!;
+    expect(p.lines.some((l) => l.who === "guest")).toBe(false);
+  });
+  it("reads three or four questions", () => {
+    expect(parseQuestions('{"questions": ["What got you started?", "ok?", "What surprised you most in year one?", {"text": "What would you tell someone starting?"}, "One more question here?", "And a fifth one here?"]}')).toEqual([
+      "What got you started?",
+      "What surprised you most in year one?",
+      "What would you tell someone starting?",
+      "One more question here?",
+    ]);
+    expect(parseQuestions("no json")).toEqual([]);
+  });
+  it("takes only an MP3 in the voices' format (MPEG-2 Layer III, 22.05 kHz, mono)", () => {
+    expect(mp3Format(frames(3))).toEqual({ mpeg: 2, rate: 22050, mono: true, kbps: 32 });
+    expect(guestMp3Ok(frames(3))).toBe(true);
+    const stereo = frames(3);
+    for (let i = 0; i < 3; i++) stereo[i * 104 + 3] = 0x04;
+    expect(guestMp3Ok(stereo)).toBe(false);
+    const mpeg1 = frames(3);
+    for (let i = 0; i < 3; i++) mpeg1[i * 104 + 1] = 0xfb;
+    expect(mp3Format(mpeg1)?.mpeg).toBe(1);
+    expect(guestMp3Ok(mpeg1)).toBe(false);
+    expect(guestMp3Ok(new TextEncoder().encode("RIFF....WAVEfmt "))).toBe(false);
+  });
+});
+
+describe("level 2: season, source, plays, video, player", () => {
+  it("keeps a season of up to eight with titles", () => {
+    const s = parseSeason([...Array.from({ length: 10 }, (_, i) => ({ title: `Episode ${i + 1}`, idea: "x" })), { idea: "no title" }]);
+    expect(s).toHaveLength(8);
+    expect(s[0]).toEqual({ title: "Episode 1", idea: "x" });
+    expect(parsePlan(plan({ season: [{ title: "One" }, { title: "Two" }, { title: "Three" }] }))!.season?.map((x) => x.title)).toEqual(["One", "Two", "Three"]);
+    expect(parsePlan(plan({ season: [{ title: "Only one" }] }))!.season).toBeUndefined();
+  });
+  it("reads an article without its menus and footer", () => {
+    const body = "<p>" + "The real article text. ".repeat(100) + "</p>";
+    const a = articleText(`<html><head><title>How we price &amp; why</title><script>var x=1</script></head><body><nav>Home Shop Blog</nav><article><h1>Pricing</h1>${body}</article><footer>Copyright</footer></body></html>`);
+    expect(a.title).toBe("How we price & why");
+    expect(a.text).toContain("The real article text.");
+    expect(a.text).not.toMatch(/Home Shop Blog|Copyright|var x/);
+    expect(a.text.length).toBeLessThanOrEqual(PODCAST_LIMITS.sourceChars);
+  });
+  it("finds the one link in a request", () => {
+    expect(linkIn("Make an episode from https://example.com/blog/pricing-101. Keep it short")).toBe("https://example.com/blog/pricing-101");
+    expect(linkIn("A show about pricing")).toBeNull();
+  });
+  it("counts a listen when the MP3 is asked for from the start, and says where it came from", () => {
+    expect(countsAsPlay(undefined)).toBe(true);
+    expect(countsAsPlay("bytes=0-")).toBe(true);
+    expect(countsAsPlay("bytes=0-1")).toBe(false);
+    expect(countsAsPlay("bytes=50000-")).toBe(false);
+    expect([playSource("e"), playSource("p"), playSource(undefined), playSource("x")]).toEqual(["embed", "page", "app", "app"]);
+  });
+  it("writes a YouTube description with chapters from 0:00 and the player code", () => {
+    const p = parsePlan(plan())!;
+    const kit: PodcastKit = {
+      plan: { ...p, guest: { name: "Sam" } },
+      show: { id: "abc123def0", title: p.show.title, about: "", category: p.show.category, isNew: true },
+      secs: [],
+      published: { showId: "abc123def0", n: 2, page: "https://x/pod/abc123def0/2", audio: "", show: "https://x/pod/abc123def0", feed: "https://x/pod/abc123def0/feed.xml", seconds: 300, bytes: 1, chapters: [{ t: 0, title: "Cold open" }, { t: 4, title: "Too close" }, { t: 41.2, title: "Why ads don't help yet" }, { t: 200, title: "Recap" }], starts: [], cover: true },
+    };
+    const d = youtubeDescription(kit);
+    expect(d).toContain("Chapters\n0:00 Cold open\n0:41 Why ads don't help yet\n3:20 Recap");
+    expect(d).not.toContain("Too close");
+    expect(d).toContain("with Sam");
+    expect(embedCode("https://x/pod/abc123def0", 2)).toContain('src="https://x/pod/abc123def0/2/embed"');
+    expect(embedCode("https://x/pod/abc123def0")).toContain('src="https://x/pod/abc123def0/embed"');
   });
 });

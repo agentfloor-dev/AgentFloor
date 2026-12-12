@@ -5,8 +5,9 @@ import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildB
 import type { EventsScreenState, FinanceScreenState, LegalScreenState, PeopleScreenState, PodcastScreenState } from "../office/upstairs";
 import { answerText, chartData, checkNumbers, cleanQuery, columnsForTeam, compareLast, DATADESK_LIMITS, defaultCharts, factsForTeam, kitMarkdown as dataKitMarkdown, parseReading, parseWeekly, readTable, runQuery, type Ask as DataAsk, type Chart as DataChart, type ChartKind, type DataKit } from "../../shared/datadesk";
 import { budgetTotals, daysTo, eventMarkdown, parseComms, parsePlan as parseEventPlan, whenText, type EventKit, type EventPlan } from "../../shared/events";
-import { PODCAST_LIMITS, clock, parsePlan, podcastMarkdown, type PodcastKit, type PodcastPlan } from "../../shared/podcast";
+import { PODCAST_LIMITS, clock, linkIn, parsePlan, parseQuestions, podcastMarkdown, type PodcastKit, type PodcastPlan, type SeasonItem } from "../../shared/podcast";
 import { showsUi, useShows } from "../podcast/shows";
+import { boothUi, useBooth } from "../podcast/booth";
 import { LEGAL_LIMITS, LEGAL_SECTIONS, brandMarkdown, checkQuotes, contractMarkdown, keyDates, letterMarkdown, levelCounts, parseBrand, parseContract, parseLetter, parseReview, parseTerms, redactContract, reviewMarkdown, sortClauses, termsMarkdown, type ContractDoc, type LegalKit } from "../../shared/legal";
 import { PEOPLE_LIMITS, PEOPLE_SECTIONS, fallbackScorecard, interviewMarkdown, jobMarkdown, offerMarkdown, onboardingMarkdown, parseInterview, parseJob, parseOffer, parseOnboarding, parseReviews, parseScreen, rankCandidates, reviewsMarkdown, weightedScore, type Candidate, type PeopleKit } from "../../shared/people";
 import { BOARD, boardMarkdown, jsonOf as trustJson, parseAdvisor, parseBoardVerdict, parseProspects, prospectsMarkdown, type AdvisorView } from "../../shared/trust";
@@ -2296,9 +2297,14 @@ ${credit}`,
   // Jude, who writes the script for two hosts; Nina and Max record it a batch of lines at a time while the on-air
   // screen fills in; Bea paints the cover (one of the visitor's images; a show that has one keeps it); Wren puts
   // the episode together and it goes up on the visitor's show with its feed; Quinn takes it down to Jason.
-  async podcast(task: string, context?: string) {
+  // Level 2: a link in the request (or an attached PDF) is what the episode is made from; with "you're the guest"
+  // Jude writes the questions, the booth opens, and the visitor's answers go in between the hosts' lines (the
+  // hosts answer what was really said); a new show gets a season of eight, and the next episode follows it.
+  async podcast(task: string, context?: string, file?: { name: string; text: string }) {
     const pick = useShows.getState().pick;
     const saved = pick ? useShows.getState().shows.find((x) => x.id === pick) : undefined;
+    const asGuest = useBooth.getState().wanted;
+    const link = file ? null : linkIn(task);
     const token = await this.begin(task, "podcast", `Podcast episode: ${task}`, undefined, (visitorId, t) => api.podcastStart({ visitorId, task: t }));
     if (!token) return;
     let mode: Result["mode"] = "normal";
@@ -2330,16 +2336,19 @@ ${credit}`,
       done,
     });
     try {
-      // the show this joins: its title, description and past episode titles, from its page
-      let show: { title: string; about: string; past: string[] } | undefined;
+      // the show this joins: its title, description, past episodes, the last one and its season plan, from its page
+      let show: { title: string; about: string; past: string[]; last?: { title: string; description: string }; season?: SeasonItem[] } | undefined;
       let showHasCover = false;
+      let showHasSeason = false;
       if (saved) {
         const info = (await fetch(`/api/podcast/show/${saved.id}`)
           .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null)) as { title: string; about: string; hasCover: boolean; episodes: { title: string }[] } | null;
+          .catch(() => null)) as { title: string; about: string; hasCover: boolean; season?: SeasonItem[]; episodes: { title: string; description?: string }[] } | null;
         if (info) {
-          show = { title: info.title, about: info.about, past: info.episodes.map((e) => e.title).slice(0, 12) };
+          const last = info.episodes[0];
+          show = { title: info.title, about: info.about, past: info.episodes.map((e) => e.title).slice(0, 12), ...(last ? { last: { title: last.title, description: (last.description ?? "").slice(0, 1200) } } : {}), ...(info.season?.length ? { season: info.season } : {}) };
           showHasCover = info.hasCover;
+          showHasSeason = !!info.season?.length;
         } else showsUi.remove(saved.id);
       }
       const joining = show && saved ? saved : undefined;
@@ -2347,20 +2356,59 @@ ${credit}`,
       this.follow(JASON, 5);
       await this.brief("quinn", show ? `the next episode of “${show.title}”` : "a new show and its first episode");
       this.scene.setPodcastScreen(screen(null, "Planning the episode…", 0));
-      this.work("quinn", "Finding the one idea…");
-      await sleep(2200);
-      await this.handOff("quinn", "jude", "Here's the idea and the running order");
+      // what the episode is made from: an attached file, or the page at the link in the request
+      let source: { title: string; text: string; url?: string } | undefined = file ? { title: file.name, text: file.text.slice(0, PODCAST_LIMITS.sourceChars) } : undefined;
+      if (link) {
+        const page = await step("quinn", ["Reading the page…", "Finding what's worth talking about…"], () => api.podcastSource({ token, url: link }));
+        source = { title: page.title, text: page.text, url: page.url };
+        actions.log(`Quinn read “${page.title}” to make the episode from.`, "quinn");
+      } else if (source) actions.log(`Quinn read ${source.title} to make the episode from.`, "quinn");
+      else {
+        this.work("quinn", show?.season ? "Checking what's next in the season…" : "Finding the one idea…");
+        await sleep(2200);
+      }
+      const src = source ? { title: source.title, text: source.text } : undefined;
+
+      // you're the guest: Jude writes the questions, the booth opens, and the answers are heard
+      let guest: { name: string; answers: { q: string; text: string }[] } | undefined;
+      if (asGuest) {
+        await this.handOff("quinn", "jude", "We've got a guest. Questions, please");
+        const qs = parseQuestions((await step("jude", ["Writing questions for you…"], () => api.podcastWrite({ token, task, stage: "questions", show, guest: { name: "Guest" }, source: src }))).text);
+        if (qs.length < 2) actions.toast("Jude's questions didn't come through, so Nina and Max record this one on their own.");
+        else {
+          this.scene.setStatus("nina", "Waiting for you in the booth…", "work");
+          this.scene.setStatus("max", "Waiting for you in the booth…", "work");
+          actions.log(`Nina and Max have ${qs.length} questions for you. The booth is open.`, "nina");
+          const got = await boothUi.ask(qs);
+          if (!got || got.answers.length < 2) actions.log("No guest this time: Nina and Max record it on their own.", "quinn");
+          else {
+            const answers: { q: string; text: string }[] = [];
+            for (let k = 0; k < got.answers.length; k++) {
+              const a = got.answers[k];
+              const heard = await step("wren", ["Cleaning up your answer…", "Levelling your voice…"], () => api.podcastGuest({ token, k, q: a.q, mp3: a.base64 }));
+              answers.push({ q: a.q, text: heard.text });
+            }
+            guest = { name: got.name, answers };
+            actions.log(`Wren has your ${answers.length} answers, ${clock(got.answers.reduce((n, a) => n + a.seconds, 0))} in all.`, "wren");
+          }
+        }
+      } else await this.handOff("quinn", "jude", source ? "Here's what we're talking about" : "Here's the idea and the running order");
       if (this.job) board.update(this.job.card, { who: "jude", col: "doing" });
-      const res = await step("jude", ["Writing the cold open…", "Writing the back-and-forth…", "Reading it out loud…", "Cutting what drags…"], () => api.podcastWrite({ token, task, show, context: context?.slice(0, 6000) }));
+      const res = await step("jude", guest ? ["Building the interview around your answers…", "Writing Nina and Max's follow-ups…", "Reading it out loud…"] : ["Writing the cold open…", "Writing the back-and-forth…", "Reading it out loud…", "Cutting what drags…"], () =>
+        api.podcastWrite({ token, task, show, context: context?.slice(0, 6000), source: src, ...(guest ? { guest: { name: guest.name, answers: guest.answers } } : {}) }),
+      );
       actions.noteMode(res.mode);
       if (res.mode === "demo" || (res.mode === "fallback" && mode === "normal")) mode = res.mode;
-      const plan = parsePlan(res.text, task);
+      const plan = parsePlan(res.text, task, guest ? { name: guest.name, answers: guest.answers.map((a) => a.text) } : undefined);
       if (!plan) {
         actions.toast("Jude's script didn't come through. Please try again.");
         return;
       }
       if (show) plan.show = { ...plan.show, title: show.title, about: show.about || plan.show.about };
-      actions.log(`Jude wrote ${plan.lines.length} lines for Nina and Max: “${plan.episode.title}”.`, "jude");
+      if (source) plan.source = { title: source.title, ...(source.url ? { url: source.url } : {}) };
+      if (showHasSeason) delete plan.season;
+      const hostLines = plan.lines.filter((l) => l.who !== "guest").length;
+      actions.log(`Jude wrote ${hostLines} lines for Nina and Max${guest ? ` around your ${guest.answers.length} answers` : ""}: “${plan.episode.title}”.${plan.season ? ` And a season of ${plan.season.length}.` : ""}`, "jude");
       this.scene.setPodcastScreen(screen(plan, plan.episode.title, 0));
 
       // Nina and Max record it, a batch at a time
@@ -2369,7 +2417,7 @@ ${credit}`,
       if (this.job) board.update(this.job.card, { who: "nina", col: "doing" });
       const secs: number[] = [];
       for (let i = 0; i < plan.lines.length; i += PODCAST_LIMITS.batch) {
-        const batch = plan.lines.slice(i, i + PODCAST_LIMITS.batch);
+        const batch = plan.lines.slice(i, i + PODCAST_LIMITS.batch).map((l) => (l.who === "guest" ? { who: "guest" as const, k: l.k ?? 0 } : { who: l.who, text: l.text }));
         this.work("max", "On the mic…");
         const v = await step("nina", ["On the mic…", "Another take…", "Keeping the energy up…"], () => api.podcastVoice({ token, from: i, lines: batch }));
         secs.push(...v.secs);
@@ -2408,6 +2456,8 @@ ${credit}`,
           episode: { title: plan.episode.title, description: plan.episode.description, notes: plan.notes },
           segments: plan.segments,
           cover,
+          ...(plan.guest ? { guestName: plan.guest.name } : {}),
+          ...(plan.season ? { season: plan.season } : {}),
         }),
       );
       const { key, ...published } = pub;
