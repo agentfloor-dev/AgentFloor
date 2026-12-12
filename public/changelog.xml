@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sat, 12 Dec 2026 06:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 13 Dec 2026 06:00:00 GMT</lastBuildDate>
+<item>
+<title>Podcast Studio levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-13-30f1c4c</link>
+<guid isPermaLink="false">agentfloor-2026-12-13-30f1c4c</guid>
+<pubDate>Sun, 13 Dec 2026 06:00:00 GMT</pubDate>
+<description>Be the guest: Jude writes the questions, you answer in the booth into your mic or pick a recording, and Nina and Max answer what you really said. Your answer is turned into the show's MP3 format in your browser and levelled to sit with the hosts. Make an episode from a link or a PDF. Plan a season of eight that the next episodes follow, with what's coming up on the show page. Download the whole episode as a 16:9 video podcast with a YouTube description that has the chapters. Put a player on any website, with listens only the owner sees. Download the whole show as one ZIP.</description>
+</item>
 <item>
 <title>Data Desk moves next to Podcast Studio</title>
 <link>https://agentfloor.works/changelog#2026-12-12-0e07d47</link>
