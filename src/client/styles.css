@@ -4066,6 +4066,60 @@ tr.octio-other td { color: #64748b; }
 .ev-mail pre { white-space: pre-wrap; font: 13px/1.5 Inter, system-ui, sans-serif; background: #F8F7FF; border: 1px solid #DDD6FE; border-radius: 10px; padding: 10px 12px; max-height: 280px; overflow: auto; }
 .ev-stat { margin: 6px 0; font-size: 13px; }
 .ev-stat ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
+/* Events Desk level 2: the door, the night, the series, the recap */
+.ev-doorbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
+.door-overlay { position: fixed; inset: 0; z-index: 1200; background: rgba(15, 10, 35, 0.72); display: grid; place-items: center; padding: 16px; }
+.door { width: min(460px, 100%); background: var(--card, #fff); color: inherit; border-radius: 20px; padding: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); display: flex; flex-direction: column; gap: 10px; }
+.door-head { display: flex; align-items: center; gap: 10px; }
+.door-head > div:first-child { flex: 1; min-width: 0; }
+.door-head small { display: block; font: 800 11px "SF Mono", Menlo, monospace; letter-spacing: 2px; color: #7C3AED; }
+.door-head b { display: block; font: 700 18px/1.2 "Space Grotesk", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.door-tally { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.door-tally b { font-size: 20px; color: #16A34A; }
+.door-cam { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; background: #1E1240; overflow: hidden; display: grid; place-items: center; }
+.door-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.door-cam.on video { opacity: 1; }
+.door-cam .btn { position: relative; z-index: 1; }
+.door-frame { position: absolute; inset: 18% 22%; border: 3px solid rgba(253, 230, 138, 0.95); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.25); }
+.door-res { border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; animation: door-pop .25s ease-out; }
+.door-res b { font: 700 19px/1.2 "Space Grotesk", system-ui, sans-serif; }
+.door-res span { font-size: 13px; }
+.door-res.in { background: #DCFCE7; color: #14532D; }
+.door-res.again { background: #FEF3C7; color: #78350F; }
+.door-res.wait { background: #EDE9FE; color: #4C1D95; }
+.door-res.bad { background: #FEE2E2; color: #7F1D1D; }
+@keyframes door-pop { from { transform: scale(.96); opacity: .4; } to { transform: none; opacity: 1; } }
+.door-err { color: #B91C1C; }
+.door-code { display: flex; gap: 8px; }
+.door-code input { flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid var(--line, #CBD5E1); border-radius: 10px; font: 600 16px "SF Mono", Menlo, monospace; letter-spacing: 1px; text-transform: uppercase; }
+.door-code input::placeholder { text-transform: none; letter-spacing: 0; font: 500 15px Inter, system-ui, sans-serif; }
+.door-page { min-height: 100vh; background: linear-gradient(150deg, #1E1240, #2E1065); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; font-family: Inter, system-ui, sans-serif; color: #13203F; }
+.door-page .door { background: #fff; }
+.door-foot { color: #C4B5FD; font-size: 12px; text-align: center; max-width: 420px; }
+.ev-now { background: #F5F3FF; border: 1px solid #DDD6FE; border-radius: 10px; padding: 8px 10px; }
+.ev-ask { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; }
+.ev-qr svg { display: block; border-radius: 8px; border: 1px solid #DDD6FE; }
+.ev-ask > div:last-child { flex: 1; min-width: 0; }
+.ev-qbtns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.ev-table tr.ev-hid td { opacity: .5; }
+.ev-next { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 8px 0 12px; }
+.ev-next.pv { align-items: center; }
+.ev-next label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ev-next input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; color: inherit; background: var(--card); }
+.ev-regs { margin: 4px 0 8px; padding-left: 20px; font-size: 13px; }
+.ev-regs li { margin: 3px 0; }
+.ev-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.ev-tiles div { background: #F5F3FF; border-radius: 12px; padding: 10px 12px; }
+.ev-tiles b { display: block; font: 700 24px/1.1 "Space Grotesk", system-ui, sans-serif; color: #4C1D95; }
+.ev-tiles span { font-size: 12px; color: var(--muted); }
+.ev-bars { margin: 6px 0 12px; font-size: 12px; }
+.ev-bars > div { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.ev-bars span { flex: 0 0 48px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ev-bars em { flex: 1; min-width: 0; }
+.ev-bars i { display: block; height: 10px; border-radius: 5px; background: #8B5CF6; min-width: 3px; }
+.ev-bars b { font-variant-numeric: tabular-nums; }
+.ev-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
 
 /* Data Desk */
 .data-extras .fin-tabs button.on { background: #1E40AF; border-color: #1E40AF; }

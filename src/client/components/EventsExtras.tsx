@@ -2,7 +2,8 @@
 // here, then published with a real RSVP form), the guest list with check-in at the door, the invite and the reminder
 // with a calendar file, name badges to print, the budget worked out in code, the follow-up (the thank-you and what
 // people answered on the feedback form), and the kit as a ZIP. The event's key, kept in this browser, reads the
-// guest list, checks people in, edits and deletes.
+// guest list, checks people in, edits and deletes. Level 2 (EventsLive, EventDoor): tickets scanned at the door, the
+// venue's live screen and the room's questions, a monthly series with its regulars, and the recap.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { budgetTotals, csv, eventIcs, EVENTS_LIMITS, money, rsvpCsv, whenText, type EventKit, type EventOwnerRes, type EventPage } from "../../shared/events";
 import { api, ApiFailure } from "../api";
@@ -10,9 +11,12 @@ import { savedEvents, useSavedEvents } from "../events/saved";
 import { renderMarkdown } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { DoorScanner } from "./EventDoor";
+import { LiveTab, qnaCsv, RecapTab, SeriesTab } from "./EventsLive";
+import { eventRecap, recapMarkdown } from "../../shared/eventslive";
 
 type Events = Extract<ResultExtra, { kind: "events" }>;
-const TABS = ["Plan", "Event page", "Guests", "Invites", "Badges", "Budget", "Follow-up", "Kit"] as const;
+const TABS = ["Plan", "Event page", "Guests", "Live", "Series", "Recap", "Invites", "Badges", "Budget", "Follow-up", "Kit"] as const;
 type Tab = (typeof TABS)[number];
 
 async function copy(text: string, done: string) {
@@ -43,6 +47,14 @@ function draftPage(kit: EventKit): EventPage {
     agenda: p.agenda.slice(0, EVENTS_LIMITS.agenda),
     faq: c?.page.faq ?? [],
     feedback: c?.feedback ?? [],
+    tz: (() => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      } catch {
+        return "";
+      }
+    })(),
+    wifi: "",
   };
 }
 
@@ -61,7 +73,7 @@ export function EventsExtras({ r, ex }: { r: Result; ex: Events }) {
     }
   }, [id, key]);
   useEffect(() => {
-    if (tab === "Guests" || tab === "Badges" || tab === "Follow-up") void refresh();
+    if (tab === "Guests" || tab === "Live" || tab === "Recap" || tab === "Badges" || tab === "Follow-up" || tab === "Kit") void refresh();
   }, [tab, refresh]);
   return (
     <div className="doc-extras finance-extras events-extras">
@@ -76,6 +88,9 @@ export function EventsExtras({ r, ex }: { r: Result; ex: Events }) {
       {tab === "Plan" && <PlanTab kit={kit} />}
       {tab === "Event page" && <PageTab r={r} ex={ex} showKey={key} />}
       {tab === "Guests" && <GuestsTab ex={ex} showKey={key} owner={owner} setOwner={setOwner} refresh={refresh} />}
+      {tab === "Live" && <LiveTab ex={ex} showKey={key} owner={owner} setOwner={setOwner} refresh={refresh} draft={draftPage} />}
+      {tab === "Series" && <SeriesTab r={r} ex={ex} showKey={key} draft={draftPage} />}
+      {tab === "Recap" && <RecapTab ex={ex} owner={owner} draft={draftPage} />}
       {tab === "Invites" && <InvitesTab kit={kit} />}
       {tab === "Badges" && <BadgesTab kit={kit} owner={owner} />}
       {tab === "Budget" && <BudgetTab kit={kit} owner={owner} />}
@@ -99,7 +114,7 @@ function PlanTab({ kit }: { kit: EventKit }) {
 
 function PageTab({ r, ex, showKey }: { r: Result; ex: Events; showKey?: string }) {
   const kit = ex.kit, pub = kit.published;
-  const [e, setE] = useState<EventPage>(() => draftPage(kit));
+  const [e, setE] = useState<EventPage>(() => ({ ...draftPage(kit), ...(pub?.page ?? {}) }));
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof EventPage>(k: K, v: EventPage[K]) => setE((x) => ({ ...x, [k]: v }));
   const save = async () => {
@@ -108,12 +123,13 @@ function PageTab({ r, ex, showKey }: { r: Result; ex: Events; showKey?: string }
     try {
       if (pub && showKey) {
         await api.eventUpdate({ id: pub.id, key: showKey, event: e });
+        actions.updateExtra(r.id, { ...ex, kit: { ...kit, published: { ...pub, page: e } } });
         actions.toast("The event page is updated.");
       } else {
         const res = await api.eventPublish({ visitorId: useStore.getState().visitorId, event: e });
         actions.setQuota(res.quota);
         savedEvents.save({ id: res.id, key: res.key, name: e.name });
-        actions.updateExtra(r.id, { ...ex, kit: { ...kit, published: { id: res.id, url: res.url } } });
+        actions.updateExtra(r.id, { ...ex, kit: { ...kit, published: { id: res.id, url: res.url, page: e } } });
         actions.toast("The event page is up, with its RSVP form.");
       }
     } catch (err) {
@@ -144,9 +160,11 @@ function PageTab({ r, ex, showKey }: { r: Result; ex: Events; showKey?: string }
         <label className="wide">Where<input value={e.where} maxLength={200} placeholder="The venue and address, or the link for an online event" onChange={(x) => set("where", x.target.value)} /></label>
         <label className="wide">One line<input value={e.tagline} maxLength={160} onChange={(x) => set("tagline", x.target.value)} /></label>
         <label className="wide">About<textarea rows={5} value={e.about} maxLength={1500} onChange={(x) => set("about", x.target.value)} /></label>
+        <label>Wi-Fi (on the live screen)<input value={e.wifi} maxLength={80} placeholder="Network · password" onChange={(x) => set("wifi", x.target.value)} /></label>
+        <label>Time zone<input value={e.tz} maxLength={64} placeholder="America/Chicago" onChange={(x) => set("tz", x.target.value.trim())} /></label>
         <label className="wide">Good to know (one per line)<textarea rows={3} value={e.details.join("\n")} onChange={(x) => set("details", x.target.value.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 8))} /></label>
       </div>
-      <p className="muted small">The agenda ({e.agenda.length} items), {e.faq.length} questions and the feedback form ({e.feedback.length} questions) come from the plan. Times are the venue's local time.</p>
+      <p className="muted small">The agenda ({e.agenda.length} items), {e.faq.length} questions and the feedback form ({e.feedback.length} questions) come from the plan. Times are the venue's local time. The live screen is public like the page, so only put a guest Wi-Fi there.</p>
       <button type="button" className="btn" disabled={busy} onClick={save}>{busy ? "Saving…" : pub ? (showKey ? "Save changes to the page" : "Published from another browser") : "Publish the event page"}</button>
     </div>
   );
@@ -155,6 +173,7 @@ function PageTab({ r, ex, showKey }: { r: Result; ex: Events; showKey?: string }
 function GuestsTab({ ex, showKey, owner, setOwner, refresh }: { ex: Events; showKey?: string; owner: EventOwnerRes | null; setOwner: (o: EventOwnerRes) => void; refresh: () => Promise<void> }) {
   const pub = ex.kit.published;
   const [q, setQ] = useState("");
+  const [door, setDoor] = useState(false);
   if (!pub) return <p className="small">Publish the event page first: RSVPs come in on it and show up here.</p>;
   if (!showKey) return <p className="muted small">This event page was published from another browser: its guest list is there.</p>;
   if (!owner) return <p className="muted small">Loading the guest list…</p>;
@@ -170,8 +189,19 @@ function GuestsTab({ ex, showKey, owner, setOwner, refresh }: { ex: Events; show
       void refresh();
     }
   };
+  const doorLink = showKey ? `${location.origin}/door#${pub.id}.${showKey}.${encodeURIComponent(ex.kit.plan.name.slice(0, 60))}` : "";
   return (
     <div className="ev-guests">
+      {door && showKey && (
+        <div className="door-overlay" role="dialog" aria-label="Scan tickets at the door">
+          <DoorScanner id={pub.id} eventKey={showKey} name={ex.kit.plan.name} onClose={() => { setDoor(false); void refresh(); }} />
+        </div>
+      )}
+      <div className="ev-doorbar">
+        <button type="button" className="btn" onClick={() => setDoor(true)}>Scan tickets at the door</button>
+        <button type="button" className="btn ghost" onClick={() => copy(doorLink, "Door link copied. Send it only to whoever is on the door.")}>Door link for another phone</button>
+      </div>
+      <p className="muted small">Every RSVP gets a ticket with a QR code. The door link opens the scanner on any phone; whoever has it can check guests in and see the list, so keep it to your door team.</p>
       <p className="small">
         <b>{going.length}</b> going{wait.length ? <> · <b>{wait.length}</b> on the waitlist</> : null} · <b>{inside}</b> checked in · {owner.views} page views{" "}
         <button type="button" className="btn small" onClick={() => void refresh()}>Refresh</button>{" "}
@@ -344,7 +374,9 @@ function KitTab({ ex, owner, showKey }: { ex: Events; owner: EventOwnerRes | nul
       if (p.date) z.file(`${name}.ics`, eventIcs({ id: pub?.id ?? name, name: p.name, date: p.date, start: p.start, end: p.end, where: p.where, url: pub?.url ?? location.origin }));
       if (owner?.rsvps.length) z.file("guests.csv", rsvpCsv(owner.rsvps));
       if (owner?.feedback.length) z.file("feedback.csv", csv([owner.questions.map((q) => q.q), ...owner.feedback.map((f) => f.answers)]));
-      z.file("README.txt", `${p.name}: an event kit from Events Desk at AgentFloor (Sloane, Remy, Juno, Ivy, Nico and Esme). AI-generated: check every detail before you send it.\n\n${pub ? `Event page with RSVPs: ${pub.url}\nFeedback form: ${pub.url}/feedback\n` : "The event page isn't published yet.\n"}When: ${whenText(p)}${p.where ? `\nWhere: ${p.where}` : ""}\n\nplan.md: the plan, the agenda, the run of show, the budget and the emails\nrun-of-show.csv, checklist.csv, budget.csv: for a spreadsheet\ninvite.txt, reminder.txt, thank-you.txt: to send\n${p.date ? `${name}.ics: the calendar file\n` : ""}${owner?.rsvps.length ? "guests.csv: who said yes (shared with you for this event only)\n" : ""}${owner?.feedback.length ? "feedback.csv: what people answered\n" : ""}`);
+      if (owner?.qna?.length) z.file("questions.csv", qnaCsv(owner.qna));
+      if (owner && pub) z.file("recap.md", recapMarkdown(p.name, whenText(pub.page ?? p), eventRecap(owner, owner.tz || pub.page?.tz)));
+      z.file("README.txt", `${p.name}: an event kit from Events Desk at AgentFloor (Sloane, Remy, Juno, Ivy, Nico and Esme). AI-generated: check every detail before you send it.\n\n${pub ? `Event page with RSVPs: ${pub.url}\nLive screen for the venue: ${pub.url}/live\nQuestions from the room: ${pub.url}/ask\nFeedback form: ${pub.url}/feedback\n` : "The event page isn't published yet.\n"}When: ${whenText(p)}${p.where ? `\nWhere: ${p.where}` : ""}\n\nplan.md: the plan, the agenda, the run of show, the budget and the emails\nrun-of-show.csv, checklist.csv, budget.csv: for a spreadsheet\ninvite.txt, reminder.txt, thank-you.txt: to send\n${p.date ? `${name}.ics: the calendar file\n` : ""}${owner?.rsvps.length ? "guests.csv: who said yes (shared with you for this event only)\n" : ""}${owner?.feedback.length ? "feedback.csv: what people answered\n" : ""}${owner?.qna?.length ? "questions.csv: what the room asked, with the votes\n" : ""}${owner && pub ? "recap.md: the recap, worked out in code from the real guest list, check-ins, feedback and questions\n" : ""}`);
       downloadBlob(z.generate({ type: "blob", mimeType: "application/zip" }) as Blob, `${name}-event-kit.zip`);
     } finally {
       setBusy(false);

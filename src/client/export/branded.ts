@@ -31,7 +31,7 @@ async function brand(): Promise<Brand> {
   return { name, logo, logoSrc };
 }
 
-const footerLine = () => `Prepared with AgentFloor · ${new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`;
+const footerLine = () => `Prepared with AgentFloor · ${new Date().toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" })}`;
 
 // ---- Word ---------------------------------------------------------------------------------------
 

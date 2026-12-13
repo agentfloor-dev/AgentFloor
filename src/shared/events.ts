@@ -87,7 +87,8 @@ export interface EventComms {
 export interface EventKit {
   plan: EventPlan;
   comms: EventComms | null;
-  published?: { id: string; url: string };
+  /** level 2 keeps the page as it went up, for the live screen, the series and the recap */
+  published?: { id: string; url: string; page?: EventPage };
 }
 
 export interface SavedEvent {
@@ -131,10 +132,17 @@ export const eventPageSchema = z.object({
   agenda: z.array(z.object({ time: text(12), title: text(120), who: text(60) })).max(EVENTS_LIMITS.agenda).default([]),
   faq: z.array(z.object({ q: text(160), a: text(400) })).max(6).default([]),
   feedback: z.array(z.object({ q: text(160), kind: z.enum(["rating", "text"]) })).max(EVENTS_LIMITS.questions).default([]),
+  /** the venue's time zone (IANA, from the organizer's browser), so the live screen knows what's on now */
+  tz: text(64).default(""),
+  /** shown on the live screen only */
+  wifi: text(80).default(""),
 });
 export type EventPage = z.infer<typeof eventPageSchema>;
 
-export const eventPublishSchema = z.object({ visitorId: visitorIdSchema, event: eventPageSchema });
+const evId = z.string().regex(/^[a-z0-9]{10}$/);
+const evKey = z.string().regex(/^[A-Za-z0-9]{24}$/);
+/** Publishing the next event in a series: the key of an event already in it (or the one it starts from). */
+export const eventPublishSchema = z.object({ visitorId: visitorIdSchema, event: eventPageSchema, series: z.object({ fromId: evId, fromKey: evKey }).optional() });
 /** Changes from the organizer (the key proves it's theirs). */
 export const eventUpdateSchema = z.object({ id: z.string().regex(/^[a-z0-9]{10}$/), key: z.string().regex(/^[A-Za-z0-9]{24}$/), event: eventPageSchema });
 export const eventOwnerSchema = z.object({ id: z.string().regex(/^[a-z0-9]{10}$/), key: z.string().regex(/^[A-Za-z0-9]{24}$/) });
@@ -160,6 +168,10 @@ export interface EventOwnerRes {
   feedback: FeedbackRow[];
   questions: FeedbackQ[];
   views: number;
+  /** level 2: the room's questions, the venue's time zone and the series the event is in */
+  qna?: import("./eventslive").Question[];
+  tz?: string;
+  seriesId?: string | null;
 }
 
 // ---- the plan -------------------------------------------------------------------------------------
@@ -308,7 +320,7 @@ export const rsvpCsv = (rows: Rsvp[]) => csv([["name", "email", "status", "note"
 export function eventMarkdown(kit: EventKit): string {
   const p = kit.plan, c = kit.comms;
   const parts: string[] = [`# ${p.name}`, `*Planned by Events Desk on floor 5: Sloane (the plan), Remy (the run of show), Juno (the page and the invites), Ivy (guests and check-in), Nico (the budget) and Esme (the follow-up).*`];
-  if (kit.published) parts.push(`**Event page with RSVPs:** ${kit.published.url}`);
+  if (kit.published) parts.push(`**Event page with RSVPs:** ${kit.published.url}  \n**Live screen for the venue:** ${kit.published.url}/live  \n**Questions from the room:** ${kit.published.url}/ask`);
   parts.push(`**When:** ${whenText(p)}${p.where ? `  \n**Where:** ${p.where}` : ""}${p.capacity ? `  \n**Places:** ${p.capacity}` : ""}`);
   if (p.goal) parts.push(`**What a guest should leave with:** ${p.goal}`);
   if (p.agenda.length) parts.push(`## Agenda\n\n| Time | What | Who |\n|---|---|---|\n${p.agenda.map((a) => `| ${a.time} | ${a.title} | ${a.who} |`).join("\n")}`);
