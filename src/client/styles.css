@@ -4139,3 +4139,15 @@ tr.octio-other td { color: #64748b; }
 .dd-answer p { margin: 4px 0 6px; font-size: 13px; }
 .dd-rows { max-height: 260px; overflow: auto; margin-top: 6px; }
 .dd-pick { display: flex; flex-direction: column; gap: 3px; font-size: 13px; margin: 6px 0; }
+.dd-rows td.nw { white-space: nowrap; }
+.dd-head { font-size: 15px; color: #13203F; margin: 4px 0 8px; }
+.dd-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.dd-fc em { display: block; font-style: normal; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.dd-odd b i { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 99px; margin-left: 4px; vertical-align: 1px; }
+.dd-odd b i.up { background: #FEE2E2; color: #B91C1C; }
+.dd-odd b i.down { background: #E0E7FF; color: #3730A3; }
+.dd-join { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.dd-join label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.dd-join select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: var(--card); color: inherit; max-width: 220px; }
+.dd-join > span { font-weight: 800; padding-bottom: 6px; }
+.dd-join p { flex-basis: 100%; margin: 2px 0; }

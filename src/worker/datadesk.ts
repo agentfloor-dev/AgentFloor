@@ -1,7 +1,8 @@
 // Data Desk (floor 5): one session per data kit (it uses the daily quota). The file never comes here: the browser
 // reads it, tidies it and works out every number, and sends only column profiles and totals. Marlow and Anya read
 // those (/read: what the file is, what it says, what to do, which charts), Oona writes the weekly note from the
-// figures for this period against the last (/weekly), and Tariq turns a question into a query the browser runs
+// figures for this period against the last (/weekly) and, with Marlow, the monthly report's notes from the month's
+// totals (/monthly), and Tariq turns a question into a query the browser runs
 // (/ask). The visitor can publish a dashboard (a publish): /d/<id> shows chart totals, the headline numbers and
 // Marlow's lines, never a row. Its key (kept in the visitor's browser, stored here only as a hash) updates it with
 // a newer file and deletes it. Dashboards can be reported (hidden at 3) and go 90 days after their last update.
@@ -92,6 +93,11 @@ const WEEKLY_PROMPT = `${COMMON}
 You are Oona (Weekly Report). <facts> ends with the latest period in the file against the one before it. Write the note a team reads on Monday. "headline": what moved most, one sentence. "notes": 3 to 5 sentences: what went up, what went down, by how much (only changes that are in <facts>), and anything that stands out. "watch": one thing to keep an eye on next time. Reply with one JSON object only:
 {"headline": "…", "notes": ["…"], "watch": "…"}`;
 
+const MONTHLY_PROMPT = `${COMMON}
+
+You are Oona (Weekly Report) with Marlow (Data Lead), writing the notes for the monthly report. <facts> has the month against the one before, every month, a split by one column, customers new and coming back, a forecast with its range, and the odd days. "headline": the one thing that matters most this month, one sentence. "notes": 3 to 5 sentences for the team: what grew or shrank and by how much, what the customers did, what the odd days were (and what stood out on them), and what the forecast means. Only use the numbers in <facts>; say "likely between" for the forecast range. "next": 2 or 3 things to do next month, each one sentence. Reply with one JSON object only:
+{"headline": "…", "notes": ["…"], "next": ["…"]}`;
+
 const ASK_PROMPT = `${COMMON}
 
 You are Tariq (Ask the Data). Turn the visitor's question in <question> into one query the browser will run on the file. ${QUERY_HELP} "title": the question as a short chart title. "kind": the chart that shows the answer best ("number", "line", "bar" or "hbar"). If the file can't answer it (the columns aren't there, or it needs a personal column), reply {"cannot": "one sentence: why, and what column would be needed"}. Reply with one JSON object only:
@@ -101,6 +107,7 @@ for (const [route, prompt, who, maxTokens] of [
   ["/read", READ_PROMPT, "read", 4000],
   ["/weekly", WEEKLY_PROMPT, "weekly", 1500],
   ["/ask", ASK_PROMPT, "ask", 900],
+  ["/monthly", MONTHLY_PROMPT, "monthly", 1600],
 ] as const) {
   dataRoutes.post(route, async (c) => {
     const body = await parse(c, dataStepSchema);
@@ -114,7 +121,7 @@ for (const [route, prompt, who, maxTokens] of [
     } catch (err) {
       if (!(err instanceof DemoModeError)) throw err;
       await demoDelay();
-      const demo = who === "read" ? { about: "Demo mode: the AI team is offline, so the charts below are the standard ones, worked out from your file.", findings: [], next: [], questions: [], dashTitle: "", charts: [] } : who === "weekly" ? { headline: "", notes: [], watch: "" } : { cannot: "Demo mode: the AI team is offline, so questions can't be turned into queries right now." };
+      const demo = who === "read" ? { about: "Demo mode: the AI team is offline, so the charts below are the standard ones, worked out from your file.", findings: [], next: [], questions: [], dashTitle: "", charts: [] } : who === "weekly" ? { headline: "", notes: [], watch: "" } : who === "monthly" ? { headline: "", notes: [], next: [] } : { cannot: "Demo mode: the AI team is offline, so questions can't be turned into queries right now." };
       return c.json({ text: JSON.stringify(demo), mode: "demo" });
     }
   });

@@ -7,9 +7,10 @@
 // weekly note, and Rhea's dashboard goes up at /d/<id> with chart totals only. Shared by browser and worker.
 import { z } from "zod";
 import { visitorIdSchema } from "./api";
+import type { JoinReport, MonthNotes } from "./datadesk2";
 
 export const DATADESK_LIMITS = {
-  /** start + read + weekly + questions afterwards */
+  /** start + read + weekly + monthly + questions (and new monthly notes after a join) afterwards */
   steps: 14,
   ttlSeconds: 6 * 3600,
   taskChars: 1500,
@@ -310,7 +311,8 @@ function mostCommon(xs: string[]): string {
 
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
-function profile(name: string, kind: ColKind, vals: Val[], money: string, pct: boolean): Column {
+/** A column's profile from its tidy values (exported for joined tables). */
+export function profile(name: string, kind: ColKind, vals: Val[], money: string, pct: boolean): Column {
   const filled = vals.filter((v) => v != null);
   const c: Column = { name, kind, filled: filled.length, missing: vals.length - filled.length, distinct: new Set(filled).size };
   if (kind === "number") {
@@ -746,9 +748,9 @@ export interface ChartData {
 }
 export const chartData = (c: Chart): ChartData => ({ title: c.title, why: c.why, kind: c.kind, unit: c.answer.unit, symbol: c.answer.symbol, rows: c.answer.rows.slice(0, c.kind === "line" ? 400 : DATADESK_LIMITS.chartRows).map((r) => ({ label: r.label, value: r.value })) });
 
-const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const BLUE = "#2563EB", PALE = "#93C5FD", INK = "#13203F", MUTED = "#64748B", GRID = "#E2E8F0";
+export const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+export const BLUE = "#2563EB", PALE = "#93C5FD", INK = "#13203F", MUTED = "#64748B", GRID = "#E2E8F0";
 
 /** Draws a chart as SVG (no script, no outside fonts), in the browser and on the dashboard page alike. */
 export function chartSvg(c: ChartData, w = 640, h = 320): string {
@@ -943,6 +945,10 @@ export interface DataKit {
   compare: Compare | null;
   weekly: Weekly | null;
   asks: Ask[];
+  /** level 2: a second file joined on one column (the table above is then the joined one) */
+  join?: JoinReport | null;
+  /** level 2: Oona and Marlow's notes on the latest whole month (the figures are worked out again from the table) */
+  monthNotes?: MonthNotes | null;
 }
 
 /** The four to six headline numbers, worked out in code. */
@@ -974,6 +980,7 @@ export const tidyCsv = (t: Table) => [t.columns.map((c) => cellOut(c.name)).join
 export function kitMarkdown(k: DataKit): string {
   const parts: string[] = [`# Data kit: ${k.name}`, "", `*Made by Data Desk on floor 5: Marlow (lead), Dorian (cleaning), Anya (charts), Rhea (dashboards), Tariq (ask the data) and Oona (weekly report). Read in your browser from ${k.file}: the team saw column totals and counts only, never a row, and every number here was worked out in code.*`, ""];
   parts.push("## The numbers", "", ...kpis(k).map((x) => `- **${x.label}:** ${x.value}`), "");
+  if (k.join) parts.push(`*Joined with ${k.join.fileB} on “${k.join.keyA}” = “${k.join.keyB}”: ${k.join.matched.toLocaleString("en-US")} of ${k.join.rowsA.toLocaleString("en-US")} rows matched; added ${k.join.added.join(", ") || "no new columns"}.*`, "");
   if (k.reading) {
     if (k.reading.about) parts.push("## What this file is", "", k.reading.about, "");
     if (k.reading.findings.length) parts.push("## What it says", "", ...k.reading.findings.map((x) => `- ${x}`), "");

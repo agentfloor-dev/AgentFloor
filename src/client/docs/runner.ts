@@ -3,7 +3,8 @@ import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
 import type { EventsScreenState, FinanceScreenState, LegalScreenState, PeopleScreenState, PodcastScreenState } from "../office/upstairs";
-import { answerText, chartData, checkNumbers, cleanQuery, columnsForTeam, compareLast, DATADESK_LIMITS, defaultCharts, factsForTeam, kitMarkdown as dataKitMarkdown, parseReading, parseWeekly, readTable, runQuery, type Ask as DataAsk, type Chart as DataChart, type ChartKind, type DataKit } from "../../shared/datadesk";
+import { level2 as dataLevel2, level2Facts, monthFacts, parseMonthNotes } from "../../shared/datadesk2";
+import { answerText, chartData, checkNumbers, fmt as fmtData, cleanQuery, columnsForTeam, compareLast, DATADESK_LIMITS, defaultCharts, factsForTeam, kitMarkdown as dataKitMarkdown, parseReading, parseWeekly, readTable, runQuery, type Ask as DataAsk, type Chart as DataChart, type ChartKind, type DataKit, type Unit as DataUnit } from "../../shared/datadesk";
 import { budgetTotals, daysTo, eventMarkdown, parseComms, parsePlan as parseEventPlan, whenText, type EventKit, type EventPlan } from "../../shared/events";
 import { PODCAST_LIMITS, clock, linkIn, parsePlan, parseQuestions, podcastMarkdown, type PodcastKit, type PodcastPlan, type SeasonItem } from "../../shared/podcast";
 import { showsUi, useShows } from "../podcast/shows";
@@ -2633,13 +2634,16 @@ ${credit}`,
       const personal = table.columns.filter((c) => c.kind === "personal");
       if (personal.length) actions.log(`Dorian kept ${personal.map((c) => `“${c.name}”`).join(", ")} in your browser: ${personal.length === 1 ? "it looks" : "they look"} personal.`, "dorian");
       kit.compare = compareLast(table);
+      const l2 = dataLevel2(table);
+      const l2f = level2Facts(l2);
       const facts = factsForTeam(table, cleaning, kit.compare);
+      const readFacts = l2f ? `${facts}\n\nWorked out in the browser:\n${l2f}` : facts;
       await this.handOff("dorian", "marlow", "Tidy. Only totals go to the team");
       if (this.job) board.update(this.job.card, { who: "marlow", col: "doing" });
-      const rr = await step("marlow", ["Reading the totals…", "Asking what would change a decision…", "Picking the charts with Anya…"], () => api.dataStep("read", { token, task, facts }));
+      const rr = await step("marlow", ["Reading the totals…", "Asking what would change a decision…", "Picking the charts with Anya…"], () => api.dataStep("read", { token, task, facts: readFacts }));
       actions.noteMode(rr.mode);
       if (rr.mode === "demo" || (rr.mode === "fallback" && mode === "normal")) mode = rr.mode;
-      kit.reading = parseReading(rr.text, table, facts);
+      kit.reading = parseReading(rr.text, table, readFacts);
       if (kit.reading?.dashTitle) kit.name = kit.reading.dashTitle;
       if (kit.reading) actions.log(`Marlow wrote ${kit.reading.findings.length} findings${kit.reading.dropped.length ? ` (and took out ${kit.reading.dropped.length} line${kit.reading.dropped.length === 1 ? "" : "s"} with a number that wasn't in the file)` : ""}.`, "marlow");
       await this.handOff("marlow", "anya", "Draw these");
@@ -2649,17 +2653,37 @@ ${credit}`,
       kit.charts = specs.map((sp) => ({ ...sp, answer: runQuery(table, sp.query) })).filter((c) => !c.answer.error && c.answer.rows.length).slice(0, DATADESK_LIMITS.charts);
       await sleep(1500);
       actions.log(`Anya drew ${kit.charts.length} charts, every number worked out from your file in the browser.`, "anya");
+      let holder: EmployeeId = "anya";
       if (kit.compare) {
         await this.handOff("anya", "oona", `And the latest ${kit.compare.period} against the last`);
         const wr = await step("oona", ["Lining up the two periods…", "Marking what went up…", "Writing the Monday note…"], () => api.dataStep("weekly", { token, task, facts }));
         actions.noteMode(wr.mode);
         kit.weekly = parseWeekly(wr.text, facts);
         actions.log(`Oona compared ${kit.compare.cur.from} to ${kit.compare.cur.to} with the ${kit.compare.period} before.`, "oona");
-        await this.handOff("oona", "rhea", "Lay it out");
+        holder = "oona";
       } else {
         actions.log("The file has no dates over two weeks or more, so there's no week-against-week note.", "oona");
-        await this.handOff("anya", "rhea", "Lay it out");
       }
+      // level 2, worked out here in the browser: who came back, the odd days, the forecast and the latest whole month
+      const unit = (v: number, u: { unit: DataUnit; symbol: string }) => fmtData(v, u.unit, u.symbol);
+      if (l2.ret || l2.fc || l2.odd) {
+        this.work("tariq", "Matching customers across the months…");
+        await sleep(1200);
+        if (l2.ret) actions.log(`Tariq matched ${l2.ret.customers.toLocaleString("en-US")} customers by “${l2.ret.customerCol}” in your browser: ${l2.ret.returning.toLocaleString("en-US")} (${l2.ret.returningPct}%) came back${l2.ret.returningSharePct != null ? ` and brought ${l2.ret.returningSharePct}% of ${l2.ret.measure}` : ""}.`, "tariq");
+        if (l2.odd) actions.log(l2.odd.days.length ? `Dorian flagged ${l2.odd.days.length} odd day${l2.odd.days.length === 1 ? "" : "s"}, each with the rows behind ${l2.odd.days.length === 1 ? "it" : "them"}: ${l2.odd.days.slice(0, 3).map((x) => x.date).join(", ")}${l2.odd.days.length > 3 ? "…" : ""}.` : `Dorian checked ${l2.odd.checked} days against the usual for their weekday: none stood out.`, "dorian");
+        if (l2.fc) actions.log(`Marlow's forecast for the next 30 days: ${unit(l2.fc.next30.total, l2.fc)}, likely between ${unit(l2.fc.next30.low, l2.fc)} and ${unit(l2.fc.next30.high, l2.fc)}.`, "marlow");
+      }
+      if (l2.month) {
+        if (holder !== "oona") await this.handOff(holder, "oona", `And the ${l2.month.label} report`);
+        else this.scene.say("oona", `Now ${l2.month.label}`, 3);
+        const mf = monthFacts(l2.month, l2.ret, l2.fc, l2.odd?.days ?? []);
+        const mr = await step("oona", [`Going through ${l2.month.label}…`, "Checking every figure with Marlow…", "Writing the monthly notes…"], () => api.dataStep("monthly", { token, task, facts: mf }));
+        actions.noteMode(mr.mode);
+        kit.monthNotes = parseMonthNotes(mr.text, mf);
+        actions.log(`Oona wrote the ${l2.month.label} report: ${unit(l2.month.total, l2.month)}${l2.month.pct != null ? ` (${l2.month.pct > 0 ? "+" : ""}${l2.month.pct}% on the month before)` : ""}. The PDF and the slides are in the kit.`, "oona");
+        holder = "oona";
+      }
+      await this.handOff(holder, "rhea", "Lay it out");
       this.work("rhea", "Laying out the dashboard…");
       await sleep(1400);
       actions.log("Rhea laid out the dashboard: publish it from the kit to share a link with totals only.", "rhea");
@@ -2672,6 +2696,40 @@ ${credit}`,
     } finally {
       window.clearInterval(timer);
       this.end();
+    }
+  }
+
+  /** New monthly notes from Oona (after a join, the figures change): the figures are worked out here again. */
+  async dataMonthly(resultId: string) {
+    const r = useStore.getState().results.find((x) => x.id === resultId);
+    const ex = r?.extra;
+    if (!r || ex?.kind !== "datadesk") return;
+    if (!ex.token || (ex.tokenExp ?? 0) < Date.now()) return actions.toast("This Data Desk session has ended. Ask the desk for a new kit for new notes.");
+    const st = useStore.getState();
+    if (st.running || st.meeting) return actions.toast("The team is busy. Try again in a moment.");
+    const l2 = dataLevel2(ex.kit.table);
+    if (!l2.month) return actions.toast("The file needs a whole month of dates for a monthly report.");
+    useStore.setState({ running: true });
+    this.claim("oona");
+    try {
+      this.follow("oona", 5);
+      this.work("oona", `Writing the ${l2.month.label} notes again…`);
+      const mf = monthFacts(l2.month, l2.ret, l2.fc, l2.odd?.days ?? []);
+      const res = await api.dataStep("monthly", { token: ex.token, task: r.task.length >= 3 ? r.task : "Data kit", facts: mf });
+      actions.noteMode(res.mode);
+      const notes = parseMonthNotes(res.text, mf);
+      const cur = useStore.getState().results.find((x) => x.id === resultId)?.extra;
+      if (cur?.kind !== "datadesk") return;
+      actions.updateExtra(resultId, { ...cur, kit: { ...cur.kit, monthNotes: notes } });
+      actions.log(`Oona wrote new notes for ${l2.month.label}.`, "oona");
+    } catch (err) {
+      if (err instanceof ApiFailure && err.code === "token") actions.toast("This Data Desk session has run out of steps. Ask the desk for a new kit for new notes.");
+      else this.fail(err);
+    } finally {
+      useStore.setState({ running: false });
+      this.scene.setWorking("oona", false);
+      this.scene.setBusy("oona", false);
+      this.involved.delete("oona");
     }
   }
 
