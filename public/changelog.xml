@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Sun, 13 Dec 2026 09:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 14 Dec 2026 09:00:00 GMT</lastBuildDate>
+<item>
+<title>Data Desk levels up</title>
+<link>https://agentfloor.works/changelog#2026-12-14-0c20a66</link>
+<guid isPermaLink="false">agentfloor-2026-12-14-0c20a66</guid>
+<pubDate>Mon, 14 Dec 2026 09:00:00 GMT</pubDate>
+<description>Add a second file that shares a column with the first, like a customer list next to the orders, and Data Desk joins them in your browser, showing how many rows match first. You see how many customers came back and what share of the money they brought, by the month each first bought, with your best customers listed in your browser only. A forecast gives the next 30 and 90 days with a likely low and high, from the trend and the usual weekday pattern. Odd days are ringed against the same weekday in the weeks around them, with what stood out and the rows behind them. Oona writes the report on the latest whole month, checked against the figures, as a PDF and as PowerPoint slides with charts you can edit. The data kit ZIP has all of it.</description>
+</item>
 <item>
 <title>Events Desk levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-13-b45bebe</link>
