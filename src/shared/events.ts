@@ -89,6 +89,8 @@ export interface EventKit {
   comms: EventComms | null;
   /** level 2 keeps the page as it went up, for the live screen, the series and the recap */
   published?: { id: string; url: string; page?: EventPage };
+  /** a guest list from Data Desk (the best customers), kept in this browser: never sent to the team or the page */
+  invitees?: { from: string; guests: { email: string; orders: number; last: string }[]; at: number };
 }
 
 export interface SavedEvent {

@@ -14,6 +14,7 @@ import { downloadBlob } from "../meeting/docx";
 import { canRecordClips, clipLines, loadEpisode, podcastZip, renderClip, renderEpisodeVideo, showZip, slice } from "../podcast/media";
 import { showsUi, useShows } from "../podcast/shows";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { SendListens } from "./Floor5Pass";
 
 type Podcast = Extract<ResultExtra, { kind: "podcast" }>;
 const TABS = ["Listen", "Season", "Video & clips", "Your site", "Apple & Spotify", "Script", "Kit"] as const;
@@ -495,6 +496,7 @@ function SiteTab({ ex, showKey }: { ex: Podcast; showKey?: string }) {
             ))}
           </ul>
           <p className="muted small">Only you see these. A listen is one person playing an episode on a day; we keep a scrambled key for it, never who they are, and drop it after 120 days.</p>
+          <SendListens stats={stats} show={kit.show.title} />
         </>
       )}
     </div>

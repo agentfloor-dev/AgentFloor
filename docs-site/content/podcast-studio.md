@@ -75,7 +75,7 @@ New episodes on the same show appear there by themselves. The feed has the iTune
 
 ## Listeners
 
-A listen is one person playing an episode on a day, from the player, a page or a podcast app. To count it once, we keep a scrambled key made from their network address (never the address itself and never who they are), the day, the episode and where it was played, for 120 days. Only the show's owner sees the counts.
+A listen is one person playing an episode on a day, from the player, a page or a podcast app. To count it once, we keep a scrambled key made from their network address (never the address itself and never who they are), the day, the episode and where it was played, for 120 days. Only the show's owner sees the counts. **Send the listens to Data Desk** (under the listeners in **Your site**) gives Rhea one row per day, episode and where it played, for a trend by week: counts only. Data Desk can also send you its monthly report for a short episode. See [Handoffs](/handoffs).
 
 ## How long things stay up
 

@@ -40,6 +40,10 @@ The charts, the headline numbers, the week-against-week table, the month, the cu
 - **Dashboard:** pick the charts and **Publish the dashboard**. It goes up at `agentfloor.works/d/<id>` with the headline numbers, the charts' totals and Marlow's lines: never a row. Next week, press **Newer file…**: the same charts run on it in your browser and the page updates.
 - **Kit:** everything as a ZIP (what it says, the tidy CSV, each chart as a picture and its numbers, the weekly note, the monthly report as a PDF, slides and Markdown, customers who came back and the best customers, the forecast day by day and the odd days as CSVs), and **Take the dashboard down**.
 
+## Passing work on floor 5
+
+**Send to Podcast Studio** under the monthly report turns it into a short episode, and **Send the guest list to Events Desk** under **Customers** makes your best 10, 20 or 30 the guests of a thank-you night (the emails stay in your browser). Events Desk can send you a whole event series and Podcast Studio a show's listens: they wait above the task box when you pick Data Desk. See [Handoffs](/handoffs).
+
 ## Keys and how long things stay up
 
 The dashboard's key is kept in your browser: it's what updates the page and takes it down. Our server keeps only a hash of it. A dashboard is deleted **90 days after its last update**. Anyone can report a dashboard; one reported by three people is hidden until it has been checked.

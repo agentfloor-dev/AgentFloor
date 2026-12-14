@@ -516,13 +516,15 @@ podcastRoutes.post("/stats", async (c) => {
   const row = await db.prepare("SELECT key_hash FROM podcast_shows WHERE id = ?").bind(body.id).first<{ key_hash: string }>();
   if (!row || row.key_hash !== (await sha256Hex(`pod:${body.key}`))) return c.json<ApiError>({ error: "That show's key doesn't match.", code: "invalid" }, 403);
   const weekAgo = new Date(Date.now() - 6 * DAY * 1000).toISOString().slice(0, 10);
-  const [per, by, eps] = await Promise.all([
+  const [per, by, eps, days] = await Promise.all([
     db.prepare("SELECT n, COUNT(*) AS total, SUM(CASE WHEN day >= ? THEN 1 ELSE 0 END) AS week FROM podcast_plays WHERE show_id = ? GROUP BY n").bind(weekAgo, body.id).all<{ n: number; total: number; week: number }>(),
     db.prepare("SELECT src, COUNT(*) AS k FROM podcast_plays WHERE show_id = ? GROUP BY src").bind(body.id).all<{ src: string; k: number }>(),
     getEpisodes(db, body.id),
+    // by day, episode and where: counts only, for Data Desk's trend (the keys never leave the table)
+    db.prepare("SELECT day, n, src, COUNT(*) AS k FROM podcast_plays WHERE show_id = ? GROUP BY day, n, src ORDER BY day, n LIMIT 4000").bind(body.id).all<{ day: string; n: number; src: string; k: number }>(),
   ]);
   const m = new Map((per.results ?? []).map((r) => [r.n, r]));
-  const out: PodcastStats = { total: 0, week: 0, by: { embed: 0, page: 0, app: 0 }, episodes: eps.map((e) => ({ n: e.n, title: e.title, total: m.get(e.n)?.total ?? 0, week: m.get(e.n)?.week ?? 0 })) };
+  const out: PodcastStats = { total: 0, week: 0, by: { embed: 0, page: 0, app: 0 }, episodes: eps.map((e) => ({ n: e.n, title: e.title, total: m.get(e.n)?.total ?? 0, week: m.get(e.n)?.week ?? 0 })), days: (days.results ?? []).map((r) => ({ day: r.day, n: r.n, src: playSource(r.src === "embed" ? "e" : r.src === "page" ? "p" : ""), k: r.k })) };
   for (const e of out.episodes) {
     out.total += e.total;
     out.week += e.week;

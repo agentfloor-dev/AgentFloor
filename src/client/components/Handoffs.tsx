@@ -6,6 +6,8 @@ import { money, type FinanceKit, type Txn } from "../../shared/finance";
 import {
   contractPayments,
   DESKS,
+  isTaskDesk,
+  TASK_DESK,
   EVERY_LABEL,
   fixList,
   HANDOFF,
@@ -35,7 +37,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const EVERY_OPTS: Every[] = ["week", "two-weeks", "twice-month", "month"];
 
-function Sent({ kind, title }: { kind: HandoffKind; title?: string }) {
+export function Sent({ kind, title }: { kind: HandoffKind; title?: string }) {
   const list = useHandoffs((s) => s.list);
   const h = list.find((x) => x.kind === kind && (!title || x.title === title));
   if (!h) return null;
@@ -348,6 +350,13 @@ export function HandoffsPanel() {
   }, [open]);
   if (!open) return null;
   const openKit = (h: Handoff) => {
+    if (isTaskDesk(h.to)) {
+      // floor 5: the composer switches to that desk, where it waits above the task box
+      useStore.setState({ outputKind: TASK_DESK[h.to] });
+      handoffs.close();
+      setTimeout(() => document.querySelector(".hof-tasktray")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+      return;
+    }
     const kind = h.to === "finance" ? "finance" : "app";
     const target = (h.into && results.find((x) => x.id === h.into)) || results.find((x) => x.extra?.kind === kind);
     if (!target) return actions.toast(h.to === "finance" ? "Ask Finance Desk for a kit first: it waits there." : "Build an app with App Studio first: it waits there.");
@@ -366,7 +375,7 @@ export function HandoffsPanel() {
           <button type="button" className="icon-btn" aria-label="Close" onClick={handoffs.close}>×</button>
         </header>
         <div className="modal-body">
-          {!list.length && <p className="muted">No handoffs yet. Sign an offer at People Desk, take pre-orders at Commerce Desk, review a contract at Legal Desk or import an inbox at Support Desk, then send it on.</p>}
+          {!list.length && <p className="muted">No handoffs yet. Sign an offer at People Desk, take pre-orders at Commerce Desk, review a contract at Legal Desk or import an inbox at Support Desk; on floor 5, send on a monthly report, your best customers, an event series or a show's listens.</p>}
           {list.map((h) => (
             <article key={h.id} className={`hof-row ${h.status}`}>
               <div className="hof-route">

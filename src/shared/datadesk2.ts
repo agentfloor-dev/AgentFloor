@@ -171,7 +171,7 @@ export interface Retention {
   best: BestCustomer[];
 }
 
-export function retention(t: Table, custName?: string): Retention | null {
+export function retention(t: Table, custName?: string, bestN: number = DATA2_LIMITS.best): Retention | null {
   const cc = custName ? t.columns.find((c) => c.name === custName) ?? null : customerColumn(t);
   const dc = dateColumn(t);
   if (!cc || !dc) return null;
@@ -219,7 +219,7 @@ export function retention(t: Table, custName?: string): Retention | null {
   const best = all
     .slice()
     .sort((x, y) => (im >= 0 ? y.total - x.total : 0) || y.orders - x.orders || x.label.localeCompare(y.label))
-    .slice(0, DATA2_LIMITS.best)
+    .slice(0, Math.max(1, Math.min(100, bestN)))
     .map((g) => ({ who: g.label, orders: g.orders, total: im >= 0 ? r2(g.total) : null, first: g.first, last: g.last }));
   return {
     customerCol: cc.name,
@@ -235,6 +235,43 @@ export function retention(t: Table, custName?: string): Retention | null {
     cohorts,
     best,
   };
+}
+
+// ---- the best customers as a guest list (Data Desk → Events Desk) -----------------------------------------------
+
+export interface Guest {
+  who: string;
+  /** their email when the file has one (the customer column itself, or an email column on the same rows) */
+  email: string | null;
+  orders: number;
+  total: number | null;
+  last: string;
+}
+const EMAIL = /^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/i;
+export const isEmail = (v: unknown) => typeof v === "string" && EMAIL.test(v.trim());
+
+/** The best n customers with their email, worked out in the browser. Never sent anywhere: the guest list for a
+ *  thank-you night stays in this browser, and the team is only told how many. */
+export function guestList(t: Table, n = 20): { guests: Guest[]; customerCol: string; emailCol: string | null; measure: string | null; unit: Unit; symbol: string } | null {
+  const r = retention(t, undefined, n);
+  if (!r) return null;
+  const ic = t.columns.findIndex((c) => c.name === r.customerCol);
+  let emailCol: string | null = null;
+  const map = new Map<string, string>();
+  const own = r.best.filter((b) => isEmail(b.who)).length >= Math.ceil(r.best.length / 2);
+  if (own) emailCol = r.customerCol;
+  else {
+    const ie = t.columns.findIndex((c, i) => i !== ic && /e-?mail/i.test(c.name) && t.rows.some((row) => isEmail(row[i])));
+    if (ie >= 0) {
+      emailCol = t.columns[ie].name;
+      for (const row of t.rows) {
+        const k = norm(row[ic]), e = row[ie];
+        if (k && isEmail(e) && !map.has(k)) map.set(k, String(e).trim());
+      }
+    }
+  }
+  const guests = r.best.map((b) => ({ who: b.who, email: own ? (isEmail(b.who) ? b.who.trim() : null) : map.get(norm(b.who)) ?? null, orders: b.orders, total: b.total, last: b.last }));
+  return { guests, customerCol: r.customerCol, emailCol, measure: r.measure, unit: r.unit, symbol: r.symbol };
 }
 
 // ---- day by day ------------------------------------------------------------------------------------------------
@@ -544,7 +581,7 @@ export function monthFacts(m: MonthReport, ret: Retention | null, fc: Forecast |
   }
   if (fc) lines.push(`Forecast from ${fc.historyDays} days of history: next 30 days ${f(fc.next30.total)} (likely between ${f(fc.next30.low)} and ${f(fc.next30.high)}), against ${f(fc.last30)} in the last 30 days; next 90 days ${f(fc.next90.total)} (between ${f(fc.next90.low)} and ${f(fc.next90.high)}).`);
   const om = odd.filter((x) => x.date.startsWith(m.month));
-  if (om.length) lines.push(`Odd days in ${m.label}: ${om.map((x) => `${x.date} (${x.weekday}) ${f(x.value)} against a usual ${f(x.typical)}${x.ratio != null ? `, ${x.ratio}×` : ""}${x.standout ? `; ${x.standout.value} (${x.standout.col}) was ${x.standout.share}% of it, usually ${x.standout.usual}%` : ""}`).join("; ")}.`);
+  if (om.length) lines.push(`Odd days in ${m.label}: ${om.map((x) => `${x.date} (${x.weekday}) ${f(x.value)} against a usual ${f(x.typical)}${x.ratio === 0 || x.value === 0 ? ", nothing" : x.ratio != null ? `, ${x.ratio}×` : ""}${x.standout ? `; ${x.standout.value} (${x.standout.col}) was ${x.standout.share}% of it, usually ${x.standout.usual}%` : ""}`).join("; ")}.`);
   else lines.push(`No odd days in ${m.label}.`);
   return lines.join("\n");
 }
@@ -715,7 +752,7 @@ export function monthMarkdown(name: string, l: Level2, notes: MonthNotes | null 
   if (l.odd) {
     const od = l.odd.days;
     out.push("## Odd days", "", od.length ? `${od.length} of ${l.odd.checked} days were far outside the usual for their weekday nearby:` : `None of ${l.odd.checked} days was far outside the usual for its weekday.`, "");
-    if (od.length) out.push("| Day | " + what + " | Usual | | What stood out |", "|---|---:|---:|---:|---|", ...od.map((x) => `| ${x.weekday.slice(0, 3)} ${x.date} | ${f(x.value)} | ${f(x.typical)} | ${x.ratio != null ? `${x.ratio}×` : x.dir} | ${x.standout ? `${x.standout.col} ${x.standout.value.replace(/\|/g, "/")}: ${x.standout.share}% (usually ${x.standout.usual}%)` : ""} |`), "");
+    if (od.length) out.push("| Day | " + what + " | Usual | | What stood out |", "|---|---:|---:|---:|---|", ...od.map((x) => `| ${x.weekday.slice(0, 3)} ${x.date} | ${f(x.value)} | ${f(x.typical)} | ${x.ratio === 0 || x.value === 0 ? "nothing" : x.ratio != null ? `${x.ratio}×` : x.dir} | ${x.standout ? `${x.standout.col} ${x.standout.value.replace(/\|/g, "/")}: ${x.standout.share}% (usually ${x.standout.usual}%)` : ""} |`), "");
   }
   return out.join("\n");
 }

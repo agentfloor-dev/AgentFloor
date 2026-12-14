@@ -12,6 +12,7 @@ import { renderMarkdown } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { DoorScanner } from "./EventDoor";
+import { GuestInvites } from "./Floor5Pass";
 import { LiveTab, qnaCsv, RecapTab, SeriesTab } from "./EventsLive";
 import { eventRecap, recapMarkdown } from "../../shared/eventslive";
 
@@ -91,7 +92,7 @@ export function EventsExtras({ r, ex }: { r: Result; ex: Events }) {
       {tab === "Live" && <LiveTab ex={ex} showKey={key} owner={owner} setOwner={setOwner} refresh={refresh} draft={draftPage} />}
       {tab === "Series" && <SeriesTab r={r} ex={ex} showKey={key} draft={draftPage} />}
       {tab === "Recap" && <RecapTab ex={ex} owner={owner} draft={draftPage} />}
-      {tab === "Invites" && <InvitesTab kit={kit} />}
+      {tab === "Invites" && <InvitesTab r={r} kit={kit} />}
       {tab === "Badges" && <BadgesTab kit={kit} owner={owner} />}
       {tab === "Budget" && <BudgetTab kit={kit} owner={owner} />}
       {tab === "Follow-up" && <FollowTab kit={kit} owner={owner} />}
@@ -235,7 +236,7 @@ function GuestsTab({ ex, showKey, owner, setOwner, refresh }: { ex: Events; show
 
 const fill = (s: string, url?: string, feedback?: string) => s.replace(/\[link to the event page\]/gi, url ?? "[link to the event page]").replace(/\[feedback link\]/gi, feedback ?? "[feedback link]");
 
-function InvitesTab({ kit }: { kit: EventKit }) {
+function InvitesTab({ r, kit }: { r: Result; kit: EventKit }) {
   const c = kit.comms, url = kit.published?.url;
   if (!c) return <p className="small">The invites didn't come through in this kit. Ask Events Desk again for them.</p>;
   const ics = () => downloadBlob(new Blob([eventIcs({ id: kit.published?.id ?? slug(kit.plan.name), name: kit.plan.name, date: kit.plan.date, start: kit.plan.start, end: kit.plan.end, where: kit.plan.where, url: url ?? location.origin })], { type: "text/calendar" }), `${slug(kit.plan.name)}.ics`);
@@ -256,6 +257,7 @@ function InvitesTab({ kit }: { kit: EventKit }) {
       <p className="small">
         {kit.plan.date ? <button type="button" className="btn small" onClick={ics}>Download the calendar file (.ics)</button> : <span className="muted">Set a date on the event page for a calendar file.</span>}
       </p>
+      <GuestInvites r={r} kit={kit} />
     </div>
   );
 }

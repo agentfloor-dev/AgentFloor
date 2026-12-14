@@ -1,6 +1,6 @@
 # Handoffs: desks passing work
 
-What one desk makes, the next one can pick up. A signed offer at People Desk becomes a pay line in Finance Desk's cash flow; pre-orders at Commerce Desk become income; what your contracts say you pay shows up before it's due; and what customers keep asking Support Desk becomes App Studio's fix list.
+What one desk makes, the next one can pick up. A signed offer at People Desk becomes a pay line in Finance Desk's cash flow; pre-orders at Commerce Desk become income; what your contracts say you pay shows up before it's due; and what customers keep asking Support Desk becomes App Studio's fix list. On floor 5, Data Desk's monthly report becomes a short podcast episode, your best customers become the guest list for a thank-you night, an event series is added up night by night, and a show's listens become a trend.
 
 Nothing moves on its own. You press **Send** on the desk that made it, the person who made it walks over to the next desk with it (across floors too, by the lift), and it waits there until you press **Add**. Press **Not now** and it stays on the board, so you can bring it back later.
 
@@ -10,6 +10,10 @@ Nothing moves on its own. You press **Send** on the desk that made it, the perso
 | **Commerce Desk** | Owen → Tomas | Finance Desk | Paid pre-orders as income in the ledger, or money you expect on a day in the cash flow |
 | **Legal Desk** | Naomi → Evelyn | Finance Desk | What your contracts say you pay, on their dates, in the cash flow |
 | **Support Desk** | Iris → Ada | App Studio | What customers keep asking about, counted from your inbox, as a fix list |
+| **Data Desk** | Oona → Jude | Podcast Studio | The monthly report, for a short episode |
+| **Data Desk** | Tariq → Juno | Events Desk | Your best customers, as the guest list for a thank-you night |
+| **Events Desk** | Ivy → Marlow | Data Desk | Every night of an event series, one row each |
+| **Podcast Studio** | Quinn → Rhea | Data Desk | The show's listens by day, episode and where they played |
 
 ## People Desk → Finance Desk: the new hire's pay
 
@@ -41,6 +45,15 @@ Under the inbox, **Send a fix list to App Studio** groups the tickets by topic a
 
 On the app, the list sits above **Ask the code**. Tick off what's fixed, or press **Ask Ada** on one: the question is filled in for you (*where in the code does this happen, and what would fix it?*), with a customer's words as the example.
 
+## Floor 5: Data Desk, Podcast Studio and Events Desk
+
+These three desks take work in their task box. What another desk sent waits **above the task box** when you pick that desk (or press **Open** on the board). **Put it in the task box** fills it in: the words, and the file the desk works from. Change anything, then send it as usual. That's a normal task and counts like one.
+
+- **Data Desk → Podcast Studio.** Under the monthly report (the month's tab of a data kit), **Send to Podcast Studio**. Jude gets the report as the episode's source: the figures and Oona's notes, never a customer. Nina and Max talk the month through and say where each number comes from.
+- **Data Desk → Events Desk.** Under **Customers**, pick the best 10, 20 or 30 and **Send the guest list to Events Desk**. Events Desk is only told how many guests to plan for. The emails stay in this browser: once the kit is made, its **Invites** tab shows **Guest list from Data Desk**. Press **Invite them to this event** and you get the list with a **Write** link for each guest (it opens your own email app with the invite filled in), **Copy the emails** for Bcc, and an invite list for a mail merge (CSV). We never send the emails. The emails come from the customer column when it holds them, or from an email column on the same rows (join a customer list first if the orders only have an ID).
+- **Events Desk → Data Desk.** In the **Series** tab, once a series has two nights with a date, **Send the series to Data Desk**. Marlow gets one row a night: who said yes, who came, the show rate, first-timers, people who came back and regulars in the room. It's counted from the guest lists in your browser, and nobody is named.
+- **Podcast Studio → Data Desk.** In **Your site**, under the listeners, once listens have come in on two or more days, **Send the listens to Data Desk**. Rhea gets one row per day, episode and where it was played (your site, the episode page, podcast apps): counts only, never a listener.
+
 ## Finance Desk: what arrives
 
 A finance kit shows **From other desks** at the top while anything is waiting. In the **Cash flow** tab, everything you added is drawn into the 13 weeks on its own dates, on top of your usual month, and listed underneath with an × to take it out. With no bank file yet, the cash flow runs on what other desks sent alone.
@@ -52,5 +65,6 @@ A finance kit shows **From other desks** at the top while anything is waiting. I
 ## Good to know
 
 - Handoffs are kept **in this browser**, like your kits: the newest 40, and ones you've added or put off for 90 days.
-- They use nothing from your [daily allowance](/limits).
+- Sending them uses nothing from your [daily allowance](/limits). On floor 5, the task you then send from the task box counts like any other.
+- A guest list from Data Desk stays in this browser, with the event kit it's added to: it isn't synced to your account.
 - Up to 24 planned lines in one cash flow (the oldest go first), 300 pre-orders in one send, and 20 topics in a fix list.

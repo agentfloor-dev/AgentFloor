@@ -7,9 +7,10 @@ import type { EmployeeId } from "./team";
 import type { ContractDoc } from "./legal";
 import { addDays, addMonths, currentEnd, dayNum } from "./legalplus";
 import type { PreorderItem, PreorderRow } from "./storefront";
+import type { Guest } from "./datadesk2";
 import type { Ticket } from "./supportdesk";
 
-export type Desk = "people" | "commerce" | "legal" | "support" | "finance" | "app";
+export type Desk = "people" | "commerce" | "legal" | "support" | "finance" | "app" | "data" | "podcast" | "events";
 export const DESKS: Record<Desk, { name: string; lead: EmployeeId }> = {
   people: { name: "People Desk", lead: "audrey" },
   commerce: { name: "Commerce Desk", lead: "owen" },
@@ -17,14 +18,26 @@ export const DESKS: Record<Desk, { name: string; lead: EmployeeId }> = {
   support: { name: "Support Desk", lead: "iris" },
   finance: { name: "Finance Desk", lead: "evelyn" },
   app: { name: "App Studio", lead: "ada" },
+  data: { name: "Data Desk", lead: "marlow" },
+  podcast: { name: "Podcast Studio", lead: "quinn" },
+  events: { name: "Events Desk", lead: "sloane" },
 };
-export type HandoffKind = "hire" | "preorders" | "contracts" | "fixes";
+/** Floor 5's desks take work in their task box: what the composer is set to for each. */
+export const TASK_DESK = { data: "datadesk", podcast: "podcast", events: "events" } as const;
+export type TaskDesk = keyof typeof TASK_DESK;
+export const isTaskDesk = (d: Desk): d is TaskDesk => d in TASK_DESK;
+export type HandoffKind = "hire" | "preorders" | "contracts" | "fixes" | "month-episode" | "guests" | "series" | "listens";
 /** who carries each kind over, and who takes it */
 export const ROUTES: Record<HandoffKind, { from: Desk; to: Desk; by: EmployeeId; for: EmployeeId }> = {
   hire: { from: "people", to: "finance", by: "audrey", for: "malik" },
   preorders: { from: "commerce", to: "finance", by: "owen", for: "tomas" },
   contracts: { from: "legal", to: "finance", by: "naomi", for: "evelyn" },
   fixes: { from: "support", to: "app", by: "iris", for: "ada" },
+  // floor 5
+  "month-episode": { from: "data", to: "podcast", by: "oona", for: "jude" },
+  guests: { from: "data", to: "events", by: "tariq", for: "juno" },
+  series: { from: "events", to: "data", by: "ivy", for: "marlow" },
+  listens: { from: "podcast", to: "data", by: "quinn", for: "rhea" },
 };
 export const HANDOFF = { keep: 40, keepDays: 90, flows: 24, income: 300, fixes: 20, examples: 3 } as const;
 
@@ -79,6 +92,15 @@ export interface Handoff {
   flows?: PlannedFlow[];
   income?: IncomeRow[];
   fixes?: FixItem[];
+  /** floor 5: what goes into the task box of the desk that takes it, once you say OK */
+  task?: TaskPayload;
+  /** Data → Events: the best customers with their emails, kept in this browser (the team is told how many) */
+  guests?: Guest[];
+}
+export interface TaskPayload {
+  draft: string;
+  /** a CSV for Data Desk, or a document for Podcast Studio to make the episode from */
+  file?: { name: string; kind: "csv" | "doc"; text: string };
 }
 
 const safeDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;

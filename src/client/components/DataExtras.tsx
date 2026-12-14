@@ -15,6 +15,7 @@ import { readAttachment } from "../docs/attach";
 import { renderMarkdown } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { SendGuests, SendMonthEpisode } from "./Floor5Pass";
 
 type Data = Extract<ResultExtra, { kind: "datadesk" }>;
 const TABS = ["Overview", "Charts", "Ask", "This week", "Month", "Customers", "Forecast", "Odd days", "Join", "Clean file", "Dashboard", "Kit"] as const;
@@ -264,6 +265,7 @@ function MonthTab({ r, ex, l2 }: { r: Result; ex: Data; l2: Level2 }) {
         </table>
       )}
       <p className="small muted">Every figure was worked out from your file in this browser. {n?.dropped.length ? `Oona's ${n.dropped.length} line${n.dropped.length === 1 ? "" : "s"} with a number that wasn't in the figures ${n.dropped.length === 1 ? "was" : "were"} taken out. ` : ""}The team saw the month's totals only: no row, and no customer by name.</p>
+      <SendMonthEpisode kit={ex.kit} l2={l2} />
     </div>
   );
 }
@@ -304,6 +306,7 @@ function CustomersTab({ kit, l2 }: { kit: DataKit; l2: Level2 }) {
         <button type="button" className="btn small" onClick={() => downloadBlob(csvBlob(retentionCsv(r)), `${slug(kit.name)}-came-back.csv`)}>Came back (CSV)</button>
         <button type="button" className="btn small" onClick={() => downloadBlob(csvBlob(bestCsv(r)), `${slug(kit.name)}-best-customers.csv`)}>Best customers (CSV)</button>
       </p>
+      <SendGuests kit={kit} />
     </div>
   );
 }

@@ -3729,6 +3729,22 @@ tr.octio-other td { color: #64748b; }
 .hof-status.added { background: #DCFCE7; color: #166534; }
 .hof-status.dismissed { background: #F1F5F9; color: #475569; }
 @media (max-width: 600px) { .hof-row-main { flex-direction: column; } }
+/* floor 5 passes work: the tray above the task box, and the guest list on an event kit */
+.hof-desk.d-data { background: #DBEAFE; color: #1E40AF; }
+.hof-desk.d-podcast { background: #FEE2E2; color: #991B1B; }
+.hof-desk.d-events { background: #F3E8FF; color: #6B21A8; }
+.hof-tasktray { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.hof-taskcard { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 10px; padding: 8px 10px; }
+.hof-taskcard > .small { flex: 1 1 220px; min-width: 0; line-height: 1.45; }
+.hof-taskbtns { display: flex; gap: 6px; flex: none; }
+.hof-guests { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.hof-guests h5 { margin: 0 0 8px; }
+.hof-guest-table { table-layout: fixed; width: 100%; font-size: 12.5px; }
+.hof-guest-table th:nth-child(1) { width: auto; }
+.hof-guest-table th:nth-child(2) { width: 52px; }
+.hof-guest-table th:nth-child(3) { width: 58px; }
+.hof-guest-table th:nth-child(4) { width: 44px; }
+.hof-guest-table td:first-child { word-break: break-all; }
 
 /* ---- Office Wrapped: your year, card by card ---- */
 .wr-back { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(10,16,40,.72); backdrop-filter: blur(6px); }

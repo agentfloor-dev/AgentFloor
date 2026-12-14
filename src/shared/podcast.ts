@@ -197,6 +197,8 @@ export interface PodcastStats {
   week: number;
   by: Record<PlaySource, number>;
   episodes: { n: number; title: string; total: number; week: number }[];
+  /** listens by day, episode and where (counts only), for Data Desk */
+  days?: { day: string; n: number; src: PlaySource; k: number }[];
 }
 export interface PodcastVoiceRes {
   /** each line's MP3, base64 */

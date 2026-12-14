@@ -34,6 +34,7 @@ import { PLAYBOOKS, runPlaybook, usePlaybook } from "../playbooks/playbooks";
 import { filesUi } from "../files/ui";
 import { displayPath } from "../files/fs";
 import { rewardsUi } from "./Rewards";
+import { TaskTray } from "./Floor5Pass";
 
 export function Composer({ runner }: { runner: TaskRunner | null }) {
   const running = useStore((s) => s.running);
@@ -109,6 +110,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
   return (
     <section className="composer" data-tour="composer" aria-label="Assign a task">
       <label htmlFor="task" className="composer-label">{dataMode ? "Ask Data Desk for a data kit" : eventsMode ? "Ask Events Desk for an event kit" : podcastMode ? "Ask Podcast Studio for an episode" : legalMode ? "Ask Legal Desk for a legal kit" : peopleMode ? "Ask People Desk for a people kit" : imageMode ? "Ask Pablo for an image" : siteMode ? "Ask Ravi for a website" : appMode ? "Ask App Studio for an app" : outputKind === "launch" && !attachment ? "Ask Launch Studio for a launch kit" : commerceMode ? "Ask Commerce Desk for a store kit" : creativeMode ? "Ask Creative Studio for a video kit" : onchainMode ? "Ask Onchain Desk for a chain kit" : financeMode ? "Ask Finance Desk for a finance kit" : outputKind === "research" && !attachment ? "Ask Hana for deep research" : outputKind === "debate" && !attachment ? "Give the team a topic to discuss" : outputKind === "business" && !attachment ? "Start a business with the whole office" : "Assign a task to Jason"}</label>
+      <TaskTray />
       <div className="composer-input">
       <textarea
         id="task"

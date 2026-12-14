@@ -68,6 +68,7 @@ export function AttachButton() {
 export function AttachmentChip() {
   const att = useStore((s) => s.attachment);
   const action = useStore((s) => s.docAction);
+  const outputKind = useStore((s) => s.outputKind);
   const langs = useStore((s) => s.docLangs);
   const sheet = useStore((s) => s.docSheet);
   const stacked = useMemo(() => (att?.kind === "sheet" && att.sheets.length > 1 ? stackSheets(att.sheets) : null), [att]);
@@ -101,7 +102,14 @@ export function AttachmentChip() {
             { value: "translate", label: "Elena translates it" },
           ]
         : [{ value: "translate", label: "Elena translates it" }];
-  const current = action === "auto" ? actionsFor[0].value : action;
+  // a desk that takes the file itself (route.ts sends it there before Hana or Elena)
+  const desk =
+    att.kind === "doc"
+      ? ({ podcast: "Podcast Studio makes the episode from it", people: "People Desk reads it", legal: "Legal Desk reads it" } as Record<string, string>)[outputKind]
+      : att.kind === "sheet"
+        ? ({ datadesk: "Data Desk reads it, in your browser", commerce: "Commerce Desk reads it", finance: "Finance Desk reads it, in your browser" } as Record<string, string>)[outputKind]
+        : undefined;
+  const current = desk ? actionsFor[0].value : action === "auto" ? actionsFor[0].value : action;
   return (
     <div className="attachment">
       <div className="att-head">
@@ -115,14 +123,18 @@ export function AttachmentChip() {
         </button>
       </div>
       <div className="att-options">
-        <label>
-          <span className="sr-only">What to do</span>
-          <select value={current} onChange={(e) => useStore.setState({ docAction: e.target.value as DocAction })}>
-            {actionsFor.map((a) => (
-              <option key={a.value} value={a.value}>{a.label}</option>
-            ))}
-          </select>
-        </label>
+        {desk ? (
+          <span className="small muted att-desk">{desk}</span>
+        ) : (
+          <label>
+            <span className="sr-only">What to do</span>
+            <select value={current} onChange={(e) => useStore.setState({ docAction: e.target.value as DocAction })}>
+              {actionsFor.map((a) => (
+                <option key={a.value} value={a.value}>{a.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {att.kind === "sheet" && att.sheets.length > 1 && current === "analyze" && (
           <label>
             <span className="sr-only">Sheet</span>

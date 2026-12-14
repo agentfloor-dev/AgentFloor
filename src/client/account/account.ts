@@ -73,17 +73,26 @@ const hash = (s: string) => {
   return (h ^ s.length) >>> 0;
 };
 
-/** Kinds whose extra never goes to the account: blobs, and the Finance Desk's transactions (its docs promise they stay in this browser). */
-const LOCAL_ONLY = new Set(["workbook", "files", "analysis", "finance"]);
+/** Kinds whose extra never goes to the account: blobs, the Finance Desk's transactions and Data Desk's rows (their docs
+ *  promise they stay in this browser). */
+const LOCAL_ONLY = new Set(["workbook", "files", "analysis", "finance", "datadesk"]);
 
 /** A result as JSON for the account: files, spreadsheets and bank transactions stay on this device. */
 export function packResult(r: Result): string {
   const ex = r.extra;
-  const keep = ex && !LOCAL_ONLY.has(ex.kind) ? ex : undefined;
+  // an event kit's guest list from Data Desk (emails) stays in this browser too
+  const keep = ex && !LOCAL_ONLY.has(ex.kind) ? (ex.kind === "events" && ex.kit.invitees ? { ...ex, kit: { ...ex.kit, invitees: undefined } } : ex) : undefined;
   let s = JSON.stringify({ ...r, extra: keep });
   if (s.length > ACCOUNT_LIMITS.maxItem) s = JSON.stringify({ ...r, extra: undefined });
   if (s.length > ACCOUNT_LIMITS.maxItem) s = JSON.stringify({ ...r, extra: undefined, markdown: r.markdown.slice(0, ACCOUNT_LIMITS.maxItem - 4000) });
   return s;
+}
+
+/** What came from the account, keeping what never goes there (an event kit's guest list) from this browser. */
+function mergeExtra(remote: Result["extra"], local: Result["extra"]): Result["extra"] {
+  if (!remote) return local;
+  if (remote.kind === "events" && local?.kind === "events" && local.kit.invitees && !remote.kit.invitees) return { ...remote, kit: { ...remote.kit, invitees: local.kit.invitees } };
+  return remote;
 }
 
 let pushTimer = 0;
@@ -152,7 +161,7 @@ async function pull() {
           const res = JSON.parse(it.data) as Result & { scheduled?: unknown };
           const have = useStore.getState().results.some((x) => x.id === res.id);
           if (!have) fresh.push(res);
-          else useStore.setState((s) => ({ results: s.results.map((x) => (x.id === res.id ? { ...x, ...res, extra: res.extra ?? x.extra } : x)) }));
+          else useStore.setState((s) => ({ results: s.results.map((x) => (x.id === res.id ? { ...x, ...res, extra: mergeExtra(res.extra, x.extra) } : x)) }));
         } else if (it.kind === "project") {
           const p = JSON.parse(it.data) as Project;
           const list = useProjects.getState().projects.filter((x) => x.id !== p.id);

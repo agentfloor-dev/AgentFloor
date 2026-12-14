@@ -9,6 +9,7 @@ import { readAttachment } from "../docs/attach";
 import { savedEvents } from "../events/saved";
 import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
+import { SendSeries } from "./Floor5Pass";
 
 type Events = Extract<ResultExtra, { kind: "events" }>;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "event";
@@ -120,6 +121,17 @@ export function SeriesTab({ r, ex, showKey, draft }: { r: Result; ex: Events; sh
     if (!pub || !showKey) return;
     api.eventSeries({ id: pub.id, key: showKey }).then(setInfo).catch(() => setInfo({ series: null, events: [], guests: [] }));
   }, [pub, showKey]);
+  /** the guest lists as they are now (check-ins keep coming in on the night) */
+  const refresh = async (): Promise<SeriesOwnerRes | null> => {
+    if (!pub || !showKey) return null;
+    try {
+      const fresh = await api.eventSeries({ id: pub.id, key: showKey });
+      setInfo(fresh);
+      return fresh;
+    } catch {
+      return null;
+    }
+  };
   if (!pub) return <p className="small">Publish the event page first. Then the next one can follow a month on, as a series with its own page.</p>;
   if (!showKey) return <p className="muted small">This event was published from another browser: its series is there.</p>;
   if (!info) return <p className="muted small">Getting the series…</p>;
@@ -154,7 +166,7 @@ export function SeriesTab({ r, ex, showKey, draft }: { r: Result; ex: Events; sh
       </div>
       {info.events.length > 0 && (
         <>
-          <h5>In the series</h5>
+          <h5>In the series <button type="button" className="link-btn small" onClick={() => void refresh()}>Refresh</button></h5>
           <table className="ev-table">
             <thead><tr><th>When</th><th>Event</th><th>Going</th><th>Came</th></tr></thead>
             <tbody>{info.events.map((x) => <tr key={x.id} className={x.id === pub.id ? "in" : ""}><td>{x.date || "No date"}</td><td>{x.name}</td><td>{x.going}</td><td>{x.checkedIn}</td></tr>)}</tbody>
@@ -169,6 +181,7 @@ export function SeriesTab({ r, ex, showKey, draft }: { r: Result; ex: Events; sh
             </ul>
           )}
           <p className="muted small">Worked out in code from the guest lists of the events in this series that are still up (each goes 30 days after its day).</p>
+          <SendSeries info={info} name={e.name} refresh={refresh} />
         </>
       )}
     </div>
