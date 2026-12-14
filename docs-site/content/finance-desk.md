@@ -58,7 +58,7 @@ Under the eight tools, five more take the kit from a report to books you can han
 
 ## Work from other desks
 
-Other desks can send Finance Desk what they made: a new hire's pay from People Desk, pre-orders from Commerce Desk, and what your contracts say you pay from Legal Desk. It waits under **From other desks** at the top of the kit until you add it; planned money is drawn into the **Cash flow** on its own dates. See [Handoffs](/handoffs).
+Other desks can send Finance Desk what they made: a new hire's pay from People Desk, pre-orders from Commerce Desk, what your contracts say you pay from Legal Desk, Data Desk's sales forecast (it stands in for your usual income in the weeks it covers) and an event's budget from Events Desk. It waits under **From other desks** at the top of the kit until you add it; planned money is drawn into the **Cash flow** on its own dates. In the **Report** tab, **Send the books to Data Desk** gives Tariq one row per transaction (no descriptions, no transfers between your accounts) to read like data. See [Handoffs](/handoffs).
 
 ## Limits
 

@@ -22,11 +22,11 @@ export const DESKS: Record<Desk, { name: string; lead: EmployeeId }> = {
   podcast: { name: "Podcast Studio", lead: "quinn" },
   events: { name: "Events Desk", lead: "sloane" },
 };
-/** Floor 5's desks take work in their task box: what the composer is set to for each. */
-export const TASK_DESK = { data: "datadesk", podcast: "podcast", events: "events" } as const;
+/** The desks that take work in their task box (floor 5, and Legal Desk for a guest release): what the composer is set to for each. */
+export const TASK_DESK = { data: "datadesk", podcast: "podcast", events: "events", legal: "legal" } as const;
 export type TaskDesk = keyof typeof TASK_DESK;
 export const isTaskDesk = (d: Desk): d is TaskDesk => d in TASK_DESK;
-export type HandoffKind = "hire" | "preorders" | "contracts" | "fixes" | "month-episode" | "guests" | "series" | "listens";
+export type HandoffKind = "hire" | "preorders" | "contracts" | "fixes" | "month-episode" | "guests" | "series" | "listens" | "books" | "forecast" | "budget" | "release";
 /** who carries each kind over, and who takes it */
 export const ROUTES: Record<HandoffKind, { from: Desk; to: Desk; by: EmployeeId; for: EmployeeId }> = {
   hire: { from: "people", to: "finance", by: "audrey", for: "malik" },
@@ -38,8 +38,13 @@ export const ROUTES: Record<HandoffKind, { from: Desk; to: Desk; by: EmployeeId;
   guests: { from: "data", to: "events", by: "tariq", for: "juno" },
   series: { from: "events", to: "data", by: "ivy", for: "marlow" },
   listens: { from: "podcast", to: "data", by: "quinn", for: "rhea" },
+  // between floors 4 and 5
+  books: { from: "finance", to: "data", by: "caleb", for: "tariq" },
+  forecast: { from: "data", to: "finance", by: "marlow", for: "malik" },
+  budget: { from: "events", to: "finance", by: "nico", for: "tomas" },
+  release: { from: "podcast", to: "legal", by: "quinn", for: "declan" },
 };
-export const HANDOFF = { keep: 40, keepDays: 90, flows: 24, income: 300, fixes: 20, examples: 3 } as const;
+export const HANDOFF = { keep: 40, keepDays: 90, flows: 60, income: 300, fixes: 20, examples: 3 } as const;
 
 export type Every = "once" | "week" | "two-weeks" | "twice-month" | "month" | "quarter" | "year";
 export const PER_YEAR: Record<Every, number> = { once: 1, week: 52, "two-weeks": 26, "twice-month": 24, month: 12, quarter: 4, year: 1 };
@@ -56,6 +61,8 @@ export interface PlannedFlow {
   /** the last day it can fall on, when it stops (a contract that doesn't renew) */
   end?: string;
   from: Desk;
+  /** a sales forecast (Data Desk): stands in for the usual income in its week instead of adding to it */
+  sales?: boolean;
 }
 export interface IncomeRow {
   date: string;
@@ -198,6 +205,8 @@ export interface PlannedWeek {
   to: string;
   inflow: number;
   outflow: number;
+  /** the forecast sales in this week (part of inflow), null when no forecast covers it */
+  sales: number | null;
   items: { label: string; amount: number; date: string }[];
 }
 /** The planned money, week by week from today (week 1 = today and the six days after). */
@@ -205,8 +214,10 @@ export function plannedWeeks(flows: PlannedFlow[], today: string, weeks = 13): P
   const out: PlannedWeek[] = [];
   for (let w = 1; w <= weeks; w++) {
     const from = addDays(today, (w - 1) * 7), to = addDays(today, w * 7 - 1);
-    const items = flows.flatMap((f) => flowDates(f, from, to).map((date) => ({ label: f.label, amount: f.amount, date })));
-    out.push({ week: w, from, to, inflow: r2(items.filter((i) => i.amount > 0).reduce((s, i) => s + i.amount, 0)) || 0, outflow: r2(-items.filter((i) => i.amount < 0).reduce((s, i) => s + i.amount, 0)) || 0, items });
+    const hits = flows.flatMap((f) => flowDates(f, from, to).map((date) => ({ label: f.label, amount: f.amount, date, sales: !!f.sales })));
+    const sales = hits.some((i) => i.sales) ? r2(hits.filter((i) => i.sales).reduce((s, i) => s + i.amount, 0)) : null;
+    const items = hits.map(({ sales: _s, ...i }) => i);
+    out.push({ week: w, from, to, inflow: r2(items.filter((i) => i.amount > 0).reduce((s, i) => s + i.amount, 0)) || 0, outflow: r2(-items.filter((i) => i.amount < 0).reduce((s, i) => s + i.amount, 0)) || 0, sales, items });
   }
   return out;
 }

@@ -42,7 +42,7 @@ The charts, the headline numbers, the week-against-week table, the month, the cu
 
 ## Passing work on floor 5
 
-**Send to Podcast Studio** under the monthly report turns it into a short episode, and **Send the guest list to Events Desk** under **Customers** makes your best 10, 20 or 30 the guests of a thank-you night (the emails stay in your browser). Events Desk can send you a whole event series and Podcast Studio a show's listens: they wait above the task box when you pick Data Desk. See [Handoffs](/handoffs).
+**Send to Podcast Studio** under the monthly report turns it into a short episode, and **Send the guest list to Events Desk** under **Customers** makes your best 10, 20 or 30 the guests of a thank-you night (the emails stay in your browser). On **Forecast**, when the figure is money, **Send the forecast to Finance Desk** puts each of the next 13 weeks into Malik's cash flow, in place of the usual income. Events Desk can send you a whole event series, Podcast Studio a show's listens and Finance Desk the books: they wait above the task box when you pick Data Desk. See [Handoffs](/handoffs).
 
 ## Keys and how long things stay up
 

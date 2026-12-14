@@ -14,6 +14,10 @@ Nothing moves on its own. You press **Send** on the desk that made it, the perso
 | **Data Desk** | Tariq → Juno | Events Desk | Your best customers, as the guest list for a thank-you night |
 | **Events Desk** | Ivy → Marlow | Data Desk | Every night of an event series, one row each |
 | **Podcast Studio** | Quinn → Rhea | Data Desk | The show's listens by day, episode and where they played |
+| **Finance Desk** | Caleb → Tariq | Data Desk | The books, one row per transaction, to read like data |
+| **Data Desk** | Marlow → Malik | Finance Desk | The sales forecast, week by week, in the 13-week cash flow |
+| **Events Desk** | Nico → Tomas | Finance Desk | An event's budget, as planned spending on the night |
+| **Podcast Studio** | Quinn → Declan | Legal Desk | A guest release to sign online before you record |
 
 ## People Desk → Finance Desk: the new hire's pay
 
@@ -54,6 +58,13 @@ These three desks take work in their task box. What another desk sent waits **ab
 - **Events Desk → Data Desk.** In the **Series** tab, once a series has two nights with a date, **Send the series to Data Desk**. Marlow gets one row a night: who said yes, who came, the show rate, first-timers, people who came back and regulars in the room. It's counted from the guest lists in your browser, and nobody is named.
 - **Podcast Studio → Data Desk.** In **Your site**, under the listeners, once listens have come in on two or more days, **Send the listens to Data Desk**. Rhea gets one row per day, episode and where it was played (your site, the episode page, podcast apps): counts only, never a listener.
 
+## Between floors 4 and 5
+
+- **Finance Desk → Data Desk.** In a finance kit's **Report** tab, **Send the books to Data Desk**. Tariq gets one row per transaction: its row in the ledger, the date, the merchant (the cleaned name the team already sees), the category, in or out, the amount and, when the books have several, the account. No descriptions, and transfers between your own accounts are left out. It waits above Data Desk's task box, and Data Desk reads it in your browser like any file: where the money goes each month, which categories grew and which months don't look like the others.
+- **Data Desk → Finance Desk.** In a data kit's **Forecast** tab (when the figure is money), **Send the forecast to Finance Desk**. Pick the likely figure, or the careful low end of the range. Malik gets each week of the next 13, starting today. In the cash flow, a week with forecast sales uses them *in place of* your usual average income, so nothing is counted twice; weeks the forecast doesn't reach keep the average. A newer forecast replaces the one before it.
+- **Events Desk → Finance Desk.** In an event kit's **Budget** tab, **Send the budget to Finance Desk**. Tomas gets each line as money out on the event's date (pick a day if the event has none yet). Nico's prices are estimates until your suppliers quote, so check them once you have real ones.
+- **Podcast Studio → Legal Desk.** In a show's **Season** tab, **Ask Legal Desk for a guest release**, with the episode and, if you like, the recording day. Declan gets it in Legal Desk's task box: a one-page release that lets you record, edit and publish the episode (and short clips) with the guest's name, with no payment either way. The guest's name stays a blank, filled in when they sign it online with Legal Desk's [e-sign](/legal-desk).
+
 ## Finance Desk: what arrives
 
 A finance kit shows **From other desks** at the top while anything is waiting. In the **Cash flow** tab, everything you added is drawn into the 13 weeks on its own dates, on top of your usual month, and listed underneath with an × to take it out. With no bank file yet, the cash flow runs on what other desks sent alone.
@@ -67,4 +78,4 @@ A finance kit shows **From other desks** at the top while anything is waiting. I
 - Handoffs are kept **in this browser**, like your kits: the newest 40, and ones you've added or put off for 90 days.
 - Sending them uses nothing from your [daily allowance](/limits). On floor 5, the task you then send from the task box counts like any other.
 - A guest list from Data Desk stays in this browser, with the event kit it's added to: it isn't synced to your account.
-- Up to 24 planned lines in one cash flow (the oldest go first), 300 pre-orders in one send, and 20 topics in a fix list.
+- Up to 60 planned lines in one cash flow (the oldest go first), 20 lines from one event's budget, 300 pre-orders in one send, and 20 topics in a fix list.

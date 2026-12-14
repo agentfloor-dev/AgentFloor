@@ -45,6 +45,8 @@ Leave the booth (**No guest this time**) and Nina and Max record the episode on 
 
 A new show comes with a **season of eight**: the titles and the one idea of each episode, the first being the one you just made. The show page lists what's **coming up**, and the **Season** tab shows what's made and what's next. Press **Make episode 2** (or **Use it** under the task box when the show is picked) and the next one follows the plan, opening with a thread from the last episode.
 
+Before you record with a guest, **Ask Legal Desk for a guest release** in the **Season** tab: Quinn takes it to Declan, who drafts a one-page release your guest signs online with Legal Desk's e-sign. Their name stays a blank until they sign. See [Handoffs](/handoffs).
+
 ## Your show and its feed
 
 The first episode starts a new show, with its own page at `agentfloor.works/pod/<show>` and an **RSS feed** at `agentfloor.works/pod/<show>/feed.xml`. Each episode has its own page with a player, the chapters, the show notes and a transcript, and its MP3.

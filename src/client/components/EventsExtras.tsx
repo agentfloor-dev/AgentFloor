@@ -13,6 +13,7 @@ import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { DoorScanner } from "./EventDoor";
 import { GuestInvites } from "./Floor5Pass";
+import { SendBudget } from "./Floors45Pass";
 import { LiveTab, qnaCsv, RecapTab, SeriesTab } from "./EventsLive";
 import { eventRecap, recapMarkdown } from "../../shared/eventslive";
 
@@ -303,6 +304,7 @@ function BudgetTab({ kit, owner }: { kit: EventKit; owner: EventOwnerRes | null 
         {going > 0 && <span className="muted"> ({going} going so far)</span>}
       </p>
       <p className="muted small">Nico's prices are typical estimates, not quotes: ask suppliers for real ones. The totals are worked out in code.</p>
+      <SendBudget event={kit.plan.name} date={kit.plan.date} rows={b.rows} total={b.total} currency={c.currency} />
       {c.suppliers.length > 0 && <Md text={`### Who to book\n\n${c.suppliers.map((s) => `- **${s.what}:** ${s.ask.join("; ")}`).join("\n")}`} />}
     </div>
   );

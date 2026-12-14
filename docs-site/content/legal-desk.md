@@ -59,7 +59,7 @@ Under the eight tools, five more take a contract from review to signed, and keep
 
 ## Send contract payments to Finance Desk
 
-In the **Library** tab, **Send payments to Finance Desk** lists what your reviewed contracts say you pay and when, with the amount when the contract gives one (type it in when it doesn't). Naomi takes them to Evelyn, and they land in the cash flow on their dates, stopping at the end date when the contract doesn't renew. See [Handoffs](/handoffs).
+In the **Library** tab, **Send payments to Finance Desk** lists what your reviewed contracts say you pay and when, with the amount when the contract gives one (type it in when it doesn't). Naomi takes them to Evelyn, and they land in the cash flow on their dates, stopping at the end date when the contract doesn't renew. Podcast Studio can ask Declan for a guest release: it waits above Legal Desk's task box, with the guest's name left as a blank for them to fill in when they sign it online. See [Handoffs](/handoffs).
 
 ## Limits
 

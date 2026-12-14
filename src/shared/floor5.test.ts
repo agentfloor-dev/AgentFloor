@@ -17,7 +17,7 @@ describe("floor 5 routes", () => {
     expect(ROUTES.guests).toMatchObject({ from: "data", to: "events", by: "tariq", for: "juno" });
     expect(ROUTES.series).toMatchObject({ from: "events", to: "data", by: "ivy", for: "marlow" });
     expect(ROUTES.listens).toMatchObject({ from: "podcast", to: "data", by: "quinn", for: "rhea" });
-    expect(TASK_DESK).toEqual({ data: "datadesk", podcast: "podcast", events: "events" });
+    expect(TASK_DESK).toEqual({ data: "datadesk", podcast: "podcast", events: "events", legal: "legal" });
     expect(isTaskDesk("finance")).toBe(false);
     expect(DESKS.data.name).toBe("Data Desk");
   });

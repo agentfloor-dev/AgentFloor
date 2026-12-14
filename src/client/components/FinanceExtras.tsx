@@ -29,6 +29,7 @@ import { reportPdf } from "../finance/level2";
 import { PAY_SERVICES, payLinkOk } from "../../shared/storefront";
 import { plannedWeeks } from "../../shared/handoff";
 import { FinanceTray, PlannedList } from "./Handoffs";
+import { SendBooks } from "./Floors45Pass";
 
 type Finance = Extract<ResultExtra, { kind: "finance" }>;
 const TABS = ["Ledger", "Report", "Cash flow", "Invoices", "Subscriptions", "Budget", "Tax", "Ask", "Accounts", "Receipts", "Close", "Pack"] as const;
@@ -191,6 +192,7 @@ function Report({ kit, books }: { kit: Finance["kit"]; books: Books }) {
         <tbody>{books.months.map((m) => <tr key={m.month}><td>{m.month}</td><td className="num">{$(m.income)}</td><td className="num">{$(m.expenses)}</td><td className={`num ${m.net < 0 ? "neg" : ""}`}>{$(m.net)}</td></tr>)}</tbody>
       </table>
       <button type="button" className="btn small primary" onClick={pdf}>Download the report (PDF)</button>
+      <SendBooks kit={kit} />
     </section>
   );
 }
@@ -205,6 +207,7 @@ function CashFlow({ r, books, planned }: { r: Result; books: Books; planned: Pla
   const [start, setStart] = useState(books.endBalance ?? 0);
   const weeks = useMemo(() => plannedWeeks(planned, new Date().toISOString().slice(0, 10)), [planned]);
   const f = forecast(books, { salesPct: sales, costPct: costs, oneOff, oneOffWeek: week, start }, weeks);
+  const salesWeeks = weeks.filter((w) => w.sales != null).length;
   const pts = [start, ...f.weeks.map((w) => w.balance)];
   const lo = Math.min(0, ...pts), hi = Math.max(1, ...pts), W = 560, H = 170;
   const xy = (v: number, i: number) => `${20 + (i * (W - 40)) / (pts.length - 1)},${10 + (1 - (v - lo) / (hi - lo)) * H}`;
@@ -229,7 +232,7 @@ function CashFlow({ r, books, planned }: { r: Result; books: Books; planned: Pla
         <label>Cash today <input type="number" step={100} value={start} onChange={(e) => setStart(+e.target.value || 0)} />{books.endBalance !== null && <span className="muted small"> (your file ends at {money(books.endBalance, books.currency)})</span>}</label>
       </div>
       {books.txns.length > 0 ? (
-        <p className="muted small">Based on the average full month in your file: {money(books.avgMonthlyIncome, books.currency)} in and {money(books.avgMonthlyExpenses, books.currency)} out{planned.length ? ", plus what other desks sent, on their dates" : ""}.</p>
+        <p className="muted small">Based on the average full month in your file: {money(books.avgMonthlyIncome, books.currency)} in and {money(books.avgMonthlyExpenses, books.currency)} out{planned.length ? ", plus what other desks sent, on their dates" : ""}.{salesWeeks ? ` In ${salesWeeks} week${salesWeeks === 1 ? "" : "s"}, Data Desk's sales forecast stands in for the average income.` : ""}</p>
       ) : (
         <p className="muted small">Only what other desks sent so far. Attach a bank export to the Finance kit and your usual month goes in too.</p>
       )}

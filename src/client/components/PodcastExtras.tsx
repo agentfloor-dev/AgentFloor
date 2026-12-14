@@ -15,6 +15,7 @@ import { canRecordClips, clipLines, loadEpisode, podcastZip, renderClip, renderE
 import { showsUi, useShows } from "../podcast/shows";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { SendListens } from "./Floor5Pass";
+import { SendRelease } from "./Floors45Pass";
 
 type Podcast = Extract<ResultExtra, { kind: "podcast" }>;
 const TABS = ["Listen", "Season", "Video & clips", "Your site", "Apple & Spotify", "Script", "Kit"] as const;
@@ -371,7 +372,13 @@ function SeasonTab({ ex }: { ex: Podcast }) {
   if (info === undefined) return <p className="muted small">Getting the show…</p>;
   const season = info?.season?.length ? info.season : kit.plan.season ?? [];
   const made = info?.episodes.length ?? 1;
-  if (!season.length) return <p className="small">This show was started before seasons. Its next episode can still follow on from this one: pick the show in the task box.</p>;
+  if (!season.length)
+    return (
+      <div className="pod-season">
+        <p className="small">This show was started before seasons. Its next episode can still follow on from this one: pick the show in the task box.</p>
+        <SendRelease show={kit.show.title} />
+      </div>
+    );
   const next = season[made];
   const useNext = () => {
     if (!kit.show.id || !next) return;
@@ -393,6 +400,7 @@ function SeasonTab({ ex }: { ex: Podcast }) {
         ))}
       </ol>
       {next ? <button type="button" className="btn" onClick={useNext}>Make episode {made + 1}</button> : <p className="small">The whole season is made.</p>}
+      <SendRelease show={kit.show.title} episode={next?.title} />
     </div>
   );
 }

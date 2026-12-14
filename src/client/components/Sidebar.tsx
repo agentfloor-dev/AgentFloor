@@ -255,7 +255,7 @@ export function Composer({ runner }: { runner: TaskRunner | null }) {
             </label>
           )}
           {podcastMode && showPick && <NextUp id={showPick} onUse={(t) => setTask(t)} />}
-          {attachment?.kind === "sheet" && (
+          {attachment?.kind === "sheet" && !financeMode && (
             <label className="output-select">
               <span className="sr-only">What to do with the spreadsheet</span>
               <select value={outputKind === "commerce" || outputKind === "datadesk" ? outputKind : "auto"} onChange={(e) => useStore.setState({ outputKind: e.target.value === "commerce" || e.target.value === "datadesk" ? e.target.value : "auto" })} title="What should the team do with the spreadsheet?">

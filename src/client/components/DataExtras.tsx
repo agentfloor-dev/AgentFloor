@@ -16,6 +16,7 @@ import { renderMarkdown } from "../markdown";
 import { downloadBlob } from "../meeting/docx";
 import { actions, useStore, type Result, type ResultExtra } from "../store";
 import { SendGuests, SendMonthEpisode } from "./Floor5Pass";
+import { SendForecast } from "./Floors45Pass";
 
 type Data = Extract<ResultExtra, { kind: "datadesk" }>;
 const TABS = ["Overview", "Charts", "Ask", "This week", "Month", "Customers", "Forecast", "Odd days", "Join", "Clean file", "Dashboard", "Kit"] as const;
@@ -325,6 +326,7 @@ function ForecastTab({ kit, l2 }: { kit: DataKit; l2: Level2 }) {
       <Svg svg={svg} title={`${fc.measure ?? "Rows"}: the next 90 days`} note="The last 60 days as they happened, then the forecast with its range" />
       <p className="small">Worked out in code from {fc.historyDays} days ({fc.from} to {fc.to}): the trend plus the usual pattern for each weekday, with the trend eased off further out. Odd days are left out so one big day doesn't bend it. The range would have held about 8 days in 10 in the past: it's a guide, not a promise.</p>
       <button type="button" className="btn small" onClick={() => downloadBlob(csvBlob(forecastCsv(fc)), `${slug(kit.name)}-forecast.csv`)}>Each day ahead (CSV)</button>
+      <SendForecast fc={fc} name={kit.name} />
     </div>
   );
 }

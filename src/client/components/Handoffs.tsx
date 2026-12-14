@@ -212,7 +212,9 @@ export function addToFinance(id: string, h: Handoff): boolean {
   const cur = useStore.getState().results.find((x) => x.id === id)?.extra;
   if (cur?.kind !== "finance") return false;
   const k: FinanceKit = cur.kit;
-  const planned = [...(k.planned ?? []).filter((f) => !(h.flows ?? []).some((n) => n.id === f.id)), ...(h.flows ?? [])].slice(-HANDOFF.flows);
+  // a new sales forecast replaces the one before it
+  const newSales = (h.flows ?? []).some((f) => f.sales);
+  const planned = [...(k.planned ?? []).filter((f) => !(newSales && f.sales) && !(h.flows ?? []).some((n) => n.id === f.id)), ...(h.flows ?? [])].slice(-HANDOFF.flows);
   let txns = k.txns;
   if (h.income?.length) {
     const have = new Set(k.txns.map((t) => `${t.date}|${t.desc}|${t.amount}`));
@@ -236,7 +238,10 @@ function HandoffCard({ h, onAdd, addLabel }: { h: Handoff; onAdd: () => void; ad
       <h5>{h.title}</h5>
       <p className="small">{h.detail}</p>
       {h.flows && h.flows.length > 1 && (
-        <ul className="small hof-lines">{h.flows.map((f) => <li key={f.id}>{f.label}: <b>{money(Math.abs(f.amount))}</b> {EVERY_LABEL[f.every]}{f.every === "once" ? ` on ${f.start}` : ` from ${f.start}`}{f.end ? ` until ${f.end}` : ""}</li>)}</ul>
+        <ul className="small hof-lines">
+          {h.flows.slice(0, 6).map((f) => <li key={f.id}>{f.label}: <b>{money(Math.abs(f.amount), h.currency)}</b> {EVERY_LABEL[f.every]}{f.every === "once" ? ` on ${f.start}` : ` from ${f.start}`}{f.end ? ` until ${f.end}` : ""}</li>)}
+          {h.flows.length > 6 && <li className="muted">and {h.flows.length - 6} more</li>}
+        </ul>
       )}
       {h.income && <p className="muted small">{h.income.length} line{h.income.length === 1 ? "" : "s"} for the ledger, from {h.income[0]?.date} to {h.income[h.income.length - 1]?.date}. Ones already there aren't added twice.</p>}
       {h.fixes && <ul className="small hof-lines">{h.fixes.slice(0, 5).map((f) => <li key={f.id}><b>{f.topic}</b>: asked by {f.asked}</li>)}</ul>}
@@ -375,7 +380,7 @@ export function HandoffsPanel() {
           <button type="button" className="icon-btn" aria-label="Close" onClick={handoffs.close}>×</button>
         </header>
         <div className="modal-body">
-          {!list.length && <p className="muted">No handoffs yet. Sign an offer at People Desk, take pre-orders at Commerce Desk, review a contract at Legal Desk or import an inbox at Support Desk; on floor 5, send on a monthly report, your best customers, an event series or a show's listens.</p>}
+          {!list.length && <p className="muted">No handoffs yet. Sign an offer at People Desk, take pre-orders at Commerce Desk, review a contract at Legal Desk or import an inbox at Support Desk; on floor 5, send on a monthly report, your best customers, an event series or a show's listens; between floors 4 and 5, send the books, a sales forecast, an event's budget or ask for a guest release.</p>}
           {list.map((h) => (
             <article key={h.id} className={`hof-row ${h.status}`}>
               <div className="hof-route">
