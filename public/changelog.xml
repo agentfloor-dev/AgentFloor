@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 14 Dec 2026 12:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 15 Dec 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>Floors 4 and 5 pass work</title>
+<link>https://agentfloor.works/changelog#2026-12-15-388bee6</link>
+<guid isPermaLink="false">agentfloor-2026-12-15-388bee6</guid>
+<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+<description>Finance Desk, Legal Desk and the floor 5 desks now pass work to each other, and each handoff waits for your OK. Finance Desk&apos;s books go to Data Desk as one row per transaction, with the merchant, category, in or out and the amount, no descriptions, and transfers between your own accounts left out. Data Desk&apos;s sales forecast goes into the 13-week cash flow week by week, the likely figure or the careful low end, and stands in for your usual income in those weeks instead of adding to it. An event&apos;s budget goes into the cash flow as planned spending on the night. Podcast Studio asks Legal Desk for a one-page guest release to sign online before you record, with the guest&apos;s name left as a blank until they sign.</description>
+</item>
 <item>
 <title>Floor 5 passes work</title>
 <link>https://agentfloor.works/changelog#2026-12-14-489c930</link>
