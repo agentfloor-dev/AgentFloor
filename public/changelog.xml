@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Mon, 14 Dec 2026 09:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 14 Dec 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>Floor 5 passes work</title>
+<link>https://agentfloor.works/changelog#2026-12-14-489c930</link>
+<guid isPermaLink="false">agentfloor-2026-12-14-489c930</guid>
+<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+<description>Podcast Studio, Events Desk and Data Desk now pass work to each other, and each handoff waits above the next desk&apos;s task box for your OK. Data Desk&apos;s monthly report becomes a short episode, with the figures and Oona&apos;s notes as its source and no customer named. Your best 10, 20 or 30 customers become the guest list for a thank-you night: Events Desk is only told how many, and the emails stay in your browser on the kit&apos;s Invites tab, with a Write link for each guest, the emails for Bcc and a mail-merge CSV. Every night of an event series goes to Data Desk as one row each, with who came, first-timers, who came back and the regulars, nobody named. A show&apos;s listens go to Data Desk by day, episode and where they were played. Data Desk kits and an event&apos;s guest list now stay in your browser instead of syncing to your account.</description>
+</item>
 <item>
 <title>Data Desk levels up</title>
 <link>https://agentfloor.works/changelog#2026-12-14-0c20a66</link>
