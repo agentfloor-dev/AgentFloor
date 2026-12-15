@@ -1,3 +1,4 @@
+import { YearEndExtras } from "../yearend/YearEndPanel";
 import { contestUi } from "./ContestEnter";
 import { BusinessExtras } from "../business/BusinessPanel";
 import { useEffect, useRef, useState } from "react";
@@ -104,6 +105,8 @@ export function DocExtras({ r }: { r: Result }) {
       return <SupportExtras r={r} ex={ex} />;
     case "business":
       return <BusinessExtras r={r} ex={ex} />;
+    case "yearend":
+      return <YearEndExtras r={r} ex={ex} />;
     case "finance":
       return <FinanceExtras r={r} ex={ex} />;
     case "people":

@@ -36,7 +36,7 @@ Once you're signed in, these follow you to every device you sign in on:
 
 The first time you sign in on a device (with a wallet, or with an email link you asked for in that browser), your reports, documents and meeting minutes from the last 30 days in **Files → Results** go up too, and any other open tab of AgentFloor signs in with you.
 
-Spreadsheets, attached files and analysis charts stay on the device that made them, and so do Finance Desk's transactions, Data Desk's rows (the kit's words sync, its file doesn't) and an event's guest list from Data Desk. Everything else in your browser (Files, the task board, recipes, your avatar) stays where it is.
+Spreadsheets, attached files and analysis charts stay on the device that made them, and so do Finance Desk's transactions, Data Desk's rows (the kit's words sync, its file doesn't) an event's guest list from Data Desk, and a year-end kit from Close the year. Everything else in your browser (Files, the task board, recipes, your avatar) stays where it is.
 
 Sync runs on its own a few seconds after a change, every few minutes, and when you come back to the tab. **Sync now** runs it straight away.
 

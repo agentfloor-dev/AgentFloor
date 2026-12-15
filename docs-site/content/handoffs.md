@@ -65,6 +65,8 @@ These three desks take work in their task box. What another desk sent waits **ab
 - **Events Desk → Finance Desk.** In an event kit's **Budget** tab, **Send the budget to Finance Desk**. Tomas gets each line as money out on the event's date (pick a day if the event has none yet). Nico's prices are estimates until your suppliers quote, so check them once you have real ones.
 - **Podcast Studio → Legal Desk.** In a show's **Season** tab, **Ask Legal Desk for a guest release**, with the episode and, if you like, the recording day. Declan gets it in Legal Desk's task box: a one-page release that lets you record, edit and publish the episode (and short clips) with the guest's name, with no payment either way. The guest's name stays a blank, filled in when they sign it online with Legal Desk's [e-sign](/legal-desk).
 
+When you [close the year](/close-the-year), the night's budget comes to Finance Desk the same way, from Nico to Tomas.
+
 ## Finance Desk: what arrives
 
 A finance kit shows **From other desks** at the top while anything is waiting. In the **Cash flow** tab, everything you added is drawn into the 13 weeks on its own dates, on top of your usual month, and listed underneath with an × to take it out. With no bank file yet, the cash flow runs on what other desks sent alone.
