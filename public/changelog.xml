@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 15 Dec 2026 12:00:00 GMT</lastBuildDate>
+<lastBuildDate>Tue, 15 Dec 2026 18:00:00 GMT</lastBuildDate>
+<item>
+<title>Close the year with the whole office</title>
+<link>https://agentfloor.works/changelog#2026-12-15-e4f4b16</link>
+<guid isPermaLink="false">agentfloor-2026-12-15-e4f4b16</guid>
+<pubDate>Tue, 15 Dec 2026 18:00:00 GMT</pubDate>
+<description>Open Close 2026 in the toolbar and each desk does its part of the year-end from the kits already in your browser. Evelyn puts the year&apos;s money on one page and closes the last whole month. Marlow puts every month&apos;s sales side by side, with the best, the slowest, the odd days and the next 90 days. Naomi lists what renews or ends next year, with the last day to say no. All three are worked out in code. Quinn makes a year-in-review episode from those figures, with no customer or party named, and Sloane plans a night to close the year, whose budget goes on to Finance Desk and waits for your OK. It all comes back as one year-end kit with charts, a calendar file for next year&apos;s renewals and one ZIP, kept in your browser.</description>
+</item>
 <item>
 <title>Floors 4 and 5 pass work</title>
 <link>https://agentfloor.works/changelog#2026-12-15-388bee6</link>
