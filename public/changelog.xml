@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 16 Dec 2026 12:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 16 Dec 2026 13:00:00 GMT</lastBuildDate>
+<item>
+<title>Month PDFs that stay on their pages</title>
+<link>https://agentfloor.works/changelog#2026-12-16-47d4f9c</link>
+<guid isPermaLink="false">agentfloor-2026-12-16-47d4f9c</guid>
+<pubDate>Wed, 16 Dec 2026 13:00:00 GMT</pubDate>
+<description>A month close whose read runs onto a second page no longer draws the rest over the first page&apos;s title, and the same goes for the figures boxes and the report&apos;s spending list. After a month&apos;s files are added, a kit named &quot;July to October 2026&quot; now says &quot;July to November 2026&quot;, so the month&apos;s report and PDFs name the right range.</description>
+</item>
 <item>
 <title>Your month, ready on the 1st</title>
 <link>https://agentfloor.works/changelog#2026-12-16-7144806</link>
