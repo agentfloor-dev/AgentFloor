@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readTable, type Cell } from "./datadesk";
 import { monthReport } from "./datadesk2";
 import type { Txn } from "./finance";
-import { addMonth, appendRows, appendTxns, coverage, monthEnd, monthLabel, monthlyIcs, monthlyMarkdown, monthToClose, monthWaiting } from "./monthly";
+import { addMonth, appendRows, stretchName, appendTxns, coverage, monthEnd, monthLabel, monthlyIcs, monthlyMarkdown, monthToClose, monthWaiting } from "./monthly";
 
 const tx = (row: number, date: string, amount: number, desc = "Coffee", account?: string): Txn => ({ row, date, desc, merchant: desc, amount, category: "x", by: "rule", ...(account ? { account } : {}) });
 
@@ -27,6 +27,16 @@ describe("the month to close", () => {
     expect(coverage("2026-12-20", "2026-12")).toBe("part");
     expect(coverage("2026-12-31", "2026-12")).toBe("whole");
     expect(coverage(null, "2026-12")).toBe("none");
+  });
+});
+
+describe("the kit's name", () => {
+  it("moves the range on to the new last month", () => {
+    expect(stretchName("Tidewell Coffee Orders, July to October 2026", "2026-11-30")).toBe("Tidewell Coffee Orders, July to November 2026");
+    expect(stretchName("Business account, August to October 2026. How are we doing?", "2026-11-27")).toBe("Business account, August to November 2026. How are we doing?");
+    expect(stretchName("Orders, Nov to December", "2027-01-31")).toBe("Orders, Nov to January");
+    expect(stretchName("Orders, July to October 2026", "2027-01-31")).toBe("Orders, July to January 2027");
+    expect(stretchName("Tidewell sales", "2026-11-30")).toBe("Tidewell sales");
   });
 });
 

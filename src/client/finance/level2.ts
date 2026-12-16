@@ -125,19 +125,20 @@ class Pages {
     }
   }
   para(text: string, font: string, lh: number, colour = "#0F172A") {
-    const g = this.g;
-    g.font = font;
+    // this.g changes when a line goes on to a new page, so it's read again for every line
+    this.g.font = font;
     let line = "";
     const out = () => {
       this.need(lh);
-      g.font = font;
-      g.fillStyle = colour;
-      g.fillText(line, this.M, this.y);
+      this.g.font = font;
+      this.g.fillStyle = colour;
+      this.g.fillText(line, this.M, this.y);
       this.y += lh;
     };
     for (const w of text.split(/\s+/)) {
       const t = line ? `${line} ${w}` : w;
-      if (g.measureText(t).width > this.W - 2 * this.M && line) {
+      this.g.font = font;
+      if (this.g.measureText(t).width > this.W - 2 * this.M && line) {
         out();
         line = w;
       } else line = t;
@@ -158,8 +159,8 @@ class Pages {
     }
   }
   kpis(items: [string, string, string?][]) {
-    const g = this.g, w = (this.W - 2 * this.M - 20 * (items.length - 1)) / items.length;
     this.need(140);
+    const g = this.g, w = (this.W - 2 * this.M - 20 * (items.length - 1)) / items.length;
     items.forEach(([k, v, sub], i) => {
       const x = this.M + i * (w + 20);
       g.fillStyle = "#F1F5F9";
@@ -216,13 +217,15 @@ export function reportPdf(kit: FinanceKit, books: Books): Blob {
   for (const s of books.spend.slice(0, 8)) {
     p.need(40);
     p.y += 38;
-    g.fillStyle = "#334155";
-    g.font = F(500, 20);
-    g.fillText(s.category, p.M, p.y);
-    g.fillStyle = "#93C5FD";
-    g.fillRect(470, p.y - 18, s.share * 500, 20);
-    g.fillStyle = "#0F172A";
-    g.fillText(`${$(s.total)} (${Math.round(s.share * 100)}%)`, 990, p.y);
+    // the page it's on (need() may have started a new one)
+    const pg = p.g;
+    pg.fillStyle = "#334155";
+    pg.font = F(500, 20);
+    pg.fillText(s.category, p.M, p.y);
+    pg.fillStyle = "#93C5FD";
+    pg.fillRect(470, p.y - 18, s.share * 500, 20);
+    pg.fillStyle = "#0F172A";
+    pg.fillText(`${$(s.total)} (${Math.round(s.share * 100)}%)`, 990, p.y);
   }
   return p.pdf();
 }

@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { compareLast, readTable, runQuery } from "../../shared/datadesk";
 import { readTransactions } from "../../shared/finance";
 import { relinkTransfers } from "../../shared/financeplus";
-import { appendRows, appendTxns, coverage, MONTHLY, monthLabel, monthWaiting, type AppendReport } from "../../shared/monthly";
+import { appendRows, appendTxns, coverage, MONTHLY, monthLabel, monthWaiting, stretchName, type AppendReport } from "../../shared/monthly";
 import { readAttachment } from "../docs/attach";
 import { myWork } from "../mywork/mywork";
 import { notify } from "../notices";
@@ -128,7 +128,7 @@ export const monthlyUi = {
       const endBalance = many ? (bal.length ? Math.round(bal.reduce((s, x) => s + x.endBalance!, 0) * 100) / 100 : null) : read.endBalance ?? k.endBalance;
       const now = useStore.getState().results.find((x) => x.id === p.financeId)?.extra;
       if (now?.kind !== "finance") return null;
-      actions.updateExtra(p.financeId!, { ...now, kit: { ...now.kit, txns: linked.txns, accounts, endBalance } });
+      actions.updateExtra(p.financeId!, { ...now, kit: { ...now.kit, business: stretchName(now.kit.business, report.to), txns: linked.txns, accounts, endBalance } });
       actions.log(`Tomas added ${report.added} transactions from ${file.name}${range(report)}${report.skipped ? `; ${report.skipped} were already in the kit` : ""}. Read in your browser.`, "tomas");
       return report;
     } catch (e) {
@@ -164,7 +164,7 @@ export const monthlyUi = {
       const table = out.table;
       // the kit's charts and its latest-period comparison are worked out again on the longer table
       const charts = now.kit.charts.map((c) => ({ ...c, answer: runQuery(table, c.query) })).filter((c) => !c.answer.error);
-      actions.updateExtra(p.dataId!, { ...now, kit: { ...now.kit, table, charts, compare: compareLast(table) } });
+      actions.updateExtra(p.dataId!, { ...now, kit: { ...now.kit, name: stretchName(now.kit.name, out.report.to), table, charts, compare: compareLast(table) } });
       actions.log(`Dorian added ${out.report.added.toLocaleString("en-US")} rows from ${file.name}${range(out.report)}${out.report.skipped ? `; ${out.report.skipped} were already in the kit` : ""}${out.report.missing.length ? `. Not in the new file: ${out.report.missing.join(", ")}` : ""}. Read in your browser.`, "dorian");
       return out.report;
     } catch (e) {

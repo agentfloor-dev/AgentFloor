@@ -39,6 +39,16 @@ export function coverage(lastDate: string | null | undefined, month: string): "n
   return lastDate >= monthEnd(month) ? "whole" : "part";
 }
 
+/**
+ * A kit's name that says where it ends ("orders, July to October 2026") moved on to the new last month, so the
+ * month's report doesn't name the old range. A name that doesn't say where it ends is left as it is.
+ */
+export function stretchName(name: string, lastDate: string | null): string {
+  if (!lastDate) return name;
+  const month = MONTHS[+lastDate.slice(5, 7) - 1], year = lastDate.slice(0, 4);
+  return name.replace(new RegExp(`\\b(to|through|until|[-–])\\s+(${MONTHS.join("|")})(\\s+\\d{4})?\\b`, "i"), (_m, w: string, _old: string, y?: string) => `${w} ${month}${y ? ` ${year}` : ""}`);
+}
+
 // ---- the bank file ----------------------------------------------------------------------------------------------
 
 const txnKey = (t: Pick<Txn, "date" | "desc" | "amount">) => `${t.date}|${t.desc.trim().toLowerCase()}|${Math.round(t.amount * 100)}`;
