@@ -22,6 +22,8 @@ import { handoffs, useHandoffs } from "../handoffs";
 import { wrappedUi } from "../wrapped/wrapped";
 import { businessUi, useBusiness } from "../business/business";
 import { useYearEnd, yearEndUi } from "../yearend/yearend";
+import { monthlyUi, todayStr, useMonthly } from "../monthly/monthly";
+import { monthLabel, monthWaiting } from "../../shared/monthly";
 import { wrappedOpen } from "../../shared/wrapped";
 import { myWork } from "../mywork/mywork";
 import { callUi } from "../call/call";
@@ -75,6 +77,8 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
   const hasDesk = useDesks((s) => !!s.mine);
   const bizRun = useBusiness((s) => (s.active ? s.runs.find((r) => r.id === s.active) : null));
   const yeRun = useYearEnd((s) => (s.active ? s.runs.find((r) => r.id === s.active) : null));
+  const moWaiting = useMonthly((s) => s.plans.map((p) => monthWaiting(p.done[0]?.month, todayStr())).find(Boolean) ?? null);
+  const moBusy = useMonthly((s) => s.busy === "make");
   const yeDone = yeRun?.steps.filter((p) => p.state === "done" || p.state === "skipped").length ?? 0;
   // close the year: up front in December and January
   const yeSeason = [11, 0].includes(new Date().getMonth());
@@ -90,6 +94,7 @@ export function OfficeToolbar({ scene }: { scene: OfficeScene }) {
     { key: "files", label: "Files", onClick: () => filesUi.open(), tier: 2 },
     { key: "business", label: bizActive ? `🏢 Business ${bizDone}/${bizTotal}` : "🏢 Start a business", onClick: () => (useBusiness.getState().active || useBusiness.getState().runs.length ? businessUi.open() : (useStore.setState({ outputKind: "business" }), document.getElementById("task")?.focus())), title: "One sentence, and every desk builds its part of a new business", tier: (bizActive ? 1 : 2) as 1 | 2 },
     { key: "yearend", label: yeRun ? `🎆 Closing ${yeRun.year} ${yeDone}/${yeRun.steps.length}` : `🎆 Close ${new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear()}`, onClick: () => yearEndUi.open(), title: "Each desk does its part of the year-end: the money, the months, next year's renewals, an episode and a night to close it", tier: (yeRun || yeSeason ? 1 : 3) as 1 | 3 },
+    { key: "monthly", label: moBusy ? "📅 Closing the month…" : moWaiting ? `📅 Close ${monthLabel(moWaiting).split(" ")[0]}` : "📅 Your month", onClick: () => monthlyUi.open(), title: "Once a month ends, add its bank file and sales file: Evelyn closes the month and Oona makes the monthly report again", tier: (moBusy || moWaiting ? 1 : 2) as 1 | 2 },
     { key: "handoffs", label: <>Handoffs{waiting > 0 && <span className="hof-badge">{waiting}</span>}</>, onClick: () => handoffs.open(), title: "Work one desk passed to another, waiting for your OK", tier: 2 },
     { key: "avatar", label: hasAvatar ? "Your avatar" : "Step in", onClick: () => avatarUi.open(), tier: 0 },
     { key: "desk", label: hasDesk ? "🪑 Your desk" : "🪑 Claim a desk", onClick: () => desks.edit(), title: "Claim a desk in App Studio: name it, decorate it and pin your best work. Visitors walk past and see it.", tier: 2 },

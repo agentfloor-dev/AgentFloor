@@ -109,6 +109,7 @@ export type ResultExtra =
   | { kind: "onchain"; subject: string; sections: OnchainSection[]; facts?: string; chains: string[] }
   | { kind: "agent"; task: string; kit: import("../shared/agentstudio").AgentKit; token?: string; tokenExp?: number }
   | { kind: "support"; kit: import("../shared/supportdesk").SupportKit; token?: string; tokenExp?: number }
+  | { kind: "monthly"; business: string; month: string; financeId: string | null; dataId: string | null; notes: string[] }
   | { kind: "yearend"; runId: string; business: string; year: number; money: import("../shared/yearend").YearMoney | null; numbers: import("../shared/yearend").YearNumbers | null; renew: import("../shared/yearend").Renewal[]; report: string; steps: { id: import("./yearend/yearend").YearStepId; resultId?: string; note?: string }[] }
   | { kind: "business"; runId: string; idea: string; brief: import("../shared/business").BusinessBrief; parts: { id: import("../shared/business").BusinessPartId; resultId?: string; note?: string }[] }
   | { kind: "finance"; kit: import("../shared/finance").FinanceKit; token?: string; tokenExp?: number }

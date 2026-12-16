@@ -3,7 +3,9 @@ import { importContext } from "../../shared/helpdesk";
 import { SUPPORT_LIMITS, SUPPORT_SECTIONS, articlesMarkdown, inboxMarkdown, parseArticles, parseInbox, type SupportKit } from "../../shared/supportdesk";
 import { FINANCE_LIMITS, FINANCE_SECTIONS, booksMarkdown, budgetVsActual, buildBooks, defaultBudget, factsMarkdown, forecast, invoicesMarkdown, moneyShort, parseBooks, parseInvoices, parseTax, readTransactions, taxMarkdown, unsorted, withCategories, type Books, type FinanceKit, type Forecast, type ReadResult } from "../../shared/finance";
 import type { EventsScreenState, FinanceScreenState, LegalScreenState, PeopleScreenState, PodcastScreenState } from "../office/upstairs";
-import { level2 as dataLevel2, level2Facts, monthFacts, parseMonthNotes } from "../../shared/datadesk2";
+import { level2 as dataLevel2, level2Facts, monthFacts, monthMarkdown, parseMonthNotes } from "../../shared/datadesk2";
+import { closeFacts, closeMarkdown, matchReceipts, monthClose, transfersOf } from "../../shared/financeplus";
+import { monthLabel, monthlyMarkdown } from "../../shared/monthly";
 import { answerText, chartData, checkNumbers, fmt as fmtData, cleanQuery, columnsForTeam, compareLast, DATADESK_LIMITS, defaultCharts, factsForTeam, kitMarkdown as dataKitMarkdown, parseReading, parseWeekly, readTable, runQuery, type Ask as DataAsk, type Chart as DataChart, type ChartKind, type DataKit, type Unit as DataUnit } from "../../shared/datadesk";
 import { budgetTotals, daysTo, eventMarkdown, parseComms, parsePlan as parseEventPlan, whenText, type EventKit, type EventPlan } from "../../shared/events";
 import { PODCAST_LIMITS, clock, linkIn, parsePlan, parseQuestions, podcastMarkdown, type PodcastKit, type PodcastPlan, type SeasonItem } from "../../shared/podcast";
@@ -2730,6 +2732,116 @@ ${credit}`,
       this.scene.setWorking("oona", false);
       this.scene.setBusy("oona", false);
       this.involved.delete("oona");
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Your month: once a month ends, Evelyn closes it from the finance kit and Oona makes the monthly report again from
+  // the data kit (both kits already hold the month's new files, added in the browser). The old sessions ended long
+  // ago, so each desk opens a new one; every figure is worked out here, and only totals go to the team.
+  async monthly(o: { business: string; month: string; financeId: string | null; dataId: string | null }): Promise<string | null> {
+    const st = useStore.getState();
+    const fin = st.results.find((x) => x.id === o.financeId)?.extra;
+    const dat = st.results.find((x) => x.id === o.dataId)?.extra;
+    const label = monthLabel(o.month);
+    const books = fin?.kind === "finance" ? buildBooks(fin.kit.txns, fin.kit.currency, fin.kit.endBalance) : null;
+    const canClose = !!books?.months.some((m) => m.month === o.month);
+    const l2 = dat?.kind === "datadesk" ? dataLevel2(dat.kit.table) : null;
+    const canReport = l2?.month?.month === o.month;
+    if (!canClose && !canReport) {
+      actions.toast(`Neither kit has all of ${label} in it yet. Add the month's files first.`);
+      return null;
+    }
+    const task = `Close ${label} for ${o.business}`;
+    const token = await this.begin(task, "doc", `${label}: ${o.business}`, undefined, canClose ? (visitorId, t) => api.financeStart({ visitorId, task: t }) : (visitorId, t) => api.dataStart({ visitorId, task: t }));
+    if (!token) return null;
+    const started = Date.now();
+    let mode: Result["mode"] = "normal";
+    const notes: string[] = [];
+    const who: EmployeeId[] = [];
+    let closeMd: string | null = null, reportMd: string | null = null, holder: EmployeeId = JASON;
+    const retry = async <T,>(id: EmployeeId, call: () => Promise<T>): Promise<T> => {
+      try {
+        return await call();
+      } catch (err) {
+        if (!(err instanceof ApiFailure) || err.code !== "upstream") throw err;
+        actions.log(`${name(id)} is giving it another go.`, id);
+        return await call();
+      }
+    };
+    try {
+      if (canClose && fin?.kind === "finance" && books) {
+        const kit = fin.kit;
+        await this.brief("evelyn", `close ${label} for ${o.business}`);
+        if (this.job) board.update(this.job.card, { who: "evelyn", col: "doing" });
+        this.work("evelyn", `Closing ${label}…`);
+        const matched = new Set(matchReceipts(kit.receipts ?? [], kit.txns).map((m) => m.row).filter((x): x is number => x !== null));
+        const c = monthClose(books, o.month, { matched, invoices: kit.invoices, transfers: transfersOf(kit.txns) });
+        const lead = kit.sections.find((s) => s.role === "lead")?.markdown ?? "";
+        const res = await retry("evelyn", () => api.financeClose({ token, business: kit.business.slice(0, 200), figures: closeFacts(c, kit.currency), brief: lead.slice(0, 6000) }));
+        actions.noteMode(res.mode);
+        if (res.mode === "demo" || res.mode === "fallback") mode = res.mode;
+        closeMd = closeMarkdown(c, kit.currency, res.markdown);
+        const cur = useStore.getState().results.find((x) => x.id === o.financeId)?.extra;
+        if (cur?.kind === "finance") actions.updateExtra(o.financeId!, { ...cur, token, tokenExp: Date.now() + FINANCE_LIMITS.ttlSeconds * 1000 - 60_000, kit: { ...cur.kit, closes: [{ month: o.month, markdown: closeMd, read: res.markdown, at: Date.now() }, ...(cur.kit.closes ?? []).filter((x) => x.month !== o.month)].slice(0, 12) } });
+        actions.log(`Evelyn closed ${label}: income ${moneyShort(c.now.income, kit.currency)}, expenses ${moneyShort(c.now.expenses, kit.currency)}, net ${moneyShort(c.now.net, kit.currency)}${c.partial ? " (the bank file ends before the month does: figures so far)" : ""}. It's in the finance kit too.`, "evelyn");
+        if (c.partial) notes.push(`The bank file ends on ${books.last}, before ${label} does: the close shows the figures so far.`);
+        who.push("evelyn");
+        holder = "evelyn";
+      } else if (fin?.kind === "finance") notes.push(`The finance kit has no ${label} transactions yet: add the month's bank file to close it.`);
+
+      if (canReport && dat?.kind === "datadesk" && l2?.month) {
+        let dataToken: string | null = token;
+        if (canClose) {
+          try {
+            const s2 = await api.dataStart({ visitorId: useStore.getState().visitorId, task: `${label} report for ${o.business}` });
+            actions.setQuota(s2.quota);
+            dataToken = s2.token;
+          } catch (err) {
+            if (!(err instanceof ApiFailure)) throw err;
+            actions.setQuota(err.quota);
+            dataToken = null;
+            notes.push(err.code === "quota" ? `Data Desk's allowance for today is used, so the ${label} report waits: press “Make it again” tomorrow.` : `The ${label} report didn't start: ${err.message}`);
+          }
+        }
+        if (dataToken) {
+          if (holder !== JASON) this.scene.say(holder, `Over to Oona on floor 5 for the ${label} report.`, 3);
+          await this.brief("oona", `the ${label} report for ${o.business}`);
+          if (this.job) board.update(this.job.card, { who: "oona", col: "doing" });
+          this.work("oona", `Going through ${label}…`);
+          const mf = monthFacts(l2.month, l2.ret, l2.fc, l2.odd?.days ?? []);
+          const tk = dataToken;
+          const mr = await retry("oona", () => api.dataStep("monthly", { token: tk, task: `${label} report for ${o.business}`, facts: mf }));
+          actions.noteMode(mr.mode);
+          if (mr.mode === "demo" || (mr.mode === "fallback" && mode === "normal")) mode = mr.mode;
+          const mn = parseMonthNotes(mr.text, mf);
+          const cur = useStore.getState().results.find((x) => x.id === o.dataId)?.extra;
+          if (cur?.kind === "datadesk") {
+            actions.updateExtra(o.dataId!, { ...cur, token: tk, tokenExp: Date.now() + DATADESK_LIMITS.ttlSeconds * 1000 - 60_000, kit: { ...cur.kit, monthNotes: mn } });
+            reportMd = monthMarkdown(cur.kit.name, l2, mn);
+          }
+          actions.log(`Oona made the ${label} report again: ${fmtData(l2.month.total, l2.month.unit, l2.month.symbol)}${l2.month.pct != null ? ` (${l2.month.pct > 0 ? "+" : ""}${l2.month.pct}% on the month before)` : ""}. The PDF and the slides are in the data kit too.`, "oona");
+          who.push("oona");
+          holder = "oona";
+        }
+      } else if (dat?.kind === "datadesk") notes.push(`The data kit doesn't have all of ${label} yet: add the month's sales file (it has to reach the month's last day) for the report.`);
+
+      if (!closeMd && !reportMd) {
+        actions.toast(`${label} couldn't be made this time.`);
+        return null;
+      }
+      if (holder !== JASON) {
+        this.scene.setStatus(holder, "Taking it down to Jason", "walk");
+        if (this.scene.getFloor() === (holder === "oona" ? 5 : 4)) this.follow(holder, 1);
+        await this.report(holder);
+      }
+      this.finish({ title: `${o.business}: ${label}`, markdown: monthlyMarkdown({ business: o.business, month: o.month, close: closeMd, report: reportMd, notes }), task, mode, extra: { kind: "monthly", business: o.business, month: o.month, financeId: closeMd ? o.financeId : null, dataId: reportMd ? o.dataId : null, notes } }, who);
+      return useStore.getState().results.find((x) => x.createdAt >= started && x.extra?.kind === "monthly")?.id ?? null;
+    } catch (err) {
+      this.fail(err);
+      return null;
+    } finally {
+      this.end();
     }
   }
 

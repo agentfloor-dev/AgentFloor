@@ -54,7 +54,7 @@ Under the eight tools, five more take the kit from a report to books you can han
 | **Month close** | Evelyn | Pick a month. Code compares it with the month before: income, expenses and net, the categories that moved, merchants paid for the first time, recurring charges that changed price or didn't come, duplicates, transfers, receipts matched and missing, and invoices paid or late. Then Evelyn reads it: how the month went, what to check before you close, and the number to watch. **Month close (PDF)**, and a monthly reminder for your calendar on the day you pick. | Part of the kit |
 | **Accountant pack** | Evelyn | One ZIP with what an accountant asks for: the ledger (CSV and .xlsx), profit and loss (CSV and PDF), receipts.csv with the photos, missing-receipts.csv, transfers.csv, invoices.csv, the tax checklist, your month closes and a README. Plus bank import files for **QuickBooks Online** and **Xero**, with dates in your region's order. Code checks each one before you download it: the columns, every date, every amount, a description on every line, and no cell that starts like a spreadsheet formula. | Nothing |
 
-"Part of the kit" means it uses the kit's own session: it lasts 3 hours after the kit is made and covers your receipt reads and month closes. After that, ask the desk for a new kit with your file attached.
+"Part of the kit" means it uses the kit's own session: it lasts 3 hours after the kit is made and covers your receipt reads and month closes. After that, ask the desk for a new kit with your file attached. To close a new month in the same kit, add the month's bank file under [Your month](/your-month): it opens a new session for the kit.
 
 ## Work from other desks
 

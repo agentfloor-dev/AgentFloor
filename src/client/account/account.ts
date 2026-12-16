@@ -75,7 +75,7 @@ const hash = (s: string) => {
 
 /** Kinds whose extra never goes to the account: blobs, the Finance Desk's transactions and Data Desk's rows (their docs
  *  promise they stay in this browser). */
-const LOCAL_ONLY = new Set(["workbook", "files", "analysis", "finance", "datadesk", "yearend"]);
+const LOCAL_ONLY = new Set(["workbook", "files", "analysis", "finance", "datadesk", "yearend", "monthly"]);
 
 /** A result as JSON for the account: files, spreadsheets and bank transactions stay on this device. */
 export function packResult(r: Result): string {

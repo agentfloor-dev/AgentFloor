@@ -8,6 +8,8 @@ export interface Notice {
   resultId?: string;
   /** Opens the minimized meeting recorder instead of a result. */
   openMeeting?: boolean;
+  /** Opens something else (a panel) instead. */
+  onOpen?: () => void;
 }
 
 const BASE_TITLE = document.title;
@@ -24,6 +26,7 @@ export function openNotice(n: Notice) {
   if (n.resultId) {
     useStore.setState({ currentResultId: n.resultId, tab: "result", sheetOpen: true });
   }
+  n.onOpen?.();
   if (n.openMeeting) {
     useStore.setState((s) => (s.meeting ? { meeting: { ...s.meeting, minimized: false } } : {}));
   }

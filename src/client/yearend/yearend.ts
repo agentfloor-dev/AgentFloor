@@ -88,7 +88,7 @@ export function reviewedContracts(results: Result[]): ContractDoc[] {
 }
 
 /** How many of a desk's daily allowance are left (null: no limit, as the owner). */
-export function leftFor(kind: "podcast" | "events"): number | null {
+export function leftFor(kind: "podcast" | "events" | "finance" | "datadesk"): number | null {
   const q = useStore.getState().quota;
   if (!q || q.owner) return null;
   const limits = q.limits as Record<string, number>, used = q.used as Record<string, number>;

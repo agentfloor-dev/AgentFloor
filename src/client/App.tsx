@@ -3,6 +3,8 @@ import { HandoffsPanel } from "./components/Handoffs";
 import { WrappedPlayer } from "./wrapped/WrappedPlayer";
 import { BusinessPanel } from "./business/BusinessPanel";
 import { YearEndPanel } from "./yearend/YearEndPanel";
+import { MonthlyPanel } from "./monthly/MonthlyPanel";
+import { monthlyUi } from "./monthly/monthly";
 import { wrappedUi } from "./wrapped/wrapped";
 import { wrappedOpen } from "../shared/wrapped";
 import { contestNudge, rosaReminder } from "./contestNudge";
@@ -178,6 +180,18 @@ export function App() {
     u.searchParams.delete("show");
     history.replaceState(null, "", u.toString());
     if (/^[0-9a-f-]{36}$/.test(id)) window.setTimeout(() => void myWork.show(id), 900);
+  }, []);
+  // Your month: /office?month (from the calendar reminder) opens it; otherwise a note when a month is waiting
+  useEffect(() => {
+    const u = new URL(location.href);
+    if (u.searchParams.has("month")) {
+      u.searchParams.delete("month");
+      history.replaceState(null, "", u.toString());
+      window.setTimeout(() => monthlyUi.open(), 900);
+      return;
+    }
+    const t = window.setTimeout(() => monthlyUi.checkOnOpen(), 2500);
+    return () => window.clearTimeout(t);
   }, []);
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("gallery");
@@ -445,6 +459,7 @@ export function App() {
       <WrappedPlayer />
       <BusinessPanel />
       <YearEndPanel />
+      <MonthlyPanel />
       <TrophyModal />
       <AdventCalendar />
       <ContestEnterDialog />

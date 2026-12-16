@@ -4176,3 +4176,20 @@ tr.octio-other td { color: #64748b; }
 .ye-bars i.neg { background: #EF4444; }
 .ye-bars span { font-size: 11px; color: #64748B; }
 .ye-kit tr.ye-notice td:first-child { color: #B45309; font-weight: 700; }
+
+/* ---- Your month ---------------------------------------------------------------------------------------------- */
+.mo-modal .fin-bar label { display: inline-flex; align-items: center; gap: 8px; }
+.mo-modal .fin-bar > b { font-size: 16px; }
+.mo-steps li.done { background: #ECFDF3; border-color: #86EFAC; }
+.mo-steps li.done small { color: #047857; }
+.mo-steps li.running small { color: #92400E; }
+.mo-done { margin: 6px 0 10px; padding-left: 18px; }
+.mo-done li { margin: 4px 0; }
+.mo-part { display: flex; gap: 12px; align-items: flex-start; padding: 14px; margin: 0 0 10px; border: 1px solid #E2E8F0; border-radius: 14px; background: #fff; }
+.mo-part.done { border-color: #86EFAC; background: #F0FDF4; }
+.mo-part.skipped { opacity: .75; }
+.mo-part img { border-radius: 50%; flex: none; }
+.mo-part > div { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mo-part em { font-style: normal; color: #64748B; font-size: 13px; }
+.mo-part small { color: #92400E; }
+.mo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
