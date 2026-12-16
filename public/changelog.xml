@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Tue, 15 Dec 2026 18:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 16 Dec 2026 12:00:00 GMT</lastBuildDate>
+<item>
+<title>Your month, ready on the 1st</title>
+<link>https://agentfloor.works/changelog#2026-12-16-7144806</link>
+<guid isPermaLink="false">agentfloor-2026-12-16-7144806</guid>
+<pubDate>Wed, 16 Dec 2026 12:00:00 GMT</pubDate>
+<description>Open Your month in the toolbar and pick a finance kit and a data kit once. After that, add each month&apos;s bank file and sales file when it ends. Tomas and Dorian add only what comes after what the kits already hold, and on the last day only the lines they don&apos;t hold yet, so an export that overlaps the last one never counts anything twice. Evelyn closes the month against the one before, with what to check before you close, and Oona makes the monthly report again with the new month&apos;s sales. The month comes back as one page, with the close as a PDF, the report as a PDF and slides, and both kits up to date. When a month is waiting, the toolbar says so and opening the office shows a note, and a calendar file reminds you on the 1st. The files stay in your browser.</description>
+</item>
 <item>
 <title>Close the year with the whole office</title>
 <link>https://agentfloor.works/changelog#2026-12-15-e4f4b16</link>
