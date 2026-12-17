@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Wed, 16 Dec 2026 13:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 17 Dec 2026 13:00:00 GMT</lastBuildDate>
+<item>
+<title>Work goes all the way up</title>
+<link>https://agentfloor.works/changelog#2026-12-17-ad6a9eb</link>
+<guid isPermaLink="false">agentfloor-2026-12-17-ad6a9eb</guid>
+<pubDate>Thu, 17 Dec 2026 13:00:00 GMT</pubDate>
+<description>The desks on floors 1 and 2 now pass work up to floors 4 and 5, and each handoff waits for your OK. Commerce Desk reads your shop&apos;s order export (Shopify, WooCommerce, Etsy or any CSV) in your browser, with cancelled and refunded orders left out, the same product twice in one order made one line, each line&apos;s cost from your product sheet and the export&apos;s own currency, and Data Desk shows who comes back, which channel grows and which days stand out. The emails stay in your browser. Launch Studio&apos;s launch day becomes an online launch event at Events Desk, with QR tickets, a live screen and live Q&amp;A. Creative Studio&apos;s video idea and script become a two-minute trailer for your show at Podcast Studio, with the cover in the look of your lead thumbnail. App Studio reads what your app collects from its own code, and Legal Desk writes the privacy policy and terms from those facts only. Data Desk&apos;s weekly note now sees who came back and the odd days too, and a week the file only partly covers is marked as partial, so it isn&apos;t read as a drop.</description>
+</item>
 <item>
 <title>Month PDFs that stay on their pages</title>
 <link>https://agentfloor.works/changelog#2026-12-16-47d4f9c</link>
