@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerText, chartSvg, checkNumbers, cleanQuery, compareLast, dashFrom, dashSchema, factsForTeam, kpis, parseDate, parseNum, parseReading, readTable, runQuery, tidyCsv, type DataKit } from "./datadesk";
+import { answerText, chartSvg, checkNumbers, cleanQuery, compareLast, dashFrom, dashSchema, factsForTeam, kpis, parseDate, parseNum, parseReading, periodSpan, readTable, runQuery, tidyCsv, type DataKit } from "./datadesk";
 
 const RAW: (string | number | null)[][] = [
   ["Sales export", null, null, null, null],
@@ -84,6 +84,18 @@ describe("Data Desk", () => {
     expect(kpis(kit)[1].value).toBe("$2,200.50");
     expect(chartSvg(d.charts[0])).toContain("<svg");
     expect(chartSvg({ ...d.charts[0], rows: [{ label: "<script>", value: 1 }, { label: "b", value: 2 }] })).not.toContain("<script>");
+  });
+
+  it("says when the file only covers part of a week, so a short last week isn't read as a drop", () => {
+    // Sep 1 (a Tuesday) to Nov 30, 2026 (a Monday): weeks, the first and last ones only partly covered
+    const rows: (string | number)[][] = [["Date", "Revenue"]];
+    for (let d = Date.UTC(2026, 8, 1); d <= Date.UTC(2026, 10, 30); d += 86_400_000) rows.push([new Date(d).toISOString().slice(0, 10), "$10.00"]);
+    const { table, cleaning } = readTable(rows);
+    const facts = factsForTeam(table, cleaning, null);
+    expect(facts).toMatch(/2026-11-30 \$10 \(only to 2026-11-30, part of the week\)\./);
+    expect(facts).toContain("2026-11-23 $70;");
+    expect(periodSpan("2026-02", "month")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
+    expect(periodSpan("2026-11-30", "day")).toBeNull();
   });
 
   it("writes a tidy CSV without formulas", () => {

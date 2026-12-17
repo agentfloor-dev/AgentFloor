@@ -9,6 +9,7 @@ import { api, ApiFailure } from "../api";
 import { canRecordVideo } from "../creative/media";
 import { readAttachment } from "../docs/attach";
 import { imagesToPdf } from "../export/branded";
+import { SendLaunchEvent } from "./FloorsUpPass";
 import { communityZip, makeTrailer, phGallery, phThumbnail, stopLaunchJob, TRAILER_SIZES, useLaunchMedia, type TrailerSize } from "../launch/level2";
 import { downloadBlob } from "../meeting/docx";
 import { slugify } from "../markdown";
@@ -60,6 +61,7 @@ export function LaunchLevelUp({ r, kit, brand, base: kitBase }: { r: Result; kit
         <CommunityBox r={r} kit={kit} brand={brand} base={base} url={pageUrl} />
         <WaitlistBox r={r} kit={kit} brand={brand} base={base} sites={sites} />
         <LaunchDayBox r={r} kit={kit} brand={brand} base={base} />
+        <SendLaunchEvent facts={{ product: brand.name, tagline: brand.tagline, positioning: brand.positioning, date: kit.day?.date ?? isoToday(14), time: kit.day?.time ?? "09:00", tz: kit.day?.tz ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), ph: kit.day?.ph ?? true, hn: kit.day?.hn ?? !!kit.community?.tryable, waitlist: !!kit.waitlistSlug }} />
         <WeekBox r={r} kit={kit} />
       </div>
     </>

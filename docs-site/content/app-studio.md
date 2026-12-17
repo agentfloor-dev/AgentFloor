@@ -91,3 +91,5 @@ Every result is also saved in **Files › Results › Apps**, with the project's
 - App Studio won't build apps that imitate a real company's app, bank or login page, phishing or scam apps, malware or spyware, or anything meant to deceive or harm.
 
 See [Free limits](/limits) for how many builds you get per day.
+
+What an app collects, read from its code, can go to Legal Desk for a privacy policy and terms: see [Handoffs](/handoffs).

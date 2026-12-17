@@ -3733,6 +3733,11 @@ tr.octio-other td { color: #64748b; }
 .hof-desk.d-data { background: #DBEAFE; color: #1E40AF; }
 .hof-desk.d-podcast { background: #FEE2E2; color: #991B1B; }
 .hof-desk.d-events { background: #F3E8FF; color: #6B21A8; }
+/* floors 1 and 2 pass work up */
+.hof-desk.d-launch { background: #CFFAFE; color: #155E75; }
+.hof-desk.d-creative { background: #FCE7F3; color: #9D174D; }
+.hof-found { margin: 6px 0; font-size: 12.5px; }
+.hof-found li { margin: 2px 0; }
 .hof-tasktray { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
 .hof-taskcard { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 10px; padding: 8px 10px; }
 .hof-taskcard > .small { flex: 1 1 220px; min-width: 0; line-height: 1.45; }

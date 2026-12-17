@@ -400,6 +400,14 @@ function bucket(ymd: string, p: Period): string {
   if (p === "quarter") return `${ymd.slice(0, 4)}-Q${Math.floor((+ymd.slice(5, 7) - 1) / 3) + 1}`;
   return ymd.slice(0, 4);
 }
+/** The first and last day of a week, month or year bucket (null for days and quarters). */
+export function periodSpan(label: string, p: Period): { from: string; to: string } | null {
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  if (p === "week" && /^\d{4}-\d{2}-\d{2}$/.test(label)) return { from: label, to: day(Date.parse(`${label}T00:00:00Z`) + 6 * 86_400_000) };
+  if (p === "month" && /^\d{4}-\d{2}$/.test(label)) return { from: `${label}-01`, to: day(Date.UTC(+label.slice(0, 4), +label.slice(5, 7), 0)) };
+  if (p === "year" && /^\d{4}$/.test(label)) return { from: `${label}-01-01`, to: `${label}-12-31` };
+  return null;
+}
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 /** A sensible time step for a date column's span. */
 export function periodFor(c: Column): Period {
@@ -678,7 +686,16 @@ export function factsForTeam(t: Table, cl: Cleaning, cmp: Compare | null): strin
   if (dc && mm) {
     const a = runQuery(t, { measure: mm.name, agg: "sum", by: dc.name, period: periodFor(dc), filters: [], top: null, sort: "time" });
     const tail = a.rows.slice(-12);
-    lines.push("", `${mm.name} by ${periodFor(dc)} (latest ${tail.length}): ${tail.map((r) => `${r.label} ${fv(r.value, mm)}`).join("; ")}.`);
+    const p = periodFor(dc);
+    // a period the file only covers part of says so, so a short last week isn't read as a drop
+    const part = (label: string) => {
+      const span = periodSpan(label, p);
+      if (!span || !dc.from || !dc.to) return "";
+      if (dc.to < span.to) return ` (only to ${dc.to}, part of the ${p})`;
+      if (dc.from > span.from) return ` (only from ${dc.from}, part of the ${p})`;
+      return "";
+    };
+    lines.push("", `${mm.name} by ${p} (latest ${tail.length}): ${tail.map((r) => `${r.label} ${fv(r.value, mm)}${part(String(r.label))}`).join("; ")}.`);
   }
   if (cmp) {
     lines.push("", `Latest ${cmp.period} (${cmp.cur.from} to ${cmp.cur.to}) against the one before (${cmp.prev.from} to ${cmp.prev.to}): rows ${cmp.rows.cur} vs ${cmp.rows.prev}.`);

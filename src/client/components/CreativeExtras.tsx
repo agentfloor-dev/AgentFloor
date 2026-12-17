@@ -3,6 +3,7 @@ import { coldOpen, CREATIVE_CUTS, CREATIVE_SECTIONS, hookTest, scriptCues, scrip
 import { TEAM_BY_ID } from "../../shared/team";
 import { ApiFailure } from "../api";
 import { currentVoice, recordVoice, useMedia } from "../creative/level2";
+import { SendTrailer } from "./FloorsUpPass";
 import { makeColdOpen, wavBlob } from "../creative/media";
 import { tablesToXlsx } from "../docs/workbook";
 import { labeledPng } from "../images/pablo";
@@ -63,6 +64,7 @@ export function CreativeExtras({ r, kit }: { r: Result; kit: Creative }) {
         <ShortsBox r={r} kit={kit} base={base} />
         <ColdOpenPanel kit={kit} base={base} />
         <ZipBox r={r} kit={kit} />
+        <SendTrailer kit={kit} />
       </div>
       <div className="result-actions">
         {srt && (

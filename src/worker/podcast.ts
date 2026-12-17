@@ -190,6 +190,7 @@ Rules:
 - One idea the listener should remember; everything in the episode leads to it. A cold open in the first 30 seconds that makes someone keep listening.
 - Write for the ear: short sentences, plain words, real back-and-forth (no monologues longer than four sentences), questions, reactions, a recap near the end, and a short outro that says what's in the next episode only as an idea.
 - 36 to 56 lines in all, 4,500 to 6,500 characters (about five to seven minutes). Lines alternate between the hosts most of the time.
+- If <request> asks for a trailer, make the episode the show's trailer instead: 14 to 22 lines, 1,600 to 2,400 characters (about two minutes), 2 or 3 segments: the hook, what the show is about and who it's for, then where to listen and follow. No recap, no next-episode outro.
 - Never invent facts you can't stand behind: no made-up statistics, studies, quotes, people or companies presented as real. Use "for example" with an invented small business when a story helps, and say it's an example.
 - No medical, legal or financial advice; general information only, and say so when the topic gets close.
 - Write in English (the voices speak English), even if the request is in another language.

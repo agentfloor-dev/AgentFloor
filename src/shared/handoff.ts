@@ -10,7 +10,7 @@ import type { PreorderItem, PreorderRow } from "./storefront";
 import type { Guest } from "./datadesk2";
 import type { Ticket } from "./supportdesk";
 
-export type Desk = "people" | "commerce" | "legal" | "support" | "finance" | "app" | "data" | "podcast" | "events";
+export type Desk = "people" | "commerce" | "legal" | "support" | "finance" | "app" | "data" | "podcast" | "events" | "launch" | "creative";
 export const DESKS: Record<Desk, { name: string; lead: EmployeeId }> = {
   people: { name: "People Desk", lead: "audrey" },
   commerce: { name: "Commerce Desk", lead: "owen" },
@@ -21,12 +21,14 @@ export const DESKS: Record<Desk, { name: string; lead: EmployeeId }> = {
   data: { name: "Data Desk", lead: "marlow" },
   podcast: { name: "Podcast Studio", lead: "quinn" },
   events: { name: "Events Desk", lead: "sloane" },
+  launch: { name: "Launch Studio", lead: "marcus" },
+  creative: { name: "Creative Studio", lead: "dante" },
 };
-/** The desks that take work in their task box (floor 5, and Legal Desk for a guest release): what the composer is set to for each. */
+/** The desks that take work in their task box (floor 5, and Legal Desk for a guest release or a privacy policy): what the composer is set to for each. */
 export const TASK_DESK = { data: "datadesk", podcast: "podcast", events: "events", legal: "legal" } as const;
 export type TaskDesk = keyof typeof TASK_DESK;
 export const isTaskDesk = (d: Desk): d is TaskDesk => d in TASK_DESK;
-export type HandoffKind = "hire" | "preorders" | "contracts" | "fixes" | "month-episode" | "guests" | "series" | "listens" | "books" | "forecast" | "budget" | "release";
+export type HandoffKind = "hire" | "preorders" | "contracts" | "fixes" | "month-episode" | "guests" | "series" | "listens" | "books" | "forecast" | "budget" | "release" | "orders" | "launch-event" | "trailer" | "privacy";
 /** who carries each kind over, and who takes it */
 export const ROUTES: Record<HandoffKind, { from: Desk; to: Desk; by: EmployeeId; for: EmployeeId }> = {
   hire: { from: "people", to: "finance", by: "audrey", for: "malik" },
@@ -43,6 +45,11 @@ export const ROUTES: Record<HandoffKind, { from: Desk; to: Desk; by: EmployeeId;
   forecast: { from: "data", to: "finance", by: "marlow", for: "malik" },
   budget: { from: "events", to: "finance", by: "nico", for: "tomas" },
   release: { from: "podcast", to: "legal", by: "quinn", for: "declan" },
+  // from floors 1 and 2 up to floors 4 and 5
+  orders: { from: "commerce", to: "data", by: "owen", for: "dorian" },
+  "launch-event": { from: "launch", to: "events", by: "marcus", for: "sloane" },
+  trailer: { from: "creative", to: "podcast", by: "dante", for: "quinn" },
+  privacy: { from: "app", to: "legal", by: "clara", for: "lorenzo" },
 };
 export const HANDOFF = { keep: 40, keepDays: 90, flows: 60, income: 300, fixes: 20, examples: 3 } as const;
 

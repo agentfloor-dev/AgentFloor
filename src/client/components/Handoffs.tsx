@@ -380,7 +380,7 @@ export function HandoffsPanel() {
           <button type="button" className="icon-btn" aria-label="Close" onClick={handoffs.close}>×</button>
         </header>
         <div className="modal-body">
-          {!list.length && <p className="muted">No handoffs yet. Sign an offer at People Desk, take pre-orders at Commerce Desk, review a contract at Legal Desk or import an inbox at Support Desk; on floor 5, send on a monthly report, your best customers, an event series or a show's listens; between floors 4 and 5, send the books, a sales forecast, an event's budget or ask for a guest release.</p>}
+          {!list.length && <p className="muted">No handoffs yet. Sign an offer at People Desk, take pre-orders at Commerce Desk, review a contract at Legal Desk or import an inbox at Support Desk; on floor 5, send on a monthly report, your best customers, an event series or a show's listens; between floors 4 and 5, send the books, a sales forecast, an event's budget or ask for a guest release; from floors 1 and 2, send your shop's orders, make launch day an event, make a video idea a podcast trailer or ask for an app's privacy policy.</p>}
           {list.map((h) => (
             <article key={h.id} className={`hof-row ${h.status}`}>
               <div className="hof-route">

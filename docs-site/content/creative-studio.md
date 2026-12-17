@@ -53,3 +53,5 @@ Under the kit, the studio turns the plan into things you can use:
 - The studio plans the video and makes an animatic and Shorts from painted frames; filming and the final edit are yours.
 
 See [Free limits](/limits) for how many kits and voice-overs you get per day.
+
+A video idea and its script can go to Podcast Studio as a short trailer for your show: see [Handoffs](/handoffs).

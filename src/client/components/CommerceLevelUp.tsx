@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { handleOf, listingProducts, matchName, pricesFrom, stockFrom, type ProductRow } from "../../shared/commerce";
 import type { WaitlistRes } from "../../shared/launchday";
 import { SendPreorders } from "./Handoffs";
+import { SendOrders } from "./FloorsUpPass";
 import {
   checkFeedItem,
   checkFlowEmail,
@@ -101,6 +102,7 @@ export function CommerceLevelUp({ r, kit, base: kitBase }: { r: Result; kit: Com
   const listing = sectionOf(kit, "listing");
   const products = useMemo(() => listingProducts(listing), [listing]);
   const pageUrl = sites.find((s) => s.extra.published!.slug === kit.preorderSlug)?.extra.published?.url ?? "";
+  const items = useMemo(() => productRows(kit), [kit]);
   return (
     <>
       <h4 className="ll2-h cl2-h">Level 2 · a store that sells</h4>
@@ -110,6 +112,7 @@ export function CommerceLevelUp({ r, kit, base: kitBase }: { r: Result; kit: Com
         <FeedBox r={r} kit={kit} base={base} products={products} />
         <FlowBox r={r} kit={kit} base={base} url={kit.feed?.shopUrl || pageUrl} />
         <ForecastBox r={r} kit={kit} base={base} />
+        <SendOrders shop={shortShop(kit.shop)} items={items} />
       </div>
     </>
   );

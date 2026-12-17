@@ -26,6 +26,7 @@ import {
 } from "../studio/storekit";
 import { projectFiles, type AppBuild } from "../studio/studio";
 import { AppFixes } from "./Handoffs";
+import { SendPrivacy } from "./FloorsUpPass";
 
 const copy = async (t: string, what = "Copied.") => {
   try {
@@ -46,6 +47,7 @@ export function AppLevelUp({ r, app, base }: { r: Result; app: AppBuild; base: s
       <DemoBox r={r} app={app} base={base} />
       <InstallBox r={r} app={app} />
       <AppFixes r={r} app={app} />
+      <SendPrivacy app={app.spec.title} pitch={app.spec.pitch} audience={app.spec.audience} html={app.html} files={app.files} />
       <AskBox r={r} app={app} />
       <StoreKitBox r={r} app={app} />
     </div>

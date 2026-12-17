@@ -61,3 +61,5 @@ Pick a section, say what should change, and its owner rewrites it. The parts tha
 - Your **business profile** (Tell the team about your business) is used, so the kit fits your brand.
 
 See [Free limits](/limits) for how many kits you get per day.
+
+Launch day can go to Events Desk as an online launch night: see [Handoffs](/handoffs).

@@ -2658,9 +2658,10 @@ ${credit}`,
       let holder: EmployeeId = "anya";
       if (kit.compare) {
         await this.handOff("anya", "oona", `And the latest ${kit.compare.period} against the last`);
-        const wr = await step("oona", ["Lining up the two periods…", "Marking what went up…", "Writing the Monday note…"], () => api.dataStep("weekly", { token, task, facts }));
+        const wr = await step("oona", ["Lining up the two periods…", "Marking what went up…", "Writing the Monday note…"], () => api.dataStep("weekly", { token, task, facts: readFacts }));
         actions.noteMode(wr.mode);
-        kit.weekly = parseWeekly(wr.text, facts);
+        // Oona sees what the browser worked out too (who came back, the odd days), so she never says the file can't show it
+        kit.weekly = parseWeekly(wr.text, readFacts);
         actions.log(`Oona compared ${kit.compare.cur.from} to ${kit.compare.cur.to} with the ${kit.compare.period} before.`, "oona");
         holder = "oona";
       } else {

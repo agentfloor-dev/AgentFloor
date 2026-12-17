@@ -83,3 +83,5 @@ With an account, you can ask **Owen** for a **weekly store check**: three things
 - Your **business profile** (Tell the team about your business) is used, so the kit fits your shop.
 
 See [Free limits](/limits) for how many kits you get per day.
+
+Your shop's order export can go to Data Desk as a clean file, one row per item sold with each product's cost: see [Handoffs](/handoffs).
