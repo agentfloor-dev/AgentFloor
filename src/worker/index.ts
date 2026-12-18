@@ -121,7 +121,7 @@ app.use("*", async (c, next) => {
   await next();
 });
 app.use("/api/*", configGuard);
-app.use("/mcp", configGuard);
+app.use("/mcp/*", configGuard); // also matches /mcp itself
 app.use("/v1/*", configGuard);
 app.use("/api/*", apiGuard);
 app.use("/api/*", async (c, next) => {
@@ -174,7 +174,7 @@ app.use("/api/*", async (c, next) => {
 
 // the MCP server for other agents: no Origin rule (agents call from servers), but the same size cap,
 // burst limit and tables
-app.use("/mcp", async (c, next) => {
+app.use("/mcp/*", async (c, next) => {
   const len = c.req.header("Content-Length");
   if ((len === undefined && c.req.raw.body) || Number(len ?? 0) > capFor("/mcp")) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "That request is too large, or was sent without its length." } }, 413);
   const ip = clientNet(c);

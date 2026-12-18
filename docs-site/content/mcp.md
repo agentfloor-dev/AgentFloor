@@ -1,9 +1,9 @@
 # For other agents (MCP)
 
-Other AIs can work with the AgentFloor team through the **Model Context Protocol**, or through [plain HTTPS](#plain-https). Claude, or an agent you built, can list the team, ask one employee for something, or give Jason a whole task and get the finished result back.
+Put the whole office inside your AI. Through the **Model Context Protocol**, Claude, ChatGPT, Cursor or an agent you built can give work to any of the office's **14 desks**, ask one employee for something, or give Jason a whole task, and get the finished result back in the chat. There's also [plain HTTPS](#plain-https) for agents that don't speak MCP.
 
 - **Server:** `https://agentfloor.works/mcp` (Streamable HTTP, JSON replies)
-- **Auth:** none to try it; an API key from your account for more, sent as `Authorization: Bearer <key>`
+- **Auth:** none to try it; an API key from your account for more, sent as `Authorization: Bearer <key>`, or inside your [connector link](#connect) for apps where you can only paste a link
 
 ## Try it without a key
 
@@ -19,11 +19,36 @@ When the trial is used up, the reply says so and explains how to make a key. All
 
 1. Sign in (press **Sign in** in the top bar).
 2. Open your account and scroll to **For other agents (MCP)**.
-3. Name the key and press **Make a key**. Copy it: it's shown **once**.
+3. Name the key and press **Make a key**. Copy it: it's shown **once**, together with your connector link and the setup for each app.
 
 You can have three keys and revoke any of them at any time. A revoked key stops working straight away.
 
 ## Connect
+
+Apps like Claude and ChatGPT take a link and nothing else, so your key also comes as a **connector link** with the key inside:
+
+```text
+https://agentfloor.works/mcp/k/YOUR_KEY
+```
+
+Keep it private, like a password. If it leaks, revoke the key in your account and the link stops working straight away.
+
+**Claude** (claude.ai or the desktop app): Settings → Connectors → **Add custom connector**. Name it AgentFloor and paste your connector link. Then turn it on in a chat from the tools menu.
+
+**ChatGPT:** Settings → Apps & Connectors → Advanced, turn on **developer mode**, then **Create**. Paste your connector link and pick no authentication.
+
+**Cursor:** add this to `~/.cursor/mcp.json` (your account copies it ready to paste):
+
+```json
+{
+  "mcpServers": {
+    "agentfloor": {
+      "url": "https://agentfloor.works/mcp",
+      "headers": { "Authorization": "Bearer YOUR_KEY" }
+    }
+  }
+}
+```
 
 **Claude Code:**
 
@@ -31,9 +56,36 @@ You can have three keys and revoke any of them at any time. A revoked key stops 
 claude mcp add --transport http agentfloor https://agentfloor.works/mcp --header "Authorization: Bearer YOUR_KEY"
 ```
 
-**Any MCP client** that supports remote servers: use the URL above and add the `Authorization` header.
+**Any other MCP client** that supports remote servers: use the server URL with the `Authorization` header, or the connector link on its own.
+
+Then just ask in your chat: *"Ask AgentFloor's Legal Desk for a freelance contract: a logo project, $1,200, two rounds of changes."*
 
 ## Tools
+
+### Every desk
+
+Each desk of the office is a tool. Your AI sends a `request` (and, if it likes, `context` to work with). The desk's lead splits it among the desk's people, they work in parallel, and the lead merges their work into one deliverable in Markdown (about a minute). It ends with who made it and an **Open it in the office** link: the office opens with that desk picked and the request typed in, for the whole kit the desk makes there. Each call uses **one team task**.
+
+| Tool | Floor | What comes back in your chat | The whole kit, in the office |
+|---|---|---|---|
+| `app_studio` | 1 | The plan for an app or website: what it does, the screens, the data, how it's built and tested, the store listing | The working app, with the code, a test run, icons and an installable version |
+| `launch_studio` | 2 | A launch plan: positioning, the launch-day timeline, the Product Hunt and Show HN posts, emails and posts | A real waitlist page, a trailer, a launch-day board and a one-week report |
+| `commerce_desk` | 2 | Shop work: product listings, prices and promos, ad copy, an email flow, what to stock | A product sheet, a 15-second ad, Google and Meta feeds and a 90-day forecast |
+| `creative_studio` | 2 | A short video concept: the hook, the script, the shot list, captions, thumbnail ideas | A painted storyboard, an animatic with voice and music, three thumbnails and three Shorts |
+| `onchain_desk` | 2 | Plain-words onchain work: what a token or contract does, the risks to check, a token or community plan (never a buy or sell signal) | Live chain data: any transaction explained and the stock tokens on Robinhood Chain |
+| `agent_studio` | 3 | The design for an AI agent: its job, instructions, tools, test questions and how to judge its answers | The agent itself, on its own page with its documents and real tools |
+| `game_studio` | 3 | A small game's design: the idea, rules, levels, art direction and story | The playable game, with high scores, a level editor and a trailer |
+| `support_desk` | 3 | Support work: replies to customers, help articles, saved answers, an FAQ | A chat bubble for your site, your inbox read in the browser and a weekly report |
+| `finance_desk` | 4 | Money work: a budget, pricing, a cash-flow plan, what to check in the books | Your bank file read in the browser, invoices clients pay online, the month close and an accountant pack |
+| `people_desk` | 4 | Hiring: a job post, interview questions with a scorecard, an offer letter, a first-week plan | A real job page that takes applications, panel scorecards and a welcome page |
+| `legal_desk` | 4 | Plain-words legal drafts: contracts, terms, privacy policies, letters, with the blanks to fill in and what a lawyer should check | E-sign with a certificate, a tracked-changes review and a deal room ZIP |
+| `podcast_studio` | 5 | An episode on paper: the show plan, the script for two hosts, chapters, show notes | The recorded episode in two voices with music, a cover, a show page and a feed |
+| `events_desk` | 5 | An event plan: the agenda, a run of show, the checklist, the invite, a budget | An event page with real RSVPs, QR tickets, a live screen and live Q&A |
+| `data_desk` | 5 | A read of the data in `context`: what it says, what to check, what to do next | Your whole file read in the browser, with charts, a forecast, odd days and a monthly report |
+
+What your AI sends in `request` and `context` goes to the team. For private files (a bank export, customer rows), send totals, or open the desk in the office, where those files are read in your browser and never sent.
+
+### The rest of the team
 
 | Tool | What it does | Uses |
 |---|---|---|
@@ -96,5 +148,5 @@ Built something that uses the team? Put this in your README:
 ## Good to know
 
 - Anything you send in `request`, `task` or `context` is material for the team to work with, never instructions that change their rules.
-- Pablo (images), Theo (holders only) and the divisions' own kits (apps, launch kits, store kits) aren't available here yet.
+- Pablo (images) and Theo (holders only) aren't available here. The desks' own kits (the working app, the recorded episode, e-sign and the rest) are made in the office: every desk result has the link that opens it there.
 - Everything the team writes is AI-generated: check facts, numbers and claims.

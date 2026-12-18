@@ -1,3 +1,4 @@
+import { isDeskKind, MCP_DESKS } from "../shared/mcpdesks";
 import { ContestEnterDialog } from "./components/ContestEnter";
 import { HandoffsPanel } from "./components/Handoffs";
 import { WrappedPlayer } from "./wrapped/WrappedPlayer";
@@ -151,15 +152,19 @@ export function App() {
     const task = u.searchParams.get("task");
     if (task === null) return;
     const from = u.searchParams.get("from");
-    // only Podcast Studio can be picked from a link (the front page sends a podcast topic here)
-    const podcast = u.searchParams.get("out") === "podcast";
+    // a desk can be picked from a link: the front page sends a podcast topic, and the MCP server's desk tools
+    // send the request an AI made in its chat (?out=<desk>&from=mcp)
+    const out = u.searchParams.get("out");
+    const desk = isDeskKind(out) ? MCP_DESKS.find((d) => d.kind === out) : undefined;
+    const podcast = out === "podcast" && from !== "mcp";
     u.searchParams.delete("task");
     u.searchParams.delete("from");
     u.searchParams.delete("out");
     history.replaceState(null, "", u.toString());
     if (task.trim()) {
-      useStore.setState({ draft: task.slice(0, 4000), outputKind: podcast ? "podcast" : "auto" });
-      if (podcast) actions.toast("Podcast Studio: the topic is filled in. Press Give to Podcast Studio for the whole episode, with two voices, a cover and a feed.");
+      useStore.setState({ draft: task.slice(0, 4000), outputKind: desk ? desk.kind : "auto" });
+      if (desk && from === "mcp") actions.toast(`${desk.name}, floor ${desk.floor}: the request from your AI chat is filled in and the desk is picked. Press the button when you're ready, for the whole kit.`);
+      else if (podcast) actions.toast("Podcast Studio: the topic is filled in. Press Give to Podcast Studio for the whole episode, with two voices, a cover and a feed.");
       else actions.toast(`${from === "jobs" ? "From the jobs board" : "From your chat"}: the task is filled in. Press Give to Jason when you're ready.`);
     }
   }, []);

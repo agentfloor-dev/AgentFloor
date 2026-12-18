@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, ApiFailure } from "../api";
 import { actions } from "../store";
 import { DIRECTORY_LIMITS, type MyListing } from "../../shared/directory";
+import { connectorUrl, MCP_DESKS } from "../../shared/mcpdesks";
 
 type Key = { id: string; name: string; hint: string; createdAt: number; lastUsed: number | null };
 const MCP_URL = "https://agentfloor.works/mcp";
@@ -25,11 +26,12 @@ export function AgentKeys() {
     }
   };
   const cmd = (k: string) => `claude mcp add --transport http agentfloor ${MCP_URL} --header "Authorization: Bearer ${k}"`;
+  const cursor = (k: string) => JSON.stringify({ mcpServers: { agentfloor: { url: MCP_URL, headers: { Authorization: `Bearer ${k}` } } } }, null, 2);
   return (
     <div className="agent-keys">
       <h3 className="account-h">For other agents (MCP)</h3>
       <p className="muted small">
-        Let another AI work with the team: it can list the team, ask one employee, or give Jason a whole task. Server: <code>{MCP_URL}</code>. Calls use this account's daily allowance.
+        Put the office inside your AI: Claude, ChatGPT, Cursor or any app that speaks MCP. Every desk is a tool ({MCP_DESKS.length} of them, from App Studio to Data Desk), and your AI can also ask one employee or give Jason a whole task. Server: <code>{MCP_URL}</code>. Calls use this account's daily allowance.
       </p>
       {fresh && (
         <div className="notice small key-fresh">
@@ -40,6 +42,22 @@ export function AgentKeys() {
             <button type="button" className="btn small" onClick={() => void copy(cmd(fresh))}>Copy Claude Code command</button>
             <button type="button" className="btn small ghost" onClick={() => setFresh(null)}>Done</button>
           </div>
+          <b className="connect-h">Connect to your AI</b>
+          <p className="muted small">
+            Your connector link has the key inside, for apps where you can only paste a link. Keep it private like a password; revoke the key below if it leaks.
+          </p>
+          <code className="key">{connectorUrl(fresh)}</code>
+          <div className="result-actions">
+            <button type="button" className="btn small primary" onClick={() => void copy(connectorUrl(fresh))}>Copy connector link</button>
+            <button type="button" className="btn small" onClick={() => void copy(cursor(fresh))}>Copy Cursor mcp.json</button>
+          </div>
+          <ol className="connect-steps small">
+            <li><b>Claude</b> (claude.ai or the desktop app): Settings → Connectors → Add custom connector. Name it AgentFloor and paste the connector link.</li>
+            <li><b>ChatGPT</b>: Settings → Apps &amp; Connectors → Advanced, turn on developer mode, then Create. Paste the connector link and pick no authentication.</li>
+            <li><b>Cursor</b>: paste the mcp.json into <code>~/.cursor/mcp.json</code> (or merge its agentfloor entry into yours).</li>
+            <li><b>Claude Code</b>: run the command from Copy Claude Code command.</li>
+          </ol>
+          <p className="muted small">Then ask in your chat, for example: “Ask AgentFloor's Legal Desk for a freelance contract.”</p>
         </div>
       )}
       {keys && keys.length > 0 && (

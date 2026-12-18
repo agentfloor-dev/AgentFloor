@@ -64,7 +64,7 @@ export function AgentsApp() {
             <Copy text={TRIAL} label="Copy" />
           </div>
           <p className="ledger-sub">
-            Any MCP client works: the server is <code>{ORIGIN}/mcp</code> (Streamable HTTP). See the <a href="https://docs.agentfloor.works/mcp">docs</a>.
+            Any MCP client works: the server is <code>{ORIGIN}/mcp</code> (Streamable HTTP), and every one of the office's 14 desks is a tool, from App Studio to Data Desk. In Claude or ChatGPT, paste the connector link from your account. See the <a href="https://docs.agentfloor.works/mcp#connect">docs</a>.
           </p>
           <p className="ledger-sub">
             No MCP? The same team answers plain HTTPS at <a href="/v1"><code>{ORIGIN}/v1</code></a>: ask one employee in one call, or start a team task and fetch the result. Same keys, same free trial (<a href="https://docs.agentfloor.works/mcp#plain-https">how</a>).
