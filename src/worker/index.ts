@@ -649,6 +649,12 @@ app.route("/api/pingpong", pingPongRoutes);
 app.route("/api/rewards", rewardRoutes);
 app.route("/api/research", researchRoutes);
 app.route("/mcp", mcpRoutes);
+// no OAuth here (a key in the header or in the connector link): MCP clients that look for OAuth metadata get a
+// plain 404, not the app's page, so they connect without sign-in
+for (const p of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server", "/.well-known/openid-configuration"]) {
+  app.all(p, (c) => c.json({ error: "No OAuth on this server: use an API key, the connector link from your account, or no key for the free trial.", code: "not_found" }, 404));
+  app.all(`${p}/*`, (c) => c.json({ error: "No OAuth on this server: use an API key, the connector link from your account, or no key for the free trial.", code: "not_found" }, 404));
+}
 app.route("/v1", agentApiRoutes);
 app.route("/api/account", accountRoutes);
 app.route("/api/notion", notionRoutes);
