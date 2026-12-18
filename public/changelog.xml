@@ -6,7 +6,14 @@
 <atom:link href="https://agentfloor.works/changelog.xml" rel="self" type="application/rss+xml"/>
 <description>What we shipped in AgentFloor, an isometric office of AI employees.</description>
 <language>en</language>
-<lastBuildDate>Thu, 17 Dec 2026 13:00:00 GMT</lastBuildDate>
+<lastBuildDate>Fri, 18 Dec 2026 09:00:00 GMT</lastBuildDate>
+<item>
+<title>The office, inside your AI</title>
+<link>https://agentfloor.works/changelog#2026-12-18-72fbcc1</link>
+<guid isPermaLink="false">agentfloor-2026-12-18-72fbcc1</guid>
+<pubDate>Fri, 18 Dec 2026 09:00:00 GMT</pubDate>
+<description>Put the whole office inside your AI. AgentFloor&apos;s MCP server now has a tool for every desk, from App Studio on floor 1 to Data Desk on floor 5, so Claude, ChatGPT, Cursor or any app that speaks MCP can give work to the office from the chat. The desk&apos;s lead splits the request among the desk&apos;s own people, they work in parallel, and one finished deliverable comes back in about a minute, ending with who made it and a link that opens the office with that desk picked and the request typed in, for the whole kit. Each call uses one team task. Apps that only take a link get a connector link with your key inside, and your account shows the steps for Claude, ChatGPT, Cursor and Claude Code when you make a key.</description>
+</item>
 <item>
 <title>Work goes all the way up</title>
 <link>https://agentfloor.works/changelog#2026-12-17-ad6a9eb</link>
